@@ -1,8 +1,12 @@
 #!/usr/bin/env dotnet
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Xml.Linq;
+
+[assembly: SuppressMessage("Testability", "BSP0006:Use a provider for the clock, randomness, new GUIDs and files",
+    Justification = "This script is build tooling, not production code. Its job is to read and write the repository's files.")]
 
 const string ResultFile = "coverage.cobertura.xml";
 const double MinimumBranchCoverage = 90.0;

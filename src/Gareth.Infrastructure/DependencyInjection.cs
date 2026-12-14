@@ -41,11 +41,11 @@ public static class DependencyInjection
 
         services.AddSingleton<IRequestLogProvider>(_ => new InMemoryRequestLogProvider(RequestLogCapacity));
 
-        services.AddSingleton<IResponseSigningProvider>(provider => new RsaResponseSigningProvider(
-            File.ReadAllText(ResolvePath(
+        services.AddSingleton<IResponseSigningProvider>(provider => RsaResponseSigningProvider.FromPemFile(
+            ResolvePath(
                 provider.GetRequiredService<IHostEnvironment>(),
                 configuration["Signing:PrivateKeyPath"]
-                    ?? throw new InvalidOperationException("Missing configuration value 'Signing:PrivateKeyPath'.")))));
+                    ?? throw new InvalidOperationException("Missing configuration value 'Signing:PrivateKeyPath'."))));
 
         return services;
     }

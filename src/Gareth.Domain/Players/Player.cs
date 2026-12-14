@@ -111,7 +111,7 @@ public sealed class Player
 
     public IReadOnlyList<Party> PartiesOrStarter() => _parties is { Count: > 0 } ? _parties : StarterParties();
 
-    public IReadOnlyList<Party> StarterParties() =>
+    private static IReadOnlyList<Party> StarterParties() =>
         Enumerable.Range(1, PartyMaxCount)
             .Select(partyId => new Party(
                 partyId,

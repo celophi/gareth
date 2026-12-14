@@ -1,8 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Gareth.Api.ErrorHandling;
 
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "AddExceptionHandler in Program creates it.")]
 internal sealed class BadRequestExceptionHandler(IProblemDetailsService problemDetailsService, ILogger<BadRequestExceptionHandler> logger)
     : IExceptionHandler
 {

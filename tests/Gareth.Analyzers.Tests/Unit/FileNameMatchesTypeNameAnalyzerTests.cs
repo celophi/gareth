@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 
 namespace Gareth.Analyzers.Tests.Unit;
@@ -38,7 +39,7 @@ public class FileNameMatchesTypeNameAnalyzerTests
         var diagnostics = await AnalyzerRunner.GetDiagnosticsAsync(_analyzer, source, fileName);
 
         Then("I expect the type to be reported");
-        diagnostics.Select(diagnostic => diagnostic.GetMessage()).Should().Equal(expectedMessage);
+        diagnostics.Select(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture)).Should().Equal(expectedMessage);
     }
 
     [Fact(DisplayName = "File name matches type name analyzer should report an error at the type name with a link to the rule")]

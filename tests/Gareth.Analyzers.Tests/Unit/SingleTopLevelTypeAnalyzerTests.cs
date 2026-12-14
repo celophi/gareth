@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 
 namespace Gareth.Analyzers.Tests.Unit;
@@ -38,7 +39,7 @@ public class SingleTopLevelTypeAnalyzerTests
         var diagnostics = await AnalyzerRunner.GetDiagnosticsAsync(_analyzer, source, "Book.cs");
 
         Then("I expect the second type to be reported");
-        diagnostics.Select(diagnostic => diagnostic.GetMessage()).Should().Equal(expectedMessage);
+        diagnostics.Select(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture)).Should().Equal(expectedMessage);
     }
 
     [Fact(DisplayName = "Single top level type analyzer should report every top-level type after the first")]
@@ -63,7 +64,7 @@ public class SingleTopLevelTypeAnalyzerTests
         var diagnostics = await AnalyzerRunner.GetDiagnosticsAsync(_analyzer, source, "Book.cs");
 
         Then("I expect the second and third types to be reported");
-        diagnostics.Select(diagnostic => diagnostic.GetMessage()).Should().Equal(
+        diagnostics.Select(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture)).Should().Equal(
             "File 'Book.cs' already contains the top-level type 'Book'. Move 'Author' to a file of its own.",
             "File 'Book.cs' already contains the top-level type 'Book'. Move 'Loan' to a file of its own.");
     }

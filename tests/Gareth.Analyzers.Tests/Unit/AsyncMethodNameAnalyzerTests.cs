@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 
 namespace Gareth.Analyzers.Tests.Unit;
@@ -54,7 +55,7 @@ public class AsyncMethodNameAnalyzerTests
         var diagnostics = await AnalyzerRunner.GetDiagnosticsAsync(_analyzer, source);
 
         Then("I expect the method to be reported");
-        diagnostics.Select(diagnostic => diagnostic.GetMessage()).Should().Equal(
+        diagnostics.Select(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture)).Should().Equal(
             "Method 'Load' is asynchronous, so its name must end with 'Async'. Rename it to 'LoadAsync'.");
     }
 
@@ -75,7 +76,7 @@ public class AsyncMethodNameAnalyzerTests
         var diagnostics = await AnalyzerRunner.GetDiagnosticsAsync(_analyzer, source);
 
         Then("I expect the interface method to be reported");
-        diagnostics.Select(diagnostic => diagnostic.GetMessage()).Should().Equal(
+        diagnostics.Select(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture)).Should().Equal(
             "Method 'CountBooks' is asynchronous, so its name must end with 'Async'. Rename it to 'CountBooksAsync'.");
     }
 
@@ -101,7 +102,7 @@ public class AsyncMethodNameAnalyzerTests
         var diagnostics = await AnalyzerRunner.GetDiagnosticsAsync(_analyzer, source);
 
         Then("I expect the local function to be reported");
-        diagnostics.Select(diagnostic => diagnostic.GetMessage()).Should().Equal(
+        diagnostics.Select(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture)).Should().Equal(
             "Method 'Fetch' is asynchronous, so its name must end with 'Async'. Rename it to 'FetchAsync'.");
     }
 
@@ -210,7 +211,7 @@ public class AsyncMethodNameAnalyzerTests
 
         Then("I expect the method to be reported");
         var diagnostic = diagnostics.Should().ContainSingle().Subject;
-        diagnostic.GetMessage().Should().Be(
+        diagnostic.GetMessage(CultureInfo.InvariantCulture).Should().Be(
             "Method 'IncrementCount' is asynchronous, so its name must end with 'Async'. Rename it to 'IncrementCountAsync'.");
 
         Then("I expect it to be reported in the .razor file, on line 12");

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
 namespace Gareth.Api.Cdn;
@@ -31,6 +32,8 @@ public static class CdnEndpoints
     private static string Resolve(string path, string contentRootPath) =>
         Path.IsPathRooted(path) ? path : Path.GetFullPath(Path.Combine(contentRootPath, path));
 
+    [SuppressMessage("Testability", "BSP0006:Use a provider for the clock, randomness, new GUIDs and files",
+        Justification = "The CDN serves the game's asset files straight from disk, and its tests give it a temporary directory.")]
     private static IResult Serve(string relativePath, CdnOptions options)
     {
         var match = PerLanguageCatalog.Match(relativePath);

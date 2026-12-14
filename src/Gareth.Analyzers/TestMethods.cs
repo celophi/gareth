@@ -14,6 +14,9 @@ internal static class TestMethods
         "Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute",
     ];
 
+    public static bool IsTestFrameworkReferencedBy(Compilation compilation) =>
+        TestAttributeNames.Any(name => compilation.GetTypeByMetadataName(name) is not null);
+
     public static bool IsTestMethod(IMethodSymbol method) =>
         method.GetAttributes().Any(attribute => InheritsFromTestAttribute(attribute.AttributeClass));
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 
 namespace Gareth.Analyzers.Tests.Unit;
@@ -33,7 +34,7 @@ public class NoCommentsAnalyzerTests
         var diagnostic = diagnostics.Should().ContainSingle().Subject;
         diagnostic.Id.Should().Be("BSP0005");
         diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
-        diagnostic.GetMessage().Should().Be(
+        diagnostic.GetMessage(CultureInfo.InvariantCulture).Should().Be(
             "Remove this comment. Say it in the code, with names and types, or in a test or the docs.");
 
         Then("I expect it to be at the comment");

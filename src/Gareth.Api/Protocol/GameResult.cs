@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Gareth.Infrastructure.Providers.Signing;
 using Microsoft.Extensions.Options;
@@ -22,7 +23,7 @@ public sealed class GameResult(object payload) : IResult
         response.ContentType = GameHeaders.ContentType;
         response.ContentLength = wire.Length;
         response.Headers[GameHeaders.Signature] = signer.Sign(wire);
-        response.Headers[GameHeaders.ServerTimestamp] = timeProvider.GetUtcNow().ToUnixTimeSeconds().ToString();
+        response.Headers[GameHeaders.ServerTimestamp] = timeProvider.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
         response.Headers[GameHeaders.ServerHash] = options.ServerHash;
 
         if (!string.IsNullOrEmpty(options.CatalogHash))

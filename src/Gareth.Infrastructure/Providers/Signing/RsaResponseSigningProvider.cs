@@ -15,6 +15,8 @@ internal sealed class RsaResponseSigningProvider : IResponseSigningProvider, IDi
 
     public string PublicKeyFingerprint { get; }
 
+    public static RsaResponseSigningProvider FromPemFile(string privateKeyPath) => new(File.ReadAllText(privateKeyPath));
+
     public string Sign(byte[] data) =>
         Convert.ToBase64String(_rsa.SignData(data, HashAlgorithmName.SHA1, RSASignaturePadding.Pkcs1));
 

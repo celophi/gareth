@@ -22,7 +22,7 @@ public class ClientIdSpecification : IClassFixture<WebApplicationFactoryFixture>
         RegisteredAt = Defaults.RegisteredAtUnixSeconds,
     };
 
-    private PlayerDataModel? _player = new()
+    private readonly PlayerDataModel? _player = new()
     {
         Number = Defaults.AccountNumber,
         RegisteredAt = Defaults.RegisteredAtUnixSeconds,
