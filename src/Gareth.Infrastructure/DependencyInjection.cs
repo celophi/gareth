@@ -36,7 +36,7 @@ public static class DependencyInjection
             {
                 Directory = ResolvePath(
                     provider.GetRequiredService<IHostEnvironment>(),
-                    configuration[$"{MasterDataOptions.Section}:Directory"] ?? "build/master"),
+                    configuration[$"{MasterDataOptions.Section}:Directory"] ?? MasterDataOptions.DefaultDirectory),
             }));
 
         services.AddSingleton<IRequestLogProvider>(_ => new InMemoryRequestLogProvider(RequestLogCapacity));

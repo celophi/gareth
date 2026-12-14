@@ -99,7 +99,10 @@ public sealed class AsyncMethodNameAnalyzer : DiagnosticAnalyzer
             .Any(interfaceMethod => SymbolEqualityComparer.Default.Equals(
                 method.ContainingType.FindImplementationForInterfaceMember(interfaceMethod), method));
 
-    private static bool IsEntryPoint(IMethodSymbol method) => method.IsStatic && method.Name == "Main";
+    private static bool IsEntryPoint(IMethodSymbol method) =>
+        method.IsStatic
+        && (method.Name == WellKnownMemberNames.EntryPointMethodName
+            || method.Name == WellKnownMemberNames.TopLevelStatementsEntryPointMethodName);
 
     private static void Report(IMethodSymbol method, Location? location, Action<Diagnostic> reportDiagnostic)
     {

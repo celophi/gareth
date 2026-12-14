@@ -120,7 +120,6 @@ public sealed class Player
                         slot switch
                         {
                             0 => StarterRoster.AvatarCharacterId,
-                            1 when partyId == 1 => StarterRoster.CompanionCharacterId,
                             _ => string.Empty,
                         },
                         string.Empty,

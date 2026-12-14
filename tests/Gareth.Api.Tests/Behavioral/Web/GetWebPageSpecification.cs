@@ -23,4 +23,25 @@ public class GetWebPageSpecification : IClassFixture<WebApplicationFactoryFixtur
         (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
             .Should().Contain("No notices on this server.");
     }
+
+    [Fact(DisplayName = "Get web page should declare an inline icon, since the game's web view shows an error dialog when any request the page makes fails")]
+    public async Task Test2()
+    {
+        When("I open the in-game web page");
+        var response = await _httpClient.GetAsync("/web/announcement", TestContext.Current.CancellationToken);
+
+        Then("I expect the page to name a data icon, so the web view never asks for one");
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
+            .Should().Contain("<link rel=\"icon\" href=\"data:,\">");
+    }
+
+    [Fact(DisplayName = "Get favicon should return no content instead of not found, since the game's web view shows an error dialog for a failed request")]
+    public async Task Test3()
+    {
+        When("I get the favicon");
+        var response = await _httpClient.GetAsync("/favicon.ico", TestContext.Current.CancellationToken);
+
+        Then("I expect no content");
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.NoContent);
+    }
 }

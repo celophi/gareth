@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.example.fixture"
+    android:versionCode="1"
+    android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="31" />
+    <application
+        android:label="Fixture"
+        android:allowBackup="false"
+        android:extractNativeLibs="true"
+        android:resizeableActivity="false">
+        <activity android:name=".Main" android:exported="true" />
+    </application>
+</manifest>

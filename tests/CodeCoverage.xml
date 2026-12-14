@@ -9,6 +9,7 @@
         <ModulePath>.*[/\\]Gareth\.Infrastructure\.dll$</ModulePath>
         <ModulePath>.*[/\\]Gareth\.Shared\.dll$</ModulePath>
         <ModulePath>.*[/\\]Gareth\.Analyzers\.dll$</ModulePath>
+        <ModulePath>.*[/\\]Gareth\.Tools\.dll$</ModulePath>
       </Include>
     </ModulePaths>
     <Sources>

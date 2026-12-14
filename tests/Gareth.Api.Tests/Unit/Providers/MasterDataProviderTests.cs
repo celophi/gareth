@@ -216,7 +216,7 @@ public sealed class MasterDataProviderTests : IDisposable
     private void WriteTable(string table, string json) => File.WriteAllText(Path.Combine(_directory, $"{table}.json"), json);
 
     private static string RepositoryMasterDirectory() =>
-        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "build", "master"));
+        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "data", "server", "master"));
 
     #endregion
 }

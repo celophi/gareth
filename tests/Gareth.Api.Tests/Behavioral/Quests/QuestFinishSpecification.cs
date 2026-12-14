@@ -253,13 +253,13 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         When("I finish the quest");
         var response = await FinishQuestAsync();
 
-        Then("I expect the starter party as six entries with blanks for the empty places");
+        Then("I expect the starter party, the avatar alone, as six entries with blanks for the empty places");
         var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
         var blank = new QuestPartyCharacterStructViewModel(string.Empty, 0, 0, 0, 0, false, false);
         body.PartyCharacters.Should().Equal(
             new QuestPartyCharacterStructViewModel(StarterRoster.AvatarCharacterId, 600211101001, 0, 1, StarterRoster.StarterLevel, false, false),
             blank,
-            new QuestPartyCharacterStructViewModel(StarterRoster.CompanionCharacterId, 600210305001, 0, 3, StarterRoster.StarterLevel, false, false),
+            blank,
             blank,
             blank,
             blank);

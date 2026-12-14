@@ -63,7 +63,8 @@ public class GetAssetSpecification : IClassFixture<CdnWebApplicationFactoryFixtu
     }
 
     [Theory(DisplayName = "Get asset should return not found when ")]
-    [InlineData("no directory has the file", $"Android/{CatalogHash}/44444444444444444444444444444444.bundle")]
+    [InlineData("no directory has the file and its hash folder holds more than one file", $"Android/{CatalogHash}/44444444444444444444444444444444.bundle")]
+    [InlineData("no directory has the file or its hash folder", "Android/77777777777777777777777777777777/44444444444444444444444444444444.bundle")]
     [InlineData("only the asset pack has a file outside the Android folder", "notices-in-pack.txt")]
     [InlineData("a language folder bundle exists nowhere", $"Android/{CatalogHash}/en/44444444444444444444444444444444.bundle")]
     public async Task Test5(string _, string relativePath)
@@ -92,6 +93,18 @@ public class GetAssetSpecification : IClassFixture<CdnWebApplicationFactoryFixtu
 
         Then("I expect not found instead of the outside file");
         context.Response.StatusCode.Should().Be((int)HttpStatusCode.NotFound);
+    }
+
+    [Theory(DisplayName = "Get asset should serve the only file in the bundle's hash folder when the CDN lacks the name, since a bundle keeps its content hash when a later catalog renames it, for ")]
+    [InlineData("a shared bundle", $"Android/{RenamedBundleHash}/77777777777777777777777777777777.bundle")]
+    [InlineData("a bundle in a language folder", $"Android/{RenamedBundleHash}/en/77777777777777777777777777777777.bundle")]
+    public async Task Test7(string _, string relativePath)
+    {
+        When("I get a bundle by the name the APK's catalog gives it");
+        var response = await GetAssetAsync(relativePath);
+
+        Then("I expect the bundle that has the same hash");
+        await ShouldBeFileAsync(response, "renamed bundle");
     }
 
     #region Helpers

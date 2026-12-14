@@ -5,6 +5,7 @@
     <Project Path="src/Gareth.Domain/Gareth.Domain.csproj" />
     <Project Path="src/Gareth.Infrastructure/Gareth.Infrastructure.csproj" />
     <Project Path="src/Gareth.Shared/Gareth.Shared.csproj" />
+    <Project Path="src/Gareth.Tools/Gareth.Tools.csproj" />
     <Project Path="src/Gareth/Gareth.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -12,5 +13,6 @@
     <Project Path="tests/Gareth.Api.Tests/Gareth.Api.Tests.csproj" />
     <Project Path="tests/Gareth.Testing/Gareth.Testing.csproj" />
     <Project Path="tests/Gareth.Tests/Gareth.Tests.csproj" />
+    <Project Path="tests/Gareth.Tools.Tests/Gareth.Tools.Tests.csproj" />
   </Folder>
 </Solution>

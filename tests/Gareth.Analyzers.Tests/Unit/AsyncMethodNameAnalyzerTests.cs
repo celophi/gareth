@@ -219,4 +219,22 @@ public class AsyncMethodNameAnalyzerTests
         mappedSpan.Path.Should().Be("Components/Pages/Counter.razor");
         (mappedSpan.StartLinePosition.Line + 1).Should().Be(12);
     }
+
+    [Fact(DisplayName = "Async method name analyzer should not report the program's entry point when it is top-level statements that await")]
+    public async Task Test8()
+    {
+        Given("a program whose top-level statements await");
+        var source = """
+            using System.Threading.Tasks;
+
+            await Task.Yield();
+            return 0;
+            """;
+
+        When("I analyze the program");
+        var diagnostics = await AnalyzerRunner.GetDiagnosticsAsync(_analyzer, source, "Program.cs", outputKind: Microsoft.CodeAnalysis.OutputKind.ConsoleApplication);
+
+        Then("I expect nothing to be reported, because the compiler names that method");
+        diagnostics.Should().BeEmpty();
+    }
 }

@@ -37,11 +37,7 @@ public static class ExpectedViewModels
             partyId,
             [
                 new PartySlotStructViewModel(StarterRoster.AvatarCharacterId, string.Empty, 0, 0),
-                new PartySlotStructViewModel(
-                    partyId == Player.StarterPartyId ? StarterRoster.CompanionCharacterId : string.Empty,
-                    string.Empty,
-                    0,
-                    0),
+                new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0),
                 new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0),
             ],
             [],

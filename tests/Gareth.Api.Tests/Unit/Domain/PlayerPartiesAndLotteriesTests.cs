@@ -152,4 +152,20 @@ public class PlayerPartiesAndLotteriesTests
         Then("I expect a limit of one to be reached, two not to be, and zero to mean no limit");
         limits.Should().Equal(true, false, false);
     }
+
+    [Fact(DisplayName = "A new player should own the companion but start with the avatar alone in every party, since the tutorial's party edit puts the companion in the first empty slot and 1-2's battle tutorial then waits for a tap on slot 2")]
+    public void Test10()
+    {
+        Given("a newly enrolled player");
+        var player = Player.Enroll(AccountNumber.From(Defaults.AccountNumber), Defaults.RegisteredAt);
+
+        When("I list the parties and the characters");
+        var parties = player.PartiesOrStarter();
+        var characters = player.AllCharacters();
+
+        Then("I expect the companion owned, and only the avatar placed");
+        characters.Select(character => character.CharacterId).Should().Contain(StarterRoster.CompanionCharacterId);
+        parties.Should().AllSatisfy(party => party.Slots.Select(slot => slot.MainCharacterId).Should()
+            .Equal(StarterRoster.AvatarCharacterId, string.Empty, string.Empty));
+    }
 }
