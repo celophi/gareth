@@ -1,0 +1,14 @@
+<Project>
+
+  <!--
+    Every project is built with our Roslyn analyzers, and their rules are errors, so a violation fails the
+    build (ADR 0004). The analyzer project is the only exception: it can't analyze itself.
+  -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Gareth.Analyzers'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Gareth.Analyzers/Gareth.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

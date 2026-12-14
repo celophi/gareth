@@ -1,0 +1,26 @@
+@Gareth.Api_HostAddress = http://localhost:8900
+@AdminKey = dev-admin-key
+
+GET {{Gareth.Api_HostAddress}}/maintenance?t=0
+
+###
+
+POST {{Gareth.Api_HostAddress}}/v1.0/auth/initialize
+Content-Type: application/json
+
+{"device_id": "dev-device", "token": "-----BEGIN PUBLIC KEY-----\nplaceholder\n-----END PUBLIC KEY-----\n"}
+
+###
+
+GET {{Gareth.Api_HostAddress}}/admin/status
+X-Admin-Key: {{AdminKey}}
+
+###
+
+GET {{Gareth.Api_HostAddress}}/admin/accounts
+X-Admin-Key: {{AdminKey}}
+
+###
+
+GET {{Gareth.Api_HostAddress}}/admin/requests?count=20
+X-Admin-Key: {{AdminKey}}

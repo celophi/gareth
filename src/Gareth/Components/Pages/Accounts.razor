@@ -1,0 +1,66 @@
+@page "/accounts"
+@attribute [StreamRendering]
+@inject IGarethApiClient Api
+
+<PageTitle>Accounts · Gareth</PageTitle>
+
+<h1>Accounts</h1>
+
+@if (errorMessage is not null)
+{
+    <p class="notice notice-error" role="alert">@errorMessage</p>
+}
+else if (accounts is null)
+{
+    <p role="status">Loading accounts…</p>
+}
+else if (accounts.Count == 0)
+{
+    <p>No accounts yet. A device creates one the first time it starts the game.</p>
+}
+else
+{
+    <div class="table-scroll" role="region" aria-labelledby="accounts-caption" tabindex="0">
+        <table>
+            <caption id="accounts-caption">@accounts.Count accounts, oldest first</caption>
+            <thead>
+                <tr>
+                    <th scope="col">User id</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">x_uid</th>
+                    <th scope="col">GGL uuid</th>
+                    <th scope="col">Registered (UTC)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var account in accounts)
+                {
+                    <tr>
+                        <td>@(account.UserId?.ToString() ?? "Not enrolled yet")</td>
+                        <td>@(account.UserId is null ? "None" : string.IsNullOrEmpty(account.Name) ? "(not named yet)" : account.Name)</td>
+                        <td><code>@account.XUid</code></td>
+                        <td><code>@account.Uuid</code></td>
+                        <td><time datetime="@account.RegisteredAt.ToString("O")">@account.RegisteredAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss")</time></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<AccountSummary>? accounts;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            accounts = await Api.ListAccountsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Could not load the accounts. Is the API running, and is the admin key right?";
+        }
+    }
+}

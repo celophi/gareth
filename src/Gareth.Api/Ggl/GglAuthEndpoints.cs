@@ -1,0 +1,40 @@
+using Gareth.Domain.Identity;
+using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
+
+namespace Gareth.Api.Ggl;
+
+public static class GglAuthEndpoints
+{
+    public static IEndpointRouteBuilder MapGglAuthEndpoints(this IEndpointRouteBuilder app)
+    {
+        var auth = app.MapGroup("/v1.0/auth").WithTags("GGL");
+
+        auth.MapMethods("/initialize", [HttpMethods.Get, HttpMethods.Post], InitializeAsync).WithName("GglInitialize");
+        auth.MapMethods("/authorize", [HttpMethods.Get, HttpMethods.Post], AuthorizeAsync).WithName("GglAuthorize");
+        auth.MapMethods("/x_uid", [HttpMethods.Get, HttpMethods.Post], GetXUidAsync).WithName("GglXUid");
+
+        return app;
+    }
+
+    private static async Task<IResult> InitializeAsync(GglRequest<GglInitializeRequestViewModel> request, IIdentityService identityService)
+    {
+        var account = await identityService.RegisterAsync(request.Payload.DeviceId, request.Payload.Token);
+
+        return TypedResults.Json(new GglUuidResponseViewModel(account.Uuid.Value), GglJson.Options);
+    }
+
+    private static async Task<IResult> AuthorizeAsync(HttpRequest request, IIdentityService identityService)
+    {
+        var account = await identityService.GetByUuidAsync(OAuthHeader.RequestorId(request.Headers[HeaderNames.Authorization]));
+
+        return TypedResults.Json(new GglUuidResponseViewModel(account.Uuid.Value), GglJson.Options);
+    }
+
+    private static async Task<IResult> GetXUidAsync(HttpRequest request, IIdentityService identityService, IOptions<GglOptions> options)
+    {
+        var account = await identityService.GetByUuidAsync(OAuthHeader.RequestorId(request.Headers[HeaderNames.Authorization]));
+
+        return TypedResults.Json(new GglXUidResponseViewModel(account.XUid.ToString(), options.Value.AppId), GglJson.Options);
+    }
+}

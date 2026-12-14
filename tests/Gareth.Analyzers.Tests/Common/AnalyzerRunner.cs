@@ -1,0 +1,55 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
+
+namespace Gareth.Analyzers.Tests.Common;
+
+public static class AnalyzerRunner
+{
+    private static readonly MetadataReference[] FrameworkReferences =
+        ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator)
+            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+            .ToArray();
+
+    public static async Task<IReadOnlyList<Diagnostic>> GetDiagnosticsAsync(
+        DiagnosticAnalyzer analyzer,
+        string source,
+        string filePath = "Library.cs",
+        string? externalSource = null,
+        OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary,
+        IEnumerable<AdditionalText>? additionalFiles = null)
+    {
+        var references = externalSource is null
+            ? FrameworkReferences
+            : [.. FrameworkReferences, Compile("External", externalSource, "External.cs", FrameworkReferences, OutputKind.DynamicallyLinkedLibrary).ToMetadataReference()];
+
+        var compilation = Compile("Library", source, filePath, references, outputKind);
+
+        return await compilation
+            .WithAnalyzers([analyzer], new AnalyzerOptions([.. additionalFiles ?? []]))
+            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+    }
+
+    private static CSharpCompilation Compile(
+        string assemblyName, string source, string filePath, MetadataReference[] references, OutputKind outputKind)
+    {
+        var syntaxTree = CSharpSyntaxTree.ParseText(
+            source,
+            new CSharpParseOptions(LanguageVersion.Latest),
+            path: filePath,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        var compilation = CSharpCompilation.Create(
+            assemblyName,
+            [syntaxTree],
+            references,
+            new CSharpCompilationOptions(outputKind, nullableContextOptions: NullableContextOptions.Enable));
+
+        compilation.GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Should().BeEmpty("the test source should compile");
+
+        return compilation;
+    }
+}

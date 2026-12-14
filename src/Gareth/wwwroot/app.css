@@ -1,0 +1,244 @@
+:root {
+    --text: #1a1a1a;
+    --muted: #4a4a4a;
+    --background: #ffffff;
+    --surface: #f3f4f6;
+    --border: #8a8f98;
+    --accent: #0b5cad;
+    --accent-text: #ffffff;
+    --focus: #b8460b;
+    --error-text: #8a1111;
+    --error-surface: #fdecec;
+    --ok-text: #1d5e20;
+    color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --text: #f2f2f2;
+        --muted: #c8c8c8;
+        --background: #121417;
+        --surface: #1e2227;
+        --border: #7d8590;
+        --accent: #8cc4ff;
+        --accent-text: #0d1117;
+        --focus: #ffb27a;
+        --error-text: #ffb4b4;
+        --error-surface: #3a1414;
+        --ok-text: #9be29f;
+    }
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    color: var(--text);
+    background: var(--background);
+}
+
+a {
+    color: var(--accent);
+    text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+main:focus, h1:focus {
+    outline: none;
+}
+
+.skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -10rem;
+    padding: 0.5rem 1rem;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+    z-index: 10;
+}
+
+.skip-link:focus {
+    top: 1rem;
+}
+
+.site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 2rem;
+    padding: 0.75rem 1.5rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.site-name {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.site-role {
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nav-list a {
+    display: inline-block;
+    padding: 0.5rem 0.25rem;
+    min-height: 44px;
+    font-weight: 600;
+}
+
+.nav-list a.active {
+    text-decoration-thickness: 3px;
+}
+
+main {
+    max-width: 72rem;
+    padding: 1.5rem;
+}
+
+h1 {
+    margin-top: 0;
+    font-size: 1.75rem;
+}
+
+code {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 0.95em;
+}
+
+.wrap {
+    overflow-wrap: anywhere;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+    margin: 0;
+}
+
+.facts > div {
+    padding: 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+}
+
+.facts dt {
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.facts dd {
+    margin: 0.25rem 0 0;
+    font-size: 1.125rem;
+}
+
+.notice {
+    padding: 0.75rem 1rem;
+    border-left: 4px solid currentColor;
+}
+
+.notice-error {
+    color: var(--error-text);
+    background: var(--error-surface);
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+caption {
+    padding-bottom: 0.5rem;
+    text-align: left;
+    color: var(--muted);
+}
+
+th, td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+
+th {
+    background: var(--surface);
+}
+
+.numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.status-ok {
+    color: var(--ok-text);
+}
+
+.status-failed {
+    color: var(--error-text);
+    font-weight: 700;
+}
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 0.75rem 1.25rem;
+    color: var(--error-text);
+    background: var(--error-surface);
+    border-top: 2px solid currentColor;
+    z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.25rem;
+    cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
