@@ -8,6 +8,8 @@ internal interface IGameDatabaseProvider
 
     Task<long> NextAccountNumberAsync();
 
+    Task SetAccountNumberFloorAsync(long number);
+
     Task InsertAccountAsync(AccountDataModel account);
 
     Task<AccountDataModel?> GetAccountByUuidAsync(string uuid);
@@ -19,6 +21,8 @@ internal interface IGameDatabaseProvider
     Task<int> CountAccountsAsync();
 
     Task<bool> InsertPlayerIfAbsentAsync(PlayerDataModel player);
+
+    Task UpdatePlayerAsync(PlayerDataModel player);
 
     Task<PlayerDataModel?> GetPlayerByNumberAsync(long number);
 

@@ -65,4 +65,38 @@ public class HomeTests : BunitContext
         Then("I expect an alert saying the status could not be loaded");
         cut.Find("[role=alert]").TextContent.Should().Contain("Could not load the server status");
     }
+
+    [Fact(DisplayName = "Status page should say players see the maintenance notice when maintenance is on")]
+    public void Test5()
+    {
+        Given("the api returns a status with maintenance on");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Status = () => Task.FromResult(Status with { MaintenanceEnabled = true }) });
+
+        When("I show the status page");
+        var cut = Render<Home>();
+
+        Then("I expect the maintenance fact to say it is on and what players see");
+        cut.FindAll("dl.facts > div")
+            .Single(fact => fact.QuerySelector("dt")!.TextContent == "Maintenance")
+            .QuerySelector("dd")!.TextContent.Should().Be("On: players see the maintenance notice");
+    }
+
+    [Fact(DisplayName = "Status page should show the catalog hash as code when one is set")]
+    public void Test6()
+    {
+        Given("the api returns a status with a catalog hash");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Status = () => Task.FromResult(Status with { CatalogHash = "21c60e465c3740f04c610121702a7005" }),
+        });
+
+        When("I show the status page");
+        var cut = Render<Home>();
+
+        Then("I expect the catalog hash in a code element and no built-in catalog note");
+        cut.FindAll("dl.facts > div")
+            .Single(fact => fact.QuerySelector("dt")!.TextContent == "Asset catalog hash")
+            .QuerySelector("dd code")!.TextContent.Should().Be("21c60e465c3740f04c610121702a7005");
+        cut.Markup.Should().NotContain("built-in catalog");
+    }
 }

@@ -131,6 +131,16 @@ public class ClientIdSpecification : IClassFixture<WebApplicationFactoryFixture>
                 Gender = 0,
                 FavoriteMasterCharacterId = 0,
                 CompletedTutorialIds = new List<long>(),
+                Lotteries = new List<LotteryDataModel>
+                {
+                    new LotteryDataModel
+                    {
+                        MasterLotteryId = 6002000101,
+                        DrawCount = 0,
+                        LastDrawAt = Defaults.UtcNowUnixSeconds,
+                        RegisteredAt = Defaults.UtcNowUnixSeconds,
+                    },
+                },
                 RegisteredAt = Defaults.UtcNowUnixSeconds,
             })),
             Times.Once());

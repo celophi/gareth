@@ -33,6 +33,14 @@ public sealed class DeviceAccount
         DateTimeOffset registeredAt) =>
         new(number, uuid, deviceId ?? string.Empty, publicKey, registeredAt);
 
+    public static DeviceAccount Import(
+        AccountNumber number,
+        GglUuid uuid,
+        string? deviceId,
+        DevicePublicKey publicKey,
+        DateTimeOffset registeredAt) =>
+        new(number, uuid, deviceId ?? string.Empty, publicKey, registeredAt);
+
     public static DeviceAccount Reconstitute(
         AccountNumber number,
         GglUuid uuid,

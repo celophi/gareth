@@ -21,4 +21,16 @@ public enum GameErrorType
 
     [Description("No player has the supplied user id. A device enrolls its player with client/id first.")]
     PlayerNotFound,
+
+    [Description("No MasterLottery row matches the supplied lottery id.")]
+    LotteryNotFound,
+
+    [Description("The import must name an account number and a uuid.")]
+    ImportInvalid,
+
+    [Description("The lottery has reached its draw limit for this player.")]
+    LotteryLimitReached,
+
+    [Description("The tutorial lottery cannot grant this character: it is not in the tutorial pool, or a different character was already confirmed.")]
+    TutorialLotteryInvalid,
 }

@@ -1,3 +1,7 @@
+using Gareth.Domain.Identity;
+using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
+
 namespace Gareth.Domain.Players;
 
 public interface IPlayerService
@@ -7,4 +11,23 @@ public interface IPlayerService
     Task<Player> GetAsync(string? userId);
 
     Task<UserStatus> GetStatusAsync(string? userId);
+
+    Task<Player> UpdateProfileAsync(string? userId, UserUpdate update);
+
+    Task<Player> CompleteTutorialsAsync(string? userId, IEnumerable<long> masterTutorialIds);
+
+    Task<QuestChapterView> GetQuestChapterAsync(string? userId, long masterQuestChapterId);
+
+    Task<QuestFinishOutcome> FinishQuestAsync(string? userId, long masterQuestChapterId, bool isCleared, int clearTime);
+
+    Task<(UserStatus UserStatus, IReadOnlyList<Party> Parties)> SetPartiesAsync(
+        string? userId, IReadOnlyList<Party> parties, int? selectedPartyId);
+
+    Task<CharacterRecord> GrantTutorialCharacterAsync(string? userId, long masterCharacterId);
+
+    IReadOnlyList<PlayerWeapon> WeaponsOf(Player player);
+
+    IReadOnlyList<WeaponLevel> WeaponLevelsOf(Player player);
+
+    IReadOnlyList<QuestChapterView> QuestChaptersOf(Player player);
 }

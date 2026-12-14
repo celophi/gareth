@@ -1,5 +1,9 @@
 # Gareth
 
+[![Tests and coverage](https://github.com/celophi/gareth/actions/workflows/coverage.yml/badge.svg?branch=master)](https://github.com/celophi/gareth/actions/workflows/coverage.yml?query=branch%3Amaster)
+[![Line coverage](https://github.com/celophi/gareth/raw/badges/line-coverage.svg)](https://github.com/celophi/gareth/actions/workflows/coverage.yml?query=branch%3Amaster)
+[![Branch coverage](https://github.com/celophi/gareth/raw/badges/branch-coverage.svg)](https://github.com/celophi/gareth/actions/workflows/coverage.yml?query=branch%3Amaster)
+
 A game server for the Echoes of Mana Android client (v1.13.1, patched to talk to it), with an operator dashboard.
 It is a .NET 10 ASP.NET Core minimal API plus a Blazor Web App, built from the
 [blazor-startup-project](https://github.com/celophi/blazor-startup-project) template, and it follows the
@@ -120,10 +124,40 @@ The testing standard is the template's ([ADR 0002](docs/adr/0002-behavioral-test
   - OAuth header parsing;
   - each provider. The MongoDB provider's tests start a `mongo:8.0` container with Testcontainers, so
     `dotnet test` needs Docker.
-- `tests/Gareth.Tests/` has bUnit tests of each dashboard page, including accessibility markup, and unit tests
-  of the API client.
+- `tests/Gareth.Tests/` has bUnit tests of each dashboard page and the main layout, including accessibility
+  markup, and unit tests of the API client. `Host/` runs the whole dashboard in memory, with the API client
+  stubbed, to check routing and the not found page.
 
 Every test is written as `Given`, `When` and `Then` steps, enforced by [BSP0004](docs/analyzers/BSP0004.md).
+
+### Coverage
+
+```bash
+dotnet scripts/coverage.cs          # run every test with coverage, then print line and branch coverage
+dotnet scripts/coverage.cs --open   # the same, then open the HTML report
+```
+
+The script is a .NET 10 file-based app, so it runs the same way on Windows, macOS and Linux with only the
+SDK. On macOS and Linux, `./scripts/coverage.cs` also works.
+
+The script restores the local tools and runs `dotnet test --coverage`. It then merges each test project's
+Cobertura file with ReportGenerator into `artifacts/coverage/`:
+
+- `index.html` is the report. It marks every uncovered line and branch.
+- `Summary.txt` and `SummaryGithub.md` hold the totals for each assembly and class.
+- `Cobertura.xml` is the merged data, for other tools.
+
+The script fails, with exit code 3, when branch coverage is below 90%. A failing test fails it first, with
+the test run's exit code. The minimum is `MinimumBranchCoverage` in the script.
+
+GitHub Actions runs the script on every pull request and every push to `master`
+([`.github/workflows/coverage.yml`](.github/workflows/coverage.yml)). Each run shows the coverage summary and
+keeps the HTML report as the `coverage-report` artifact for 14 days. After a push to `master` passes, the
+workflow publishes the line and branch coverage badges to the `badges` branch, which the badges at the top
+of this README show. The script writes the same badges to `artifacts/coverage/badges/` locally.
+
+[`tests/CodeCoverage.xml`](tests/CodeCoverage.xml) says which assemblies are measured. See
+[ADR 0010](docs/adr/0010-code-coverage.md).
 
 ## Coding rules
 
@@ -143,6 +177,9 @@ The rule IDs keep the template's `BSP` prefix, so the rules stay comparable with
 Gareth.slnx                     Solution file
 Directory.Build.props           Adds the analyzers to every project
 global.json                     SDK version and test runner
+.github/workflows/coverage.yml  CI: tests, coverage report and the coverage gate
+dotnet-tools.json               Local tools (ReportGenerator)
+scripts/coverage.cs             Runs the tests with coverage and builds the report
 compose.yaml                    Local MongoDB
 ROADMAP.md                      What is ported from server.py and what is next
 docs/adr/                       Architecture Decision Records
@@ -158,4 +195,5 @@ tests/Gareth.Testing/           Test steps and helpers shared by every test proj
 tests/Gareth.Tests/             Dashboard tests (bUnit) and API client unit tests
 tests/Gareth.Api.Tests/         API behavioral and unit tests
 tests/Gareth.Analyzers.Tests/   Analyzer unit tests
+tests/CodeCoverage.xml          Which assemblies coverage measures
 ```

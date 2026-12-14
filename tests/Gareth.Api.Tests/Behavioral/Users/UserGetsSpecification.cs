@@ -1,4 +1,8 @@
 using System.Text.Json;
+using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Users;
+using Gareth.Domain.Players;
+using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.Signing;
@@ -7,9 +11,16 @@ namespace Gareth.Api.Tests.Behavioral.Users;
 
 public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
+    private const long AvatarWeaponId = 3201000032;
+    private const long CompanionWeaponId = 3201000021;
+    private const long FemaleAvatarWeaponId = 3201000050;
+    private const int LanceWeaponType = 8;
+    private const int KnifeWeaponType = 7;
+
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
     private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
 
     private PlayerDataModel? _player = new()
@@ -30,6 +41,10 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
 
+        _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
+        _masterDataProviderMock.Setup(a => a.WeaponTypeOf(AvatarWeaponId)).Returns(LanceWeaponType);
+        _masterDataProviderMock.Setup(a => a.WeaponTypeOf(CompanionWeaponId)).Returns(KnifeWeaponType);
+
         _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
         _responseSigningProviderMock
             .Setup(a => a.Sign(It.IsAny<byte[]>()))
@@ -38,29 +53,106 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         _httpClient = webApplicationFactory.CreateClient();
     }
 
-    [Fact(DisplayName = "User gets should return every collection empty, not null, for a new account")]
+    [Fact(DisplayName = "User gets should answer every table of the client's request as an array")]
     public async Task Test1()
     {
         When("I get the user data");
         var response = await GetUserAsync();
 
-        Then("I expect the response to be ok");
-        response.ShouldBeOk();
-
-        Then("I expect a success code and the following empty collections");
+        Then("I expect these table keys");
         var body = await response.ReadGameContentAsAsync<Dictionary<string, JsonElement>>();
-        body["code"].GetInt32().Should().Be(0);
-        body.Where(field => field.Key != "code").Should().OnlyContain(field =>
-            field.Value.ValueKind == JsonValueKind.Array && field.Value.GetArrayLength() == 0);
         body.Keys.Should().BeEquivalentTo(
             "code", "items", "characters", "memoryGems", "equipments", "multiParties", "parties", "points",
             "supportParties", "costumes", "weapons", "weaponLevels", "linkLevels", "questChapters", "questStatuses",
             "questEpisodeTickets", "stamps", "titles", "tutorials", "exchanges", "lotteries", "bingoMissionSheets",
             "rankingParties", "abysses", "abyssTickets", "abyssCharacters", "tokens");
+
+        Then("I expect every table to be an array, since the client's repositories iterate them");
+        body.Where(field => field.Value.ValueKind != JsonValueKind.Array).Should()
+            .OnlyContain(field => field.Key == "code");
+    }
+
+    [Fact(DisplayName = "User gets should return the avatar, the companion, their weapons and parties one to seven")]
+    public async Task Test2()
+    {
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect the starter roster the tutorial battle needs");
+        await response.ShouldBeOkWithGameResponseAsync(new UserGetsResponseViewModel
+        {
+            Characters =
+            [
+                StarterCharacter(StarterRoster.AvatarCharacterId, 600211101001, 1, AvatarWeaponId),
+                StarterCharacter(StarterRoster.CompanionCharacterId, 600210305001, 3, CompanionWeaponId),
+            ],
+            Weapons =
+            [
+                new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtUnixSeconds),
+                new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
+            ],
+            WeaponLevels =
+            [
+                new WeaponLevelStructViewModel(LanceWeaponType, 0, 1),
+                new WeaponLevelStructViewModel(KnifeWeaponType, 0, 1),
+            ],
+            Parties = [.. Enumerable.Range(1, Player.PartyMaxCount).Select(PartyWithAvatar)],
+            Lotteries =
+            [
+                new LotteryStructViewModel(
+                    Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtUnixSeconds, 0, 0, 0, Defaults.RegisteredAtUnixSeconds),
+            ],
+        });
+    }
+
+    [Fact(DisplayName = "User gets should return the stored characters and parties instead of the starter set")]
+    public async Task Test3()
+    {
+        Given("the player has drawn a character and set its own parties");
+        _player = _player! with
+        {
+            Characters =
+            [
+                new CharacterDataModel
+                {
+                    CharacterId = "c00000003",
+                    MasterCharacterId = 600210305001,
+                    Rarity = 3,
+                    MasterWeaponId = CompanionWeaponId,
+                    RegisteredAt = Defaults.UtcNowUnixSeconds,
+                },
+            ],
+            CharacterSequence = 3,
+            Parties =
+            [
+                new PartyDataModel
+                {
+                    PartyId = 1,
+                    Slots =
+                    [
+                        new PartySlotDataModel { MainCharacterId = "c00000003" },
+                        new PartySlotDataModel { MainCharacterId = "c00000001" },
+                        new PartySlotDataModel(),
+                    ],
+                },
+            ],
+            SelectedPartyId = 1,
+        };
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect the drawn character and only the stored party");
+        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
+        body.Characters.Should().HaveCount(3);
+        body.Characters.Should().ContainSingle(character => character.CharacterId == "c00000003");
+        body.Parties.Should().ContainSingle();
+        body.Parties[0].Slots.Select(slot => slot.MainCharacterId).Should()
+            .BeEquivalentTo(["c00000003", "c00000001", ""]);
     }
 
     [Fact(DisplayName = "User gets should return the player's completed tutorials")]
-    public async Task Test3()
+    public async Task Test4()
     {
         Given("the player has completed two tutorials");
         _player = _player! with { CompletedTutorialIds = [14001000001, 14001000002] };
@@ -70,11 +162,12 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
         Then("I expect the tutorials as master tutorial ids");
         var body = await response.ReadGameContentAsAsync<Dictionary<string, JsonElement>>();
-        body["tutorials"].GetRawText().Should().Be("[{\"masterTutorialId\":14001000001},{\"masterTutorialId\":14001000002}]");
+        body["tutorials"].GetRawText().Should().Be(
+            "[{\"masterTutorialId\":14001000001},{\"masterTutorialId\":14001000002}]");
     }
 
     [Fact(DisplayName = "User gets should return bad request when no player has the user id")]
-    public async Task Test2()
+    public async Task Test5()
     {
         Given("no player has the user id");
         _player = default;
@@ -88,9 +181,83 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             "No player has the supplied user id. A device enrolls its player with client/id first.");
     }
 
+    [Fact(DisplayName = "User gets should return the female avatar with her own weapon when the player chose female")]
+    public async Task Test6()
+    {
+        Given("the player is female");
+        _player = _player! with { Gender = 2 };
+        _masterDataProviderMock.Setup(a => a.WeaponTypeOf(FemaleAvatarWeaponId)).Returns(KnifeWeaponType);
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect the female avatar and her weapon");
+        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
+        body.Characters.Should().ContainSingle(character => character.CharacterId == StarterRoster.AvatarCharacterId)
+            .Which.Should().BeEquivalentTo(new { MasterCharacterId = 600211102001L, MasterWeaponId = FemaleAvatarWeaponId });
+        body.Weapons.Select(weapon => weapon.MasterWeaponId).Should().Equal(FemaleAvatarWeaponId, CompanionWeaponId);
+    }
+
+    [Theory(DisplayName = "User gets should return bad request when the body is ")]
+    [InlineData("not a packed game body", "application/game-body", "not packed")]
+    [InlineData("a packed JSON null", "application/game-body", null)]
+    public async Task Test7(string _, string contentType, string? text)
+    {
+        Given("a request body the game protocol cannot read");
+        var content = new ByteArrayContent(text is null
+            ? Gareth.Api.Protocol.GameBodyCodec.Pack("null"u8.ToArray())
+            : System.Text.Encoding.UTF8.GetBytes(text));
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/user/gets") { Content = content };
+        request.Headers.Add("x-player-id", Defaults.PlayerId);
+
+        When("I get the user data");
+        var response = await _httpClient.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Then("I expect bad request and no player lookup");
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
+        _gameDatabaseProviderMock.Verify(a => a.GetPlayerByNumberAsync(It.IsAny<long>()), Times.Never());
+    }
+
     #region Helpers
 
-    private Task<HttpResponseMessage> GetUserAsync() => _httpClient.PostGameAsync("/api/user/gets", _request, Defaults.PlayerId);
+    private Task<HttpResponseMessage> GetUserAsync() =>
+        _httpClient.PostGameAsync("/api/user/gets", _request, Defaults.PlayerId);
+
+    private static CharacterStructViewModel StarterCharacter(string characterId, long masterCharacterId, int rarity, long masterWeaponId) =>
+        new(
+            characterId,
+            masterCharacterId,
+            rarity,
+            0,
+            StarterRoster.StarterLevel,
+            0,
+            masterWeaponId,
+            0,
+            [],
+            [],
+            string.Empty,
+            [],
+            [],
+            false,
+            Defaults.RegisteredAtUnixSeconds);
+
+    private static PartyStructViewModel PartyWithAvatar(int partyId) =>
+        new(
+            partyId,
+            [
+                new PartySlotStructViewModel(StarterRoster.AvatarCharacterId, string.Empty, 0, 0),
+                new PartySlotStructViewModel(
+                    partyId == Player.StarterPartyId ? StarterRoster.CompanionCharacterId : string.Empty,
+                    string.Empty,
+                    0,
+                    0),
+                new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0),
+            ],
+            [],
+            0,
+            0,
+            0);
 
     #endregion
 }

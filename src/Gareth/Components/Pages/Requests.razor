@@ -33,6 +33,7 @@ else
                     <th scope="col">Status</th>
                     <th scope="col" class="numeric">Duration (ms)</th>
                     <th scope="col">Player id</th>
+                    <th scope="col">Body</th>
                 </tr>
             </thead>
             <tbody>
@@ -45,6 +46,7 @@ else
                         <td class="@(request.StatusCode >= 400 ? "status-failed" : "status-ok")">@request.StatusCode @(request.StatusCode >= 400 ? "failed" : "ok")</td>
                         <td class="numeric">@request.DurationMilliseconds.ToString("0.0")</td>
                         <td>@(request.PlayerId ?? "none")</td>
+                        <td><code>@(request.Body ?? "")</code></td>
                     </tr>
                 }
             </tbody>

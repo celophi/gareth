@@ -1,10 +1,19 @@
 using Gareth.Api.Admin;
+using Gareth.Api.Cdn;
 using Gareth.Api.ErrorHandling;
 using Gareth.Api.Ggl;
+using Gareth.Api.Home;
+using Gareth.Api.LoginBonuses;
+using Gareth.Api.Lotteries;
 using Gareth.Api.Maintenance;
+using Gareth.Api.Missions;
+using Gareth.Api.Parties;
 using Gareth.Api.Protocol;
+using Gareth.Api.Quests;
 using Gareth.Api.Titles;
+using Gareth.Api.Tutorial;
 using Gareth.Api.Users;
+using Gareth.Api.Web;
 using Gareth.Domain;
 using Gareth.Infrastructure;
 
@@ -43,6 +52,15 @@ app.MapGglModerationEndpoints();
 app.MapGglPaymentEndpoints();
 app.MapUserEndpoints();
 app.MapTitleEndpoints();
+app.MapTutorialEndpoints();
+app.MapQuestEndpoints();
+app.MapPartyEndpoints();
+app.MapLotteryEndpoints();
+app.MapMissionEndpoints();
+app.MapLoginBonusEndpoints();
+app.MapHomeEndpoints();
+app.MapWebEndpoints();
+app.MapCdnEndpoints(builder.Configuration, builder.Environment.ContentRootPath);
 app.MapAdminEndpoints();
 
 app.Run();

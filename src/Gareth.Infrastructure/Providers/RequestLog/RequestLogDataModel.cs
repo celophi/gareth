@@ -13,4 +13,6 @@ internal record RequestLogDataModel
     public TimeSpan Duration { get; init; }
 
     public string? PlayerId { get; init; }
+
+    public string? Body { get; init; }
 }

@@ -1,6 +1,7 @@
 using System.Reflection;
 using Gareth.Api.Maintenance;
 using Gareth.Api.Protocol;
+using Gareth.Domain.Identity;
 using Gareth.Domain.Operations;
 using Gareth.Infrastructure.Providers.Signing;
 using Gareth.Shared;
@@ -19,6 +20,7 @@ public static class AdminEndpoints
         admin.MapGet("/status", GetStatusAsync).WithName("AdminStatus");
         admin.MapGet("/accounts", ListAccountsAsync).WithName("AdminAccounts");
         admin.MapGet("/requests", ListRequestsAsync).WithName("AdminRequests");
+        admin.MapPost("/imports", ImportAccountAsync).WithName("AdminImportAccount");
 
         return app;
     }
@@ -54,6 +56,20 @@ public static class AdminEndpoints
                 record.Path,
                 record.StatusCode,
                 Math.Round(record.Duration.TotalMilliseconds, 1),
-                record.PlayerId))
+                record.PlayerId,
+                record.Body))
             .ToList());
+
+    private static async Task<IResult> ImportAccountAsync(
+        ImportAccountRequestViewModel request,
+        IIdentityService identityService)
+    {
+        var account = await identityService.ImportAsync(
+            request.Uuid,
+            request.AccountNumber,
+            request.DeviceId,
+            request.DevicePublicKey);
+
+        return TypedResults.Ok(new ImportedAccountSummary(account.XUid.ToString(), account.Uuid.Value));
+    }
 }

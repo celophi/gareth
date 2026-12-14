@@ -1,4 +1,5 @@
 using Gareth.Domain.Identity;
+using Gareth.Domain.Lotteries;
 using Gareth.Domain.Operations;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
@@ -14,6 +15,7 @@ public static class DependencyInjection
         services
             .AddTransient<IIdentityService, IdentityService>()
             .AddTransient<IPlayerService, PlayerService>()
+            .AddTransient<ILotteryService, LotteryService>()
             .AddTransient<IAccountOverviewService, AccountOverviewService>()
             .AddTransient<IRequestLogService, RequestLogService>();
 

@@ -1,7 +1,10 @@
 using Gareth.Domain.Identity;
 using Gareth.Domain.Operations;
 using Gareth.Domain.Players;
+using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.MasterData;
+using Gareth.Infrastructure.Providers.Random;
 using Gareth.Infrastructure.Providers.RequestLog;
 using Gareth.Infrastructure.Providers.Signing;
 using Gareth.Infrastructure.Repositories;
@@ -26,6 +29,15 @@ public static class DependencyInjection
             configuration.GetConnectionString("Gareth")
                 ?? throw new InvalidOperationException("Missing connection string 'Gareth'.")));
         services.AddHostedService<DatabaseInitializer>();
+
+        services.AddSingleton<IRandomProvider, RandomProvider>();
+        services.AddSingleton<IMasterDataProvider>(provider => new MasterDataProvider(
+            new MasterDataOptions
+            {
+                Directory = ResolvePath(
+                    provider.GetRequiredService<IHostEnvironment>(),
+                    configuration[$"{MasterDataOptions.Section}:Directory"] ?? "build/master"),
+            }));
 
         services.AddSingleton<IRequestLogProvider>(_ => new InMemoryRequestLogProvider(RequestLogCapacity));
 
