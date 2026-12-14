@@ -180,7 +180,6 @@ public sealed class Player
     public QuestChapterRecord RecordQuestPlay(long masterQuestChapterId, bool cleared, int clearTime)
     {
         var record = QuestChapterAt(masterQuestChapterId);
-        var isFirstCleared = cleared && record.ClearCount == 0;
         _questChapters[masterQuestChapterId] = record.Played(cleared, clearTime);
 
         return _questChapters[masterQuestChapterId];

@@ -13,6 +13,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
     private const long AvatarWeaponId = 3201000032;
     private const long CompanionWeaponId = 3201000021;
+    private const long FemaleAvatarWeaponId = 3201000050;
     private const int LanceWeaponType = 8;
     private const int KnifeWeaponType = 7;
 
@@ -178,6 +179,44 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "PlayerNotFound",
             "No player has the supplied user id. A device enrolls its player with client/id first.");
+    }
+
+    [Fact(DisplayName = "User gets should return the female avatar with her own weapon when the player chose female")]
+    public async Task Test6()
+    {
+        Given("the player is female");
+        _player = _player! with { Gender = 2 };
+        _masterDataProviderMock.Setup(a => a.WeaponTypeOf(FemaleAvatarWeaponId)).Returns(KnifeWeaponType);
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect the female avatar and her weapon");
+        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
+        body.Characters.Should().ContainSingle(character => character.CharacterId == StarterRoster.AvatarCharacterId)
+            .Which.Should().BeEquivalentTo(new { MasterCharacterId = 600211102001L, MasterWeaponId = FemaleAvatarWeaponId });
+        body.Weapons.Select(weapon => weapon.MasterWeaponId).Should().Equal(FemaleAvatarWeaponId, CompanionWeaponId);
+    }
+
+    [Theory(DisplayName = "User gets should return bad request when the body is ")]
+    [InlineData("not a packed game body", "application/game-body", "not packed")]
+    [InlineData("a packed JSON null", "application/game-body", null)]
+    public async Task Test7(string _, string contentType, string? text)
+    {
+        Given("a request body the game protocol cannot read");
+        var content = new ByteArrayContent(text is null
+            ? Gareth.Api.Protocol.GameBodyCodec.Pack("null"u8.ToArray())
+            : System.Text.Encoding.UTF8.GetBytes(text));
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/user/gets") { Content = content };
+        request.Headers.Add("x-player-id", Defaults.PlayerId);
+
+        When("I get the user data");
+        var response = await _httpClient.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Then("I expect bad request and no player lookup");
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
+        _gameDatabaseProviderMock.Verify(a => a.GetPlayerByNumberAsync(It.IsAny<long>()), Times.Never());
     }
 
     #region Helpers

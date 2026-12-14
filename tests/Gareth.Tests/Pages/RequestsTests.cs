@@ -67,4 +67,33 @@ public class RequestsTests : BunitContext
         Then("I expect an alert saying the request log could not be loaded");
         cut.Find("[role=alert]").TextContent.Should().Contain("Could not load the request log");
     }
+
+    [Fact(DisplayName = "Requests page should announce that it is loading when the api has not responded yet")]
+    public void Test5()
+    {
+        Given("the api has not responded yet");
+        var response = new TaskCompletionSource<IReadOnlyList<RequestLogEntry>>();
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Requests = () => response.Task });
+
+        When("I show the requests page");
+        var cut = Render<Requests>();
+
+        Then("I expect a status message saying it is loading, and no table");
+        cut.Find("[role=status]").TextContent.Should().Contain("Loading recent requests");
+        cut.FindAll("table").Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Requests page should say there are no requests yet when the log is empty")]
+    public void Test6()
+    {
+        Given("the api returns no requests");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Requests = () => Task.FromResult<IReadOnlyList<RequestLogEntry>>([]) });
+
+        When("I show the requests page");
+        var cut = Render<Requests>();
+
+        Then("I expect a plain message and no table");
+        cut.Markup.Should().Contain("No requests yet.");
+        cut.FindAll("table").Should().BeEmpty();
+    }
 }

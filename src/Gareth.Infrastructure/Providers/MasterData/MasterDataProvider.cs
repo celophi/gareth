@@ -60,6 +60,7 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
         string fileName,
         Func<Stream, Dictionary<TKey, TValue>> read,
         string directory)
+        where TKey : notnull
     {
         var path = Path.Combine(directory, fileName);
         if (!File.Exists(path))
@@ -134,8 +135,6 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
     private static Dictionary<long, int> ReadWeaponTypes(Stream stream) =>
         JsonSerializer.Deserialize<List<WeaponRow>>(stream, SerializationOptions)!
             .ToDictionary(row => row.MasterWeaponId, row => row.WeaponType);
-
-    private static string TablesDirectory = string.Empty;
 
     private sealed record QuestChapterRow
     {

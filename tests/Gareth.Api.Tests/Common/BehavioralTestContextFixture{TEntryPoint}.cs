@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 
 namespace Gareth.Api.Tests.Common;
 
@@ -41,6 +42,15 @@ public class BehavioralTestContextFixture<TEntryPoint> : IDisposable
 
     public HttpClient CreateClient(WebApplicationFactoryClientOptions options) =>
         _client ??= ApplicationFactory.CreateClient(options);
+
+    public TestServer Server
+    {
+        get
+        {
+            CreateClient();
+            return ApplicationFactory.Server;
+        }
+    }
 
     private ConfigurableWebApplicationFactory<TEntryPoint> ApplicationFactory =>
         _webApplicationFactory ??= new ConfigurableWebApplicationFactory<TEntryPoint>(

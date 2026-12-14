@@ -140,4 +140,70 @@ public class RecordRequestSpecification : IClassFixture<WebApplicationFactoryFix
         Then("I expect the request to succeed");
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
     }
+
+    [Fact(DisplayName = "A request that is not a POST should be recorded without a body")]
+    public async Task Test6()
+    {
+        When("I open the in-game web page");
+        await _httpClient.GetAsync("/web/notice", TestContext.Current.CancellationToken);
+
+        Then("I expect the request to have been recorded with no body");
+        _requestLogProviderMock.Verify(
+            a => a.AppendAsync(It.Is<RequestLogDataModel>(entry =>
+                entry.Method == "GET" && entry.Path == "/web/notice" && entry.Body == null)),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "A POST with an empty body should be recorded without a body")]
+    public async Task Test7()
+    {
+        When("I post nothing to the supporter list");
+        await PostRawAsync(string.Empty, "application/game-body");
+
+        Then("I expect the request to have been recorded with no body");
+        _requestLogProviderMock.Verify(
+            a => a.AppendAsync(It.Is<RequestLogDataModel>(entry => entry.Path == SupporterPath && entry.Body == null)),
+            Times.Once());
+    }
+
+    [Theory(DisplayName = "A POST should be recorded with its raw text when its body is ")]
+    [InlineData("not a game body", "application/json")]
+    [InlineData("marked as a game body but cannot be unpacked", "application/game-body")]
+    public async Task Test8(string _, string contentType)
+    {
+        When("I post plain text to the supporter list");
+        await PostRawAsync("""{"plain":true}""", contentType);
+
+        Then("I expect the request to have been recorded with the text as sent");
+        _requestLogProviderMock.Verify(
+            a => a.AppendAsync(It.Is<RequestLogDataModel>(entry => entry.Path == SupporterPath && entry.Body == """{"plain":true}""")),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "A POST with a long body should be recorded with its first 600 characters and an ellipsis")]
+    public async Task Test9()
+    {
+        When("I post 700 characters to the supporter list");
+        await PostRawAsync(new string('x', 700), "text/plain");
+
+        Then("I expect the recorded body to be cut at 600 characters");
+        _requestLogProviderMock.Verify(
+            a => a.AppendAsync(It.Is<RequestLogDataModel>(entry =>
+                entry.Path == SupporterPath && entry.Body == new string('x', 600) + "…")),
+            Times.Once());
+    }
+
+    #region Helpers
+
+    private const string SupporterPath = "/api/quest/supporter/gets";
+
+    private Task<HttpResponseMessage> PostRawAsync(string body, string contentType)
+    {
+        var content = new StringContent(body);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+
+        return _httpClient.PostAsync(SupporterPath, content, TestContext.Current.CancellationToken);
+    }
+
+    #endregion
 }

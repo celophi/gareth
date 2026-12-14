@@ -91,4 +91,19 @@ public class AccountsTests : BunitContext
         Then("I expect an alert saying the accounts could not be loaded");
         cut.Find("[role=alert]").TextContent.Should().Contain("Could not load the accounts");
     }
+
+    [Fact(DisplayName = "Accounts page should announce that it is loading when the api has not responded yet")]
+    public void Test6()
+    {
+        Given("the api has not responded yet");
+        var response = new TaskCompletionSource<IReadOnlyList<AccountSummary>>();
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Accounts = () => response.Task });
+
+        When("I show the accounts page");
+        var cut = Render<Accounts>();
+
+        Then("I expect a status message saying it is loading, and no table");
+        cut.Find("[role=status]").TextContent.Should().Contain("Loading accounts");
+        cut.FindAll("table").Should().BeEmpty();
+    }
 }
