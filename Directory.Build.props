@@ -4,6 +4,16 @@
     Every project is built with our Roslyn analyzers, and their rules are errors, so a violation fails the
     build (ADR 0004). The analyzer project is the only exception: it can't analyze itself.
   -->
+  <!--
+    The SDK's own analyzers run at the recommended level, code style rules from .editorconfig run in the build,
+    and every warning is an error (ADR 0011). .editorconfig turns off the rules we don't follow.
+  -->
+  <PropertyGroup>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Gareth.Analyzers'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)src/Gareth.Analyzers/Gareth.Analyzers.csproj"
                       OutputItemType="Analyzer"

@@ -12,17 +12,26 @@ public static class AnalyzerRunner
             .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
             .ToArray();
 
+    private static readonly MetadataReference[] FrameworkReferencesWithoutTestFrameworks =
+        ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator)
+            .Where(path => !Path.GetFileName(path).StartsWith("xunit", StringComparison.OrdinalIgnoreCase))
+            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+            .ToArray();
+
     public static async Task<IReadOnlyList<Diagnostic>> GetDiagnosticsAsync(
         DiagnosticAnalyzer analyzer,
         string source,
         string filePath = "Library.cs",
         string? externalSource = null,
         OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary,
-        IEnumerable<AdditionalText>? additionalFiles = null)
+        IEnumerable<AdditionalText>? additionalFiles = null,
+        bool referenceTestFrameworks = true)
     {
+        var frameworkReferences = referenceTestFrameworks ? FrameworkReferences : FrameworkReferencesWithoutTestFrameworks;
         var references = externalSource is null
-            ? FrameworkReferences
-            : [.. FrameworkReferences, Compile("External", externalSource, "External.cs", FrameworkReferences, OutputKind.DynamicallyLinkedLibrary).ToMetadataReference()];
+            ? frameworkReferences
+            : [.. frameworkReferences, Compile("External", externalSource, "External.cs", frameworkReferences, OutputKind.DynamicallyLinkedLibrary).ToMetadataReference()];
 
         var compilation = Compile("Library", source, filePath, references, outputKind);
 

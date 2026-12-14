@@ -6,7 +6,7 @@ using Gareth.Testing;
 
 namespace Gareth.Tests.Unit.Providers;
 
-public class GarethApiClientTests
+public sealed class GarethApiClientTests : IDisposable
 {
     private readonly GarethApiClient _apiClient;
 
@@ -36,6 +36,8 @@ public class GarethApiClientTests
             BaseAddress = new Uri("https://api.example/"),
         });
     }
+
+    public void Dispose() => _apiStub.Dispose();
 
     [Fact(DisplayName = "Gareth api client should request the status from the admin status endpoint")]
     public async Task Test1()

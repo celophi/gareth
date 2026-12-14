@@ -161,15 +161,24 @@ of this README show. The script writes the same badges to `artifacts/coverage/ba
 
 ## Coding rules
 
-The template's Roslyn analyzers run on every build, and every rule is an error:
+The Roslyn analyzers in `src/Gareth.Analyzers` run on every build, and every rule is an error. The first five
+come from the template; the provider rule is Gareth's own:
 
 - async method names end in `Async`;
 - one top-level type per file, and the file is named after it;
 - tests are written as Given, When and Then steps;
-- no comments.
+- no comments;
+- in production code, the clock, randomness, new GUIDs and files only through providers: `TimeProvider`,
+  `IGuidProvider`, `IRandomProvider` or a file provider. Code in a `Providers` namespace is where they belong.
 
 The rule IDs keep the template's `BSP` prefix, so the rules stay comparable with the template. See
 [docs/analyzers](docs/analyzers/README.md) and [ADR 0004](docs/adr/0004-roslyn-analyzers.md).
+
+The SDK's own analyzers also run, and any warning fails the build
+([ADR 0011](docs/adr/0011-sdk-analyzers-and-provider-only-apis.md)):
+
+- the recommended code analysis rules, with the ones we don't follow turned off in `.editorconfig`;
+- the `.editorconfig` style rules, including unused private members and values that are never read.
 
 ## Structure
 

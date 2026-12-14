@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 
 namespace Gareth.Analyzers.Tests.Unit;
@@ -75,7 +76,7 @@ public class GivenWhenThenAnalyzerTests
         var diagnostics = await AnalyzerRunner.GetDiagnosticsAsync(_analyzer, source, "CounterTests.cs");
 
         Then("I expect the test to be reported with the messages");
-        diagnostics.Select(diagnostic => diagnostic.GetMessage()).Should().BeEquivalentTo(expectedMessages);
+        diagnostics.Select(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture)).Should().BeEquivalentTo(expectedMessages);
     }
 
     [Fact(DisplayName = "Given when then analyzer should report an error at the step that is out of order with a link to the rule")]

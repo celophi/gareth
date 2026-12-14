@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Ggl;
@@ -21,7 +22,7 @@ public static class GglModerationEndpoints
     private static IResult GetKeywordList(TimeProvider timeProvider, IOptions<GglOptions> options) =>
         TypedResults.Json(
             new GglEntryResponseViewModel<KeywordListEntryViewModel>(new KeywordListEntryViewModel(
-                timeProvider.GetUtcNow().ToUnixTimeSeconds().ToString(),
+                timeProvider.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
                 [new KeywordViewModel(1, KeywordTypeSubstring, KeywordRankGray, options.Value.PlaceholderKeyword)])),
             GglJson.Options);
 

@@ -56,5 +56,20 @@ public sealed class RsaResponseSigningProviderTests : IDisposable
         create.Should().Throw<ArgumentException>();
     }
 
+    [Fact(DisplayName = "Rsa response signing provider should read the private key from a pem file")]
+    public void Test5()
+    {
+        Given("a pem file with a private key");
+        var path = Path.GetTempFileName();
+        File.WriteAllText(path, _key.ExportRSAPrivateKeyPem());
+
+        When("I create a provider from the file");
+        using var provider = RsaResponseSigningProvider.FromPemFile(path);
+        File.Delete(path);
+
+        Then("I expect it to sign with that key");
+        _key.VerifyData(Body, Convert.FromBase64String(provider.Sign(Body)), HashAlgorithmName.SHA1, RSASignaturePadding.Pkcs1).Should().BeTrue();
+    }
+
     public void Dispose() => _key.Dispose();
 }

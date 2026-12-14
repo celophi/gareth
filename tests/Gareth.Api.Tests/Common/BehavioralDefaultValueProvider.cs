@@ -2,7 +2,7 @@ using System.Reflection;
 
 namespace Gareth.Api.Tests.Common;
 
-internal class BehavioralDefaultValueProvider(DefaultValueProvider originalDefaultValueProvider) : DefaultValueProvider
+internal sealed class BehavioralDefaultValueProvider(DefaultValueProvider originalDefaultValueProvider) : DefaultValueProvider
 {
     private static readonly MethodInfo NonPublicGetDefaultValueMethod =
         typeof(DefaultValueProvider).GetMethod(nameof(GetDefaultValue), BindingFlags.Instance | BindingFlags.NonPublic)!;
