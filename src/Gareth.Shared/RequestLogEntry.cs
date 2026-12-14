@@ -6,4 +6,5 @@ public record RequestLogEntry(
     string Path,
     int StatusCode,
     double DurationMilliseconds,
-    string? PlayerId);
+    string? PlayerId,
+    string? Body = null);

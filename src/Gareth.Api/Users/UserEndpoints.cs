@@ -1,4 +1,5 @@
 using Gareth.Api.Protocol;
+using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Players;
 
 namespace Gareth.Api.Users;
@@ -11,6 +12,7 @@ public static class UserEndpoints
 
         user.MapPost("/client/id", GetClientIdAsync).WithName("UserClientId");
         user.MapPost("/gets", GetUserAsync).WithName("UserGets");
+        user.MapPost("/update", UpdateUserAsync).WithName("UserUpdate");
 
         return app;
     }
@@ -25,10 +27,34 @@ public static class UserEndpoints
     private static async Task<GameResult> GetUserAsync(
         GameRequest<UserGetsRequestViewModel> request,
         HttpRequest httpRequest,
-        IPlayerService playerService)
+        IPlayerService playerService,
+        TimeProvider timeProvider)
     {
         var player = await playerService.GetAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
 
-        return new GameResult(UserGetsResponseViewModel.From(player));
+        return new GameResult(UserGetsResponseViewModel.From(player, playerService, timeProvider.GetUtcNow()));
+    }
+
+    private static async Task<GameResult> UpdateUserAsync(
+        GameRequest<UserUpdateRequestViewModel> request,
+        HttpRequest httpRequest,
+        IPlayerService playerService,
+        TimeProvider timeProvider)
+    {
+        var player = await playerService.UpdateProfileAsync(
+            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            new UserUpdate(
+                request.Payload.Name,
+                request.Payload.Comment,
+                request.Payload.Gender is { } gender ? (Gender)gender : null,
+                request.Payload.FavoriteMasterCharacterId));
+
+        return new GameResult(new UserUpdateResponseViewModel(
+            0,
+            UserStatusViewModel.From(player.StatusAt(timeProvider.GetUtcNow())),
+            [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
+            [],
+            [],
+            RewardStructViewModel.Empty));
     }
 }

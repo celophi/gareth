@@ -14,5 +14,21 @@ internal record PlayerDataModel
 
     public List<long> CompletedTutorialIds { get; init; } = [];
 
+    public List<CharacterDataModel> Characters { get; init; } = [];
+
+    public List<PartyDataModel>? Parties { get; init; }
+
+    public int SelectedPartyId { get; init; } = PlayerDefaultPartyId;
+
+    public List<QuestChapterDataModel> QuestChapters { get; init; } = [];
+
+    public List<LotteryDataModel> Lotteries { get; init; } = [];
+
+    public int CharacterSequence { get; init; } = StarterCharacterSequence;
+
     public long RegisteredAt { get; init; }
+
+    private const int PlayerDefaultPartyId = 1;
+
+    private const int StarterCharacterSequence = 2;
 }

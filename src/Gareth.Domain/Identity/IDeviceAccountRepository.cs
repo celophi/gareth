@@ -6,6 +6,8 @@ public interface IDeviceAccountRepository
 {
     Task<AccountNumber> NextNumberAsync();
 
+    Task EnsureNumberUsedAsync(AccountNumber number);
+
     Task AddAsync(DeviceAccount account);
 
     Task<DeviceAccount?> GetByUuidAsync(GglUuid uuid);

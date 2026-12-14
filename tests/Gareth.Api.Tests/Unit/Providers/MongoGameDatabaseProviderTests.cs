@@ -201,7 +201,8 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         Then("I expect the stored document to have the following shape");
         var document = await ReadSingleDocumentAsync("players");
         document.Names.Should().Equal(
-            "_id", "name", "comment", "gender", "favoriteMasterCharacterId", "completedTutorialIds", "registeredAt");
+            "_id", "name", "comment", "gender", "favoriteMasterCharacterId", "completedTutorialIds", "characters",
+            "parties", "selectedPartyId", "questChapters", "lotteries", "characterSequence", "registeredAt");
         document["_id"].AsInt64.Should().Be(1);
     }
 

@@ -61,7 +61,7 @@ public class RecordRequestSpecification : IClassFixture<WebApplicationFactoryFix
         _httpClient = webApplicationFactory.CreateClient();
     }
 
-    [Fact(DisplayName = "A game request should be recorded in the request log with its normalized path and player id")]
+    [Fact(DisplayName = "A game request should be recorded with its normalized path, player id and decoded body")]
     public async Task Test1()
     {
         When("I get the client id through a slash padded path");
@@ -77,6 +77,7 @@ public class RecordRequestSpecification : IClassFixture<WebApplicationFactoryFix
                     Path = "/api/user/client/id",
                     StatusCode = 200,
                     PlayerId = "1000000000000001",
+                    Body = """{"x_uid":"1000000000000001","hdr":"test-hdr"}""",
                 },
                 options => options.Excluding(entry => entry.Duration))),
             Times.Once());
@@ -107,5 +108,36 @@ public class RecordRequestSpecification : IClassFixture<WebApplicationFactoryFix
 
         Then("I expect no request to have been recorded");
         _requestLogProviderMock.Verify(a => a.AppendAsync(It.IsAny<RequestLogDataModel>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "A GGL request should be recorded without its body, because it carries device credentials")]
+    public async Task Test4()
+    {
+        When("I send a GGL initialize with a device token");
+        await _httpClient.PostAsync(
+            "/v1.0/auth/initialize",
+            new StringContent("""{"device_id":"secret-device","token":"secret-token"}""", System.Text.Encoding.UTF8, "application/json"),
+            TestContext.Current.CancellationToken);
+
+        Then("I expect the request to have been recorded with a redacted body");
+        _requestLogProviderMock.Verify(
+            a => a.AppendAsync(It.Is<RequestLogDataModel>(entry =>
+                entry.Path == "/v1.0/auth/initialize" && entry.Body == "(not recorded: GGL request)")),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "A request should still succeed when the request log cannot be written")]
+    public async Task Test5()
+    {
+        Given("the request log store fails");
+        _requestLogProviderMock
+            .Setup(a => a.AppendAsync(It.IsAny<RequestLogDataModel>()))
+            .ThrowsAsync(new InvalidOperationException("request log unavailable"));
+
+        When("I get the client id");
+        var response = await _httpClient.PostGameAsync("/api/user/client/id", _request, Defaults.XUid);
+
+        Then("I expect the request to succeed");
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
     }
 }

@@ -53,6 +53,11 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         return counter.Sequence;
     }
 
+    public Task SetAccountNumberFloorAsync(long number) => _counters.UpdateOneAsync(
+        Builders<CounterDataModel>.Filter.Eq(counter => counter.Id, AccountNumberCounterId),
+        Builders<CounterDataModel>.Update.Max(counter => counter.Sequence, number),
+        new UpdateOptions { IsUpsert = true });
+
     public Task InsertAccountAsync(AccountDataModel account) => _accounts.InsertOneAsync(account);
 
     public async Task<AccountDataModel?> GetAccountByUuidAsync(string uuid) =>
@@ -83,6 +88,10 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
 
     public async Task<PlayerDataModel?> GetPlayerByNumberAsync(long number) =>
         await _players.Find(player => player.Number == number).FirstOrDefaultAsync();
+
+    public Task UpdatePlayerAsync(PlayerDataModel player) => _players.ReplaceOneAsync(
+        Builders<PlayerDataModel>.Filter.Eq(existing => existing.Number, player.Number),
+        player);
 
     public Task<List<PlayerDataModel>> ListPlayersAsync() =>
         _players.Find(FilterDefinition<PlayerDataModel>.Empty).SortBy(player => player.Number).ToListAsync();

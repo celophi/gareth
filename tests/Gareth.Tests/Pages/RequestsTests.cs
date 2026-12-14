@@ -9,7 +9,7 @@ public class RequestsTests : BunitContext
 {
     private static readonly IReadOnlyList<RequestLogEntry> Entries =
     [
-        new(new DateTimeOffset(2026, 12, 13, 9, 30, 1, TimeSpan.Zero), "POST", "/api/title/start", 400, 3.25, "1000001"),
+        new(new DateTimeOffset(2026, 12, 13, 9, 30, 1, TimeSpan.Zero), "POST", "/api/title/start", 400, 3.25, "1000001", "{\"language\":0}"),
         new(new DateTimeOffset(2026, 12, 13, 9, 30, 0, TimeSpan.Zero), "GET", "/maintenance", 200, 0.5, null),
     ];
 

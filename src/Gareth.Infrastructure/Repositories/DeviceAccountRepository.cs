@@ -9,6 +9,8 @@ internal class DeviceAccountRepository(IGameDatabaseProvider database) : IDevice
 {
     public async Task<AccountNumber> NextNumberAsync() => AccountNumber.From(await database.NextAccountNumberAsync());
 
+    public Task EnsureNumberUsedAsync(AccountNumber number) => database.SetAccountNumberFloorAsync(number.Value);
+
     public Task AddAsync(DeviceAccount account) => database.InsertAccountAsync(new AccountDataModel
     {
         Number = account.Number.Value,
