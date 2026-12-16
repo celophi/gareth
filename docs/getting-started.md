@@ -187,8 +187,9 @@ installing apps from that source.
 
 ## Playing over the internet
 
-Phones away from home can play when your server has an address they can reach. This part is new and has not been tried
-outside a home network yet, so [tell us](https://github.com/celophi/gareth/issues) if something here doesn't work.
+Phones away from home can play when your server has an address they can reach. So far this has
+been tried with one phone and a server at home, so [tell us](https://github.com/celophi/gareth/issues) if something here
+doesn't work.
 There are two ways to get such an address:
 
 - **Your own computer.** In your router's settings, forward TCP port 8900 to the computer, and allow it through the
@@ -240,6 +241,7 @@ downloads a small file, the server can be reached.
 | `start` says that the server does not answer | `docker compose logs server` says why |
 | The dashboard says it can't reach the server | Run `./gareth start` again, which sets the key they share |
 | The game says it can't connect | Open the server's address with `/maintenance` at the end in the phone's browser. If that fails too, the address, the firewall or the router is the problem, or the cable when you play over USB. If it downloads a small file, the server can be reached: run `patch` and `deploy` again, in case the game was made for another address |
+| The address works at home, but not over mobile data | Check that the router forwards TCP port 8900 to this computer. On Linux, the firewall may block outside connections to Docker even though home ones work. If you use `ufw` with the `ufw-docker` rules, run `sudo ufw route allow proto tcp from any to any port 8900` |
 | `deploy` says that no phone is connected | Try another cable or port. `adb devices` should list the phone |
 | The game stops at a black screen after a quest | A [known limit](../README.md#unsupported) for some chapters |
 
