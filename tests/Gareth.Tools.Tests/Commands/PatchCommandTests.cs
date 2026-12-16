@@ -13,7 +13,7 @@ public sealed class PatchCommandTests : IDisposable
     private readonly string _responseKey;
     private readonly string _signingKey;
     private readonly string _output;
-    private readonly KnownOriginal[] _knownOriginals;
+    private readonly KnownApk[] _knownApks;
 
     public PatchCommandTests()
     {
@@ -21,7 +21,7 @@ public sealed class PatchCommandTests : IDisposable
         Directory.CreateDirectory(_originals);
         var apk = SyntheticApk.Create();
         File.WriteAllBytes(Path.Combine(_originals, "game.apk"), apk);
-        _knownOriginals = [new KnownOriginal(OriginalKind.Apk, SyntheticApk.Version, "game.apk", apk.Length, Convert.ToHexStringLower(SHA256.HashData(apk)))];
+        _knownApks = [KnownApkFactory.For(SyntheticApk.Version, "game.apk", apk)];
 
         _responseKey = _directory.Write("response-signing.pem", ResponseSigningKey.GeneratePem());
         _signingKey = Path.Combine(_directory.Path, "client", "apk-signing.pem");
@@ -113,7 +113,7 @@ public sealed class PatchCommandTests : IDisposable
         }
 
         When("I patch");
-        var (exitCode, output) = await ToolRunner.RunAsync(_knownOriginals, PatchSets(),
+        var (exitCode, output) = await ToolRunner.RunAsync(_knownApks, PatchSets(),
             ["patch", .. arguments, "--response-key", _responseKey, "--signing-key", _signingKey, "--output", _output]);
 
         Then("I expect it to fail and say why");
@@ -125,7 +125,7 @@ public sealed class PatchCommandTests : IDisposable
     public async Task Test6()
     {
         When("I patch an APK whose version has no patch set");
-        var (exitCode, output) = await ToolRunner.RunAsync(_knownOriginals, new Dictionary<string, ClientPatchSet>(),
+        var (exitCode, output) = await ToolRunner.RunAsync(_knownApks, new Dictionary<string, ClientPatchSet>(),
             "patch", "--server", "http://10.0.0.2:8899", "--originals", _originals, "--response-key", _responseKey, "--signing-key", _signingKey, "--output", _output);
 
         Then("I expect it to fail and name the version");
@@ -142,7 +142,7 @@ public sealed class PatchCommandTests : IDisposable
         var patches = new Dictionary<string, ClientPatchSet> { [SyntheticApk.Version] = SyntheticApk.Patches with { Dex = [headerPatch] } };
 
         When("I patch");
-        var (exitCode, output) = await ToolRunner.RunAsync(_knownOriginals, patches,
+        var (exitCode, output) = await ToolRunner.RunAsync(_knownApks, patches,
             "patch", "--server", "http://10.0.0.2:8899", "--originals", _originals, "--response-key", _responseKey, "--signing-key", _signingKey, "--output", _output);
 
         Then("I expect it to fail, list the problem and keep no APK");
@@ -160,7 +160,7 @@ public sealed class PatchCommandTests : IDisposable
         Assert.SkipUnless(Directory.Exists(originals), $"The originals are not in {originals}.");
 
         When("I patch the real client");
-        var (exitCode, output) = await ToolRunner.RunAsync(KnownOriginals.All, ClientPatches.ByVersion,
+        var (exitCode, output) = await ToolRunner.RunAsync(KnownApks.All, ClientPatches.ByVersion,
             "patch", "--server", "http://127.0.0.1:8899", "--originals", originals, "--response-key", _responseKey, "--signing-key", _signingKey, "--output", _output);
 
         Then("I expect every patch to apply and the check to pass");
@@ -173,6 +173,6 @@ public sealed class PatchCommandTests : IDisposable
     private static Dictionary<string, ClientPatchSet> PatchSets() => new() { [SyntheticApk.Version] = SyntheticApk.Patches };
 
     private Task<(int ExitCode, string Output)> PatchAsync(params string[] arguments) =>
-        ToolRunner.RunAsync(_knownOriginals, PatchSets(),
+        ToolRunner.RunAsync(_knownApks, PatchSets(),
             ["patch", .. arguments, "--originals", _originals, "--response-key", _responseKey, "--signing-key", _signingKey, "--output", _output]);
 }

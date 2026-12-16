@@ -1,0 +1,215 @@
+# Contributing
+
+Bug reports, fixes and features are welcome. For anything large, open an issue first, so we can agree on the approach
+before you put work into it.
+
+**Never put the game's files in an issue, a pull request or the repository.** That includes APKs, asset bundles, master
+data tables, keys and device backups. Describe what they hold instead, or build a small synthetic one in a test, as the
+tools' tests do.
+
+By sending a change you agree to license it under the [AGPL-3.0](LICENSE), like the rest of Gareth.
+
+## Run it from source
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and Docker, which runs MongoDB and the database tests.
+
+Put your APK and device data backup in `data/originals` as [getting started](docs/getting-started.md) describes, then
+build the server's data. You can skip this to work on the code and run the tests: none of them need the game's files.
+
+```bash
+dotnet run --project src/Gareth.Tools -- verify
+dotnet run --project src/Gareth.Tools -- keygen
+dotnet run --project src/Gareth.Tools -- prepare
+```
+
+Start MongoDB, then the API and the dashboard, each in its own terminal:
+
+```bash
+docker compose up -d mongodb          # localhost:27017, data kept in a named volume
+dotnet run --project src/Gareth.Api   # game server, http://localhost:8900
+dotnet run --project src/Gareth       # dashboard,   http://localhost:5107
+```
+
+The API only answers this computer, so play over USB with `adb reverse tcp:8900 tcp:8900`. To play over Wi-Fi, start it
+with `--launch-profile lan`, which also opens the admin API to your network with the development key.
+
+`docker compose up -d --build` runs your working copy in Docker instead of a published release.
+
+## How the code is organised
+
+The domain is modelled with domain-driven design, as Eric Evans describes it. The terms are defined in the [glossary](docs/glossary.md).
+
+- **User interface:** the dashboard (`Gareth`) and the endpoints (`Gareth.Api`). The API is also the
+  anti-corruption layer: it turns the client's wire format into calls on application services, and domain
+  objects into view models.
+  - `Protocol/` has the codecs, `GameRequest<T>`, `GameResult` and the middleware.
+  - `Ggl/` has the Gree Game Library endpoints.
+  - `Users/`, `Titles/` and `Maintenance/` have the game endpoints.
+  - `Admin/` serves the dashboard.
+- **Domain** (`Gareth.Domain`) is organised by bounded context:
+  - `SharedKernel/`: `AccountNumber`, and the domain errors (`GameException`, `GameErrorType`).
+  - `Identity/`: the `DeviceAccount` aggregate and its value objects (`GglUuid`, `XUid`, `DevicePublicKey`).
+  - `Players/`: the `Player` aggregate and its value objects (`UserId`, `PlayerProfile`, `UserStatus`).
+  - `Operations/`: the request log and account overviews for operators.
+
+  Each module has its aggregates, its value objects, one repository interface per aggregate root, and a thin
+  application service (`IdentityService`, `PlayerService` and so on) that coordinates them.
+- **Infrastructure** (`Gareth.Infrastructure`) implements the repositories and wraps everything outside the
+  process in providers. Providers are the seams behavioral tests mock:
+  - MongoDB, with one document per aggregate;
+  - the RSA response signer;
+  - the in-memory request log;
+  - id generation and the clock (`IGuidProvider`, `TimeProvider`).
+
+The dashboard (`Gareth`) has three pages, Status, Accounts and Requests. It reads the key-protected admin API and is built to WCAG 2.2 AA practice.
+
+```
+Gareth.slnx                     Solution file
+Directory.Build.props           Adds the analyzers to every project
+global.json                     SDK version and test runner
+.github/workflows/coverage.yml  Tests, coverage report and the coverage gate
+.github/workflows/release.yml   Builds and publishes a release
+dotnet-tools.json               Local tools (ReportGenerator)
+scripts/coverage.cs             Runs the tests with coverage and builds the report
+Dockerfile                      The server and dashboard images
+compose.yaml                    Runs the server, the dashboard and MongoDB
+data/                           Your originals and what the tools build from them (git-ignored)
+docs/                           Guides for operators, and the glossary
+src/Gareth/                     Blazor dashboard
+src/Gareth.Api/                 Game server: protocol, endpoints, view models, admin API
+src/Gareth.Domain/              Domain, by bounded context: aggregates, value objects, repositories, application services
+src/Gareth.Infrastructure/      Repositories and providers (MongoDB, signing, request log)
+src/Gareth.Shared/              Contracts shared by the dashboard and the API
+src/Gareth.Analyzers/           Roslyn analyzers that enforce the coding rules
+src/Gareth.Tools/               Command line tools for operators: verify the originals, make the keys, prepare the server's data, patch the client
+tests/Gareth.Testing/           Test steps and helpers shared by every test project
+tests/Gareth.Tests/             Dashboard tests (bUnit) and API client unit tests
+tests/Gareth.Api.Tests/         API behavioral and unit tests
+tests/Gareth.Analyzers.Tests/   Analyzer unit tests
+tests/Gareth.Tools.Tests/       Operator tool tests
+tests/CodeCoverage.xml          Which assemblies coverage measures
+```
+
+### What the API serves
+
+| Area | Endpoints |
+| --- | --- |
+| Maintenance | `GET /maintenance` |
+| Gree Game Library (GGL) | `/v1.0/auth/initialize`, `/authorize`, `/x_uid`; `/v1.0/moderate/keywordlist`, `/restriction`, `/filtering/commit`; `/v1.0/payment/balance`, `/refund/balance` |
+| Users and title | `api/user/client/id`, `/gets`, `/update`; `api/title/start` |
+| Tutorial | `api/tutorial/sets`, `/lottery/sets` |
+| Home | `api/home/update`, `api/loginbonus/receive`, `api/mission/gets` |
+| Parties | `api/party/gets`, `/sets`, `/multi/gets` |
+| Quests | `api/quest/start`, `/finish`, `/supporter/gets` |
+| Gacha | `api/lottery/gets`, `/draw` |
+| Assets | `GET /assets/...`, the asset bundles the game's own CDN used to serve |
+| Web pages | `/web/...`, an empty page for the in-game web views |
+
+`initialize` creates a device account, keyed by the GGL uuid, and the game enrolls a player for one at `client/id`.
+Both are stored in MongoDB.
+
+## Tests
+
+```bash
+dotnet test
+```
+
+- `tests/Gareth.Api.Tests/Behavioral/` has one specification per endpoint. Each one runs the whole API in memory with
+  only providers mocked, and sends real encoded game bodies.
+- `tests/Gareth.Api.Tests/Unit/` covers the codecs, checked against golden bytes, the OAuth header parsing and each
+  provider. The MongoDB provider's tests start a `mongo:8.0` container with Testcontainers.
+- `tests/Gareth.Tests/` has bUnit tests of each dashboard page and the main layout, including accessibility markup, and
+  unit tests of the API client. `Host/` runs the whole dashboard in memory, with the API client stubbed.
+- `tests/Gareth.Tools.Tests/` runs the tools on small synthetic originals. A few tests also run on your own originals
+  when they are in `data/originals`.
+
+A test's display name says what should happen: "`<subject> should <behavior> when <criteria>`".
+
+### Coverage
+
+```bash
+dotnet scripts/coverage.cs          # run every test with coverage, then print line and branch coverage
+dotnet scripts/coverage.cs --open   # the same, then open the HTML report
+```
+
+The script is a .NET 10 file-based app, so it runs the same way on Windows, macOS and Linux with only the
+SDK. On macOS and Linux, `./scripts/coverage.cs` also works.
+
+The script restores the local tools and runs `dotnet test --coverage`. It then merges each test project's
+Cobertura file with ReportGenerator into `artifacts/coverage/`:
+
+- `index.html` is the report. It marks every uncovered line and branch.
+- `Summary.txt` and `SummaryGithub.md` hold the totals for each assembly and class.
+- `Cobertura.xml` is the merged data, for other tools.
+
+The script fails, with exit code 3, when branch coverage is below 90%. A failing test fails it first, with
+the test run's exit code. The minimum is `MinimumBranchCoverage` in the script.
+
+GitHub Actions runs the script on every pull request and every push to `master`
+([`.github/workflows/coverage.yml`](.github/workflows/coverage.yml)). Each run shows the coverage summary and
+keeps the HTML report as the `coverage-report` artifact for 14 days. After a push to `master` passes, the
+workflow publishes the line and branch coverage badges to the `badges` branch, which the badges at the top
+of this README show. The script writes the same badges to `artifacts/coverage/badges/` locally.
+
+[`tests/CodeCoverage.xml`](tests/CodeCoverage.xml) says which assemblies are measured.
+
+## Coding rules
+
+The analyzers in `src/Gareth.Analyzers` check these rules on every build. Breaking one is an error. The SDK's own
+analyzers and the style rules in `.editorconfig` also run, and any warning fails the build.
+
+### BSP0001
+
+**Asynchronous method names end in `Async`.** It applies to methods that are `async` or return a task or an
+`IAsyncEnumerable<T>`, so a missing `await` is easy to see.
+
+### BSP0002
+
+**A file has only one top-level type.** Nested types are fine. `Result` and `Result<T>` are separate types.
+
+### BSP0003
+
+**A file is named after its top-level type.** `Result<T>` goes in `Result{T}.cs`. A partial type can add a suffix, as in
+`Book.Validation.cs`.
+
+### BSP0004
+
+**Tests are written as `Given`, `When` and `Then` steps**, directly in the test's body: any number of Given steps,
+exactly one When, then one or more Then. Each step is followed by the code that carries it out.
+
+```csharp
+Given("a player with no parties");
+var player = NewPlayer();
+
+When("I save a party");
+player.SaveParty(party);
+
+Then("I expect the player to have that party");
+player.Parties.Should().ContainSingle();
+```
+
+### BSP0005
+
+**No comments in C# and Razor files.** Nothing checks that a comment is still true. Say it with a name or a test
+instead, and put the reason for a change in its commit message.
+
+### BSP0006
+
+**Production code reaches the clock, randomness, new GUIDs and files only through providers:** `TimeProvider`,
+`IGuidProvider`, `IRandomProvider` or a file provider. That is what lets the behavioral tests replace them. Only code in
+a `Providers` namespace may use them directly.
+
+## Releases
+
+For maintainers. Pushing a tag such as `v1.2.0` runs [the release workflow](.github/workflows/release.yml). It runs the
+tests, builds and tries the tools on each platform, pushes `gareth-server` and `gareth-dashboard` to the GitHub
+container registry, and creates the GitHub release. A tag such as `v1.2.0-beta.1` makes a prerelease and leaves `latest`
+where it is.
+
+```bash
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+Pull requests run the same build without publishing. The first time the images are published they are private: make both
+packages public in their settings on GitHub, or nobody else can download them.

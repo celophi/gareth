@@ -119,7 +119,7 @@ public class GivenWhenThenAnalyzerTests
 
         Then("I expect it to link to the rule's documentation");
         diagnostic.Descriptor.HelpLinkUri.Should().Be(
-            "https://github.com/celophi/blazor-startup-project/blob/main/docs/analyzers/BSP0004.md");
+            "https://github.com/celophi/gareth/blob/master/CONTRIBUTING.md#bsp0004");
     }
 
     [Theory(DisplayName = "Given when then analyzer should not report ")]

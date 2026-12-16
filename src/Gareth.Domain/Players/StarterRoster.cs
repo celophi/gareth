@@ -4,9 +4,11 @@ public static class StarterRoster
 {
     public const string AvatarCharacterId = "c00000001";
     public const string CompanionCharacterId = "c00000002";
+    public const string SecondCompanionCharacterId = "c00000000";
 
     public const int AvatarRarity = 1;
     public const int CompanionRarity = 3;
+    public const int SecondCompanionRarity = 2;
 
     public const int StarterLevel = 40;
 
@@ -20,6 +22,9 @@ public static class StarterRoster
 
     public static CharacterRecord Companion(DateTimeOffset registeredAt) =>
         new(CompanionCharacterId, 600210305001, CompanionRarity, StarterLevel, 0, 3201000021, registeredAt);
+
+    public static CharacterRecord SecondCompanion(DateTimeOffset registeredAt) =>
+        new(SecondCompanionCharacterId, 600211103001, SecondCompanionRarity, StarterLevel, 0, 3201000002, registeredAt);
 
     private static (long MasterCharacterId, long MasterWeaponId) AvatarMasterCharacter(Gender gender) => gender switch
     {

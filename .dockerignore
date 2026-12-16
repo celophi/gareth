@@ -1,0 +1,13 @@
+# Only what the images are built from. data/ holds the game's files and your keys, so it must never be sent to a build.
+*
+!src/
+!.editorconfig
+!Directory.Build.props
+!global.json
+!LICENSE
+!THIRD-PARTY-NOTICES.md
+**/bin/
+**/obj/
+**/*.pem
+**/appsettings.Development.json
+**/launchSettings.json

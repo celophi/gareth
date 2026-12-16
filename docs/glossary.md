@@ -1,6 +1,6 @@
 # Glossary: the ubiquitous language
 
-These are the terms Gareth's code, tests and documents use ([ADR 0009](adr/0009-domain-driven-design.md)).
+These are the terms Gareth's code, tests and documents use.
 They follow the game client's own names.
 
 | Term | Context | Meaning |

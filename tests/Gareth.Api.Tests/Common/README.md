@@ -2,7 +2,7 @@
 
 Ported from the `Common/` folder of
 [Jose-A-ProfessorFrink/BehavioralTesting](https://github.com/Jose-A-ProfessorFrink/BehavioralTesting/tree/main/SimpleOrderingSystem.Tests/Common)
-(see [ADR 0002](../../../docs/adr/0002-behavioral-testing.md)), updated for .NET 10, xUnit v3 and System.Text.Json.
+and updated for .NET 10, xUnit v3 and System.Text.Json. The original is MIT licensed: see [THIRD-PARTY-NOTICES.md](../../../THIRD-PARTY-NOTICES.md).
 
 - `WebApplicationFactoryFixture`: the class fixture each specification file uses to share one running API across its tests.
 - `BehavioralTestContextFixture`: creates and reuses mocks, and resets them before each test.

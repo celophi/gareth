@@ -153,7 +153,7 @@ public class PlayerPartiesAndLotteriesTests
         limits.Should().Equal(true, false, false);
     }
 
-    [Fact(DisplayName = "A new player should own the companion but start with the avatar alone in every party, since the tutorial's party edit puts the companion in the first empty slot and 1-2's battle tutorial then waits for a tap on slot 2")]
+    [Fact(DisplayName = "A new player should own two companions but start with the avatar alone in every party, since the tutorial's party edit places the third listed character in slot 1 and the second in slot 2")]
     public void Test10()
     {
         Given("a newly enrolled player");
@@ -163,9 +163,25 @@ public class PlayerPartiesAndLotteriesTests
         var parties = player.PartiesOrStarter();
         var characters = player.AllCharacters();
 
-        Then("I expect the companion owned, and only the avatar placed");
-        characters.Select(character => character.CharacterId).Should().Contain(StarterRoster.CompanionCharacterId);
+        Then("I expect the avatar and two companions owned, and only the avatar placed");
+        characters.Select(character => character.CharacterId).Should().Equal(
+            StarterRoster.AvatarCharacterId,
+            StarterRoster.CompanionCharacterId,
+            StarterRoster.SecondCompanionCharacterId);
         parties.Should().AllSatisfy(party => party.Slots.Select(slot => slot.MainCharacterId).Should()
             .Equal(StarterRoster.AvatarCharacterId, string.Empty, string.Empty));
+    }
+
+    [Fact(DisplayName = "A character drawn by a new player should get an id that no starter character uses")]
+    public void Test11()
+    {
+        Given("a newly enrolled player");
+        var player = Player.Enroll(AccountNumber.From(Defaults.AccountNumber), Defaults.RegisteredAt);
+
+        When("the player is granted a character");
+        player.GrantCharacter(600210302002, 3, 3201000029, Defaults.RegisteredAt);
+
+        Then("I expect every owned character to have its own id");
+        player.AllCharacters().Select(character => character.CharacterId).Should().HaveCount(4).And.OnlyHaveUniqueItems();
     }
 }

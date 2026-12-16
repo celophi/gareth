@@ -95,7 +95,7 @@ public class SingleTopLevelTypeAnalyzerTests
 
         Then("I expect it to link to the rule's documentation");
         diagnostic.Descriptor.HelpLinkUri.Should().Be(
-            "https://github.com/celophi/blazor-startup-project/blob/main/docs/analyzers/BSP0002.md");
+            "https://github.com/celophi/gareth/blob/master/CONTRIBUTING.md#bsp0002");
     }
 
     [Theory(DisplayName = "Single top level type analyzer should not report a file when the file has ")]

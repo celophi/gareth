@@ -16,6 +16,7 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
     private const long CompanionMasterCharacterId = 600210305001;
     private const long AvatarWeaponId = 3201000032;
     private const long CompanionWeaponId = 3201000021;
+    private const long SecondCompanionWeaponId = 3201000002;
 
     private readonly HttpClient _httpClient;
 
@@ -73,7 +74,7 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
             .Setup(a => a.WeaponTypeOf(It.IsAny<long>()))
             .Returns((long masterWeaponId) => masterWeaponId switch
             {
-                AvatarWeaponId => 8,
+                AvatarWeaponId or SecondCompanionWeaponId => 8,
                 CompanionWeaponId => 7,
                 _ => 9,
             });
@@ -97,7 +98,7 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
         When("I confirm the tutorial lottery's character");
         var response = await ConfirmAsync();
 
-        Then("I expect the new character and the weapons of all three characters");
+        Then("I expect the new character and the weapons of all four characters");
         await response.ShouldBeOkWithGameResponseAsync(new Gareth.Api.Tutorial.TutorialLotterySetsResponseViewModel(
             0,
             RewardStructViewModel.Empty.WithGranted(
@@ -105,6 +106,7 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
                 [
                     new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtUnixSeconds),
                     new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
+                    new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
                     new WeaponStructViewModel(PoolWeaponId, Defaults.UtcNowUnixSeconds),
                 ],
                 [
@@ -140,7 +142,7 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
         Then("I expect the companion back and only the starter weapons");
         var body = await response.ReadGameContentAsAsync<Gareth.Api.Tutorial.TutorialLotterySetsResponseViewModel>();
         body.Reward.Characters.Single().CharacterId.Should().Be(StarterRoster.CompanionCharacterId);
-        body.Reward.Weapons.Should().HaveCount(2);
+        body.Reward.Weapons.Should().HaveCount(3);
 
         Then("I expect the tutorial lottery to have been confirmed without a new character");
         _gameDatabaseProviderMock.Verify(

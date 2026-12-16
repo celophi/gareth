@@ -15,7 +15,11 @@ internal sealed class RsaResponseSigningProvider : IResponseSigningProvider, IDi
 
     public string PublicKeyFingerprint { get; }
 
-    public static RsaResponseSigningProvider FromPemFile(string privateKeyPath) => new(File.ReadAllText(privateKeyPath));
+    public static RsaResponseSigningProvider FromPemFile(string privateKeyPath) =>
+        File.Exists(privateKeyPath)
+            ? new(File.ReadAllText(privateKeyPath))
+            : throw new InvalidOperationException(
+                $"There is no response signing key at '{privateKeyPath}'. Make one with the keygen tool and set Signing:PrivateKeyPath to it.");
 
     public string Sign(byte[] data) =>
         Convert.ToBase64String(_rsa.SignData(data, HashAlgorithmName.SHA1, RSASignaturePadding.Pkcs1));

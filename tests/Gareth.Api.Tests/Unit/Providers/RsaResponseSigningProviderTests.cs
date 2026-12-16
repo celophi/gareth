@@ -71,5 +71,15 @@ public sealed class RsaResponseSigningProviderTests : IDisposable
         _key.VerifyData(Body, Convert.FromBase64String(provider.Sign(Body)), HashAlgorithmName.SHA1, RSASignaturePadding.Pkcs1).Should().BeTrue();
     }
 
+    [Fact(DisplayName = "Rsa response signing provider should say how to make a key when the pem file is missing")]
+    public void Test6()
+    {
+        When("I create a provider from a file that does not exist");
+        var create = () => RsaResponseSigningProvider.FromPemFile("no-such-key.pem");
+
+        Then("I expect an error that names the file and the tool that makes it");
+        create.Should().Throw<InvalidOperationException>().WithMessage("*no-such-key.pem*keygen*");
+    }
+
     public void Dispose() => _key.Dispose();
 }

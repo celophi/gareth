@@ -66,7 +66,7 @@ public class FileNameMatchesTypeNameAnalyzerTests
 
         Then("I expect it to link to the rule's documentation");
         diagnostic.Descriptor.HelpLinkUri.Should().Be(
-            "https://github.com/celophi/blazor-startup-project/blob/main/docs/analyzers/BSP0003.md");
+            "https://github.com/celophi/gareth/blob/master/CONTRIBUTING.md#bsp0003");
     }
 
     [Theory(DisplayName = "File name matches type name analyzer should not report a file when ")]

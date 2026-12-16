@@ -15,7 +15,7 @@ public static class PatchCommand
 
     public static Command Create(
         IFileSystemProvider files,
-        IReadOnlyList<KnownOriginal> knownOriginals,
+        IReadOnlyList<KnownApk> knownApks,
         IReadOnlyDictionary<string, ClientPatchSet> patchSets,
         TimeProvider timeProvider)
     {
@@ -58,7 +58,7 @@ public static class PatchCommand
             outputOption,
         };
 
-        command.SetAction((parseResult, cancellationToken) => new PatchRun(files, knownOriginals, patchSets, timeProvider, parseResult.InvocationConfiguration.Output)
+        command.SetAction((parseResult, cancellationToken) => new PatchRun(files, knownApks, patchSets, timeProvider, parseResult.InvocationConfiguration.Output)
             .RunAsync(
                 parseResult.GetRequiredValue(serverOption),
                 parseResult.GetValue(apkOption),
@@ -73,7 +73,7 @@ public static class PatchCommand
 
     private sealed class PatchRun(
         IFileSystemProvider files,
-        IReadOnlyList<KnownOriginal> knownOriginals,
+        IReadOnlyList<KnownApk> knownApks,
         IReadOnlyDictionary<string, ClientPatchSet> patchSets,
         TimeProvider timeProvider,
         TextWriter output)
@@ -84,7 +84,7 @@ public static class PatchCommand
             try
             {
                 var settings = new PatchSettings(ServerAddress.Parse(server), await ResponsePublicKeyAsync(responseKeyPath, cancellationToken));
-                var (apkPath, original) = await FindApkAsync(apk, originals, cancellationToken);
+                var (apkPath, original) = await new ApkFinder(files, knownApks).FindAsync(apk, originals, cancellationToken);
                 using var signingKey = await SigningKeyAsync(signingKeyPath, cancellationToken);
                 var destination = outputPath ?? Path.Combine(DefaultOutputDirectory, original.StandardFileName.Replace(".apk", "_gareth.apk", StringComparison.Ordinal));
 
@@ -95,7 +95,7 @@ public static class PatchCommand
                 await output.WriteLineAsync($"Patching {Path.GetFullPath(apkPath)} ({original.Version}) for {settings.Server.BaseUrl}");
                 return await BuildAsync(apkPath, destination, patches, settings, signingKey, cancellationToken);
             }
-            catch (Exception exception) when (exception is PatchException or InvalidDataException or CryptographicException)
+            catch (Exception exception) when (exception is PatchException or OriginalNotFoundException or InvalidDataException or CryptographicException)
             {
                 await output.WriteLineAsync(exception.Message);
                 return ExitCodes.Failed;
@@ -173,35 +173,6 @@ public static class PatchCommand
             }
 
             return ResponseSigningKey.PublicKeyOf(await files.ReadAllTextAsync(path, cancellationToken));
-        }
-
-        private async Task<(string Path, KnownOriginal Original)> FindApkAsync(string? apk, string originals, CancellationToken cancellationToken)
-        {
-            var verifier = new OriginalsVerifier(files, knownOriginals);
-            if (apk is not null)
-            {
-                if (!files.FileExists(apk))
-                {
-                    throw new PatchException($"There is no file {Path.GetFullPath(apk)}.");
-                }
-
-                return await verifier.IdentifyAsync(apk, cancellationToken) is { Kind: OriginalKind.Apk } known
-                    ? (apk, known)
-                    : throw new PatchException($"{Path.GetFullPath(apk)} is not a supported APK. Run verify to see the supported versions.");
-            }
-
-            if (files.DirectoryExists(originals))
-            {
-                foreach (var path in files.FilesIn(originals))
-                {
-                    if (await verifier.IdentifyAsync(path, cancellationToken) is { Kind: OriginalKind.Apk } known)
-                    {
-                        return (path, known);
-                    }
-                }
-            }
-
-            throw new PatchException($"There is no supported APK in {Path.GetFullPath(originals)}. Run verify to see the supported versions.");
         }
 
         private async Task<ApkSigningKey> SigningKeyAsync(string path, CancellationToken cancellationToken)

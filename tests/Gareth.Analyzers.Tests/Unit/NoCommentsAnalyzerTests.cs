@@ -175,6 +175,6 @@ public class NoCommentsAnalyzerTests
 
         Then("I expect the error to link to the rule's documentation");
         diagnostics.Should().ContainSingle().Which.Descriptor.HelpLinkUri.Should().Be(
-            "https://github.com/celophi/blazor-startup-project/blob/main/docs/analyzers/BSP0005.md");
+            "https://github.com/celophi/gareth/blob/master/CONTRIBUTING.md#bsp0005");
     }
 }

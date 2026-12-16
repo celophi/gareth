@@ -1,10 +1,67 @@
+# Runs a Gareth server: docs/getting-started.md explains how to set one up.
+#
+#   docker compose up -d           the database, the game server and the dashboard
+#   docker compose up -d mongodb   only the database, to run the rest from source
+#
+# Put your own values in a file named .env next to this one:
+#
+#   GARETH_ADMIN_KEY=<a long random value>   lets the dashboard read the server; without it the dashboard is refused
+#   GARETH_DATA=./data/server                the folder that gareth-tools prepare filled
+#   GARETH_VERSION=latest                    the release to run
+
+name: gareth
+
 services:
   mongodb:
     image: mongo:8.0
+    restart: unless-stopped
     ports:
       - "127.0.0.1:27017:27017"
     volumes:
       - gareth-mongodb:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  server:
+    image: ghcr.io/celophi/gareth-server:${GARETH_VERSION:-latest}
+    build:
+      context: .
+      target: server
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    ports:
+      - "8900:8900"
+    environment:
+      ConnectionStrings__Gareth: mongodb://mongodb:27017/gareth
+      Game__CatalogHash: ${GARETH_CATALOG_HASH:-8b15e1f81b5f6b218e99abd024476b40}
+      Admin__ApiKey: ${GARETH_ADMIN_KEY:-}
+    volumes:
+      - type: bind
+        source: ${GARETH_DATA:-./data/server}
+        target: /data
+        read_only: true
+        bind:
+          create_host_path: false
+
+  # The dashboard has no sign-in, so only this computer can reach it.
+  dashboard:
+    image: ghcr.io/celophi/gareth-dashboard:${GARETH_VERSION:-latest}
+    build:
+      context: .
+      target: dashboard
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "127.0.0.1:5107:5107"
+    environment:
+      Api__BaseUrl: http://server:8900/
+      Api__AdminKey: ${GARETH_ADMIN_KEY:-}
 
 volumes:
   gareth-mongodb:

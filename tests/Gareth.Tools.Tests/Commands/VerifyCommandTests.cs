@@ -1,123 +1,183 @@
 using Gareth.Tools.Originals;
+using Gareth.Tools.Patching;
 
 namespace Gareth.Tools.Tests.Commands;
 
 public sealed class VerifyCommandTests : IDisposable
 {
-    private const string ApkContents = "an apk";
-    private const string DeviceDataContents = "a device data backup";
+    private const string ApkName = "game_9.9.9-1.apk";
+    private const string CacheOnlyPrefix = "sdcard/files/";
 
     private readonly TemporaryDirectory _originals = new();
+    private readonly byte[] _apk = SyntheticApk.Create(SyntheticOriginals.ApkEntries());
+    private readonly Dictionary<string, byte[]> _deviceData = SyntheticOriginals.DeviceDataEntries();
 
-    private readonly KnownOriginal[] _knownOriginals =
-    [
-        KnownOriginalFactory.For(OriginalKind.Apk, "1.0 (1)", "game_1.0-1.apk", ApkContents),
-        KnownOriginalFactory.For(OriginalKind.DeviceData, "1.0 (1)", "game_1.0-1_device-data.zip", DeviceDataContents),
-    ];
-
-    [Fact(DisplayName = "Verify should succeed and name the version when the folder has an APK and device data of one version")]
+    [Fact(DisplayName = "Verify should succeed and name the version when the folder has the APK and a complete backup")]
     public async Task Test1()
     {
-        Given("a folder with the APK and the device data backup under their usual names");
-        _originals.Write("game_1.0-1.apk", ApkContents);
-        _originals.Write("game_1.0-1_device-data.zip", DeviceDataContents);
+        Given("a folder with the APK and a device data backup");
+        Write(ApkName, _apk);
+        Write("backup.zip", SyntheticApk.Create(_deviceData));
 
         When("I verify the folder");
-        var (exitCode, output) = await ToolRunner.RunAsync(_knownOriginals, "verify", "--originals", _originals.Path);
+        var (exitCode, output) = await VerifyAsync();
 
-        Then("I expect it to succeed");
-        exitCode.Should().Be(0);
-
-        Then("I expect each file and the version to be named");
-        output.Should().Contain("  APK          game_1.0-1.apk: 1.0 (1)")
-            .And.Contain("  device data  game_1.0-1_device-data.zip: 1.0 (1)")
-            .And.Contain("Found the APK and device data backup for 1.0 (1).");
+        Then("I expect it to succeed, and each file and the version to be named");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain($"  APK          {ApkName}: 9.9.9 (1)")
+            .And.Contain("  device data  backup.zip: 9.9.9 (1), all 2 files")
+            .And.Contain("Found the APK and a complete device data backup for 9.9.9 (1).")
+            .And.NotContain("usually named");
     }
 
-    [Fact(DisplayName = "Verify should recognize a file by its contents and give its usual name when the file is named differently")]
+    [Fact(DisplayName = "Verify should recognize the APK by its contents and give its usual name when it is named differently")]
     public async Task Test2()
     {
-        Given("a folder with both originals, the APK under another name");
-        _originals.Write("my-download.apk", ApkContents);
-        _originals.Write("game_1.0-1_device-data.zip", DeviceDataContents);
+        Given("the APK under another name, and a backup");
+        Write("my-download.apk", _apk);
+        Write("backup.zip", SyntheticApk.Create(_deviceData));
 
         When("I verify the folder");
-        var (exitCode, output) = await ToolRunner.RunAsync(_knownOriginals, "verify", "--originals", _originals.Path);
+        var (exitCode, output) = await VerifyAsync();
 
         Then("I expect it to succeed, and to say what the APK is usually named");
-        exitCode.Should().Be(0);
-        output.Should().Contain("  APK          my-download.apk: 1.0 (1), usually named game_1.0-1.apk");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain($"  APK          my-download.apk: 9.9.9 (1), usually named {ApkName}");
     }
 
-    [Theory(DisplayName = "Verify should fail and list the supported originals when the folder ")]
-    [InlineData("has only the APK", "game_1.0-1.apk", ApkContents)]
-    [InlineData("has a file of the right size with other contents", "game_1.0-1.apk", "an apl")]
-    public async Task Test3(string _, string fileName, string contents)
+    [Theory(DisplayName = "Verify should accept a backup that holds ")]
+    [InlineData("only the cache folder", '/')]
+    [InlineData("backslashes in its paths, as some Windows tools write", '\\')]
+    public async Task Test3(string _, char separator)
     {
-        Given("a folder without a complete pair of originals");
-        _originals.Write(fileName, contents);
+        Given("a zip of the cache folder alone");
+        Write(ApkName, _apk);
+        Write("cache.zip", SyntheticApk.Create(_deviceData
+            .Where(entry => entry.Key.StartsWith(CacheOnlyPrefix, StringComparison.Ordinal))
+            .ToDictionary(entry => entry.Key[CacheOnlyPrefix.Length..].Replace('/', separator), entry => entry.Value)));
 
         When("I verify the folder");
-        var (exitCode, output) = await ToolRunner.RunAsync(_knownOriginals, "verify", "--originals", _originals.Path);
+        var (exitCode, output) = await VerifyAsync();
 
-        Then("I expect it to fail");
-        exitCode.Should().Be(1);
-
-        Then("I expect it to list every supported original with its SHA-256");
-        output.Should().Contain("Not found: an APK and a device data backup of the same supported version.");
-        foreach (var original in _knownOriginals)
-        {
-            output.Should().Contain($"  {original.StandardFileName}  {original.Sha256}");
-        }
+        Then("I expect it to succeed");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("  device data  cache.zip: 9.9.9 (1), all 2 files");
     }
 
-    [Fact(DisplayName = "Verify should mark a file as unknown when its contents match no supported original")]
-    public async Task Test4()
+    [Theory(DisplayName = "Verify should fail and name a file when the backup has ")]
+    [InlineData("a bundle missing", SyntheticOriginals.CachedBundleEntry, false, "1 missing and 0 damaged files, such as cccc/one.bundle")]
+    [InlineData("a bundle cut short", SyntheticOriginals.CachedBundleEntry, true, "0 missing and 1 damaged files, such as cccc/one.bundle")]
+    [InlineData("its catalog cut short", SyntheticOriginals.CatalogEntry, true, "0 missing and 1 damaged files, such as dddd/eeee.bundle")]
+    public async Task Test4(string _, string entry, bool cutShort, string expected)
     {
-        Given("a folder with both originals and a notes file");
-        _originals.Write("game_1.0-1.apk", ApkContents);
-        _originals.Write("game_1.0-1_device-data.zip", DeviceDataContents);
+        Given("a backup with one bad file");
+        Write(ApkName, _apk);
+        var contents = _deviceData[entry];
+        _deviceData.Remove(entry);
+        if (cutShort)
+        {
+            _deviceData[entry] = contents[..^1];
+        }
+
+        Write("backup.zip", SyntheticApk.Create(_deviceData));
+
+        When("I verify the folder");
+        var (exitCode, output) = await VerifyAsync();
+
+        Then("I expect it to fail and say what is wrong");
+        exitCode.Should().Be(1);
+        output.Should().Contain($"  device data  backup.zip: 9.9.9 (1), {expected}")
+            .And.Contain("Not found: a supported APK and a complete device data backup of the same version.");
+    }
+
+    [Fact(DisplayName = "Verify should fail when the backup's catalog cannot be read")]
+    public async Task Test5()
+    {
+        Given("a backup whose catalog is a whole bundle without a catalog in it");
+        Write(ApkName, _apk);
+        _deviceData[SyntheticOriginals.CatalogEntry] = _deviceData[SyntheticOriginals.CachedBundleEntry];
+        Write("backup.zip", SyntheticApk.Create(_deviceData));
+
+        When("I verify the folder");
+        var (exitCode, output) = await VerifyAsync();
+
+        Then("I expect it to fail and say the backup is damaged");
+        exitCode.Should().Be(1);
+        output.Should().Contain("  device data  backup.zip: 9.9.9 (1), damaged: ");
+    }
+
+    [Fact(DisplayName = "Verify should say what it needs when the folder has neither original")]
+    public async Task Test6()
+    {
+        Given("a folder with a file of the APK's size but other contents, and a zip that is not a backup");
+        Write(ApkName, [.. _apk[..^1], (byte)(_apk[^1] + 1)]);
+        Write("photos.zip", SyntheticApk.Create(new Dictionary<string, byte[]> { ["photo.jpg"] = [1, 2, 3] }));
         _originals.Write("notes.txt", "where these came from");
 
         When("I verify the folder");
-        var (exitCode, output) = await ToolRunner.RunAsync(_knownOriginals, "verify", "--originals", _originals.Path);
+        var (exitCode, output) = await VerifyAsync();
 
-        Then("I expect it to succeed, with the notes file marked unknown");
-        exitCode.Should().Be(0);
-        output.Should().Contain("  unknown      notes.txt");
+        Then("I expect every file to be unknown");
+        exitCode.Should().Be(1);
+        output.Should().Contain($"  unknown      {ApkName}").And.Contain("  unknown      photos.zip").And.Contain("  unknown      notes.txt");
+
+        Then("I expect the APK's SHA-256 and what the backup must hold");
+        output.Should().Contain($"    SHA-256 {KnownApk().Sha256}").And.Contain("which has dddd_en_eeee.bundle in that folder.");
+    }
+
+    [Fact(DisplayName = "Verify should fail without checking the backup when its APK is missing")]
+    public async Task Test7()
+    {
+        Given("a folder with only a backup");
+        Write("backup.zip", SyntheticApk.Create(_deviceData));
+
+        When("I verify the folder");
+        var (exitCode, output) = await VerifyAsync();
+
+        Then("I expect it to fail and say the backup needs its APK to be checked");
+        exitCode.Should().Be(1);
+        output.Should().Contain("  device data  backup.zip: 9.9.9 (1), not checked without its APK");
     }
 
     [Fact(DisplayName = "Verify should fail and say where to put the originals when the folder does not exist")]
-    public async Task Test5()
+    public async Task Test8()
     {
         Given("a folder that does not exist");
         var missing = Path.Combine(_originals.Path, "missing");
 
         When("I verify it");
-        var (exitCode, output) = await ToolRunner.RunAsync(_knownOriginals, "verify", "--originals", missing);
+        var (exitCode, output) = await ToolRunner.RunAsync([KnownApk()], "verify", "--originals", missing);
 
         Then("I expect it to fail and name the folder");
         exitCode.Should().Be(1);
         output.Should().Contain($"There is no folder {missing}. Put your APK and device data backup there.");
     }
 
-    [Fact(DisplayName = "Verify should recognize an original through a symbolic link when the folder links to it")]
-    public async Task Test6()
+    [Fact(DisplayName = "Verify should follow a symbolic link when the folder links to originals kept elsewhere")]
+    public async Task Test9()
     {
-        Given("a folder that links to originals kept elsewhere");
+        Given("a folder that links to both originals");
         using var elsewhere = new TemporaryDirectory();
-        File.CreateSymbolicLink(Path.Combine(_originals.Path, "game_1.0-1.apk"), elsewhere.Write("game_1.0-1.apk", ApkContents));
-        File.CreateSymbolicLink(
-            Path.Combine(_originals.Path, "game_1.0-1_device-data.zip"),
-            elsewhere.Write("game_1.0-1_device-data.zip", DeviceDataContents));
+        foreach (var (name, contents) in new[] { (ApkName, _apk), ("backup.zip", SyntheticApk.Create(_deviceData)) })
+        {
+            var target = Path.Combine(elsewhere.Path, name);
+            await File.WriteAllBytesAsync(target, contents, TestContext.Current.CancellationToken);
+            File.CreateSymbolicLink(Path.Combine(_originals.Path, name), target);
+        }
 
         When("I verify the folder");
-        var (exitCode, output) = await ToolRunner.RunAsync(_knownOriginals, "verify", "--originals", _originals.Path);
+        var (exitCode, output) = await VerifyAsync();
 
         Then("I expect the linked files to be recognized");
-        exitCode.Should().Be(0);
-        output.Should().Contain("Found the APK and device data backup for 1.0 (1).");
+        exitCode.Should().Be(0, output);
     }
 
     public void Dispose() => _originals.Dispose();
+
+    private KnownApk KnownApk() => KnownApkFactory.For(SyntheticApk.Version, ApkName, _apk);
+
+    private void Write(string name, byte[] contents) => File.WriteAllBytes(Path.Combine(_originals.Path, name), contents);
+
+    private Task<(int ExitCode, string Output)> VerifyAsync() =>
+        ToolRunner.RunAsync([KnownApk()], ClientPatches.ByVersion, SyntheticOriginals.Sources, "verify", "--originals", _originals.Path);
 }

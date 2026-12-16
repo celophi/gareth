@@ -46,6 +46,7 @@ public static class DependencyInjection
                 provider.GetRequiredService<IHostEnvironment>(),
                 configuration["Signing:PrivateKeyPath"]
                     ?? throw new InvalidOperationException("Missing configuration value 'Signing:PrivateKeyPath'."))));
+        services.AddHostedService<ResponseSigningKeyLoader>();
 
         return services;
     }

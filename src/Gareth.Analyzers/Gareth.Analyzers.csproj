@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Our Roslyn analyzers, which every project in the solution is built with (ADR 0004). -->
+  <!-- Our Roslyn analyzers, which every project in the solution is built with. -->
 
   <PropertyGroup>
     <!-- Analyzers must target netstandard2.0 to load in the compiler, Visual Studio and Rider. -->

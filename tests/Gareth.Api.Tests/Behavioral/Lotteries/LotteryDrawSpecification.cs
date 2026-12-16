@@ -18,6 +18,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
     private const long DrawnWeaponId = 3201000099;
     private const long AvatarWeaponId = 3201000032;
     private const long CompanionWeaponId = 3201000021;
+    private const long SecondCompanionWeaponId = 3201000002;
     private const long CompanionMasterCharacterId = 600210305001;
     private const int ItemRewardType = 2;
 
@@ -90,7 +91,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
             .Setup(a => a.WeaponTypeOf(It.IsAny<long>()))
             .Returns((long masterWeaponId) => masterWeaponId switch
             {
-                AvatarWeaponId => 8,
+                AvatarWeaponId or SecondCompanionWeaponId => 8,
                 CompanionWeaponId => 7,
                 _ => 9,
             });
@@ -130,6 +131,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
                 [
                     new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtUnixSeconds),
                     new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
+                    new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
                     new WeaponStructViewModel(DrawnWeaponId, Defaults.UtcNowUnixSeconds),
                 ],
                 [

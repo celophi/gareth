@@ -5,9 +5,9 @@
 
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
-BSP0001 | Naming   | Error    | AsyncMethodNameAnalyzer, [Documentation](../../docs/analyzers/BSP0001.md)
-BSP0002 | Maintainability | Error | SingleTopLevelTypeAnalyzer, [Documentation](../../docs/analyzers/BSP0002.md)
-BSP0003 | Maintainability | Error | FileNameMatchesTypeNameAnalyzer, [Documentation](../../docs/analyzers/BSP0003.md)
-BSP0004 | Testing  | Error | GivenWhenThenAnalyzer, [Documentation](../../docs/analyzers/BSP0004.md)
-BSP0005 | Maintainability | Error | NoCommentsAnalyzer, [Documentation](../../docs/analyzers/BSP0005.md)
-BSP0006 | Testability | Error | ProviderOnlyApiAnalyzer, [Documentation](../../docs/analyzers/BSP0006.md)
+BSP0001 | Naming   | Error    | AsyncMethodNameAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0001)
+BSP0002 | Maintainability | Error | SingleTopLevelTypeAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0002)
+BSP0003 | Maintainability | Error | FileNameMatchesTypeNameAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0003)
+BSP0004 | Testing  | Error | GivenWhenThenAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0004)
+BSP0005 | Maintainability | Error | NoCommentsAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0005)
+BSP0006 | Testability | Error | ProviderOnlyApiAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0006)

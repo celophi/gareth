@@ -107,7 +107,12 @@ public sealed class Player
         RegisteredAt);
 
     public IReadOnlyList<CharacterRecord> AllCharacters() =>
-        [StarterRoster.Avatar(Profile.Gender, RegisteredAt), StarterRoster.Companion(RegisteredAt), .. _characters];
+        [
+            StarterRoster.Avatar(Profile.Gender, RegisteredAt),
+            StarterRoster.Companion(RegisteredAt),
+            StarterRoster.SecondCompanion(RegisteredAt),
+            .. _characters,
+        ];
 
     public IReadOnlyList<Party> PartiesOrStarter() => _parties is { Count: > 0 } ? _parties : StarterParties();
 

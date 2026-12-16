@@ -13,6 +13,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
     private const long AvatarWeaponId = 3201000032;
     private const long CompanionWeaponId = 3201000021;
+    private const long SecondCompanionWeaponId = 3201000002;
     private const long FemaleAvatarWeaponId = 3201000050;
     private const int LanceWeaponType = 8;
     private const int KnifeWeaponType = 7;
@@ -44,6 +45,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.Setup(a => a.WeaponTypeOf(AvatarWeaponId)).Returns(LanceWeaponType);
         _masterDataProviderMock.Setup(a => a.WeaponTypeOf(CompanionWeaponId)).Returns(KnifeWeaponType);
+        _masterDataProviderMock.Setup(a => a.WeaponTypeOf(SecondCompanionWeaponId)).Returns(LanceWeaponType);
 
         _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
         _responseSigningProviderMock
@@ -72,7 +74,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             .OnlyContain(field => field.Key == "code");
     }
 
-    [Fact(DisplayName = "User gets should return the avatar, the companion, their weapons and parties one to seven")]
+    [Fact(DisplayName = "User gets should return the avatar, both companions, their weapons and parties one to seven")]
     public async Task Test2()
     {
         When("I get the user data");
@@ -85,11 +87,13 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             [
                 StarterCharacter(StarterRoster.AvatarCharacterId, 600211101001, 1, AvatarWeaponId),
                 StarterCharacter(StarterRoster.CompanionCharacterId, 600210305001, 3, CompanionWeaponId),
+                StarterCharacter(StarterRoster.SecondCompanionCharacterId, 600211103001, 2, SecondCompanionWeaponId),
             ],
             Weapons =
             [
                 new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtUnixSeconds),
                 new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
+                new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
             ],
             WeaponLevels =
             [
@@ -144,7 +148,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
         Then("I expect the drawn character and only the stored party");
         var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
-        body.Characters.Should().HaveCount(3);
+        body.Characters.Should().HaveCount(4);
         body.Characters.Should().ContainSingle(character => character.CharacterId == "c00000003");
         body.Parties.Should().ContainSingle();
         body.Parties[0].Slots.Select(slot => slot.MainCharacterId).Should()
@@ -195,7 +199,8 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
         body.Characters.Should().ContainSingle(character => character.CharacterId == StarterRoster.AvatarCharacterId)
             .Which.Should().BeEquivalentTo(new { MasterCharacterId = 600211102001L, MasterWeaponId = FemaleAvatarWeaponId });
-        body.Weapons.Select(weapon => weapon.MasterWeaponId).Should().Equal(FemaleAvatarWeaponId, CompanionWeaponId);
+        body.Weapons.Select(weapon => weapon.MasterWeaponId).Should().Equal(
+            FemaleAvatarWeaponId, CompanionWeaponId, SecondCompanionWeaponId);
     }
 
     [Theory(DisplayName = "User gets should return bad request when the body is ")]
