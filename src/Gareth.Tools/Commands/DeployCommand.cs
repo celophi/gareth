@@ -61,7 +61,7 @@ public static class DeployCommand
             {
                 var settings = await ServerSettings.LoadAsync(files, settingsPath, cancellationToken);
                 var folder = Path.GetDirectoryName(Path.GetFullPath(settingsPath))!;
-                var apkPath = FindApk(apk, Path.Combine(folder, PatchCommand.DefaultOutputDirectory));
+                var apkPath = FindApk(apk, Path.GetFullPath(PatchCommand.DefaultOutputDirectory, folder));
                 var serial = await FindDeviceAsync(device, cancellationToken);
 
                 if (!await InstallAsync(serial, apkPath, replace, cancellationToken))

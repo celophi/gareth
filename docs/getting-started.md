@@ -6,7 +6,7 @@ the server, `patch` makes a copy of the game that connects to it, and `deploy` i
 
 Copying files takes most of the time. The commands take minutes.
 
-## 1. What you need
+## 1. Requirements
 
 - **A phone that still has the game's last update, in English, with its assets downloaded.** Don't uninstall the game:
   that deletes the assets, and the game's own servers can't send them again. A backup you made of them earlier works
@@ -187,9 +187,35 @@ installing apps from that source.
 
 ## Playing over the internet
 
-Phones away from home can play when your server has an address they can reach. So far this has
-been tried with one phone and a server at home, so [tell us](https://github.com/celophi/gareth/issues) if something here
-doesn't work.
+> [!WARNING]
+> **Legal disclaimer: read this first.**
+>
+> **The owners of this project do not endorse or encourage operating a server illegally.** Check the laws in your
+> jurisdiction before you run one, and above all before you let anyone else reach it. A Gareth server hosts *Echoes of
+> Mana*'s assets, which belong to their owners. Making them, or a patched copy of the game, available to other people
+> may break copyright law or the game's terms where you live.
+>
+> You alone are responsible for how you use Gareth. Nothing in this guide is legal advice, or permission from the
+> game's owners.
+
+> [!CAUTION]
+> **Gareth is not safe to open to the internet. It has serious, known security holes.**
+>
+> - **There is no login check.** The server believes whatever player number a request gives it, and the numbers are easy
+>   to guess. Anyone who finds your server can act as any player on it.
+> - **Cheating is trivial.** The server believes the quest results it is sent.
+> - **Nothing is encrypted.** Everything travels over plain HTTP, so others on the way can read it and change it.
+> - **Nothing limits what visitors do.** Anyone can create accounts, download the game's assets from you, or send
+>   requests until your server, your disk or your connection is overloaded.
+> - **The admin API is on the same port as the game.** A single key protects it.
+> - **Nobody has reviewed Gareth's security.** Expect holes that aren't listed here.
+>
+> A port you open can be found by anyone, even if you never share the address. If you go ahead, you do so at your own
+> risk: open it only for as long as you play, never on a computer or network that holds anything important, and run
+> `docker compose down` and remove the port forward afterwards.
+
+Phones away from home can play when your server has an address they can reach. I have been able to do this with my own phone and server at home, but there could still be issues that I've missed. Fair warning.
+
 There are two ways to get such an address:
 
 - **Your own computer.** In your router's settings, forward TCP port 8900 to the computer, and allow it through the
@@ -214,12 +240,11 @@ downloads a small file, the server can be reached.
 
 **Before you open your server to the internet:**
 
-- **Gareth is not secure yet.** It doesn't check who is calling, so someone who finds your server could cheat or pose
-  as another player. Share the address and the patched game only with people you trust.
+- Read the two warnings at the start of this section.
 - Forward only the game's port. The dashboard and the database have no password, and only the computer they run on can
   reach them. Keep it that way.
-- The connection is plain HTTP, so it isn't encrypted. [Configuration](configuration.md#before-you-let-others-in) says
-  how HTTPS could work, though nobody has tried it yet.
+- [Configuration](configuration.md#before-you-let-others-in) says how HTTPS could work, though nobody has tried it yet.
+  It would encrypt the connection, but fix none of the other problems.
 - Every new phone downloads several GB from you. Check your connection's upload speed and data limits.
 
 ## Later

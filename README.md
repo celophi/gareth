@@ -21,8 +21,9 @@ The project includes:
 - **a dashboard**, which shows the server's status, accounts and recent requests;
 - **command line tools**, which prepare the server's data and patch the client, using your own copy of the game.
 
-> Gareth is a fan project. It is not affiliated with or endorsed by Square Enix or WFS. It does not include any of the
-> game's files, and you need your own copy of the game to use it. *Echoes of Mana* belongs to its owners.
+> Gareth is a fan project. It is not affiliated with or endorsed by Square Enix or Wright Flyer Studios. It does not
+> include any of the game's files, and you need your own copy of the game to use it. See
+> [Copyrighted content](#copyrighted-content).
 
 **Fun fact:** Gareth is the internal name the game's developers gave *Echoes of Mana*. It shows up as a prefix throughout
 the game's own code, in libraries such as `Gareth.Master.dll` and `Gareth.Sound.dll`.
@@ -109,6 +110,26 @@ over the internet.
 Help is welcome, whether that is a bug report, a fix or a missing feature. [CONTRIBUTING.md](CONTRIBUTING.md) explains how
 to run Gareth from source, how the code is organised, and the rules it follows.
 
+## Legal
+
+**This project does not host or distribute any copyrighted content from *Echoes of Mana*.** The game, its characters,
+artwork, music, text and trademarks belong to Square Enix, Wright Flyer Studios (WFS) and their other owners.
+
+This repository, its releases and its Docker images do **not** include:
+
+- the game's app, in its original form or patched;
+- its artwork, models, audio, video, text or other assets;
+- its data tables;
+- anyone's account or save data.
+
+You must provide the required files from your own legally obtained copy of the game. The tools read those files on your
+own computer, and everything they build from them stays there. Don't share the results: the server's data folder and the
+patched app both contain the game's copyrighted content.
+
+Never add any of these files to an issue, a pull request or the repository. Git ignores the folders they belong in.
+
+The project's owners do not endorse operating a server illegally. Check the laws in your jurisdiction before you run
+one, and read the [warnings about opening it to the internet](docs/getting-started.md#playing-over-the-internet).
 
 ## License
 

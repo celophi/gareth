@@ -154,7 +154,7 @@ public static class StartCommand
                 output,
                 apk ?? settings[ServerSettings.Apk],
                 deviceData,
-                Path.Combine(_folder, VerifyCommand.DefaultDirectory),
+                Path.GetFullPath(VerifyCommand.DefaultDirectory, _folder),
                 dataFolder,
                 cancellationToken);
             return exitCode == ExitCodes.Succeeded ? await ReadMarkerAsync(marker, cancellationToken) : null;
