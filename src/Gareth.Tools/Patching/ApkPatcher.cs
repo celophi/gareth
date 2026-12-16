@@ -1,0 +1,48 @@
+using Gareth.Tools.Android;
+
+namespace Gareth.Tools.Patching;
+
+public static class ApkPatcher
+{
+    public const string AndroidNamespace = "http://schemas.android.com/apk/res/android";
+
+    public static void Patch(Stream original, Stream output, ClientPatchSet patches, PatchSettings settings, ApkSigningKey key)
+    {
+        var reader = new ZipReader(original);
+
+        var code = reader.Read(reader.Entry(ClientPatches.LibIl2CppEntry));
+        BytePatcher.Apply(code, patches.Code, ClientPatches.LibIl2CppEntry);
+
+        var metadata = reader.Read(reader.Entry(ClientPatches.MetadataEntry));
+        MetadataLiterals.Apply(metadata, patches.LiteralsFor(settings));
+
+        var bootConfig = reader.Read(reader.Entry(ClientPatches.BootConfigEntry));
+        bootConfig = BootConfig.WithBuildDate(bootConfig, BootConfig.BuildDateFor(BootConfig.BuildDateOf(bootConfig), metadata));
+
+        var dex = reader.Read(reader.Entry(ClientPatches.DexEntry));
+        BytePatcher.Apply(dex, patches.Dex, ClientPatches.DexEntry);
+        DexHeader.Fix(dex);
+
+        var manifest = AndroidBinaryXml.Parse(reader.Read(reader.Entry(ClientPatches.ManifestEntry)));
+        var cleartext = patches.Manifest;
+        manifest.SetBooleanAttribute(cleartext.Element, AndroidNamespace, cleartext.Attribute, cleartext.ResourceId, cleartext.Value);
+
+        var removals = reader.Entries.Any(entry => entry.Name == ClientPatches.SourceStampEntry)
+            ? new HashSet<string> { ClientPatches.SourceStampEntry }
+            : [];
+
+        ApkRebuilder.Rebuild(
+            reader,
+            new Dictionary<string, byte[]>
+            {
+                [ClientPatches.LibIl2CppEntry] = code,
+                [ClientPatches.MetadataEntry] = metadata,
+                [ClientPatches.BootConfigEntry] = bootConfig,
+                [ClientPatches.DexEntry] = dex,
+                [ClientPatches.ManifestEntry] = manifest.ToBytes(),
+            },
+            removals,
+            output,
+            key);
+    }
+}

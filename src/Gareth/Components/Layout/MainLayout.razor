@@ -1,0 +1,28 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+
+<a class="skip-link" href="@SkipLinkTarget">Skip to main content</a>
+
+<div class="shell">
+    <header class="site-header">
+        <div class="brand">
+            <img class="brand-mark" src="@Assets["favicon.svg"]" alt="" width="36" height="36" />
+            <p class="site-name">Gareth <span class="site-role">server dashboard</span></p>
+        </div>
+        <NavMenu />
+    </header>
+
+    <main id="main" tabindex="-1">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui" role="alert" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <button type="button" class="dismiss" aria-label="Dismiss error">×</button>
+</div>
+
+@code {
+    private string SkipLinkTarget => $"{Navigation.ToBaseRelativePath(Navigation.Uri).Split('#')[0]}#main";
+}

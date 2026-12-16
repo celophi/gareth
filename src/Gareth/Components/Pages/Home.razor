@@ -1,0 +1,79 @@
+@page "/"
+@attribute [StreamRendering]
+@inject IGarethApiClient Api
+
+<PageTitle>Status · Gareth</PageTitle>
+
+<h1>Server status</h1>
+
+@if (errorMessage is not null)
+{
+    <p class="notice notice-error" role="alert">@errorMessage</p>
+}
+else if (status is null)
+{
+    <p role="status">Loading the server status…</p>
+}
+else
+{
+    <dl class="facts">
+        <div>
+            <dt>Version</dt>
+            <dd>@ReleaseOf(status.Version) @if (CommitOf(status.Version) is { } commit)
+                {
+                    <code class="fact-note" title="The commit it was built from">@commit</code>
+                }</dd>
+        </div>
+        <div>
+            <dt>Accounts</dt>
+            <dd>@status.AccountCount</dd>
+        </div>
+        <div>
+            <dt>Maintenance</dt>
+            <dd><span class="badge @(status.MaintenanceEnabled ? "badge-warning" : "badge-ok")">@(status.MaintenanceEnabled ? "On: players see the maintenance notice" : "Off")</span></dd>
+        </div>
+        <div>
+            <dt>Server hash</dt>
+            <dd><code class="wrap">@status.ServerHash</code></dd>
+        </div>
+        <div class="fact-wide">
+            <dt>Asset catalog hash</dt>
+            <dd>@if (status.CatalogHash is null)
+                {
+                    <span>Not set: clients use their built-in catalog</span>
+                }
+                else
+                {
+                    <code class="wrap">@status.CatalogHash</code>
+                }</dd>
+        </div>
+        <div class="fact-wide">
+            <dt>Signing key fingerprint (SHA-256)</dt>
+            <dd><code class="wrap">@status.SigningKeyFingerprint</code></dd>
+        </div>
+    </dl>
+}
+
+@code {
+    private const int ShortCommitLength = 7;
+
+    private ServerStatus? status;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            status = await Api.GetStatusAsync();
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Could not load the server status. Is the API running, and is the admin key right?";
+        }
+    }
+
+    private static string ReleaseOf(string version) => version.Split('+')[0];
+
+    private static string? CommitOf(string version) =>
+        version.Split('+') is [_, { Length: >= ShortCommitLength } commit] ? commit[..ShortCommitLength] : null;
+}

@@ -1,0 +1,65 @@
+# Runs a Gareth server: docs/getting-started.md explains how to set one up.
+#
+#   gareth-tools start             builds the data, fills in .env next to this file, and starts everything below
+#   docker compose up -d           starts it again
+#   docker compose down            stops it, and keeps the players
+#   docker compose up -d mongodb   only the database, to run the rest from source
+#
+# docs/configuration.md lists what .env can hold.
+
+name: gareth
+
+services:
+  mongodb:
+    image: mongo:8.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GARETH_DATABASE_PORT:-27017}:27017"
+    volumes:
+      - gareth-mongodb:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  server:
+    image: ghcr.io/celophi/gareth-server:${GARETH_VERSION:-latest}
+    build:
+      context: .
+      target: server
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    ports:
+      - "${GARETH_PORT:-8900}:8900"
+    environment:
+      ConnectionStrings__Gareth: mongodb://mongodb:27017/gareth
+      Game__CatalogHash: ${GARETH_CATALOG_HASH:-8b15e1f81b5f6b218e99abd024476b40}
+      Admin__ApiKey: ${GARETH_ADMIN_KEY:-}
+    volumes:
+      - type: bind
+        source: ${GARETH_DATA:-./data/server}
+        target: /data
+        read_only: true
+        bind:
+          create_host_path: false
+
+  # The dashboard has no sign-in, so only this computer can reach it.
+  dashboard:
+    image: ghcr.io/celophi/gareth-dashboard:${GARETH_VERSION:-latest}
+    build:
+      context: .
+      target: dashboard
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "127.0.0.1:${GARETH_DASHBOARD_PORT:-5107}:5107"
+    environment:
+      Api__BaseUrl: http://server:8900/
+      Api__AdminKey: ${GARETH_ADMIN_KEY:-}
+
+volumes:
+  gareth-mongodb:

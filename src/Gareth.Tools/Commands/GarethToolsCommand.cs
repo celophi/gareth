@@ -1,0 +1,28 @@
+using System.CommandLine;
+using Gareth.Tools.Originals;
+using Gareth.Tools.Patching;
+using Gareth.Tools.Preparing;
+using Gareth.Tools.Providers;
+
+namespace Gareth.Tools.Commands;
+
+public static class GarethToolsCommand
+{
+    public static RootCommand Create(
+        IFileSystemProvider files,
+        IReadOnlyList<KnownApk> knownApks,
+        IReadOnlyDictionary<string, ClientPatchSet> patchSets,
+        IReadOnlyDictionary<string, ServerDataSource> dataSources,
+        TimeProvider timeProvider,
+        IProcessProvider processes,
+        IWebProvider web) =>
+        new("Run a Gareth server and play on it: start the server, patch the game for it, and deploy the game to a phone.")
+        {
+            StartCommand.Create(files, knownApks, dataSources, processes, web),
+            PatchCommand.Create(files, knownApks, patchSets, timeProvider),
+            DeployCommand.Create(files, processes),
+            VerifyCommand.Create(files, knownApks, dataSources),
+            KeygenCommand.Create(files),
+            PrepareCommand.Create(files, knownApks, dataSources),
+        };
+}

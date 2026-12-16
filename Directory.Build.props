@@ -1,0 +1,29 @@
+<Project>
+
+  <!--
+    Every project is built with our Roslyn analyzers, and their rules are errors, so a violation fails the
+    build. The analyzer project is the only exception: it can't analyze itself.
+  -->
+  <!--
+    The SDK's own analyzers run at the recommended level, code style rules from .editorconfig run in the build,
+    and every warning is an error. .editorconfig turns off the rules we don't follow.
+  -->
+  <PropertyGroup>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- A release sets the version from its tag. Anything built from source says so instead. -->
+  <PropertyGroup>
+    <Version>0.0.0-dev</Version>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Gareth.Analyzers'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Gareth.Analyzers/Gareth.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,275 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 tests, builds and publishes that version: the operator tools for each platform, the
+# Docker images and a GitHub release. Pull requests build and try the same things without publishing them.
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PUBLISHING: ${{ github.event_name == 'push' }}
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Read the version from the tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=0.0.0-ci
+          if [ "$PUBLISHING" = true ]; then
+            version="${TAG#v}"
+            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "::error::The tag $TAG is not a version such as v0.1.0 or v0.2.0-beta.1."
+              exit 1
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Tests
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Download MongoDB
+        run: .github/scripts/pull-mongodb.sh
+
+      - name: Run tests with coverage and check the gate
+        run: dotnet scripts/coverage.cs
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: true # It only cleans up containers, and GitHub discards the whole machine.
+
+  tools:
+    name: Tools for ${{ matrix.rid }}
+    needs: version
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64, runner: ubuntu-24.04 }
+          - { rid: linux-arm64, runner: ubuntu-24.04-arm }
+          - { rid: osx-arm64, runner: macos-15 }
+          - { rid: osx-x64, runner: macos-15-intel }
+          - { rid: win-x64, runner: windows-latest }
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      RID: ${{ matrix.rid }}
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Test the tools on this platform
+        run: dotnet test --project tests/Gareth.Tools.Tests --configuration Release
+
+      - name: Build
+        run: |
+          name="gareth-tools-$VERSION-$RID"
+          dotnet publish src/Gareth.Tools --configuration Release --runtime "$RID" --output published -p:Version="$VERSION"
+          mkdir -p "dist/$name"
+          if [ "$RUNNER_OS" = Windows ]; then
+            mv published/Gareth.Tools.exe "dist/$name/gareth-tools.exe"
+          else
+            mv published/Gareth.Tools "dist/$name/gareth-tools"
+          fi
+          cp LICENSE THIRD-PARTY-NOTICES.md "dist/$name/"
+
+      - name: Try it
+        run: |
+          tool="$PWD/dist/gareth-tools-$VERSION-$RID/gareth-tools"
+          cd "$RUNNER_TEMP"
+          "$tool" --version | grep -F "$VERSION"
+          "$tool" keygen | grep -F "Wrote a new key"
+          "$tool" keygen | grep -F "Kept the existing key"
+
+      - name: Try the launcher for a clone
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            cmd //c gareth.cmd --help | grep -F deploy
+            pwsh -NoProfile -Command '.\gareth --help' | grep -F deploy
+          else
+            ./gareth --help | grep -F deploy
+          fi
+
+      - name: Pack
+        run: |
+          name="gareth-tools-$VERSION-$RID"
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a "$name.zip" "$name"
+          else
+            tar -czf "$name.tar.gz" "$name"
+          fi
+
+      - name: Keep the download
+        uses: actions/upload-artifact@v7
+        with:
+          name: tools-${{ matrix.rid }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  compose:
+    name: Try the Docker setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Make a signing key
+        run: ./gareth keygen
+
+      - name: Download MongoDB
+        run: .github/scripts/pull-mongodb.sh
+
+      - name: Build and start the server
+        env:
+          GARETH_ADMIN_KEY: ci-admin-key
+        run: docker compose up --build --detach
+
+      - name: Ask the server and the dashboard for a page
+        run: |
+          curl --fail --silent --show-error --output /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8900/maintenance
+          curl --fail --silent --show-error --header "X-Admin-Key: ci-admin-key" http://localhost:8900/admin/status
+          curl --fail --silent --show-error --output /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://localhost:5107/
+
+      - name: Show the logs
+        if: ${{ failure() }}
+        run: docker compose logs
+
+  images:
+    name: Publish the ${{ matrix.target }} image
+    needs: [version, test, tools, compose]
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        target: [server, dashboard]
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          # Google's mirror of Docker Hub, which often refuses downloads from GitHub's shared addresses.
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+
+      - name: Sign in to the GitHub container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Choose the tags
+        id: metadata
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.target }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ needs.version.outputs.version }}
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+          push: true
+
+  release:
+    name: Publish the release
+    needs: [version, images]
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Download the tools
+        uses: actions/download-artifact@v8
+        with:
+          pattern: tools-*
+          path: downloads
+          merge-multiple: true
+
+      - name: Add the compose file and the checksums
+        run: |
+          sed "s/GARETH_VERSION:-latest/GARETH_VERSION:-$VERSION/" compose.yaml > downloads/compose.yaml
+          grep -F "GARETH_VERSION:-$VERSION" downloads/compose.yaml
+          cd downloads
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          flags=(--verify-tag --generate-notes --title "Gareth $VERSION")
+          if [[ "$VERSION" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$TAG" downloads/* "${flags[@]}" --notes \
+            "To set up a server, follow the [getting started guide](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/getting-started.md). You need your own copy of the game: none of its files are included."

@@ -1,0 +1,36 @@
+using System.ComponentModel;
+
+namespace Gareth.Domain.SharedKernel;
+
+public enum GameErrorType
+{
+    [Description("The device public key is missing. Initialize must send the device's RSA public key as the token.")]
+    DevicePublicKeyMissing,
+
+    [Description("The request does not name an account. The OAuth header must carry xoauth_requestor_id.")]
+    RequestorMissing,
+
+    [Description("No account matches the supplied identity.")]
+    AccountNotFound,
+
+    [Description("The supplied x_uid is invalid. It must be a decimal account id.")]
+    XUidInvalid,
+
+    [Description("The supplied player id is invalid. It must be a decimal user id.")]
+    PlayerIdInvalid,
+
+    [Description("No player has the supplied user id. A device enrolls its player with client/id first.")]
+    PlayerNotFound,
+
+    [Description("No MasterLottery row matches the supplied lottery id.")]
+    LotteryNotFound,
+
+    [Description("The import must name an account number and a uuid.")]
+    ImportInvalid,
+
+    [Description("The lottery has reached its draw limit for this player.")]
+    LotteryLimitReached,
+
+    [Description("The tutorial lottery cannot grant this character: it is not in the tutorial pool, or a different character was already confirmed.")]
+    TutorialLotteryInvalid,
+}

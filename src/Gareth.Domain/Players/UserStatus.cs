@@ -1,0 +1,10 @@
+namespace Gareth.Domain.Players;
+
+public sealed record UserStatus(
+    PlayerProfile Profile,
+    UserRank Rank,
+    Stamina Stamina,
+    Stamina EventStamina,
+    int PartyId,
+    int MultiPartyId,
+    DateTimeOffset RegisteredAt);

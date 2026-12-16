@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Configuration>
+  <CodeCoverage>
+    <ModulePaths>
+      <Include>
+        <ModulePath>.*[/\\]Gareth\.dll$</ModulePath>
+        <ModulePath>.*[/\\]Gareth\.Api\.dll$</ModulePath>
+        <ModulePath>.*[/\\]Gareth\.Domain\.dll$</ModulePath>
+        <ModulePath>.*[/\\]Gareth\.Infrastructure\.dll$</ModulePath>
+        <ModulePath>.*[/\\]Gareth\.Shared\.dll$</ModulePath>
+        <ModulePath>.*[/\\]Gareth\.Analyzers\.dll$</ModulePath>
+        <ModulePath>.*[/\\]Gareth\.Tools\.dll$</ModulePath>
+      </Include>
+    </ModulePaths>
+    <Sources>
+      <Exclude>
+        <Source>.*[/\\]obj[/\\].*</Source>
+      </Exclude>
+    </Sources>
+    <Attributes>
+      <Exclude>
+        <Attribute>^System\.Diagnostics\.CodeAnalysis\.ExcludeFromCodeCoverageAttribute$</Attribute>
+        <Attribute>^System\.CodeDom\.Compiler\.GeneratedCodeAttribute$</Attribute>
+      </Exclude>
+    </Attributes>
+    <EnableStaticNativeInstrumentation>False</EnableStaticNativeInstrumentation>
+    <EnableDynamicNativeInstrumentation>False</EnableDynamicNativeInstrumentation>
+  </CodeCoverage>
+</Configuration>

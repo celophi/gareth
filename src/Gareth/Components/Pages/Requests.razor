@@ -1,0 +1,75 @@
+@page "/requests"
+@attribute [StreamRendering]
+@inject IGarethApiClient Api
+
+<PageTitle>Requests · Gareth</PageTitle>
+
+<div class="page-heading">
+    <h1>Recent requests</h1>
+    <a class="button" href="requests">Refresh</a>
+</div>
+
+@if (errorMessage is not null)
+{
+    <p class="notice notice-error" role="alert">@errorMessage</p>
+}
+else if (requests is null)
+{
+    <p role="status">Loading recent requests…</p>
+}
+else if (requests.Count == 0)
+{
+    <p class="panel">No requests yet.</p>
+}
+else
+{
+    <div class="table-scroll" role="region" aria-labelledby="requests-caption" tabindex="0">
+        <table>
+            <caption id="requests-caption">The last @requests.Count requests from game clients, newest first</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Time (UTC)</th>
+                    <th scope="col">Method</th>
+                    <th scope="col">Path</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="numeric">Duration (ms)</th>
+                    <th scope="col">Player id</th>
+                    <th scope="col">Body</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var request in requests)
+                {
+                    <tr>
+                        <td><time datetime="@request.At.ToString("O")">@request.At.UtcDateTime.ToString("HH:mm:ss")</time></td>
+                        <td>@request.Method</td>
+                        <td class="path-cell"><code>@request.Path</code></td>
+                        <td><span class="badge @(request.StatusCode >= 400 ? "badge-failed" : "badge-ok")">@request.StatusCode @(request.StatusCode >= 400 ? "failed" : "ok")</span></td>
+                        <td class="numeric">@request.DurationMilliseconds.ToString("0.0")</td>
+                        <td>@(request.PlayerId ?? "none")</td>
+                        <td class="body-cell"><code>@(request.Body ?? "")</code></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private const int RequestCount = 100;
+
+    private IReadOnlyList<RequestLogEntry>? requests;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            requests = await Api.ListRequestsAsync(RequestCount);
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Could not load the request log. Is the API running, and is the admin key right?";
+        }
+    }
+}
