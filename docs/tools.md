@@ -19,7 +19,11 @@ Every path is relative to the folder you run it in. From source, that is the rep
 
 The tools recognise both files by what is in them, so they can have any name.
 
-**The APK** must be the Google Play release for arm64-v8a, unchanged:
+**Gareth is built for, and only tested with, version 1.13.1 and its own data.** You can try other files: the tools warn
+you and carry on. They may stop with an error, or finish and make a server or a game that doesn't work, and that is not
+something Gareth supports.
+
+**The APK** is the Google Play release for arm64-v8a, unchanged. Another one must have a name that ends in `.apk`:
 
 | Version | SHA-256 |
 | --- | --- |
@@ -27,13 +31,16 @@ The tools recognise both files by what is in them, so they can have any name.
 
 **The device data backup** is a zip with the game's `UnityCache/Shared` folder, from a device that has the game's last
 update in English. The folder can be at any depth, and other files are ignored, so a zip of the whole
-`Android/data/com.square_enix.android_googleplay.EchoesofManaww` folder works too. If yours also has the game's private
+`Android/data/com.square_enix.android_googleplay.EchoesofManaww` folder works too. A backup
+from another version or in another language can be tried as well, and so can one with files missing or damaged, which
+are left out. If yours also has the game's private
 storage (`data/data/...`), it holds that device's original account and key, so don't share it.
 
 ## `verify`
 
-Checks that your APK is supported and that the backup has every asset the game needs. An asset is damaged when its
-length is not the length its own header gives.
+Checks that your APK is the one Gareth is built for and that the backup has every asset the game needs. An asset is
+damaged when its length is not the length its own header gives. It exits with code 1 when anything differs, even if you
+can still try `prepare` and `patch`.
 
 | Option | Default | |
 | --- | --- | --- |
@@ -60,7 +67,8 @@ Builds the server's data from your originals. It needs about 7 GB:
   the only language it has text and images for.
 
 Run it again to repair the folder: it writes the asset packs and tables again, and copies only the CDN files
-that are missing or have the wrong size. At the end it prints the value `Game:CatalogHash` must have.
+that are missing or have the wrong size. At the end it prints the value `Game:CatalogHash` must have. With Docker that
+is already set, unless your backup is from another version or language: then put it in `.env` as `GARETH_CATALOG_HASH`.
 
 | Option | Default | |
 | --- | --- | --- |
@@ -77,6 +85,9 @@ that date changes, so without it a phone that updates from an earlier build woul
 It then signs the APK, checks that it differs from the original only where a patch says it should, and writes
 `data/client/com.square_enix.android_googleplay.EchoesofManaww_1.13.1-7542_gareth.apk`. It needs no Java or
 Android SDK.
+
+It stops if the code or an address it should change is not where it expects, because a client changed in the wrong
+place would only crash. That is what usually happens with another version of the game.
 
 | Option | Default | |
 | --- | --- | --- |

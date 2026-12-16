@@ -87,7 +87,7 @@ public sealed class VerifyCommandTests : IDisposable
         Then("I expect it to fail and say what is wrong");
         exitCode.Should().Be(1);
         output.Should().Contain($"  device data  backup.zip: 9.9.9 (1), {expected}")
-            .And.Contain("Not found: a supported APK and a complete device data backup of the same version.");
+            .And.Contain("Gareth is built for this APK and a complete device data backup of the same version:");
     }
 
     [Fact(DisplayName = "Verify should fail when the backup's catalog cannot be read")]
@@ -117,9 +117,9 @@ public sealed class VerifyCommandTests : IDisposable
         When("I verify the folder");
         var (exitCode, output) = await VerifyAsync();
 
-        Then("I expect every file to be unknown");
+        Then("I expect the APK to be named as another one, and the rest to be unknown");
         exitCode.Should().Be(1);
-        output.Should().Contain($"  unknown      {ApkName}").And.Contain("  unknown      photos.zip").And.Contain("  unknown      notes.txt");
+        output.Should().Contain($"  APK          {ApkName}: not the one Gareth is built for").And.Contain("  unknown      photos.zip").And.Contain("  unknown      notes.txt");
 
         Then("I expect the APK's SHA-256 and what the backup must hold");
         output.Should().Contain($"    SHA-256 {KnownApk().Sha256}").And.Contain("which has dddd_en_eeee.bundle in that folder.");
@@ -136,7 +136,7 @@ public sealed class VerifyCommandTests : IDisposable
 
         Then("I expect it to fail and say the backup needs its APK to be checked");
         exitCode.Should().Be(1);
-        output.Should().Contain("  device data  backup.zip: 9.9.9 (1), not checked without its APK");
+        output.Should().Contain("  device data  backup.zip: 9.9.9 (1), not checked without an APK");
     }
 
     [Fact(DisplayName = "Verify should fail and say where to put the originals when the folder does not exist")]
@@ -170,6 +170,33 @@ public sealed class VerifyCommandTests : IDisposable
 
         Then("I expect the linked files to be recognized");
         exitCode.Should().Be(0, output);
+    }
+
+    [Theory(DisplayName = "Verify should fail but say the files can still be tried when ")]
+    [InlineData("the APK is another one", true, false, false)]
+    [InlineData("the backup is from another version or language", false, true, false)]
+    [InlineData("the backup is incomplete", false, false, true)]
+    public async Task Test10(string _, bool otherApk, bool otherBackup, bool incomplete)
+    {
+        Given("an APK and a backup, one of which is not what Gareth is built for");
+        Write("game.apk", otherApk ? SyntheticApk.Create(SyntheticOriginals.ApkEntries(SyntheticOriginals.Table()[..^1])) : _apk);
+        var deviceData = otherBackup ? SyntheticOriginals.OtherLanguageDeviceDataEntries() : _deviceData;
+        if (incomplete)
+        {
+            deviceData.Remove(SyntheticOriginals.CachedBundleEntry);
+        }
+
+        Write("backup.zip", SyntheticApk.Create(deviceData));
+
+        When("I verify the folder");
+        var (exitCode, output) = await VerifyAsync();
+
+        Then("I expect it to fail, with a warning that they can be tried and what it is built for");
+        exitCode.Should().Be(1);
+        output.Should().Contain("WARNING: these are not the APK and the complete backup Gareth is built for.")
+            .And.Contain("You can still try prepare and patch with them.")
+            .And.Contain($"    SHA-256 {KnownApk().Sha256}");
+        output.Contains("backup.zip: not the data Gareth is built for, all 2 files", StringComparison.Ordinal).Should().Be(otherBackup);
     }
 
     public void Dispose() => _originals.Dispose();

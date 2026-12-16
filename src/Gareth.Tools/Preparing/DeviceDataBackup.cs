@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text.RegularExpressions;
 using Gareth.Tools.Android;
 using Gareth.Tools.Catalogs;
 using Gareth.Tools.MasterData;
@@ -14,18 +15,26 @@ public sealed class DeviceDataBackup : IDisposable
     private const string CachedFileName = "__data";
     private const string CatalogAsset = "catalog.bytes";
 
+    private static readonly Regex AnyCatalog = new(
+        $@"(?:^|/)({CacheFolder}/([0-9a-f]+)_([A-Za-z-]+)_([0-9a-f]+)\.bundle/\2/{CachedFileName})$",
+        RegexOptions.Compiled);
+
     private readonly ZipArchive _archive;
-    private readonly ServerDataSource _source;
     private readonly Dictionary<string, ZipArchiveEntry> _entries;
     private readonly string _root;
 
-    private DeviceDataBackup(ZipArchive archive, ServerDataSource source, Dictionary<string, ZipArchiveEntry> entries, string root)
+    private DeviceDataBackup(ZipArchive archive, ServerDataSource source, Dictionary<string, ZipArchiveEntry> entries, string root, bool isExpected)
     {
         _archive = archive;
-        _source = source;
+        Source = source;
         _entries = entries;
         _root = root;
+        IsExpected = isExpected;
     }
+
+    public ServerDataSource Source { get; }
+
+    public bool IsExpected { get; }
 
     public static DeviceDataBackup? TryOpen(IFileSystemProvider files, string path, ServerDataSource source)
     {
@@ -41,23 +50,25 @@ public sealed class DeviceDataBackup : IDisposable
             entries[entry.FullName.Replace('\\', '/')] = entry;
         }
 
-        var catalogPath = CachedPath(source.CatalogCacheName, source.CatalogHash);
-        var catalog = entries.Keys.FirstOrDefault(name => $"/{name}".EndsWith($"/{catalogPath}", StringComparison.Ordinal));
-        if (catalog is null)
+        if (RootOf(entries, source) is { } root)
         {
-            archive.Dispose();
-            return null;
+            return new DeviceDataBackup(archive, source, entries, root, isExpected: true);
         }
 
-        return new DeviceDataBackup(archive, source, entries, catalog[..^catalogPath.Length]);
+        if (AnyCatalogIn(entries, source) is { } other)
+        {
+            return new DeviceDataBackup(archive, other, entries, RootOf(entries, other)!, isExpected: false);
+        }
+
+        archive.Dispose();
+        return null;
     }
 
     public static DeviceDataBackup Find(IFileSystemProvider files, string? path, string originals, ServerDataSource source)
     {
         if (path is null)
         {
-            var candidates = files.DirectoryExists(originals) ? files.FilesIn(originals) : [];
-            return candidates.Select(file => TryOpen(files, file, source)).FirstOrDefault(backup => backup is not null)
+            return FindIn(files, originals, source)
                 ?? throw new OriginalNotFoundException($"There is no device data backup in {Path.GetFullPath(originals)}. {Describe(source)}");
         }
 
@@ -75,14 +86,14 @@ public sealed class DeviceDataBackup : IDisposable
 
     public DeviceDataCheck Check(ZipReader apk)
     {
-        var catalog = _entries[_root + CachedPath(_source.CatalogCacheName, _source.CatalogHash)];
+        var catalog = _entries[_root + CachedPath(Source.CatalogCacheName, Source.CatalogHash)];
         if (!IsWhole(catalog))
         {
-            return new DeviceDataCheck([], [], [_source.CatalogDownloadPath]);
+            return new DeviceDataCheck([], [], [Source.CatalogDownloadPath]);
         }
 
         var packs = ServerDataBuilder.AssetPacksOf(apk);
-        var whole = new List<CdnFile> { new(catalog, _source.CatalogDownloadPath) };
+        var whole = new List<CdnFile> { new(catalog, Source.CatalogDownloadPath) };
         var missing = new List<string>();
         var damaged = new List<string>();
         foreach (var bundle in ReadCatalog(catalog).Where(bundle => !packs.ContainsKey(bundle.DownloadPath)))
@@ -105,6 +116,50 @@ public sealed class DeviceDataBackup : IDisposable
     }
 
     public void Dispose() => _archive.Dispose();
+
+    private static DeviceDataBackup? FindIn(IFileSystemProvider files, string originals, ServerDataSource source)
+    {
+        DeviceDataBackup? unexpected = null;
+        foreach (var file in files.DirectoryExists(originals) ? files.FilesIn(originals) : [])
+        {
+            var backup = TryOpen(files, file, source);
+            if (backup is { IsExpected: true })
+            {
+                unexpected?.Dispose();
+                return backup;
+            }
+
+            if (unexpected is null)
+            {
+                unexpected = backup;
+            }
+            else
+            {
+                backup?.Dispose();
+            }
+        }
+
+        return unexpected;
+    }
+
+    private static string? RootOf(Dictionary<string, ZipArchiveEntry> entries, ServerDataSource source)
+    {
+        var catalogPath = CachedPath(source.CatalogCacheName, source.CatalogHash);
+        return entries.Keys.FirstOrDefault(name => $"/{name}".EndsWith($"/{catalogPath}", StringComparison.Ordinal))?[..^catalogPath.Length];
+    }
+
+    private static ServerDataSource? AnyCatalogIn(Dictionary<string, ZipArchiveEntry> entries, ServerDataSource source) =>
+        entries
+            .OrderByDescending(entry => entry.Value.LastWriteTime)
+            .Select(entry => AnyCatalog.Match(entry.Key))
+            .Where(match => match.Success)
+            .Select(match => source with
+            {
+                CatalogHash = match.Groups[2].Value,
+                CatalogLanguage = match.Groups[3].Value,
+                CatalogVersion = match.Groups[4].Value,
+            })
+            .FirstOrDefault();
 
     private static ZipArchive? TryOpenZip(Stream stream)
     {
@@ -136,6 +191,6 @@ public sealed class DeviceDataBackup : IDisposable
         }
 
         var encrypted = AssetBundle.Read(contents.ToArray()).ReadTextAsset(CatalogAsset);
-        return AssetCatalog.ReadBundles(MasterDataCipher.Decrypt(encrypted, AssetCatalog.PasswordFor(_source.CatalogHash)));
+        return AssetCatalog.ReadBundles(MasterDataCipher.Decrypt(encrypted, AssetCatalog.PasswordFor(Source.CatalogHash)));
     }
 }

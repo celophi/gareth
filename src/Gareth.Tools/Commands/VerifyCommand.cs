@@ -22,7 +22,7 @@ public static class VerifyCommand
             DefaultValueFactory = _ => DefaultDirectory,
         };
 
-        var command = new Command("verify", "Check that Gareth supports your APK and that your device data backup is complete.")
+        var command = new Command("verify", "Check that your APK and device data backup are the ones Gareth is built for, and complete.")
         {
             directoryOption,
         };
@@ -41,6 +41,8 @@ public static class VerifyCommand
     {
         private readonly Dictionary<string, string> _apks = [];
         private readonly SortedSet<string> _completeVersions = new(StringComparer.Ordinal);
+        private string? _unsupportedApk;
+        private bool _canBeTried;
 
         public async Task<int> RunAsync(string directory, CancellationToken cancellationToken)
         {
@@ -71,6 +73,11 @@ public static class VerifyCommand
                     var usualName = known.StandardFileName == Path.GetFileName(path) ? string.Empty : $", usually named {known.StandardFileName}";
                     await output.WriteLineAsync($"  APK          {Path.GetFileName(path)}: {known.Version}{usualName}");
                 }
+                else if (ApkFinder.IsNamedLikeAnApk(path))
+                {
+                    _unsupportedApk ??= path;
+                    await output.WriteLineAsync($"  APK          {Path.GetFileName(path)}: not the one Gareth is built for");
+                }
                 else
                 {
                     others.Add(path);
@@ -87,7 +94,8 @@ public static class VerifyCommand
                 using var backup = DeviceDataBackup.TryOpen(files, path, source);
                 if (backup is not null)
                 {
-                    return $"  device data  {Path.GetFileName(path)}: {version}, {await CheckAsync(backup, version)}";
+                    var origin = backup.IsExpected ? version : "not the data Gareth is built for";
+                    return $"  device data  {Path.GetFileName(path)}: {origin}, {await CheckAsync(backup, version)}";
                 }
             }
 
@@ -96,23 +104,26 @@ public static class VerifyCommand
 
         private async Task<string> CheckAsync(DeviceDataBackup backup, string version)
         {
-            if (!_apks.TryGetValue(version, out var apkPath))
+            var isSupported = _apks.TryGetValue(version, out var apkPath);
+            apkPath ??= _unsupportedApk;
+            if (apkPath is null)
             {
-                return "not checked without its APK";
+                return "not checked without an APK";
             }
 
             try
             {
                 await using var apk = files.OpenRead(apkPath);
                 var check = backup.Check(new ZipReader(apk));
-                if (check.IsComplete)
+                _canBeTried |= check.Files.Count > 0;
+                if (isSupported && backup.IsExpected && check.IsComplete)
                 {
                     _completeVersions.Add(version);
                 }
 
                 return check.Describe();
             }
-            catch (Exception exception) when (exception is InvalidDataException or CryptographicException)
+            catch (Exception exception) when (exception is InvalidDataException or CryptographicException or IOException)
             {
                 return $"damaged: {exception.Message}";
             }
@@ -126,7 +137,13 @@ public static class VerifyCommand
                 return ExitCodes.Succeeded;
             }
 
-            await output.WriteLineAsync("Not found: a supported APK and a complete device data backup of the same version.");
+            if (_canBeTried)
+            {
+                await output.WriteLineAsync("WARNING: these are not the APK and the complete backup Gareth is built for.");
+                await output.WriteLineAsync("         You can still try prepare and patch with them. It is not supported: they may fail, or the game may not work.");
+            }
+
+            await output.WriteLineAsync("Gareth is built for this APK and a complete device data backup of the same version:");
             foreach (var known in knownApks)
             {
                 await output.WriteLineAsync($"  APK {known.Version}: {known.StandardFileName}");

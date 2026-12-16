@@ -26,7 +26,7 @@ public static class PatchCommand
         };
         var apkOption = new Option<string?>("--apk")
         {
-            Description = "The original APK. By default, the supported APK in --originals.",
+            Description = "The original APK. By default, the one in --originals.",
         };
         var originalsOption = new Option<string>("--originals")
         {
@@ -78,26 +78,31 @@ public static class PatchCommand
         TimeProvider timeProvider,
         TextWriter output)
     {
+        private readonly CompatibilityWarnings _warnings = new(output);
+
         public async Task<int> RunAsync(
             string server, string? apk, string originals, string responseKeyPath, string signingKeyPath, string? outputPath, CancellationToken cancellationToken)
         {
             try
             {
                 var settings = new PatchSettings(ServerAddress.Parse(server), await ResponsePublicKeyAsync(responseKeyPath, cancellationToken));
-                var (apkPath, original) = await new ApkFinder(files, knownApks).FindAsync(apk, originals, cancellationToken);
+                var original = await new ApkFinder(files, knownApks).FindAsync(apk, originals, cancellationToken);
+                await _warnings.CheckAsync(original);
                 using var signingKey = await SigningKeyAsync(signingKeyPath, cancellationToken);
-                var destination = outputPath ?? Path.Combine(DefaultOutputDirectory, original.StandardFileName.Replace(".apk", "_gareth.apk", StringComparison.Ordinal));
+                var name = original.IsSupported ? original.Target.StandardFileName : original.Path;
+                var destination = outputPath ?? Path.Combine(DefaultOutputDirectory, $"{Path.GetFileNameWithoutExtension(name)}_gareth.apk");
 
-                var patches = patchSets.TryGetValue(original.Version, out var set)
+                var patches = patchSets.TryGetValue(original.Target.Version, out var set)
                     ? set
-                    : throw new PatchException($"There are no patches for version {original.Version}.");
+                    : throw new PatchException($"There are no patches for version {original.Target.Version}.");
 
-                await output.WriteLineAsync($"Patching {Path.GetFullPath(apkPath)} ({original.Version}) for {settings.Server.BaseUrl}");
-                return await BuildAsync(apkPath, destination, patches, settings, signingKey, cancellationToken);
+                await output.WriteLineAsync($"Patching {Path.GetFullPath(original.Path)} for {settings.Server.BaseUrl}");
+                return await BuildAsync(original.Path, destination, patches, settings, signingKey, cancellationToken);
             }
-            catch (Exception exception) when (exception is PatchException or OriginalNotFoundException or InvalidDataException or CryptographicException)
+            catch (Exception exception) when (exception is PatchException or OriginalNotFoundException or InvalidDataException or CryptographicException
+                || (_warnings.Any && exception is not OperationCanceledException))
             {
-                await output.WriteLineAsync(exception.Message);
+                await _warnings.WriteFailureAsync(exception);
                 return ExitCodes.Failed;
             }
         }
@@ -107,12 +112,18 @@ public static class PatchCommand
         {
             var partial = destination + ".partial";
             IReadOnlyList<string> errors;
-            await using (var original = files.OpenRead(apkPath))
-            await using (var patched = files.Create(partial))
+            await using var original = files.OpenRead(apkPath);
+            try
             {
+                await using var patched = files.Create(partial);
                 ApkPatcher.Patch(original, patched, patches, settings, signingKey);
                 await output.WriteLineAsync("Checking the patched APK against the original");
                 errors = ApkCheck.Compare(original, patched, patches, settings, signingKey);
+            }
+            catch
+            {
+                files.Delete(partial);
+                throw;
             }
 
             if (errors.Count > 0)

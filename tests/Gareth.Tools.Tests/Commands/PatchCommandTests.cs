@@ -91,14 +91,14 @@ public sealed class PatchCommandTests : IDisposable
         output.Should().Contain($"There is no response-signing key at {_responseKey}. Make one with keygen.");
     }
 
-    [Theory(DisplayName = "Patch should fail and point to verify when ")]
-    [InlineData("the originals folder has no supported APK", "empty", null, "There is no supported APK in")]
-    [InlineData("the originals folder does not exist", "missing", null, "There is no supported APK in")]
-    [InlineData("the given APK is not a supported one", null, "notes.txt", "is not a supported APK. Run verify to see the supported versions.")]
+    [Theory(DisplayName = "Patch should fail and say why when ")]
+    [InlineData("the originals folder has no APK", "empty", null, "There is no APK in")]
+    [InlineData("the originals folder does not exist", "missing", null, "There is no APK in")]
+    [InlineData("the given APK is not an APK at all", null, "notes.txt", "The warning above is the likely reason.")]
     [InlineData("the given APK does not exist", null, "missing.apk", "There is no file")]
     public async Task Test5(string _, string? originals, string? apk, string expectedMessage)
     {
-        Given("no supported APK where the command looks");
+        Given("no APK where the command looks");
         Directory.CreateDirectory(Path.Combine(_directory.Path, "empty"));
         _directory.Write("notes.txt", "not an APK");
         var arguments = new List<string> { "--server", "http://10.0.0.2:8899" };
@@ -119,6 +119,39 @@ public sealed class PatchCommandTests : IDisposable
         Then("I expect it to fail and say why");
         exitCode.Should().Be(1);
         output.Should().Contain(expectedMessage);
+    }
+
+    [Fact(DisplayName = "Patch should warn and carry on, naming the result after the APK, when it is not the one Gareth is built for")]
+    public async Task Test9()
+    {
+        Given("an APK Gareth does not know, with the code and addresses where it expects them");
+        var knownApks = new[] { KnownApkFactory.For(SyntheticApk.Version, "other.apk", [1, 2, 3]) };
+
+        When("I patch");
+        var (exitCode, output) = await ToolRunner.RunAsync(knownApks, PatchSets(),
+            "patch", "--server", "http://10.0.0.2:8899", "--originals", _originals, "--response-key", _responseKey, "--signing-key", _signingKey, "--output", _output);
+
+        Then("I expect a warning and a patched APK");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("WARNING: game.apk is not the APK Gareth is built for, the Google Play release of 9.9.9 (1).").And.Contain($"Wrote {_output}");
+    }
+
+    [Fact(DisplayName = "Patch should fail and leave no APK when the code it changes is not where it expects")]
+    public async Task Test10()
+    {
+        Given("an APK Gareth does not know, whose code is different");
+        var entries = SyntheticApk.Entries();
+        entries[ClientPatches.LibIl2CppEntry] = new byte[0x100];
+        await File.WriteAllBytesAsync(Path.Combine(_originals, "game.apk"), SyntheticApk.Create(entries), TestContext.Current.CancellationToken);
+
+        When("I patch");
+        var (exitCode, output) = await PatchAsync("--server", "http://10.0.0.2:8899");
+
+        Then("I expect it to fail, say what did not match and keep nothing");
+        exitCode.Should().Be(1);
+        output.Should().Contain("code_true: expected f30f1ef8fd7b01a9").And.Contain("The warning above is the likely reason.");
+        File.Exists(_output).Should().BeFalse();
+        File.Exists(_output + ".partial").Should().BeFalse();
     }
 
     [Fact(DisplayName = "Patch should fail when there are no patches for the APK's version")]

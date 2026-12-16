@@ -18,7 +18,7 @@ public static class PrepareCommand
     {
         var apkOption = new Option<string?>("--apk")
         {
-            Description = "The original APK. By default, the supported APK in --originals.",
+            Description = "The original APK. By default, the one in --originals.",
         };
         var deviceDataOption = new Option<string?>("--device-data")
         {
@@ -60,35 +60,42 @@ public static class PrepareCommand
         IReadOnlyDictionary<string, ServerDataSource> sources,
         TextWriter output)
     {
+        private readonly CompatibilityWarnings _warnings = new(output);
+
         public async Task<int> RunAsync(string? apk, string? deviceData, string originals, string outputDirectory, CancellationToken cancellationToken)
         {
             try
             {
                 await output.WriteLineAsync("Checking the originals");
-                var (apkPath, original) = await new ApkFinder(files, knownApks).FindAsync(apk, originals, cancellationToken);
-                if (!sources.TryGetValue(original.Version, out var source))
+                var original = await new ApkFinder(files, knownApks).FindAsync(apk, originals, cancellationToken);
+                await _warnings.CheckAsync(original);
+                var version = original.Target.Version;
+                if (!sources.TryGetValue(version, out var source))
                 {
-                    await output.WriteLineAsync($"Preparing version {original.Version} is not supported.");
+                    await output.WriteLineAsync($"Preparing version {version} is not supported.");
                     return ExitCodes.Failed;
                 }
 
                 using var backup = DeviceDataBackup.Find(files, deviceData, originals, source);
-                await using var apkStream = files.OpenRead(apkPath);
+                await _warnings.CheckAsync(backup, version);
+                await using var apkStream = files.OpenRead(original.Path);
                 var apkReader = new ZipReader(apkStream);
                 var check = backup.Check(apkReader);
-                if (!check.IsComplete)
+                if (check.Files.Count == 0)
                 {
-                    await output.WriteLineAsync($"The device data backup is not complete. It has {check.Describe()}.");
+                    await output.WriteLineAsync("The device data backup has nothing to use: its list of the game's files is damaged.");
                     return ExitCodes.Failed;
                 }
 
-                await output.WriteLineAsync($"Preparing {Path.GetFullPath(outputDirectory)} for {original.Version}");
-                await BuildAsync(apkReader, check.Files, source, new ServerDataBuilder(files, outputDirectory), cancellationToken);
+                await _warnings.CheckAsync(check);
+                await output.WriteLineAsync($"Preparing {Path.GetFullPath(outputDirectory)} for {version}");
+                await BuildAsync(apkReader, check.Files, backup.Source, new ServerDataBuilder(files, outputDirectory), cancellationToken);
                 return ExitCodes.Succeeded;
             }
-            catch (Exception exception) when (exception is OriginalNotFoundException or InvalidDataException or CryptographicException or IOException)
+            catch (Exception exception) when (exception is OriginalNotFoundException or InvalidDataException or CryptographicException or IOException
+                || (_warnings.Any && exception is not OperationCanceledException))
             {
-                await output.WriteLineAsync(exception.Message);
+                await _warnings.WriteFailureAsync(exception);
                 return ExitCodes.Failed;
             }
         }
@@ -107,6 +114,10 @@ public static class PrepareCommand
             await output.WriteLineAsync($"  {ServerDataBuilder.CdnFolder,-10}  copying {cdn.Count} files, {cdn.Sum(file => file.Source.Length) / 1e9:0.0} GB");
             builder.CopyCdn(cdn, cancellationToken);
             await output.WriteLineAsync($"Done. The server's Game:CatalogHash setting must be {source.CatalogHash}.");
+            if (_warnings.Any)
+            {
+                await output.WriteLineAsync($"With Docker, put GARETH_CATALOG_HASH={source.CatalogHash} in .env. Remember the warnings above if something does not work.");
+            }
         }
     }
 }

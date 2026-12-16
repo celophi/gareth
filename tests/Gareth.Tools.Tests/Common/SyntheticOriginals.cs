@@ -41,14 +41,19 @@ public static class SyntheticOriginals
         };
     }
 
-    public static Dictionary<string, byte[]> DeviceDataEntries()
+    public static Dictionary<string, byte[]> DeviceDataEntries() => DeviceDataEntries(CatalogEntry, "dddd");
+
+    public static Dictionary<string, byte[]> OtherLanguageDeviceDataEntries() =>
+        DeviceDataEntries($"{CacheFolder}/ffff_fr_abab.bundle/ffff/__data", "ffff");
+
+    private static Dictionary<string, byte[]> DeviceDataEntries(string catalogEntry, string catalogHash)
     {
         var catalog = SyntheticCatalog.Create(("bbbb", "other.bundle", "cached-other.bundle"), ("cccc", "one.bundle", "cached-one.bundle"));
         return new Dictionary<string, byte[]>
         {
-            [CatalogEntry] = SyntheticBundle.Create(new Dictionary<string, byte[]>
+            [catalogEntry] = SyntheticBundle.Create(new Dictionary<string, byte[]>
             {
-                ["catalog.bytes"] = SyntheticMasterTable.Encrypt(catalog, AssetCatalog.PasswordFor("dddd")),
+                ["catalog.bytes"] = SyntheticMasterTable.Encrypt(catalog, AssetCatalog.PasswordFor(catalogHash)),
             }),
             [CachedBundleEntry] = SyntheticBundle.Create(new Dictionary<string, byte[]> { ["one.bytes"] = Encoding.UTF8.GetBytes("a cached bundle") }),
             [$"{CacheFolder}/cached-one.bundle/cccc/__info"] = Encoding.UTF8.GetBytes("cache information"),

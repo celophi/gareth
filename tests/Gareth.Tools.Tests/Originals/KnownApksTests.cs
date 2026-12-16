@@ -25,10 +25,11 @@ public class KnownApksTests
         Assert.SkipUnless(Directory.Exists(directory), $"The originals are not in {directory}.");
 
         When("I look for a supported APK");
-        var (_, apk) = await new ApkFinder(new FileSystemProvider(), KnownApks.All)
+        var apk = await new ApkFinder(new FileSystemProvider(), KnownApks.All)
             .FindAsync(null, directory, TestContext.Current.CancellationToken);
 
         Then("I expect the supported version");
-        apk.Should().Be(KnownApks.All.Single());
+        apk.Target.Should().Be(KnownApks.All.Single());
+        apk.IsSupported.Should().BeTrue();
     }
 }

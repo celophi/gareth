@@ -5,6 +5,8 @@ namespace Gareth.Tools.Originals;
 
 public sealed class ApkFinder(IFileSystemProvider files, IReadOnlyList<KnownApk> knownApks)
 {
+    public static bool IsNamedLikeAnApk(string path) => path.EndsWith(".apk", StringComparison.OrdinalIgnoreCase);
+
     public async Task<KnownApk?> IdentifyAsync(string path, CancellationToken cancellationToken)
     {
         var size = files.SizeOf(path);
@@ -19,10 +21,10 @@ public sealed class ApkFinder(IFileSystemProvider files, IReadOnlyList<KnownApk>
         return knownApks.FirstOrDefault(known => known.Size == size && known.Sha256 == sha256);
     }
 
-    public Task<(string Path, KnownApk Apk)> FindAsync(string? path, string originals, CancellationToken cancellationToken) =>
-        path is null ? FindInAsync(originals, cancellationToken) : CheckAsync(path, cancellationToken);
+    public Task<SelectedApk> FindAsync(string? path, string originals, CancellationToken cancellationToken) =>
+        path is null ? FindInAsync(originals, cancellationToken) : SelectAsync(path, cancellationToken);
 
-    private async Task<(string Path, KnownApk Apk)> CheckAsync(string path, CancellationToken cancellationToken)
+    private async Task<SelectedApk> SelectAsync(string path, CancellationToken cancellationToken)
     {
         if (!files.FileExists(path))
         {
@@ -30,23 +32,29 @@ public sealed class ApkFinder(IFileSystemProvider files, IReadOnlyList<KnownApk>
         }
 
         return await IdentifyAsync(path, cancellationToken) is { } known
-            ? (path, known)
-            : throw new OriginalNotFoundException($"{Path.GetFullPath(path)} is not a supported APK. Run verify to see the supported versions.");
+            ? new SelectedApk(path, known, IsSupported: true)
+            : Unsupported(path);
     }
 
-    private async Task<(string Path, KnownApk Apk)> FindInAsync(string originals, CancellationToken cancellationToken)
+    private async Task<SelectedApk> FindInAsync(string originals, CancellationToken cancellationToken)
     {
-        if (files.DirectoryExists(originals))
+        var candidates = files.DirectoryExists(originals) ? files.FilesIn(originals) : [];
+        foreach (var path in candidates)
         {
-            foreach (var path in files.FilesIn(originals))
+            if (await IdentifyAsync(path, cancellationToken) is { } known)
             {
-                if (await IdentifyAsync(path, cancellationToken) is { } known)
-                {
-                    return (path, known);
-                }
+                return new SelectedApk(path, known, IsSupported: true);
             }
         }
 
-        throw new OriginalNotFoundException($"There is no supported APK in {Path.GetFullPath(originals)}. Run verify to see the supported versions.");
+        return candidates.Where(IsNamedLikeAnApk).ToList() switch
+        {
+            [] => throw new OriginalNotFoundException($"There is no APK in {Path.GetFullPath(originals)}. Run verify to see which one Gareth is built for."),
+            [var only] => Unsupported(only),
+            _ => throw new OriginalNotFoundException(
+                $"There are several APKs in {Path.GetFullPath(originals)}, and none is the one Gareth is built for. Choose one to try with --apk."),
+        };
     }
+
+    private SelectedApk Unsupported(string path) => new(path, knownApks[^1], IsSupported: false);
 }

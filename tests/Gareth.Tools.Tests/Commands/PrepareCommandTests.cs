@@ -75,7 +75,7 @@ public sealed class PrepareCommandTests : IDisposable
     }
 
     [Theory(DisplayName = "Prepare should fail and say what it needs when there is no ")]
-    [InlineData("supported APK", "game.apk", "There is no supported APK in {0}. Run verify to see the supported versions.")]
+    [InlineData("APK", "game.apk", "There is no APK in {0}. Run verify to see which one Gareth is built for.")]
     [InlineData("device data backup", "game.zip", "There is no device data backup in {0}. It must be a zip of the game's UnityCache/Shared folder")]
     public async Task Test3(string _, string missing, string expectedMessage)
     {
@@ -138,7 +138,7 @@ public sealed class PrepareCommandTests : IDisposable
         output.Should().Contain("global-metadata.dat is too short to hold the master data password.");
     }
 
-    [Fact(DisplayName = "Prepare should fail and write nothing when the backup is missing a bundle in the catalog")]
+    [Fact(DisplayName = "Prepare should warn and leave out what is missing when the backup is missing a bundle in the catalog")]
     public async Task Test7()
     {
         Given("a backup without one of the bundles");
@@ -149,10 +149,112 @@ public sealed class PrepareCommandTests : IDisposable
         When("I prepare");
         var (exitCode, output) = await PrepareAsync(knownApks, SyntheticOriginals.Sources);
 
-        Then("I expect it to fail, name the missing file and write nothing");
+        Then("I expect it to warn, name the missing file and write the rest");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("WARNING: The device data backup is not complete. It has 1 missing and 0 damaged files, such as cccc/one.bundle.");
+        FilesIn("cdn").Should().BeEquivalentTo([Path.Combine("Android", "dddd", "eeee.bundle")]);
+        FilesIn("master").Should().NotBeEmpty();
+    }
+
+    [Fact(DisplayName = "Prepare should fail and write nothing when the backup's catalog is cut short, since nothing else can be found without it")]
+    public async Task Test11()
+    {
+        Given("a backup whose catalog is cut short");
+        var deviceData = SyntheticOriginals.DeviceDataEntries();
+        deviceData[SyntheticOriginals.CatalogEntry] = deviceData[SyntheticOriginals.CatalogEntry][..^1];
+        var knownApks = WriteOriginals(SyntheticOriginals.ApkEntries(), deviceData);
+
+        When("I prepare");
+        var (exitCode, output) = await PrepareAsync(knownApks, SyntheticOriginals.Sources);
+
+        Then("I expect it to fail, say why and write nothing");
         exitCode.Should().Be(1);
-        output.Should().Contain("The device data backup is not complete. It has 1 missing and 0 damaged files, such as cccc/one.bundle.");
+        output.Should().Contain("The device data backup has nothing to use: its list of the game's files is damaged.");
         Directory.Exists(_output).Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Prepare should warn and carry on when the APK is not the one Gareth is built for")]
+    public async Task Test12()
+    {
+        Given("an APK Gareth does not know, whose files are where it expects them");
+        var deviceData = SyntheticOriginals.DeviceDataEntries();
+        WriteOriginals(SyntheticOriginals.ApkEntries(), deviceData);
+
+        When("I prepare");
+        var (exitCode, output) = await PrepareAsync([KnownApkFactory.For(SyntheticApk.Version, "other.apk", [1, 2, 3])], SyntheticOriginals.Sources);
+
+        Then("I expect a warning that names both, and everything to be written");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("WARNING: game.apk is not the APK Gareth is built for, the Google Play release of 9.9.9 (1).")
+            .And.Contain("Carrying on anyway. This is not supported");
+        FilesIn("assetpacks").Should().HaveCount(2);
+        FilesIn("master").Should().HaveCount(1);
+        FilesIn("cdn").Should().HaveCount(2);
+    }
+
+    [Fact(DisplayName = "Prepare should warn, carry on and give the backup's own catalog setting when the backup is from another version or language")]
+    public async Task Test13()
+    {
+        Given("a backup in another language, which has its own catalog");
+        var knownApks = WriteOriginals(SyntheticOriginals.ApkEntries(), SyntheticOriginals.OtherLanguageDeviceDataEntries());
+
+        When("I prepare");
+        var (exitCode, output) = await PrepareAsync(knownApks, SyntheticOriginals.Sources);
+
+        Then("I expect a warning, and that catalog and its bundle to be served");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("WARNING: The device data backup is not the data Gareth is built for, which is the last update of 9.9.9 (1) in English.")
+            .And.Contain("The server's Game:CatalogHash setting must be ffff.")
+            .And.Contain("With Docker, put GARETH_CATALOG_HASH=ffff in .env.");
+        FilesIn("cdn").Should().BeEquivalentTo([Path.Combine("Android", "ffff", "abab.bundle"), Path.Combine("Android", "cccc", "one.bundle")]);
+    }
+
+    [Fact(DisplayName = "Prepare should prefer the backup Gareth is built for when the folder has others too")]
+    public async Task Test14()
+    {
+        Given("the expected backup between two in another language");
+        var knownApks = WriteOriginals(SyntheticOriginals.ApkEntries(), SyntheticOriginals.DeviceDataEntries());
+        var other = SyntheticApk.Create(SyntheticOriginals.OtherLanguageDeviceDataEntries());
+        foreach (var name in new[] { "a.zip", "b.zip", "z.zip" })
+        {
+            await File.WriteAllBytesAsync(Path.Combine(_originals, name), other, TestContext.Current.CancellationToken);
+        }
+
+        When("I prepare");
+        var (exitCode, output) = await PrepareAsync(knownApks, SyntheticOriginals.Sources);
+
+        Then("I expect the expected backup to be used, without a warning");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("setting must be dddd.").And.NotContain("WARNING");
+    }
+
+    [Fact(DisplayName = "Prepare should fail and point to the warning when an APK Gareth is not built for does not have what it needs")]
+    public async Task Test15()
+    {
+        Given("an APK Gareth does not know, without the master data");
+        WriteOriginals(new Dictionary<string, byte[]> { [ClientPatches.MetadataEntry] = new byte[200] }, SyntheticOriginals.DeviceDataEntries());
+
+        When("I prepare");
+        var (exitCode, output) = await PrepareAsync([KnownApkFactory.For(SyntheticApk.Version, "other.apk", [1, 2, 3])], SyntheticOriginals.Sources);
+
+        Then("I expect it to fail, say what is missing and that the warning explains it");
+        exitCode.Should().Be(1);
+        output.Should().Contain("The archive has no entry assets/assetpack/aaaa/master.bundle.").And.Contain("The warning above is the likely reason.");
+    }
+
+    [Fact(DisplayName = "Prepare should ask which APK to try when there are several and none is the one Gareth is built for")]
+    public async Task Test16()
+    {
+        Given("two APKs Gareth does not know");
+        WriteOriginals(SyntheticOriginals.ApkEntries(), SyntheticOriginals.DeviceDataEntries());
+        File.Copy(Path.Combine(_originals, "game.apk"), Path.Combine(_originals, "game2.apk"));
+
+        When("I prepare");
+        var (exitCode, output) = await PrepareAsync([KnownApkFactory.For(SyntheticApk.Version, "other.apk", [1, 2, 3])], SyntheticOriginals.Sources);
+
+        Then("I expect it to fail and say how to choose");
+        exitCode.Should().Be(1);
+        output.Should().Contain("none is the one Gareth is built for. Choose one to try with --apk.");
     }
 
     [Theory(DisplayName = "Prepare should fail when --device-data names ")]
@@ -198,8 +300,8 @@ public sealed class PrepareCommandTests : IDisposable
         Assert.SkipUnless(Directory.Exists(originals), $"The originals are not in {originals}.");
         var files = new FileSystemProvider();
         var cancellationToken = TestContext.Current.CancellationToken;
-        var (apkPath, _) = await new ApkFinder(files, KnownApks.All).FindAsync(null, originals, cancellationToken);
-        await using var apkStream = files.OpenRead(apkPath);
+        var original = await new ApkFinder(files, KnownApks.All).FindAsync(null, originals, cancellationToken);
+        await using var apkStream = files.OpenRead(original.Path);
         var apk = new ZipReader(apkStream);
         using var backup = DeviceDataBackup.Find(files, null, originals, ServerDataSources.Version1131);
         var builder = new ServerDataBuilder(files, _output);

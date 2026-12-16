@@ -101,8 +101,11 @@ Checking the files in /home/you/gareth/data/originals
 Found the APK and a complete device data backup for 1.13.1 (7542).
 ```
 
-If it finds missing or damaged files, copy the assets again. If the phone never downloaded everything, no tool can
-make up for it: you need a backup from another phone.
+If it finds missing or damaged files, copy the assets again.
+
+**If `verify` warns that these are not the files Gareth is built for**, you can still go on. The next steps warn you too,
+and then try. But Gareth is made for version 1.13.1 with its English data, and nothing else is tested or supported: a
+step may fail, or the game may not work properly. [Tools](tools.md#the-originals) says what to expect.
 
 ## 5. Build the server's data
 
@@ -190,7 +193,7 @@ installing apps from that source.
 | The dashboard says it can't reach the server | Check that `GARETH_ADMIN_KEY` is set in `.env`, then run `docker compose up -d` again |
 | The game says it can't connect | Open `http://<your server>:8900/maintenance` in the phone's browser. If that fails too, the address, the firewall or `adb reverse` is the problem. If it downloads a small file, the server is reachable: check that you patched the client for this address |
 | `adb install` says `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed game is signed with another key. Uninstall it first |
-| The game stops at a black screen after a quest | A [known limit](../README.md#what-doesnt-work-yet) for some chapters |
+| The game stops at a black screen after a quest | A [known limit](../README.md#unsupported) for some chapters |
 
 Still stuck? [Open an issue](https://github.com/celophi/gareth/issues) with what you did and what you saw. Don't attach
 the game's files, your keys or your backup.

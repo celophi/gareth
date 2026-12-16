@@ -63,6 +63,9 @@ You need:
 - the game's APK, and the asset files from a phone that still has the game's last update;
 - a computer with Docker and about 20 GB of free space.
 
+Gareth is built for version 1.13.1 and its English data. The tools warn you if yours are different, and let you try
+anyway, but that is not supported.
+
 **If the game is still installed on a phone, don't uninstall it.** Its asset files are deleted with it, and they can no
 longer be downloaded.
 
