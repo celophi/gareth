@@ -4,52 +4,84 @@
 [![Line coverage](https://github.com/celophi/gareth/raw/badges/line-coverage.svg)](https://github.com/celophi/gareth/actions/workflows/coverage.yml?query=branch%3Amaster)
 [![Branch coverage](https://github.com/celophi/gareth/raw/badges/branch-coverage.svg)](https://github.com/celophi/gareth/actions/workflows/coverage.yml?query=branch%3Amaster)
 
-Echoes of Mana shut down, and its Android client stopped working with it. Gareth is a game server that client can
-play on again. It comes with a dashboard for whoever runs the server, and tools that build everything the server
-and the client need from your own copy of the game.
+Gareth is an open source server implementation for the mobile game *Echoes of Mana*, whose official servers have shut
+down.
 
-Gareth works with version 1.13.1 (7542), the game's last, in English.
+**Gareth is a work in progress, and exists as a proof of concept.** It shows that the client can be brought back: a new
+player can get through the tutorial and into the first story battles. Many of the game's features are not available yet,
+and some that are there are incomplete or broken. Expect rough edges, and don't expect the full game.
 
-> Gareth is a fan project. It is not affiliated with or endorsed by Square Enix or WFS, and it includes none of the
-> game's files. *Echoes of Mana* belongs to its owners.
+The project includes:
 
-## Run a server
+- **a game server**, which answers the client and hosts the game's assets;
+- **a dashboard**, which shows the server's status, accounts and recent requests;
+- **command line tools**, which prepare the server's data and patch the client, using your own copy of the game.
+
+> Gareth is a fan project. It is not affiliated with or endorsed by Square Enix or WFS. It does not include any of the
+> game's files, and you need your own copy of the game to use it. *Echoes of Mana* belongs to its owners.
+
+**Fun fact:** Gareth is the internal name the game's developers gave *Echoes of Mana*. It shows up as a prefix throughout
+the game's own code, in libraries such as `Gareth.Master.dll` and `Gareth.Sound.dll`.
+
+## What is supported
+
+| | Today | Planned |
+| --- | --- | --- |
+| **Client** | Android, version 1.13.1 (7542) | iOS |
+| **Language** | English | |
+| **Hosting** | Your own computer or local network, with Docker | A private server on a domain of your own |
+
+## Project status
+
+### Limited Support
+
+These have been played on a phone, from a fresh install up to story battle 1-5:
+
+- the opening and the tutorial;
+- the home screen;
+- summons;
+- parties;
+- story scenes and story battles, with their results screens.
+
+Little beyond that has been tested.
+
+### Unsupported
+
+- **Equipment drops.** Equipment from quests is not kept. Chapters that drop only equipment stop at a black screen after
+  the results.
+- **Quest missions.** Every mission shows as not achieved, and its reward is not paid.
+- **Progress and currency.** Experience, gold and rank are not kept, and gems, tickets and stamina are not charged.
+- **Security.** The server does not check the client's signatures, and believes the quest results it reports. Someone who
+  can reach your server could cheat or pose as another player. Until that is fixed, only let people you trust reach it.
+
+This list covers the known gaps. Features of the game that it doesn't mention may not work either.
+
+## Running a Server
 
 You need:
 
-- your own copy of the game: the APK, and the asset files from a phone that still has the game's last update;
+- the game's APK, and the asset files from a phone that still has the game's last update;
 - a computer with Docker and about 20 GB of free space.
 
-**[Getting started](docs/getting-started.md)** takes you from there to a phone playing on your server. You don't need
-to build anything: each [release](https://github.com/celophi/gareth/releases) has the tools for Windows, macOS and
-Linux, and the server runs from Docker images.
+**If the game is still installed on a phone, don't uninstall it.** Its asset files are deleted with it, and they can no
+longer be downloaded.
 
-**If the game is still installed on a phone, don't uninstall it.** Its asset files are deleted with it, and the
-game's own servers can't send them again.
+The [getting started guide](docs/getting-started.md) covers every step, from copying the game off your phone to playing
+on your own server. You don't need to build anything: each [release](https://github.com/celophi/gareth/releases) has
+Docker images for the server and dashboard, and the tools for Windows, macOS and Linux.
 
-## What works
-
-A fresh install plays through the opening, the tutorial and the summon, and on into the story quests. It has been
-played on a phone as far as story battle 1-5. Parties, the summons and the home screen work too.
-
-What doesn't work yet:
-
-- **Equipment drops.** Equipment a quest should drop is not kept, and chapters whose drops are only equipment stop at
-  a black screen after the results.
-- **Quest missions.** Every mission shows as not achieved, and its reward is not paid.
-- **The economy.** Experience, gold and rank are not kept, and gems, tickets and stamina are not charged.
-- **Cheating.** The server believes the quest results the client reports.
-- **Player security.** The server does not check the client's signatures, so someone who can reach it could pose as
-  another player. Run it for yourself and people you trust, not for the public.
-- **Languages.** Only English.
-
-## Documents
+## Documentation
 
 - [Getting started](docs/getting-started.md): from your own copy of the game to a phone playing on your server.
 - [Tools](docs/tools.md): what `verify`, `keygen`, `prepare` and `patch` do, and their options.
 - [Configuration](docs/configuration.md): the server's and the dashboard's settings.
-- [Contributing](CONTRIBUTING.md): running from source, how the code is organised, the tests and the coding rules.
 - [Glossary](docs/glossary.md): the terms the code uses.
+
+## Contributing
+
+Help is welcome, whether that is a bug report, a fix or a missing feature. [CONTRIBUTING.md](CONTRIBUTING.md) explains how
+to run Gareth from source, how the code is organised, and the rules it follows.
+
 
 ## License
 

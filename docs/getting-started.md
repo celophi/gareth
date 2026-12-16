@@ -190,7 +190,7 @@ installing apps from that source.
 | The dashboard says it can't reach the server | Check that `GARETH_ADMIN_KEY` is set in `.env`, then run `docker compose up -d` again |
 | The game says it can't connect | Open `http://<your server>:8900/maintenance` in the phone's browser. If that fails too, the address, the firewall or `adb reverse` is the problem. If it downloads a small file, the server is reachable: check that you patched the client for this address |
 | `adb install` says `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed game is signed with another key. Uninstall it first |
-| The game stops at a black screen after a quest | A [known limit](../README.md#what-works) for some chapters |
+| The game stops at a black screen after a quest | A [known limit](../README.md#what-doesnt-work-yet) for some chapters |
 
 Still stuck? [Open an issue](https://github.com/celophi/gareth/issues) with what you did and what you saw. Don't attach
 the game's files, your keys or your backup.
