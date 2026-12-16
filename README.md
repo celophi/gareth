@@ -7,13 +7,13 @@
 Gareth is an open source server implementation for the mobile game *Echoes of Mana*, whose official servers have shut
 down.
 
+<p align="center">
+  <img src="docs/images/banner.png" alt="Gareth: open source Echoes of Mana server project" width="100%">
+</p>
+
 **Gareth is a work in progress, and exists as a proof of concept.** It shows that the client can be brought back: a new
 player can get through the tutorial and into the first story battles. Many of the game's features are not available yet,
 and some that are there are incomplete or broken. Expect rough edges, and don't expect the full game.
-
-<p align="center">
-  <img src="docs/images/banner.png" alt="Gareth: open source Echoes of Mana server project" width="800">
-</p>
 
 The project includes:
 
