@@ -23,7 +23,7 @@ The project includes:
 
 > Gareth is a fan project. It is not affiliated with or endorsed by Square Enix or Wright Flyer Studios. It does not
 > include any of the game's files, and you need your own copy of the game to use it. See
-> [Copyrighted content](#copyrighted-content).
+> [Legal](#legal).
 
 **Fun fact:** Gareth is the internal name the game's developers gave *Echoes of Mana*. It shows up as a prefix throughout
 the game's own code, in libraries such as `Gareth.Master.dll` and `Gareth.Sound.dll`.
