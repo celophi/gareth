@@ -481,15 +481,14 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-# Gareth: local databases and signing keys never go into the repository
+# Local databases and signing keys
 *.db
 *.db-shm
 *.db-wal
 *.pem
 keys/
 
-# Gareth: your originals and everything made from them (docs/getting-started.md). The game's files never go into
-# the repository, wherever you put them.
+# Exclude game files and assets under copyright
 /data/
 /UnityCache/
 /*.zip
