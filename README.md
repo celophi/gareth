@@ -5,7 +5,7 @@
 [![Branch coverage](https://github.com/celophi/gareth/raw/badges/branch-coverage.svg)](https://github.com/celophi/gareth/actions/workflows/coverage.yml?query=branch%3Amaster)
 
 Gareth is an open source server implementation for the mobile game *Echoes of Mana*, whose official servers have shut
-down.
+down. The project is in the early stages of development and is experimental.
 
 <p align="center">
   <img src="docs/images/banner.png" alt="Gareth: open source Echoes of Mana server project" width="100%">
