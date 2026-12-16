@@ -19,7 +19,10 @@ else
     <dl class="facts">
         <div>
             <dt>Version</dt>
-            <dd>@status.Version</dd>
+            <dd>@ReleaseOf(status.Version) @if (CommitOf(status.Version) is { } commit)
+                {
+                    <code class="fact-note" title="The commit it was built from">@commit</code>
+                }</dd>
         </div>
         <div>
             <dt>Accounts</dt>
@@ -27,13 +30,13 @@ else
         </div>
         <div>
             <dt>Maintenance</dt>
-            <dd>@(status.MaintenanceEnabled ? "On: players see the maintenance notice" : "Off")</dd>
+            <dd><span class="badge @(status.MaintenanceEnabled ? "badge-warning" : "badge-ok")">@(status.MaintenanceEnabled ? "On: players see the maintenance notice" : "Off")</span></dd>
         </div>
         <div>
             <dt>Server hash</dt>
-            <dd><code>@status.ServerHash</code></dd>
+            <dd><code class="wrap">@status.ServerHash</code></dd>
         </div>
-        <div>
+        <div class="fact-wide">
             <dt>Asset catalog hash</dt>
             <dd>@if (status.CatalogHash is null)
                 {
@@ -41,10 +44,10 @@ else
                 }
                 else
                 {
-                    <code>@status.CatalogHash</code>
+                    <code class="wrap">@status.CatalogHash</code>
                 }</dd>
         </div>
-        <div>
+        <div class="fact-wide">
             <dt>Signing key fingerprint (SHA-256)</dt>
             <dd><code class="wrap">@status.SigningKeyFingerprint</code></dd>
         </div>
@@ -52,6 +55,8 @@ else
 }
 
 @code {
+    private const int ShortCommitLength = 7;
+
     private ServerStatus? status;
     private string? errorMessage;
 
@@ -66,4 +71,9 @@ else
             errorMessage = "Could not load the server status. Is the API running, and is the admin key right?";
         }
     }
+
+    private static string ReleaseOf(string version) => version.Split('+')[0];
+
+    private static string? CommitOf(string version) =>
+        version.Split('+') is [_, { Length: >= ShortCommitLength } commit] ? commit[..ShortCommitLength] : null;
 }

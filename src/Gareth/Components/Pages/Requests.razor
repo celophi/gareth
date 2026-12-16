@@ -4,9 +4,10 @@
 
 <PageTitle>Requests · Gareth</PageTitle>
 
-<h1>Recent requests</h1>
-
-<p><a href="requests">Refresh</a></p>
+<div class="page-heading">
+    <h1>Recent requests</h1>
+    <a class="button" href="requests">Refresh</a>
+</div>
 
 @if (errorMessage is not null)
 {
@@ -18,7 +19,7 @@ else if (requests is null)
 }
 else if (requests.Count == 0)
 {
-    <p>No requests yet.</p>
+    <p class="panel">No requests yet.</p>
 }
 else
 {
@@ -42,11 +43,11 @@ else
                     <tr>
                         <td><time datetime="@request.At.ToString("O")">@request.At.UtcDateTime.ToString("HH:mm:ss")</time></td>
                         <td>@request.Method</td>
-                        <td><code>@request.Path</code></td>
-                        <td class="@(request.StatusCode >= 400 ? "status-failed" : "status-ok")">@request.StatusCode @(request.StatusCode >= 400 ? "failed" : "ok")</td>
+                        <td class="path-cell"><code>@request.Path</code></td>
+                        <td><span class="badge @(request.StatusCode >= 400 ? "badge-failed" : "badge-ok")">@request.StatusCode @(request.StatusCode >= 400 ? "failed" : "ok")</span></td>
                         <td class="numeric">@request.DurationMilliseconds.ToString("0.0")</td>
                         <td>@(request.PlayerId ?? "none")</td>
-                        <td><code>@(request.Body ?? "")</code></td>
+                        <td class="body-cell"><code>@(request.Body ?? "")</code></td>
                     </tr>
                 }
             </tbody>

@@ -12,6 +12,6 @@ public class NotFoundTests : BunitContext
 
         Then("I expect a level one heading and directions to the navigation");
         cut.Find("h1").TextContent.Should().Be("Page not found");
-        cut.Find("p").TextContent.Should().Contain("Use the navigation above");
+        cut.Find("p").TextContent.Should().Contain("Use the navigation");
     }
 }

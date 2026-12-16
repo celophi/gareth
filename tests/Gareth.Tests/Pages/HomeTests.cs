@@ -99,4 +99,23 @@ public class HomeTests : BunitContext
             .QuerySelector("dd code")!.TextContent.Should().Be("21c60e465c3740f04c610121702a7005");
         cut.Markup.Should().NotContain("built-in catalog");
     }
+
+    [Theory(DisplayName = "Status page should show the release and a short commit when the version ")]
+    [InlineData("has a commit", "0.1.0+242a35f6985c6bb8d73bb05ff1f817485bc638c9", "0.1.0", "242a35f")]
+    [InlineData("has no commit", "0.1.0", "0.1.0", null)]
+    [InlineData("has something too short to be a commit", "0.1.0+local", "0.1.0", null)]
+    public void Test7(string _, string version, string expectedRelease, string? expectedCommit)
+    {
+        Given("the api returns a status with the version");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Status = () => Task.FromResult(Status with { Version = version }) });
+
+        When("I show the status page");
+        var cut = Render<Home>();
+
+        Then("I expect the release, followed by the first seven characters of the commit when there is one");
+        var value = cut.FindAll("dl.facts > div").Single(fact => fact.QuerySelector("dt")!.TextContent == "Version").QuerySelector("dd")!;
+        value.FirstChild!.TextContent.Trim().Should().Be(expectedRelease);
+        value.QuerySelector("code")?.TextContent.Should().Be(expectedCommit);
+        value.QuerySelectorAll("code").Should().HaveCount(expectedCommit is null ? 0 : 1);
+    }
 }

@@ -199,16 +199,27 @@ instead, and put the reason for a change in its commit message.
 `IGuidProvider`, `IRandomProvider` or a file provider. That is what lets the behavioral tests replace them. Only code in
 a `Providers` namespace may use them directly.
 
-## Releases
+## Versions and releases
 
-For maintainers. Pushing a tag such as `v1.2.0` runs [the release workflow](.github/workflows/release.yml). It runs the
+The server, the dashboard and the tools share one version, which comes from the release's git tag. No file holds it, and
+anything built from source calls itself `0.0.0-dev`.
+
+While Gareth is below 1.0.0, anything can change between releases:
+
+- **0.x.0**: new features, or a release that operators have to act on, such as running `prepare` or `patch` again, or
+  losing saved players. The release notes say what to do.
+- **0.x.y**: fixes that only need an update.
+
+### Publishing a release
+
+For maintainers. Pushing a tag such as `v0.1.0` runs [the release workflow](.github/workflows/release.yml). It runs the
 tests, builds and tries the tools on each platform, pushes `gareth-server` and `gareth-dashboard` to the GitHub
-container registry, and creates the GitHub release. A tag such as `v1.2.0-beta.1` makes a prerelease and leaves `latest`
+container registry, and creates the GitHub release. A tag such as `v0.2.0-beta.1` makes a prerelease and leaves `latest`
 where it is.
 
 ```bash
-git tag v1.2.0
-git push origin v1.2.0
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
 Pull requests run the same build without publishing. The first time the images are published they are private: make both
