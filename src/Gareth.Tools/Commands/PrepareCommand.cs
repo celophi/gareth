@@ -10,6 +10,7 @@ namespace Gareth.Tools.Commands;
 public static class PrepareCommand
 {
     public const string DefaultOutputDirectory = "data/server";
+    public const string CatalogHashFile = "catalog-hash.txt";
 
     public static Command Create(
         IFileSystemProvider files,
@@ -43,16 +44,44 @@ public static class PrepareCommand
             outputOption,
         };
 
-        command.SetAction((parseResult, cancellationToken) => new PrepareRun(files, knownApks, sources, parseResult.InvocationConfiguration.Output)
-            .RunAsync(
+        command.SetAction(async (parseResult, cancellationToken) =>
+        {
+            var output = parseResult.InvocationConfiguration.Output;
+            var folder = parseResult.GetRequiredValue(outputOption);
+            var exitCode = await RunAsync(
+                files,
+                knownApks,
+                sources,
+                output,
                 parseResult.GetValue(apkOption),
                 parseResult.GetValue(deviceDataOption),
                 parseResult.GetRequiredValue(originalsOption),
-                parseResult.GetRequiredValue(outputOption),
-                cancellationToken));
+                folder,
+                cancellationToken);
+            if (exitCode == ExitCodes.Succeeded)
+            {
+                var catalogHash = (await files.ReadAllTextAsync(Path.Combine(folder, CatalogHashFile), cancellationToken)).Trim();
+                await output.WriteLineAsync($"The server's Game:CatalogHash setting must be {catalogHash}.");
+                await output.WriteLineAsync($"With Docker, put GARETH_CATALOG_HASH={catalogHash} in .env. The start command does that for you.");
+            }
+
+            return exitCode;
+        });
 
         return command;
     }
+
+    internal static Task<int> RunAsync(
+        IFileSystemProvider files,
+        IReadOnlyList<KnownApk> knownApks,
+        IReadOnlyDictionary<string, ServerDataSource> sources,
+        TextWriter output,
+        string? apk,
+        string? deviceData,
+        string originals,
+        string outputDirectory,
+        CancellationToken cancellationToken) =>
+        new PrepareRun(files, knownApks, sources, output).RunAsync(apk, deviceData, originals, outputDirectory, cancellationToken);
 
     private sealed class PrepareRun(
         IFileSystemProvider files,
@@ -90,6 +119,7 @@ public static class PrepareCommand
                 await _warnings.CheckAsync(check);
                 await output.WriteLineAsync($"Preparing {Path.GetFullPath(outputDirectory)} for {version}");
                 await BuildAsync(apkReader, check.Files, backup.Source, new ServerDataBuilder(files, outputDirectory), cancellationToken);
+                await files.WriteAllTextAsync(Path.Combine(outputDirectory, CatalogHashFile), backup.Source.CatalogHash + "\n", cancellationToken);
                 return ExitCodes.Succeeded;
             }
             catch (Exception exception) when (exception is OriginalNotFoundException or InvalidDataException or CryptographicException or IOException
@@ -113,11 +143,7 @@ public static class PrepareCommand
 
             await output.WriteLineAsync($"  {ServerDataBuilder.CdnFolder,-10}  copying {cdn.Count} files, {cdn.Sum(file => file.Source.Length) / 1e9:0.0} GB");
             builder.CopyCdn(cdn, cancellationToken);
-            await output.WriteLineAsync($"Done. The server's Game:CatalogHash setting must be {source.CatalogHash}.");
-            if (_warnings.Any)
-            {
-                await output.WriteLineAsync($"With Docker, put GARETH_CATALOG_HASH={source.CatalogHash} in .env. Remember the warnings above if something does not work.");
-            }
+            await output.WriteLineAsync(_warnings.Any ? "Done. Remember the warnings above if something does not work." : "Done.");
         }
     }
 }

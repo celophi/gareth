@@ -114,6 +114,15 @@ jobs:
           "$tool" keygen | grep -F "Wrote a new key"
           "$tool" keygen | grep -F "Kept the existing key"
 
+      - name: Try the launcher for a clone
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            cmd //c gareth.cmd --help | grep -F deploy
+            pwsh -NoProfile -Command '.\gareth --help' | grep -F deploy
+          else
+            ./gareth --help | grep -F deploy
+          fi
+
       - name: Pack
         run: |
           name="gareth-tools-$VERSION-$RID"
@@ -148,7 +157,7 @@ jobs:
           global-json-file: global.json
 
       - name: Make a signing key
-        run: dotnet run --project src/Gareth.Tools -- keygen
+        run: ./gareth keygen
 
       - name: Build and start the server
         env:

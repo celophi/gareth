@@ -6,7 +6,8 @@ namespace Gareth.Tools.Commands;
 
 public static class KeygenCommand
 {
-    public const string DefaultPath = "data/server/keys/response-signing.pem";
+    public const string PathInDataFolder = "keys/response-signing.pem";
+    public const string DefaultPath = $"data/server/{PathInDataFolder}";
 
     public static Command Create(IFileSystemProvider files)
     {
@@ -36,7 +37,7 @@ public static class KeygenCommand
         return command;
     }
 
-    private static async Task<int> RunAsync(
+    internal static async Task<int> RunAsync(
         IFileSystemProvider files, string path, bool force, TextWriter output, CancellationToken cancellationToken)
     {
         if (files.FileExists(path) && !force)

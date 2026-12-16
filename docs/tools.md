@@ -1,10 +1,21 @@
 # Tools
 
-`gareth-tools` builds everything a server needs from your own copy of the game. It never connects to the internet, and
-it doesn't change your originals. [Getting started](getting-started.md) shows the commands in the order you need
-them. Run from source, each one is `dotnet run --project src/Gareth.Tools -- <command>`.
+The tools build everything a server needs from your own copy of the game, start it, and put the game on a phone. They
+don't change your originals. [Getting started](getting-started.md) shows the commands in the order you need them.
 
-Every path is relative to the folder you run it in. From source, that is the repository's folder, and git ignores `data/`:
+In a clone of the repository, run them with `./gareth <command>`, or `.\gareth <command>` on Windows. In a release, the
+program is named `gareth-tools`.
+
+| Command | |
+| --- | --- |
+| [`start`](#start) | Builds the server's data if needed, and starts the server |
+| [`patch`](#patch) | Makes a copy of the game that connects to your server |
+| [`deploy`](#deploy) | Installs it on the phone connected to this computer |
+| [`verify`](#verify) | Checks your APK and device data backup |
+| [`keygen`](#keygen), [`prepare`](#prepare) | The parts of `start` that make the key and the data, for running them on their own |
+
+Run them in the folder that has `compose.yaml`, because every path is relative to it. In a clone that is the
+repository's folder, and git ignores `data/` and `.env`:
 
 | Folder | What goes there |
 | --- | --- |
@@ -14,6 +25,7 @@ Every path is relative to the folder you run it in. From source, that is the rep
 | `data/server/cdn/` | The asset bundles the server hosts in place of the game's CDN |
 | `data/server/assetpacks/` | The asset packs inside the APK, which the CDN also serves |
 | `data/client/` | The key you sign the client with, and the patched APK |
+| `.env` | What `start` remembers, and the [settings Docker uses](configuration.md) |
 
 ## The originals
 
@@ -35,6 +47,44 @@ update in English. The folder can be at any depth, and other files are ignored, 
 from another version or in another language can be tried as well, and so can one with files missing or damaged, which
 are left out. If yours also has the game's private
 storage (`data/data/...`), it holds that device's original account and key, so don't share it.
+
+## `start`
+
+Makes the server's key if there is none, builds its data if that was not done before, saves the settings in `.env`, and
+starts the server, the dashboard and the database with Docker. In a clone it builds the Docker images from the source.
+In a release it downloads them. Then it waits for the server to answer, and warns you if the address for phones does
+not.
+
+It remembers the address, the APK and the port, so `start` without options starts the same server again. Name an APK or
+a backup again to rebuild the data. Lines you add to `.env` yourself are kept.
+
+| Option | Default | |
+| --- | --- | --- |
+| `--address` | the last one | The address phones reach the server at: `http://` or `https://`, a host and an optional port, no path. At most 34 characters. Needed the first time |
+| `--apk` | the last one, or the one in `data/originals` | Your APK |
+| `--device-data` | the one in `data/originals` | Your device data backup |
+| `--port` | the port in an `http://` address, or 8900 | The port the server uses on this computer. Set it when a router or proxy passes another port on to it |
+| `--settings` | `.env` | The settings file. `compose.yaml` and `data` must be in the same folder |
+
+## `deploy`
+
+Installs the patched APK on a phone with USB debugging turned on, using adb. A game from an earlier `deploy` is updated
+and keeps its data.
+
+If the phone has the game from somewhere else, such as Google Play, Android refuses yours. `deploy` then stops and
+changes nothing. **`--replace` uninstalls that game first, which deletes its assets and progress from the phone**, so
+make sure you have a complete backup.
+
+When the server's address is `http://127.0.0.1`, for playing over USB, it also connects that port on the phone to the
+server. That lasts until you unplug the phone.
+
+| Option | Default | |
+| --- | --- | --- |
+| `--apk` | the one in `data/client` | The patched APK |
+| `--device` | the connected phone | Its serial number from `adb devices`, when several are connected |
+| `--adb` | `adb` | The adb program, if it is not on your path |
+| `--replace` | | Uninstall the game that is on the phone first |
+| `--settings` | `.env` | The settings file, which has the server's address |
 
 ## `verify`
 
@@ -67,8 +117,8 @@ Builds the server's data from your originals. It needs about 7 GB:
   the only language it has text and images for.
 
 Run it again to repair the folder: it writes the asset packs and tables again, and copies only the CDN files
-that are missing or have the wrong size. At the end it prints the value `Game:CatalogHash` must have. With Docker that
-is already set, unless your backup is from another version or language: then put it in `.env` as `GARETH_CATALOG_HASH`.
+that are missing or have the wrong size. At the end it prints the value `Game:CatalogHash` must have. `start` sets it for
+you. Otherwise, put it in `.env` as `GARETH_CATALOG_HASH`.
 
 | Option | Default | |
 | --- | --- | --- |
@@ -91,11 +141,13 @@ place would only crash. That is what usually happens with another version of the
 
 | Option | Default | |
 | --- | --- | --- |
-| `--server` | | The address players reach your server at: `http://` or `https://`, a host and an optional port, no path. At most 34 characters, the length of the shortest address it replaces |
-| `--originals` | `data/originals` | Where to find the APK. Use `--apk` to name the file instead |
-| `--response-key` | `data/server/keys/response-signing.pem` | The key from `keygen`. It must be RSA-1024 |
+| `--server` | the address given to `start` | The address players reach your server at: `http://` or `https://`, a host and an optional port, no path. At most 34 characters, the length of the shortest address it replaces |
+| `--apk` | the one given to `start`, or the one in `--originals` | Your original APK |
+| `--originals` | `data/originals` | The folder to look for the APK in |
+| `--response-key` | `data/server/keys/response-signing.pem` | The server's key, from `start` or `keygen`. It must be RSA-1024 |
 | `--signing-key` | `data/client/apk-signing.pem` | The key the APK is signed with. Made the first time if it is missing |
 | `--output` | `data/client/<original name>_gareth.apk` | Where to write the patched APK |
+| `--settings` | `.env` | The settings file, which has what `start` remembers |
 
 Keep `data/client/apk-signing.pem` safe. Android only installs an update signed with the same key, so if you
 lose it or change it, every player has to uninstall the game, losing its local data, before they can install

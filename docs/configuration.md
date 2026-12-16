@@ -1,13 +1,19 @@
 # Configuration
 
-With Docker, put these in a file named `.env` next to `compose.yaml`:
+With Docker, the settings are in a file named `.env` next to `compose.yaml`. The [`start`](tools.md#start) command writes
+the ones marked with a star. After you change one yourself, run `start` again.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `GARETH_ADMIN_KEY` | none | The key the dashboard reads the server with. Without it the server refuses the dashboard |
-| `GARETH_DATA` | `./data/server` | The folder `prepare` filled. It must also hold `keys/response-signing.pem` |
+| `GARETH_ADDRESS` * | none | The address phones reach the server at. `patch` and `deploy` use it too |
+| `GARETH_PORT` * | `8900` | The port the server uses on this computer |
+| `GARETH_ADMIN_KEY` * | a random key | The key the dashboard reads the server with. Without it the server refuses the dashboard |
+| `GARETH_CATALOG_HASH` * | the hash `prepare` prints for 1.13.1 | The asset catalog clients load |
+| `GARETH_APK` * | none | The original APK, if you named one |
+| `GARETH_DATA` | `./data/server` | The server's data folder, which also holds its key |
 | `GARETH_VERSION` | the release the file came with | The release to run |
-| `GARETH_CATALOG_HASH` | the hash `prepare` prints for 1.13.1 | The asset catalog clients load |
+| `GARETH_DASHBOARD_PORT` | `5107` | The dashboard's port. Only this computer can reach it |
+| `GARETH_DATABASE_PORT` | `27017` | MongoDB's port. Only this computer can reach it |
 
 The compose file passes them on as the settings below. To change another setting, add it to the service's
 `environment`, with `__` in place of `:`. For example, `Maintenance__Enabled: 1`.
@@ -36,5 +42,5 @@ When you run from source, the development values in each project's `appsettings.
 - **The dashboard has no sign-in.** The compose file lets only the computer it runs on reach it. Keep it that way, or
   put a proxy that asks for a password in front of it.
 - **MongoDB has no password** in the compose file, and only that computer can reach it.
-- **HTTPS:** put a reverse proxy with a certificate from a public authority in front of port 8900, and patch the
-  client with `--server https://<host>`. The whole address can be at most 34 characters. Nobody has tried this yet.
+- **HTTPS:** put a reverse proxy with a certificate from a public authority in front of port 8900, and
+  run `start --address https://<host>`, then `patch` and `deploy`. The whole address can be at most 34 characters. Nobody has tried this yet.

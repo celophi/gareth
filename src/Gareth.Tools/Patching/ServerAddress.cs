@@ -8,6 +8,8 @@ public sealed record ServerAddress
 
     public string BaseUrl { get; }
 
+    public bool IsThePhoneItself => new Uri(BaseUrl).IsLoopback;
+
     public static ServerAddress Parse(string value)
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)

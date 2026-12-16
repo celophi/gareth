@@ -5,6 +5,7 @@ using Gareth.Tools.Keys;
 using Gareth.Tools.Originals;
 using Gareth.Tools.Patching;
 using Gareth.Tools.Providers;
+using Gareth.Tools.Settings;
 
 namespace Gareth.Tools.Commands;
 
@@ -12,6 +13,7 @@ public static class PatchCommand
 {
     public const string DefaultSigningKeyPath = "data/client/apk-signing.pem";
     public const string DefaultOutputDirectory = "data/client";
+    public const string PatchedSuffix = "_gareth.apk";
 
     public static Command Create(
         IFileSystemProvider files,
@@ -19,24 +21,22 @@ public static class PatchCommand
         IReadOnlyDictionary<string, ClientPatchSet> patchSets,
         TimeProvider timeProvider)
     {
-        var serverOption = new Option<string>("--server")
+        var serverOption = new Option<string?>("--server")
         {
-            Description = "The address players' clients reach the server at, such as http://203.0.113.7:8899. At most 34 characters.",
-            Required = true,
+            Description = "The address phones reach the server at, such as http://203.0.113.7:8900. At most 34 characters. By default, the one given to start.",
         };
         var apkOption = new Option<string?>("--apk")
         {
-            Description = "The original APK. By default, the one in --originals.",
+            Description = "The original APK. By default, the one given to start, or else the one in --originals.",
         };
         var originalsOption = new Option<string>("--originals")
         {
             Description = "The folder to look for the original APK in.",
             DefaultValueFactory = _ => VerifyCommand.DefaultDirectory,
         };
-        var responseKeyOption = new Option<string>("--response-key")
+        var responseKeyOption = new Option<string?>("--response-key")
         {
-            Description = "The server's response-signing private key, made by keygen.",
-            DefaultValueFactory = _ => KeygenCommand.DefaultPath,
+            Description = $"The server's response-signing private key, made by start or keygen. By default, {KeygenCommand.DefaultPath}.",
         };
         var signingKeyOption = new Option<string>("--signing-key")
         {
@@ -48,6 +48,8 @@ public static class PatchCommand
             Description = $"Where to write the patched APK. By default, in {DefaultOutputDirectory}.",
         };
 
+        var settingsOption = SettingsOption.Create();
+
         var command = new Command("patch", "Build the client APK for your server from the original.")
         {
             serverOption,
@@ -56,16 +58,18 @@ public static class PatchCommand
             responseKeyOption,
             signingKeyOption,
             outputOption,
+            settingsOption,
         };
 
         command.SetAction((parseResult, cancellationToken) => new PatchRun(files, knownApks, patchSets, timeProvider, parseResult.InvocationConfiguration.Output)
             .RunAsync(
-                parseResult.GetRequiredValue(serverOption),
+                parseResult.GetValue(serverOption),
                 parseResult.GetValue(apkOption),
                 parseResult.GetRequiredValue(originalsOption),
-                parseResult.GetRequiredValue(responseKeyOption),
+                parseResult.GetValue(responseKeyOption),
                 parseResult.GetRequiredValue(signingKeyOption),
                 parseResult.GetValue(outputOption),
+                parseResult.GetRequiredValue(settingsOption),
                 cancellationToken));
 
         return command;
@@ -81,16 +85,29 @@ public static class PatchCommand
         private readonly CompatibilityWarnings _warnings = new(output);
 
         public async Task<int> RunAsync(
-            string server, string? apk, string originals, string responseKeyPath, string signingKeyPath, string? outputPath, CancellationToken cancellationToken)
+            string? server,
+            string? apk,
+            string originals,
+            string? responseKeyPath,
+            string signingKeyPath,
+            string? outputPath,
+            string settingsPath,
+            CancellationToken cancellationToken)
         {
             try
             {
-                var settings = new PatchSettings(ServerAddress.Parse(server), await ResponsePublicKeyAsync(responseKeyPath, cancellationToken));
-                var original = await new ApkFinder(files, knownApks).FindAsync(apk, originals, cancellationToken);
+                var remembered = await ServerSettings.LoadAsync(files, settingsPath, cancellationToken);
+                var address = server ?? remembered[ServerSettings.Address] ?? throw new PatchException(
+                    "Say where phones will reach the server with --server, or run start first, which remembers it.");
+                var keyPath = responseKeyPath ?? (remembered[ServerSettings.Data] is { } data
+                    ? Path.Combine(Path.GetFullPath(data, Path.GetDirectoryName(Path.GetFullPath(settingsPath))!), KeygenCommand.PathInDataFolder)
+                    : KeygenCommand.DefaultPath);
+                var settings = new PatchSettings(ServerAddress.Parse(address), await ResponsePublicKeyAsync(keyPath, cancellationToken));
+                var original = await new ApkFinder(files, knownApks).FindAsync(apk ?? remembered[ServerSettings.Apk], originals, cancellationToken);
                 await _warnings.CheckAsync(original);
                 using var signingKey = await SigningKeyAsync(signingKeyPath, cancellationToken);
                 var name = original.IsSupported ? original.Target.StandardFileName : original.Path;
-                var destination = outputPath ?? Path.Combine(DefaultOutputDirectory, $"{Path.GetFileNameWithoutExtension(name)}_gareth.apk");
+                var destination = outputPath ?? Path.Combine(DefaultOutputDirectory, $"{Path.GetFileNameWithoutExtension(name)}{PatchedSuffix}");
 
                 var patches = patchSets.TryGetValue(original.Target.Version, out var set)
                     ? set
@@ -180,7 +197,7 @@ public static class PatchCommand
         {
             if (!files.FileExists(path))
             {
-                throw new PatchException($"There is no response-signing key at {Path.GetFullPath(path)}. Make one with keygen.");
+                throw new PatchException($"There is no response-signing key at {Path.GetFullPath(path)}. Make one with start or keygen.");
             }
 
             return ResponseSigningKey.PublicKeyOf(await files.ReadAllTextAsync(path, cancellationToken));

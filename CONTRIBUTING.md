@@ -17,9 +17,9 @@ Put your APK and device data backup in `data/originals` as [getting started](doc
 build the server's data. You can skip this to work on the code and run the tests: none of them need the game's files.
 
 ```bash
-dotnet run --project src/Gareth.Tools -- verify
-dotnet run --project src/Gareth.Tools -- keygen
-dotnet run --project src/Gareth.Tools -- prepare
+./gareth verify
+./gareth keygen
+./gareth prepare
 ```
 
 Start MongoDB, then the API and the dashboard, each in its own terminal:
@@ -33,7 +33,7 @@ dotnet run --project src/Gareth       # dashboard,   http://localhost:5107
 The API only answers this computer, so play over USB with `adb reverse tcp:8900 tcp:8900`. To play over Wi-Fi, start it
 with `--launch-profile lan`, which also opens the admin API to your network with the development key.
 
-`docker compose up -d --build` runs your working copy in Docker instead of a published release.
+`./gareth start` runs your working copy in Docker instead. Stop the two projects first, because they use the same ports.
 
 ## How the code is organised
 
@@ -81,7 +81,7 @@ src/Gareth.Domain/              Domain, by bounded context: aggregates, value ob
 src/Gareth.Infrastructure/      Repositories and providers (MongoDB, signing, request log)
 src/Gareth.Shared/              Contracts shared by the dashboard and the API
 src/Gareth.Analyzers/           Roslyn analyzers that enforce the coding rules
-src/Gareth.Tools/               Command line tools for operators: verify the originals, make the keys, prepare the server's data, patch the client
+src/Gareth.Tools/               Command line tools for operators: start a server, patch the client, put it on a phone. `./gareth` runs them
 tests/Gareth.Testing/           Test steps and helpers shared by every test project
 tests/Gareth.Tests/             Dashboard tests (bUnit) and API client unit tests
 tests/Gareth.Api.Tests/         API behavioral and unit tests

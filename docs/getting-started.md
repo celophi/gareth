@@ -1,10 +1,10 @@
 # Getting started
 
-This guide takes you from your own copy of the game to a phone playing on your own server. You copy the game's files
-off a phone, let the tools build the server's data and a changed client from them, start the server with Docker, and
-install the client.
+This guide takes you from your own copy of the game to a phone playing on your own server, at home or over the
+internet. You copy the game's files off a phone, then run three commands: `start` builds the server's data and starts
+the server, `patch` makes a copy of the game that connects to it, and `deploy` installs that on a phone.
 
-It takes an afternoon, most of it waiting for files to copy.
+Copying files takes most of the time. The commands take minutes.
 
 ## 1. What you need
 
@@ -16,13 +16,24 @@ It takes an afternoon, most of it waiting for files to copy.
 - **[Docker](https://docs.docker.com/get-started/get-docker/)**, with Docker Compose. Docker Desktop includes it.
 - **[adb](https://developer.android.com/tools/releases/platform-tools)**, the Android tool that copies files from a
   phone and installs apps. It is in the Platform Tools download.
+- **Git and the [.NET 10 SDK](https://dotnet.microsoft.com/download)**, unless you use a release.
 
 The phone you play on needs a 64-bit ARM processor, which nearly every Android phone has. It can be the same phone.
 
 ## 2. Get Gareth
 
-Make a folder for your server, such as `gareth`. From the
-[latest release](https://github.com/celophi/gareth/releases/latest), download these into it:
+```bash
+git clone https://github.com/celophi/gareth.git
+cd gareth
+./gareth --help
+```
+
+On Windows, type `.\gareth` in place of `./gareth`. Every command in this guide runs in this folder.
+
+### Or use a release
+
+A release needs neither Git nor .NET. Make a folder for your server, and from the
+[latest release](https://github.com/celophi/gareth/releases/latest) download these into it:
 
 - `compose.yaml`
 - the `gareth-tools` archive for your computer:
@@ -34,15 +45,9 @@ Make a folder for your server, such as `gareth`. From the
 | Mac with an Intel processor | `osx-x64` |
 | Linux | `linux-x64`, or `linux-arm64` for an ARM computer |
 
-Unpack the archive and move the `gareth-tools` program next to `compose.yaml`. Then open a terminal in that folder.
-Every command in this guide runs there.
-
-```bash
-./gareth-tools --help
-```
-
-On Windows, type `.\gareth-tools.exe` in place of `./gareth-tools`. On a Mac, if it won't open because it comes from an
-unidentified developer, run `xattr -d com.apple.quarantine gareth-tools` once.
+Unpack the archive and move the `gareth-tools` program next to `compose.yaml`. Open a terminal in that folder, and type
+`./gareth-tools` wherever this guide says `./gareth`. On Windows, that is `.\gareth-tools`. On a Mac, if it won't open
+because it comes from an unidentified developer, run `xattr -d com.apple.quarantine gareth-tools` once.
 
 ## 3. Copy the game off the phone
 
@@ -86,12 +91,12 @@ zip -r -0 data/originals/device-data.zip UnityCache             # Linux
 tar -a -cf data/originals/device-data.zip UnityCache            # Windows and macOS
 ```
 
-Keep this zip somewhere safe. It can't be downloaded again. You can delete the `UnityCache` folder after step 4.
+Keep this zip somewhere safe. It can't be downloaded again. You can delete the `UnityCache` folder after the next step.
 
-## 4. Check what you have
+### Check them
 
 ```bash
-./gareth-tools verify
+./gareth verify
 ```
 
 ```
@@ -107,67 +112,72 @@ If it finds missing or damaged files, copy the assets again.
 and then try. But Gareth is made for version 1.13.1 with its English data, and nothing else is tested or supported: a
 step may fail, or the game may not work properly. [Tools](tools.md#the-originals) says what to expect.
 
-## 5. Build the server's data
+## 4. Choose the server's address
+
+The game has to know your server's address before you install it, so decide now how phones will reach the server:
+
+| To play | The address |
+| --- | --- |
+| At home, over Wi-Fi | Your computer's address on your network, such as `http://192.168.1.20:8900`. Give the computer a fixed address in your router's settings |
+| Anywhere, over the internet | Your public address or a name of your own, such as `http://203.0.113.7:8900` or `http://mana.example.com:8900`. [Playing over the internet](#playing-over-the-internet) explains what else it takes |
+| On one phone, over a USB cable | `http://127.0.0.1:8900`, exactly like that |
+
+The whole address can be at most 34 characters.
+
+## 5. Start the server
 
 ```bash
-./gareth-tools keygen       # the key your server signs its answers with
-./gareth-tools prepare      # the game's tables and assets, about 7 GB
+./gareth start --address http://192.168.1.20:8900
 ```
 
-Both write to `data/server`. Back up `data/server/keys`: every client you patch trusts only this key.
+If your files are somewhere other than `data/originals`, name them with `--apk` and `--device-data`.
 
-## 6. Start the server
-
-Make a file named `.env` in the same folder, with a long random value of your own:
+The first time, this makes your server's key, unpacks about 7 GB of the game's data into `data/server`, and downloads
+what Docker needs. Then it starts the server and checks that it answers:
 
 ```
-GARETH_ADMIN_KEY=replace-this-with-something-long-and-random
+The server is running.
+  For phones  http://192.168.1.20:8900
+  Dashboard   http://localhost:5107 (only on this computer)
 ```
 
-Then start everything:
+Open the dashboard to see the server's status, the accounts and the requests phones make. If `start` warns that the
+address does not answer, allow the port through your computer's firewall.
+
+`start` remembers your choices in a file named `.env`, so from now on `./gareth start` is enough. The server
+also starts again whenever Docker does, unless you stopped it.
+
+Back up `data/server/keys`: every game you patch trusts only this key.
+
+## 6. Patch the game
 
 ```bash
-docker compose up -d
+./gareth patch
 ```
 
-The first time, this downloads the server's images. Open the dashboard at <http://localhost:5107> to see the server's
-status, the accounts and the requests phones make. If it can't reach the server, `docker compose logs server` says why.
-
-## 7. Patch the client
-
-The client has to know your server's address before you install it, so decide how phones will reach the server.
-
-**Over Wi-Fi**, use your computer's address on your network, such as `192.168.1.20`. Give the computer a fixed address
-in your router's settings, because the address is built into the client. Allow port 8900 through the computer's
-firewall.
-
-```bash
-./gareth-tools patch --server http://192.168.1.20:8900
-```
-
-**Over USB**, use the phone's own address, and let adb pass it on to the computer:
-
-```bash
-./gareth-tools patch --server http://127.0.0.1:8900
-adb reverse tcp:8900 tcp:8900
-```
-
-Run the `adb reverse` line again each time you plug the phone in.
-
-Either way, the patched client is in `data/client`, with a name that ends in `_gareth.apk`.
+This makes a copy of the game that connects to your server, in `data/client`, with a name that ends in `_gareth.apk`.
 
 Back up `data/client/apk-signing.pem`. Android accepts an update only when it is signed with the same key, so without it
 players have to uninstall the game before they can install your next build.
 
-## 8. Install and play
+## 7. Put it on your phone
 
-Android won't install your client over the original game, so the original has to go first. **Uninstalling it deletes
-its assets. Do it only after `verify` found your backup complete.**
+Turn on USB debugging on the phone, as in step 3, and plug it in.
 
 ```bash
-adb uninstall com.square_enix.android_googleplay.EchoesofManaww
-adb install data/client/com.square_enix.android_googleplay.EchoesofManaww_1.13.1-7542_gareth.apk
+./gareth deploy
 ```
+
+Android won't install your copy over the original game. If the phone has it, `deploy` stops and says so, and the
+original has to go first. **Uninstalling it deletes its assets. Do it only after `verify` found your backup
+complete.** Then run:
+
+```bash
+./gareth deploy --replace     # uninstalls the original game first
+```
+
+You can unplug the phone now, unless you play over USB. Then keep it plugged in, and run `./gareth deploy` again each
+time you plug it back in.
 
 Start the game. It downloads its assets from your server, several GB, and starts a new player. Progress from the
 original game is not carried over.
@@ -175,24 +185,62 @@ original game is not carried over.
 To install it on a phone without a computer, copy the APK to the phone and open it there. Android asks you to allow
 installing apps from that source.
 
+## Playing over the internet
+
+Phones away from home can play when your server has an address they can reach. This part is new and has not been tried
+outside a home network yet, so [tell us](https://github.com/celophi/gareth/issues) if something here doesn't work.
+There are two ways to get such an address:
+
+- **Your own computer.** In your router's settings, forward TCP port 8900 to the computer, and allow it through the
+  computer's firewall. Your public address is the one your router shows for its internet connection. If it changes from
+  time to time, use a dynamic DNS name instead, so that you don't have to patch the game again. Some providers share
+  one public address between customers (carrier-grade NAT). If your router's address differs from the one a "what is my
+  IP" site shows, yours probably does, and forwarding won't work.
+- **A rented server** with a public address. It needs Docker and about 20 GB of free space. Do steps 2 to 5 there, with
+  your own files copied to it. To patch on your own computer instead, copy `data/server/keys` from the server and run
+  `./gareth patch --server <address>`. Keep the key private while you move it.
+
+Give `start` that address, then patch and deploy as above:
+
+```bash
+./gareth start --address http://203.0.113.7:8900
+./gareth patch
+./gareth deploy
+```
+
+To check it, turn off Wi-Fi on the phone and open the address with `/maintenance` at the end in its browser. If it
+downloads a small file, the server can be reached.
+
+**Before you open your server to the internet:**
+
+- **Gareth is not secure yet.** It doesn't check who is calling, so someone who finds your server could cheat or pose
+  as another player. Share the address and the patched game only with people you trust.
+- Forward only the game's port. The dashboard and the database have no password, and only the computer they run on can
+  reach them. Keep it that way.
+- The connection is plain HTTP, so it isn't encrypted. [Configuration](configuration.md#before-you-let-others-in) says
+  how HTTPS could work, though nobody has tried it yet.
+- Every new phone downloads several GB from you. Check your connection's upload speed and data limits.
+
 ## Later
 
 | To | Do this |
 | --- | --- |
-| Stop the server | `docker compose down`. Players are kept |
-| Back up the players | `docker compose exec -T mongodb mongodump --quiet --db gareth --archive=/tmp/players`, then `docker compose cp mongodb:/tmp/players players.archive` |
-| Update Gareth | Download the new `compose.yaml` and `gareth-tools`, then `docker compose up -d`. The release notes say if you need to run `prepare` or `patch` again |
-| Change the server's address | Run `patch` again and install the new APK over the old one. Players keep their data |
+| Stop the server | `docker compose down`. Players are kept. Don't add `-v`, which deletes them |
+| Start it again | `./gareth start` |
+| Back up the players | `docker compose exec -T mongodb mongodump --quiet --db gareth --archive=/tmp/players`, then `docker compose cp mongodb:/tmp/players data/players.archive` |
+| Put that backup back | `docker compose cp data/players.archive mongodb:/tmp/players`, then `docker compose exec -T mongodb mongorestore --drop --archive=/tmp/players`. This replaces the players the server has now |
+| Update Gareth | `git pull`, or download the new `compose.yaml` and `gareth-tools`. Then `./gareth start`. The release notes say if you need to build the data or patch the game again |
+| Change the server's address | `./gareth start --address <new address>`, then `patch` and `deploy`. Players keep their data |
 
 ## When something goes wrong
 
 | What you see | What to do |
 | --- | --- |
-| `docker compose up` says that `data/server` does not exist | Run `keygen` and `prepare` first, in the folder that has `compose.yaml` |
-| The server keeps restarting, and its log says there is no response signing key | Run `keygen`. If the key is a link to another folder, replace it with the file itself |
-| The dashboard says it can't reach the server | Check that `GARETH_ADMIN_KEY` is set in `.env`, then run `docker compose up -d` again |
-| The game says it can't connect | Open `http://<your server>:8900/maintenance` in the phone's browser. If that fails too, the address, the firewall or `adb reverse` is the problem. If it downloads a small file, the server is reachable: check that you patched the client for this address |
-| `adb install` says `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed game is signed with another key. Uninstall it first |
+| `start` says that Docker could not start the server | Make sure Docker is running. If its message says a port is already in use, another program has it: stop that program, or choose another port with `--port` and in `--address` |
+| `start` says that the server does not answer | `docker compose logs server` says why |
+| The dashboard says it can't reach the server | Run `./gareth start` again, which sets the key they share |
+| The game says it can't connect | Open the server's address with `/maintenance` at the end in the phone's browser. If that fails too, the address, the firewall or the router is the problem, or the cable when you play over USB. If it downloads a small file, the server can be reached: run `patch` and `deploy` again, in case the game was made for another address |
+| `deploy` says that no phone is connected | Try another cable or port. `adb devices` should list the phone |
 | The game stops at a black screen after a quest | A [known limit](../README.md#unsupported) for some chapters |
 
 Still stuck? [Open an issue](https://github.com/celophi/gareth/issues) with what you did and what you saw. Don't attach

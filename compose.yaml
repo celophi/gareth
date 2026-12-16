@@ -1,13 +1,11 @@
 # Runs a Gareth server: docs/getting-started.md explains how to set one up.
 #
-#   docker compose up -d           the database, the game server and the dashboard
+#   gareth-tools start             builds the data, fills in .env next to this file, and starts everything below
+#   docker compose up -d           starts it again
+#   docker compose down            stops it, and keeps the players
 #   docker compose up -d mongodb   only the database, to run the rest from source
 #
-# Put your own values in a file named .env next to this one:
-#
-#   GARETH_ADMIN_KEY=<a long random value>   lets the dashboard read the server; without it the dashboard is refused
-#   GARETH_DATA=./data/server                the folder that gareth-tools prepare filled
-#   GARETH_VERSION=latest                    the release to run
+# docs/configuration.md lists what .env can hold.
 
 name: gareth
 
@@ -16,7 +14,7 @@ services:
     image: mongo:8.0
     restart: unless-stopped
     ports:
-      - "127.0.0.1:27017:27017"
+      - "127.0.0.1:${GARETH_DATABASE_PORT:-27017}:27017"
     volumes:
       - gareth-mongodb:/data/db
     healthcheck:
@@ -35,7 +33,7 @@ services:
       mongodb:
         condition: service_healthy
     ports:
-      - "8900:8900"
+      - "${GARETH_PORT:-8900}:8900"
     environment:
       ConnectionStrings__Gareth: mongodb://mongodb:27017/gareth
       Game__CatalogHash: ${GARETH_CATALOG_HASH:-8b15e1f81b5f6b218e99abd024476b40}
@@ -58,7 +56,7 @@ services:
     depends_on:
       - server
     ports:
-      - "127.0.0.1:5107:5107"
+      - "127.0.0.1:${GARETH_DASHBOARD_PORT:-5107}:5107"
     environment:
       Api__BaseUrl: http://server:8900/
       Api__AdminKey: ${GARETH_ADMIN_KEY:-}

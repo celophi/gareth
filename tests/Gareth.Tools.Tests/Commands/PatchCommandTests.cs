@@ -77,7 +77,7 @@ public sealed class PatchCommandTests : IDisposable
         File.Exists(_output).Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Patch should fail and point to keygen when there is no response-signing key")]
+    [Fact(DisplayName = "Patch should fail and say how to make one when there is no response-signing key")]
     public async Task Test4()
     {
         Given("no response-signing key");
@@ -88,7 +88,7 @@ public sealed class PatchCommandTests : IDisposable
 
         Then("I expect it to fail and say to run keygen");
         exitCode.Should().Be(1);
-        output.Should().Contain($"There is no response-signing key at {_responseKey}. Make one with keygen.");
+        output.Should().Contain($"There is no response-signing key at {_responseKey}. Make one with start or keygen.");
     }
 
     [Theory(DisplayName = "Patch should fail and say why when ")]
@@ -152,6 +152,48 @@ public sealed class PatchCommandTests : IDisposable
         output.Should().Contain("code_true: expected f30f1ef8fd7b01a9").And.Contain("The warning above is the likely reason.");
         File.Exists(_output).Should().BeFalse();
         File.Exists(_output + ".partial").Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Patch should use the address and APK that start remembered when none are given")]
+    public async Task Test11()
+    {
+        Given("the settings start wrote, with an APK outside the originals folder");
+        var apk = Path.Combine(_directory.Path, "elsewhere.apk");
+        File.Move(Path.Combine(_originals, "game.apk"), apk);
+        var settings = _directory.Write(".env", $"GARETH_ADDRESS=http://10.0.0.9:8900\nGARETH_APK='{apk}'\n");
+
+        When("I patch without naming either");
+        var (exitCode, output) = await PatchAsync("--settings", settings);
+
+        Then("I expect both to be used");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain($"Patching {apk} for http://10.0.0.9:8900");
+    }
+
+    [Fact(DisplayName = "Patch should look for the server's key in the data folder the settings name")]
+    public async Task Test13()
+    {
+        Given("settings with another data folder, which has no key");
+        var settings = _directory.Write(".env", "GARETH_DATA=./elsewhere\n");
+
+        When("I patch without naming the key");
+        var (exitCode, output) = await ToolRunner.RunAsync(
+            _knownApks, PatchSets(), ["patch", "--server", "http://10.0.0.9:8900", "--settings", settings]);
+
+        Then("I expect it to look there");
+        exitCode.Should().Be(1);
+        output.Should().Contain($"There is no response-signing key at {Path.Combine(_directory.Path, "elsewhere", "keys", "response-signing.pem")}.");
+    }
+
+    [Fact(DisplayName = "Patch should ask for the address when none is given or remembered")]
+    public async Task Test12()
+    {
+        When("I patch without an address");
+        var (exitCode, output) = await PatchAsync();
+
+        Then("I expect it to fail and say how to give one");
+        exitCode.Should().Be(1);
+        output.Should().Contain("Say where phones will reach the server with --server, or run start first");
     }
 
     [Fact(DisplayName = "Patch should fail when there are no patches for the APK's version")]

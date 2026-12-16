@@ -1,0 +1,44 @@
+using Gareth.Tools.Providers;
+
+namespace Gareth.Tools.Tests.Providers;
+
+public sealed class ProcessProviderTests
+{
+    private readonly ProcessProvider _provider = new();
+
+    [Fact(DisplayName = "Process provider should return what a program writes, show it live and report success")]
+    public async Task Test1()
+    {
+        Given("somewhere to show the output");
+        using var live = new StringWriter();
+
+        When("I ask .NET for its version");
+        var result = await _provider.RunAsync("dotnet", ["--version"], live, TestContext.Current.CancellationToken);
+
+        Then("I expect the version, both returned and shown");
+        result.Succeeded.Should().BeTrue();
+        result.Output.Trim().Should().MatchRegex(@"^\d+\.");
+        live.ToString().Should().Be(result.Output);
+    }
+
+    [Fact(DisplayName = "Process provider should report failure when the program fails")]
+    public async Task Test2()
+    {
+        When("I run .NET with a command it does not have");
+        var result = await _provider.RunAsync("dotnet", ["no-such-command-here"], null, TestContext.Current.CancellationToken);
+
+        Then("I expect a failure with its message");
+        result.Succeeded.Should().BeFalse();
+        result.Output.Should().NotBeEmpty();
+    }
+
+    [Fact(DisplayName = "Process provider should name the program when it is not installed")]
+    public async Task Test3()
+    {
+        When("I run a program that does not exist");
+        var run = () => _provider.RunAsync("gareth-no-such-program", [], null, TestContext.Current.CancellationToken);
+
+        Then("I expect an error that names it");
+        (await run.Should().ThrowAsync<ProgramNotFoundException>()).Which.Program.Should().Be("gareth-no-such-program");
+    }
+}

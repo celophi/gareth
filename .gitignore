@@ -489,5 +489,9 @@ $RECYCLE.BIN/
 keys/
 
 # Gareth: your originals and everything made from them (docs/getting-started.md). The game's files never go into
-# the repository.
+# the repository, wherever you put them.
 /data/
+/UnityCache/
+/*.zip
+/*.archive
+*.apk

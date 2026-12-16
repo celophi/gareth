@@ -11,6 +11,10 @@ down.
 player can get through the tutorial and into the first story battles. Many of the game's features are not available yet,
 and some that are there are incomplete or broken. Expect rough edges, and don't expect the full game.
 
+<p align="center">
+  <img src="docs/images/banner.png" alt="Gareth: open source Echoes of Mana server project" width="800">
+</p>
+
 The project includes:
 
 - **a game server**, which answers the client and hosts the game's assets;
@@ -29,7 +33,7 @@ the game's own code, in libraries such as `Gareth.Master.dll` and `Gareth.Sound.
 | --- | --- | --- |
 | **Client** | Android, version 1.13.1 (7542) | iOS |
 | **Language** | English | |
-| **Hosting** | Your own computer or local network, with Docker | A private server on a domain of your own |
+| **Hosting** | Your own computer or a rented server, with Docker, over plain HTTP | HTTPS on a domain of your own |
 
 ## Project status
 
@@ -69,14 +73,34 @@ anyway, but that is not supported.
 **If the game is still installed on a phone, don't uninstall it.** Its asset files are deleted with it, and they can no
 longer be downloaded.
 
+With those files, the [.NET 10 SDK](https://dotnet.microsoft.com/download) and
+[adb](https://developer.android.com/tools/releases/platform-tools), it takes three commands:
+
+```bash
+git clone https://github.com/celophi/gareth.git
+cd gareth
+
+./gareth start --apk game.apk --device-data UnityCache.zip --address http://203.0.113.7:8900
+./gareth patch
+./gareth deploy
+```
+
+- `start` builds the server's data from your files and starts the server and the dashboard. `--address` is where phones
+  reach the server: your computer's address on your own network, or a public address for the internet.
+- `patch` makes a copy of the game that connects to that address.
+- `deploy` installs it on the phone connected to your computer.
+
+On Windows, type `.\gareth` in place of `./gareth`. If you would rather not build anything, each
+[release](https://github.com/celophi/gareth/releases) has the same commands as a program for Windows, macOS and Linux,
+and ready-made Docker images.
+
 The [getting started guide](docs/getting-started.md) covers every step, from copying the game off your phone to playing
-on your own server. You don't need to build anything: each [release](https://github.com/celophi/gareth/releases) has
-Docker images for the server and dashboard, and the tools for Windows, macOS and Linux.
+over the internet.
 
 ## Documentation
 
 - [Getting started](docs/getting-started.md): from your own copy of the game to a phone playing on your server.
-- [Tools](docs/tools.md): what `verify`, `keygen`, `prepare` and `patch` do, and their options.
+- [Tools](docs/tools.md): what each command does, and its options.
 - [Configuration](docs/configuration.md): the server's and the dashboard's settings.
 - [Glossary](docs/glossary.md): the terms the code uses.
 

@@ -13,12 +13,16 @@ public static class GarethToolsCommand
         IReadOnlyList<KnownApk> knownApks,
         IReadOnlyDictionary<string, ClientPatchSet> patchSets,
         IReadOnlyDictionary<string, ServerDataSource> dataSources,
-        TimeProvider timeProvider) =>
-        new("Tools for running a Gareth server: check your originals, make the server's keys and data, and patch the client.")
+        TimeProvider timeProvider,
+        IProcessProvider processes,
+        IWebProvider web) =>
+        new("Run a Gareth server and play on it: start the server, patch the game for it, and deploy the game to a phone.")
         {
+            StartCommand.Create(files, knownApks, dataSources, processes, web),
+            PatchCommand.Create(files, knownApks, patchSets, timeProvider),
+            DeployCommand.Create(files, processes),
             VerifyCommand.Create(files, knownApks, dataSources),
             KeygenCommand.Create(files),
             PrepareCommand.Create(files, knownApks, dataSources),
-            PatchCommand.Create(files, knownApks, patchSets, timeProvider),
         };
 }
