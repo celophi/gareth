@@ -26,15 +26,20 @@ public static class GglAuthEndpoints
 
     private static async Task<IResult> AuthorizeAsync(HttpRequest request, IIdentityService identityService)
     {
-        var account = await identityService.GetByUuidAsync(OAuthHeader.RequestorId(request.Headers[HeaderNames.Authorization]));
+        var account = await AuthenticateAsync(request, identityService);
 
         return TypedResults.Json(new GglUuidResponseViewModel(account.Uuid.Value), GglJson.Options);
     }
 
     private static async Task<IResult> GetXUidAsync(HttpRequest request, IIdentityService identityService, IOptions<GglOptions> options)
     {
-        var account = await identityService.GetByUuidAsync(OAuthHeader.RequestorId(request.Headers[HeaderNames.Authorization]));
+        var account = await AuthenticateAsync(request, identityService);
 
         return TypedResults.Json(new GglXUidResponseViewModel(account.XUid.ToString(), options.Value.AppId), GglJson.Options);
     }
+
+    private static async Task<DeviceAccount> AuthenticateAsync(HttpRequest request, IIdentityService identityService) =>
+        await identityService.AuthenticateAsync(
+            OAuthHeader.RequestorId(request.Headers[HeaderNames.Authorization]),
+            await GglRequestSignature.ReadAsync(request));
 }

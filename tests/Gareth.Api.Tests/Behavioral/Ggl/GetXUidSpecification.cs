@@ -5,18 +5,14 @@ namespace Gareth.Api.Tests.Behavioral.Ggl;
 
 public class GetXUidSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
+    private const string Url = "http://localhost/v1.0/auth/x_uid";
+
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
 
-    private AccountDataModel? _account = new()
-    {
-        Number = Defaults.AccountNumber,
-        Uuid = Defaults.Uuid,
-        DeviceId = Defaults.DeviceId,
-        DevicePublicKey = Defaults.DevicePublicKey,
-        RegisteredAt = Defaults.RegisteredAtUnixSeconds,
-    };
+    private string _authorization = GglHttpRequest.Signed(HttpMethod.Get, Url).Headers.GetValues("Authorization").Single();
+    private AccountDataModel? _account = TestDevice.Account;
 
     public GetXUidSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
@@ -59,13 +55,61 @@ public class GetXUidSpecification : IClassFixture<WebApplicationFactoryFixture>
             "AccountNotFound",
             "No account matches the supplied identity.");
     }
+    [Theory(DisplayName = "Get x_uid should return bad request when the request ")]
+    [InlineData("is signed for another address", "http://other.example/v1.0/auth/x_uid", GglHttpRequest.EmptyBodyHash)]
+    [InlineData("is signed for another path", "http://localhost/v1.0/auth/initialize", GglHttpRequest.EmptyBodyHash)]
+    [InlineData("is signed with the hash of another body", "http://localhost/v1.0/auth/x_uid", "b3RoZXI=")]
+    public async Task Test3(string _, string signedUrl, string bodyHash)
+    {
+        Given("a request whose signature covers something else");
+        var signed = GglHttpRequest.Signed(HttpMethod.Get, signedUrl, bodyHash: bodyHash);
+        _authorization = signed.Headers.GetValues("Authorization").Single();
+
+        When("I get the x_uid");
+        var response = await GetXUidAsync();
+
+        Then("I expect the response to be the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "SignatureInvalid",
+            "The request is not signed with the device key of the account it names.");
+    }
+
+    [Fact(DisplayName = "Get x_uid should return bad request when the account's device key is another one")]
+    public async Task Test4()
+    {
+        Given("the account has the key of another device");
+        _account = TestDevice.Account with { DevicePublicKey = Defaults.DevicePublicKey };
+
+        When("I get the x_uid");
+        var response = await GetXUidAsync();
+
+        Then("I expect the response to be the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "SignatureInvalid",
+            "The request is not signed with the device key of the account it names.");
+    }
+
+    [Fact(DisplayName = "Get x_uid should return bad request when the request names an account without a signature")]
+    public async Task Test5()
+    {
+        Given("the authorization header has no signature");
+        _authorization = Defaults.Authorization;
+
+        When("I get the x_uid");
+        var response = await GetXUidAsync();
+
+        Then("I expect the response to be the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "SignatureInvalid",
+            "The request is not signed with the device key of the account it names.");
+    }
 
     #region Helpers
 
     private Task<HttpResponseMessage> GetXUidAsync()
     {
         var request = new HttpRequestMessage(HttpMethod.Get, "/v1.0/auth/x_uid");
-        request.Headers.TryAddWithoutValidation("Authorization", Defaults.Authorization);
+        request.Headers.TryAddWithoutValidation("Authorization", _authorization);
 
         return _httpClient.SendAsync(request);
     }

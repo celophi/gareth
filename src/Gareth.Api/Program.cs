@@ -40,6 +40,7 @@ app.UseMiddleware<PathNormalizationMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler();
 app.UseRouting();
+app.UseMiddleware<GameSignatureMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {

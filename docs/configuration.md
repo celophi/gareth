@@ -43,4 +43,7 @@ When you run from source, the development values in each project's `appsettings.
   put a proxy that asks for a password in front of it.
 - **MongoDB has no password** in the compose file, and only that computer can reach it.
 - **HTTPS:** put a reverse proxy with a certificate from a public authority in front of port 8900, and
-  run `start --address https://<host>`, then `patch` and `deploy`. The whole address can be at most 34 characters. Nobody has tried this yet.
+  run `start --address https://<host>`, then `patch` and `deploy`. The whole address can be at most 34 characters.
+  The proxy has to pass the `Host` header and the path on exactly as the phone sent them, including the repeated slashes
+  in the path. Phones sign both when they sign in, so the server refuses them if the proxy changes either. Nobody has
+  tried this yet.

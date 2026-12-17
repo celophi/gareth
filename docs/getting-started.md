@@ -273,10 +273,12 @@ installing apps from that source.
 > [!CAUTION]
 > **Gareth is not safe to open to the internet. It has serious, known security holes.**
 >
-> - **There is no login check.** The server believes whatever player number a request gives it, and the numbers are easy
->   to guess. Anyone who finds your server can act as any player on it.
-> - **Cheating is trivial.** The server believes the quest results it is sent.
-> - **Nothing is encrypted.** Everything travels over plain HTTP, so others on the way can read it and change it.
+> - **The login check is weak.** Each phone signs its requests with a key of its own, and the server refuses a request
+>   that the player's phone didn't sign. But the game makes these keys only 512 bits long, which is short enough to
+>   break. Someone who watches a player's traffic could work out the key and then act as that player.
+> - **Cheating is easy.** The server believes the quest results that a player's phone sends.
+> - **Nothing is encrypted.** Everything travels over plain HTTP, so others on the way can read it, and can change what
+>   isn't signed.
 > - **Nothing limits what visitors do.** Anyone can create accounts, download the game's assets from you, or send
 >   requests until your server, your disk or your connection is overloaded.
 > - **The admin API is on the same port as the game.** A single key protects it.
@@ -316,7 +318,8 @@ downloads a small file, the server can be reached.
 - Forward only the game's port. The dashboard and the database have no password, and only the computer they run on can
   reach them. Keep it that way.
 - [Configuration](configuration.md#before-you-let-others-in) says how HTTPS could work, though nobody has tried it yet.
-  It would encrypt the connection, but fix none of the other problems.
+  It would encrypt the connection, which also keeps others from watching for a player's key, but fix none of the other
+  problems.
 - Every new phone downloads several GB from you. Check your connection's upload speed and data limits.
 
 ## Later
@@ -340,6 +343,7 @@ downloads a small file, the server can be reached.
 | The game says it can't connect | Open the server's address with `/maintenance` at the end in the phone's browser. If that fails too, the address, the firewall or the router is the problem, or the cable when you play over USB. If it downloads a small file, the server can be reached: run `patch` and `deploy` again, in case the game was made for another address |
 | The address works at home, but not over mobile data | Check that the router forwards TCP port 8900 to this computer. On Linux, the firewall may block outside connections to Docker even though home ones work. If you use `ufw` with the `ufw-docker` rules, run `sudo ufw route allow proto tcp from any to any port 8900` |
 | `deploy` says that no phone is connected | Try another cable or port. `adb devices` should list the phone |
+| The dashboard shows a phone's requests with status 400 | The server refused them, and `docker compose logs server` says why. `RequestExpired` means that the game's clock and the server's are more than 5 minutes apart: check the server computer's clock, then restart the game. `AccountNotFound` means that the player is not in this server's database |
 | The game stops at a black screen after a quest | A [known limit](../README.md#unsupported) for some chapters |
 
 Still stuck? [Open an issue](https://github.com/celophi/gareth/issues) with what you did and what you saw. Don't attach

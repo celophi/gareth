@@ -38,6 +38,10 @@ public class UserUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
     {
         _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
         _gameDatabaseProviderMock
+            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
+            .ReturnsAsync(() => TestDevice.Account);
+
+        _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
 

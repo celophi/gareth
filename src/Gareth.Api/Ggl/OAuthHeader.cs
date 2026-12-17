@@ -5,6 +5,8 @@ namespace Gareth.Api.Ggl;
 public static partial class OAuthHeader
 {
     public const string RequestorIdParameter = "xoauth_requestor_id";
+    public const string SignatureParameter = "oauth_signature";
+    public const string BodyHashParameter = "oauth_body_hash";
 
     public static IReadOnlyDictionary<string, string> Parse(string? authorization)
     {

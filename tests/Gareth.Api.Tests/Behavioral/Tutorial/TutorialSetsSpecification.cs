@@ -12,6 +12,7 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
+    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -28,6 +29,10 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
     {
         _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
         _gameDatabaseProviderMock
+            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
+            .ReturnsAsync(() => TestDevice.Account);
+
+        _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
 
@@ -35,6 +40,11 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
         _responseSigningProviderMock
             .Setup(a => a.Sign(It.IsAny<byte[]>()))
             .Returns(() => Defaults.Signature);
+
+        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
+        _timeProviderMock
+            .Setup(a => a.GetUtcNow())
+            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }

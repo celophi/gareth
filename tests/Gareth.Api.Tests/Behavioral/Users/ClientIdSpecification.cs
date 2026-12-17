@@ -13,14 +13,7 @@ public class ClientIdSpecification : IClassFixture<WebApplicationFactoryFixture>
     private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
     private readonly Mock<TimeProvider> _timeProviderMock;
 
-    private AccountDataModel? _account = new()
-    {
-        Number = Defaults.AccountNumber,
-        Uuid = Defaults.Uuid,
-        DeviceId = Defaults.DeviceId,
-        DevicePublicKey = Defaults.DevicePublicKey,
-        RegisteredAt = Defaults.RegisteredAtUnixSeconds,
-    };
+    private AccountDataModel? _account = TestDevice.Account;
 
     private readonly PlayerDataModel? _player = new()
     {
@@ -79,7 +72,7 @@ public class ClientIdSpecification : IClassFixture<WebApplicationFactoryFixture>
         await GetClientIdAsync("/api/user/client/id", _request);
 
         Then("I expect the account to have been looked up by its number");
-        _gameDatabaseProviderMock.Verify(a => a.GetAccountByNumberAsync(1), Times.Once());
+        _gameDatabaseProviderMock.Verify(a => a.GetAccountByNumberAsync(1), Times.AtLeastOnce());
     }
 
     [Theory(DisplayName = "Client id should return bad request when the x_uid ")]
@@ -113,6 +106,53 @@ public class ClientIdSpecification : IClassFixture<WebApplicationFactoryFixture>
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "AccountNotFound",
             "No account matches the supplied identity.");
+    }
+
+    [Fact(DisplayName = "Client id should return bad request and enroll no player when the x_uid belongs to another account than the one that signed")]
+    public async Task Test11()
+    {
+        Given("the request names the x_uid of account 2, but account 1 signs it");
+        _request.XUid = "1000000000000002";
+
+        When("I get the client id");
+        var response = await GetClientIdAsync("/api/user/client/id", _request);
+
+        Then("I expect the response to be the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "XUidNotOwned",
+            "The supplied x_uid belongs to another account than the one that signed the request.");
+
+        Then("I expect no player to have been stored");
+        _gameDatabaseProviderMock.Verify(a => a.InsertPlayerIfAbsentAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "Client id should answer when the device's clock is wrong, since the client sets its clock from this response")]
+    public async Task Test12()
+    {
+        Given("the device's clock is a year behind");
+        var request = GameHttpRequest.Signed("/api/user/client/id", _request, Defaults.XUid, "1765618200");
+
+        When("I get the client id");
+        var response = await _httpClient.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Then("I expect the response to be ok");
+        response.ShouldBeOk();
+    }
+
+    [Fact(DisplayName = "Client id should return bad request when another device signed the request")]
+    public async Task Test13()
+    {
+        Given("a request that another device signed");
+        var request = GameHttpRequest.Signed("/api/user/client/id", _request, Defaults.XUid);
+        request.ReplaceHeader("x-signature", TestDevice.SignAsAnotherDevice([1, 2, 3]));
+
+        When("I get the client id");
+        var response = await _httpClient.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Then("I expect the response to be the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "SignatureInvalid",
+            "The request is not signed with the device key of the account it names.");
     }
 
     [Fact(DisplayName = "Client id should enroll a new player for the account")]
@@ -206,7 +246,9 @@ public class ClientIdSpecification : IClassFixture<WebApplicationFactoryFixture>
     public async Task Test8()
     {
         When("I get the client id with a plain json body");
-        var response = await _httpClient.PostAsync("/api/user/client/id", new StringContent("{\"x_uid\":\"1000000000000001\"}"), TestContext.Current.CancellationToken);
+        var response = await _httpClient.SendAsync(
+            GameHttpRequest.Signed("/api/user/client/id", """{"x_uid":"1000000000000001"}"""u8.ToArray(), Defaults.XUid),
+            TestContext.Current.CancellationToken);
 
         Then("I expect the response to be bad request");
         response.ShouldHaveStatusCode(HttpStatusCode.BadRequest);

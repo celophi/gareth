@@ -14,14 +14,7 @@ public class RecordRequestSpecification : IClassFixture<WebApplicationFactoryFix
     private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
     private readonly Mock<TimeProvider> _timeProviderMock;
 
-    private AccountDataModel? _account = new()
-    {
-        Number = Defaults.AccountNumber,
-        Uuid = Defaults.Uuid,
-        DeviceId = Defaults.DeviceId,
-        DevicePublicKey = Defaults.DevicePublicKey,
-        RegisteredAt = Defaults.RegisteredAtUnixSeconds,
-    };
+    private AccountDataModel? _account = TestDevice.Account;
 
     private readonly PlayerDataModel? _player = new()
     {

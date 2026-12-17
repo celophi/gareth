@@ -9,7 +9,8 @@ They follow the game client's own names.
 | **Device account** | Identity | A device registered with the Gree Game Library (GGL). It is created by GGL `initialize` and identified by its GGL uuid |
 | **GGL** | Identity | Gree Game Library: the Java platform layer of the client. It handles device identity, moderation (name filtering) and payment. It talks plain JSON on `/v1.0/*` |
 | **GGL uuid** | Identity | The device account's GGL identity: 32 hex characters, issued by `initialize`. The client sends it as `xoauth_requestor_id` |
-| **Device public key** | Identity | The RSA public key a device sends at `initialize`. The device signs its later GGL requests with the matching private key |
+| **Device public key** | Identity | The RSA public key a device sends at `initialize`. The device signs its later GGL requests and all its game requests with the matching private key |
+| **Request signature** | Identity | What a device signs a request with: `oauth_signature` on GGL requests, `x-signature` on game requests. The server checks it with the device public key, and accepts each game request once, within 5 minutes of when it was sent. `client/id` is the exception: the game sends it before its clock is set, so only its signature is checked |
 | **x_uid** | Identity | The device account's GGL user id, a 16-digit decimal: 1000000000000000 + account number. The client caches it and refuses a different one later |
 | **Player** | Players | A game account, which the client calls the *user*. It is enrolled by `client/id` the first time a device reaches the game |
 | **User id** | Players | The player's id as the game client knows it: 1000000 + account number. The client sends it as `x-player-id` after `client/id` and shows it as "Player ID" |
