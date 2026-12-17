@@ -2,7 +2,7 @@ using Gareth.Domain.Equipments;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
-public record EquipmentSubOptionStructViewModel(
+public sealed record EquipmentSubOptionStructViewModel(
     long MasterEquipmentSubOptionId,
     int Value,
     int ValueUpCount,

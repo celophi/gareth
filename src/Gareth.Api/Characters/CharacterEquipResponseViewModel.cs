@@ -3,7 +3,7 @@ using Gareth.Domain.Equipments;
 
 namespace Gareth.Api.Characters;
 
-public record CharacterEquipResponseViewModel(
+public sealed record CharacterEquipResponseViewModel(
     int Code,
     IReadOnlyList<CharacterStructViewModel> Characters,
     IReadOnlyList<EquipmentStructViewModel> Equipments,

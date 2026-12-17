@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestCharacterEquipRequestViewModel
+public sealed record TestCharacterEquipRequestViewModel
 {
     public string? CharacterId { get; set; }
 

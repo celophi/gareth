@@ -11,3 +11,5 @@ BSP0003 | Maintainability | Error | FileNameMatchesTypeNameAnalyzer, [Documentat
 BSP0004 | Testing  | Error | GivenWhenThenAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0004)
 BSP0005 | Maintainability | Error | NoCommentsAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0005)
 BSP0006 | Testability | Error | ProviderOnlyApiAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0006)
+BSP0007 | Design | Error | SealedRecordAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0007)
+BSP0008 | Design | Error | NoInheritanceAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0008)

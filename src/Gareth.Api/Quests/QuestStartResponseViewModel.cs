@@ -7,7 +7,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Quests;
 
-public record QuestStartResponseViewModel(
+public sealed record QuestStartResponseViewModel(
     int Code,
     QuestChapterStructViewModel QuestChapter,
     UserStatusViewModel UserStatus,

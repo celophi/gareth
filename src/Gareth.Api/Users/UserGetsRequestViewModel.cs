@@ -1,3 +1,3 @@
 namespace Gareth.Api.Users;
 
-public record UserGetsRequestViewModel(string? Hdr);
+public sealed record UserGetsRequestViewModel(string? Hdr);

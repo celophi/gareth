@@ -1,3 +1,3 @@
 namespace Gareth.Api.Quests;
 
-public record QuestUsedItemViewModel(long MasterItemId, int Quantity);
+public sealed record QuestUsedItemViewModel(long MasterItemId, int Quantity);

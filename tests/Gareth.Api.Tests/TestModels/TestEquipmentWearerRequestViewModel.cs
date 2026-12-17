@@ -1,3 +1,3 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestEquipmentWearerRequestViewModel(string? EquipmentId, string? CharacterId);
+public sealed record TestEquipmentWearerRequestViewModel(string? EquipmentId, string? CharacterId);

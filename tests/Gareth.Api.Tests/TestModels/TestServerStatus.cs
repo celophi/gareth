@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestServerStatus
+public sealed record TestServerStatus
 {
     public string Version { get; init; } = default!;
 

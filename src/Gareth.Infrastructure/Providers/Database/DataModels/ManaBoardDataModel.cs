@@ -1,6 +1,6 @@
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
-internal record ManaBoardDataModel
+internal sealed record ManaBoardDataModel
 {
     public string CharacterId { get; init; } = string.Empty;
 

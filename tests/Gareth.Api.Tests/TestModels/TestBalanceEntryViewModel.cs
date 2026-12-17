@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestBalanceEntryViewModel
+public sealed record TestBalanceEntryViewModel
 {
     [JsonPropertyName("balance_charge_gem")]
     public long BalanceChargeGem { get; init; }

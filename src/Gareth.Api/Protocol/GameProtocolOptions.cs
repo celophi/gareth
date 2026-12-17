@@ -1,6 +1,6 @@
 namespace Gareth.Api.Protocol;
 
-public record GameProtocolOptions
+public sealed record GameProtocolOptions
 {
     public const string Section = "Game";
 

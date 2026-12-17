@@ -202,6 +202,16 @@ instead, and put the reason for a change in its commit message.
 `IGuidProvider`, `IRandomProvider` or a file provider. That is what lets the behavioral tests replace them. Only code in
 a `Providers` namespace may use them directly.
 
+### BSP0007
+
+**Records are sealed.** Record structs are exempt, and classes don't have to be sealed.
+
+### BSP0008
+
+**No inheritance from our own types.** A class or record may inherit from a framework or library type, such as
+`Exception` or `WebApplicationFactory`, but not from one of ours. Share code by composition instead: hold the
+shared type in a field, or pass it in. Implementing interfaces is fine.
+
 ## Versions and releases
 
 The server, the dashboard and the tools share one version, which comes from the release's git tag. No file holds it, and

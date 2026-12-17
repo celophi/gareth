@@ -1,7 +1,7 @@
 
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
-internal record PartySlotDataModel
+internal sealed record PartySlotDataModel
 {
     public string MainCharacterId { get; init; } = string.Empty;
 

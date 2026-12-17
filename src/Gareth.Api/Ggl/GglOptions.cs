@@ -1,6 +1,6 @@
 namespace Gareth.Api.Ggl;
 
-public record GglOptions
+public sealed record GglOptions
 {
     public const string Section = "Ggl";
 

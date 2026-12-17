@@ -26,12 +26,13 @@ public static class AnalyzerRunner
         string? externalSource = null,
         OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary,
         IEnumerable<AdditionalText>? additionalFiles = null,
-        bool referenceTestFrameworks = true)
+        bool referenceTestFrameworks = true,
+        string externalAssemblyName = "External")
     {
         var frameworkReferences = referenceTestFrameworks ? FrameworkReferences : FrameworkReferencesWithoutTestFrameworks;
         var references = externalSource is null
             ? frameworkReferences
-            : [.. frameworkReferences, Compile("External", externalSource, "External.cs", frameworkReferences, OutputKind.DynamicallyLinkedLibrary).ToMetadataReference()];
+            : [.. frameworkReferences, Compile(externalAssemblyName, externalSource, "External.cs", frameworkReferences, OutputKind.DynamicallyLinkedLibrary).ToMetadataReference()];
 
         var compilation = Compile("Library", source, filePath, references, outputKind);
 

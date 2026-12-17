@@ -1,6 +1,6 @@
 namespace Gareth.Shared;
 
-public record ServerStatus(
+public sealed record ServerStatus(
     string Version,
     int AccountCount,
     string SigningKeyFingerprint,

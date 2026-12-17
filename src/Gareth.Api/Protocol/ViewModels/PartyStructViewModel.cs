@@ -2,7 +2,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
-public record PartyStructViewModel(
+public sealed record PartyStructViewModel(
     int PartyId,
     IReadOnlyList<PartySlotStructViewModel> Slots,
     IReadOnlyList<long> MasterItemIds,

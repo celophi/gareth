@@ -2,7 +2,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
-public record CharacterStructViewModel(
+public sealed record CharacterStructViewModel(
     string CharacterId,
     long MasterCharacterId,
     int Rarity,

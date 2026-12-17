@@ -1,7 +1,7 @@
 
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
-internal record CharacterDataModel
+internal sealed record CharacterDataModel
 {
     public string CharacterId { get; init; } = string.Empty;
 

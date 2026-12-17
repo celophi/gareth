@@ -1,7 +1,7 @@
 
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
-internal record LotteryDataModel
+internal sealed record LotteryDataModel
 {
     public long MasterLotteryId { get; init; }
 

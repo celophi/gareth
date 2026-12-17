@@ -4,7 +4,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Tutorial;
 
-public record TutorialSetsResponseViewModel(
+public sealed record TutorialSetsResponseViewModel(
     int Code,
     IReadOnlyList<TutorialStructViewModel> UpdatedTutorials,
     RewardStructViewModel Reward);

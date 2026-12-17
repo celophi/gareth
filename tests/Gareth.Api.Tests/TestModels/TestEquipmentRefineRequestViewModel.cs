@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestEquipmentRefineRequestViewModel
+public sealed record TestEquipmentRefineRequestViewModel
 {
     public string? EquipmentId { get; set; }
 

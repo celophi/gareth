@@ -2,7 +2,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
-public record QuestPartyCharacterStructViewModel(
+public sealed record QuestPartyCharacterStructViewModel(
     string CharacterId,
     long MasterCharacterId,
     int Exp,

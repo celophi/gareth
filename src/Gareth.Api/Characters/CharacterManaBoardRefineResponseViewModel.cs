@@ -3,7 +3,7 @@ using Gareth.Domain.ManaBoards;
 
 namespace Gareth.Api.Characters;
 
-public record CharacterManaBoardRefineResponseViewModel(
+public sealed record CharacterManaBoardRefineResponseViewModel(
     int Code,
     CharacterStructViewModel Character,
     IReadOnlyList<ItemStructViewModel> Items,

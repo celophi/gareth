@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Gareth.Api.Tests.Common;
 
-public record ConfigurableWebApplicationFactoryOptions
+public sealed record ConfigurableWebApplicationFactoryOptions
 {
     public static readonly Func<ServiceDescriptor, bool> HostedServiceFilterRemoveAll = _ => true;
     public static readonly Func<ServiceDescriptor, bool> HostedServiceFilterRemoveNone = _ => false;

@@ -1,6 +1,6 @@
 namespace Gareth.Api.Admin;
 
-public record AdminOptions
+public sealed record AdminOptions
 {
     public const string Section = "Admin";
 

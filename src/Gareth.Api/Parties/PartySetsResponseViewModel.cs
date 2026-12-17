@@ -5,7 +5,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Parties;
 
-public record PartySetsResponseViewModel(
+public sealed record PartySetsResponseViewModel(
     int Code,
     UserStatusViewModel UpdatedUserStatus,
     IReadOnlyList<PartyStructViewModel> UpdatedParties);

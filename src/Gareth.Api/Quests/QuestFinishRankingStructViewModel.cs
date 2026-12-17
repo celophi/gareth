@@ -1,6 +1,6 @@
 namespace Gareth.Api.Quests;
 
-public record QuestFinishRankingStructViewModel(
+public sealed record QuestFinishRankingStructViewModel(
     bool IsHighScoreUpdated = false,
     int Rank = 0,
     int BeforeRank = 0,

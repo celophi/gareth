@@ -3,7 +3,7 @@ using Gareth.Api.Users;
 
 namespace Gareth.Api.Home;
 
-public record HomeUpdateResponseViewModel(
+public sealed record HomeUpdateResponseViewModel(
     int Code,
     UserStatusViewModel UserStatus,
     IReadOnlyList<object> Gifts,

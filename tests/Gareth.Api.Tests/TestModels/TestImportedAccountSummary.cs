@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestImportedAccountSummary
+public sealed record TestImportedAccountSummary
 {
     public string? XUid { get; init; }
 

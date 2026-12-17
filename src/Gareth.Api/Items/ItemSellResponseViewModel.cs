@@ -2,4 +2,4 @@ using Gareth.Api.Protocol.ViewModels;
 
 namespace Gareth.Api.Items;
 
-public record ItemSellResponseViewModel(int Code, RewardStructViewModel Reward);
+public sealed record ItemSellResponseViewModel(int Code, RewardStructViewModel Reward);

@@ -1,3 +1,3 @@
 namespace Gareth.Api.Ggl;
 
-public record RestrictionEntryViewModel(IReadOnlyList<string> Restriction);
+public sealed record RestrictionEntryViewModel(IReadOnlyList<string> Restriction);

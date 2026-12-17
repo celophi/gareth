@@ -2,7 +2,7 @@ using Gareth.Domain.Identity;
 
 namespace Gareth.Api.Admin;
 
-public record ImportAccountRequestViewModel(
+public sealed record ImportAccountRequestViewModel(
     string? Uuid,
     long? AccountNumber,
     string? DeviceId,

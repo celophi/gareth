@@ -1,6 +1,6 @@
 namespace Gareth.Api.Characters;
 
-public record CharacterManaBoardRefineRequestViewModel(
+public sealed record CharacterManaBoardRefineRequestViewModel(
     string? CharacterId,
     IReadOnlyList<long>? MasterManaBoardPanelIds,
     bool? UseGem);

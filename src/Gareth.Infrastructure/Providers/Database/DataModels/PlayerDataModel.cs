@@ -1,6 +1,6 @@
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
-internal record PlayerDataModel
+internal sealed record PlayerDataModel
 {
     public long Number { get; init; }
 

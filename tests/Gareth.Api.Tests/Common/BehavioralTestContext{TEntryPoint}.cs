@@ -3,14 +3,12 @@ using Microsoft.AspNetCore.TestHost;
 
 namespace Gareth.Api.Tests.Common;
 
-public class BehavioralTestContextFixture<TEntryPoint> : IDisposable
+public sealed class BehavioralTestContext<TEntryPoint>(Dictionary<string, object> commandLineArguments) : IDisposable
     where TEntryPoint : class
 {
     private readonly Dictionary<Type, Mock> _mocks = [];
     private ConfigurableWebApplicationFactory<TEntryPoint>? _webApplicationFactory;
     private HttpClient? _client;
-
-    protected virtual Dictionary<string, object>? CommandLineArguments() => default;
 
     public Mock<T> Mock<T>(MockBehavior behavior = MockBehavior.Default)
         where T : class
@@ -34,14 +32,12 @@ public class BehavioralTestContextFixture<TEntryPoint> : IDisposable
         return mock;
     }
 
-    public HttpClient CreateClient() => CreateClient(new WebApplicationFactoryClientOptions
-    {
-        HandleCookies = false,
-        AllowAutoRedirect = false,
-    });
-
-    public HttpClient CreateClient(WebApplicationFactoryClientOptions options) =>
-        _client ??= ApplicationFactory.CreateClient(options);
+    public HttpClient CreateClient() =>
+        _client ??= ApplicationFactory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            HandleCookies = false,
+            AllowAutoRedirect = false,
+        });
 
     public TestServer Server
     {
@@ -54,12 +50,11 @@ public class BehavioralTestContextFixture<TEntryPoint> : IDisposable
 
     private ConfigurableWebApplicationFactory<TEntryPoint> ApplicationFactory =>
         _webApplicationFactory ??= new ConfigurableWebApplicationFactory<TEntryPoint>(
-            ConfigurableWebApplicationFactoryOptions.CreateDefaultBehavioralOptions(CommandLineArguments()));
+            ConfigurableWebApplicationFactoryOptions.CreateDefaultBehavioralOptions(commandLineArguments));
 
     public void Dispose()
     {
         _client?.Dispose();
         _webApplicationFactory?.Dispose();
-        GC.SuppressFinalize(this);
     }
 }

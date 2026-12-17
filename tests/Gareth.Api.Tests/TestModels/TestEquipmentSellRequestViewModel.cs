@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestEquipmentSellRequestViewModel
+public sealed record TestEquipmentSellRequestViewModel
 {
     public List<string>? EquipmentIds { get; set; }
 

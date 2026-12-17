@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestGglKeywordListResponseViewModel
+public sealed record TestGglKeywordListResponseViewModel
 {
     public string Result { get; init; } = default!;
 

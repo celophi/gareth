@@ -1,3 +1,3 @@
 namespace Gareth.Api.Equipments;
 
-public record EquipmentRefineItemRequestViewModel(long MasterItemId, int Quantity);
+public sealed record EquipmentRefineItemRequestViewModel(long MasterItemId, int Quantity);

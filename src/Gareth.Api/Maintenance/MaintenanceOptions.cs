@@ -1,6 +1,6 @@
 namespace Gareth.Api.Maintenance;
 
-public record MaintenanceOptions
+public sealed record MaintenanceOptions
 {
     public const string Section = "Maintenance";
 

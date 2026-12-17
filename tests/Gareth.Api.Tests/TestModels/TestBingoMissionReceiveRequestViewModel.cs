@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestBingoMissionReceiveRequestViewModel
+public sealed record TestBingoMissionReceiveRequestViewModel
 {
     public long MasterBingoMissionSheetId { get; set; }
 

@@ -1,6 +1,6 @@
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
-internal record EquipmentSubOptionDataModel
+internal sealed record EquipmentSubOptionDataModel
 {
     public long MasterEquipmentSubOptionId { get; init; }
 

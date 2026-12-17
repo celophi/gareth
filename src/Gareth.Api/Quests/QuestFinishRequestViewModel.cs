@@ -7,7 +7,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Quests;
 
-public record QuestFinishRequestViewModel(
+public sealed record QuestFinishRequestViewModel(
     long MasterQuestChapterId,
     bool? IsCleared,
     int? ClearTime,

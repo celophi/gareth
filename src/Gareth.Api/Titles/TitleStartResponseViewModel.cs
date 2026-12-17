@@ -2,7 +2,7 @@ using Gareth.Api.Users;
 
 namespace Gareth.Api.Titles;
 
-public record TitleStartResponseViewModel(
+public sealed record TitleStartResponseViewModel(
     int Code,
     UserStatusViewModel UserStatus,
     IReadOnlyList<object> IgnoreMasters,

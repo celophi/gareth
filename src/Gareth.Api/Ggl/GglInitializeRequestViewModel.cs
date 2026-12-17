@@ -1,3 +1,3 @@
 namespace Gareth.Api.Ggl;
 
-public record GglInitializeRequestViewModel(string? DeviceId, string? Token);
+public sealed record GglInitializeRequestViewModel(string? DeviceId, string? Token);

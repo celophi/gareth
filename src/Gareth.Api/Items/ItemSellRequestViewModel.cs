@@ -1,3 +1,3 @@
 namespace Gareth.Api.Items;
 
-public record ItemSellRequestViewModel(ItemSellItemRequestViewModel? Item);
+public sealed record ItemSellRequestViewModel(ItemSellItemRequestViewModel? Item);

@@ -1,3 +1,3 @@
 namespace Gareth.Api.Ggl;
 
-public record BalanceEntryViewModel(long BalanceChargeGem, long BalanceFreeGem, long BalanceTotalGem);
+public sealed record BalanceEntryViewModel(long BalanceChargeGem, long BalanceFreeGem, long BalanceTotalGem);

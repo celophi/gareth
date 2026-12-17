@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestGglBalanceResponseViewModel
+public sealed record TestGglBalanceResponseViewModel
 {
     public string Result { get; init; } = default!;
 

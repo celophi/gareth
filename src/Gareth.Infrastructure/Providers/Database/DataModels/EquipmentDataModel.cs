@@ -1,6 +1,6 @@
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
-internal record EquipmentDataModel
+internal sealed record EquipmentDataModel
 {
     public string EquipmentId { get; init; } = string.Empty;
 

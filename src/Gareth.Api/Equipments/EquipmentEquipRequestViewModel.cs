@@ -1,3 +1,3 @@
 namespace Gareth.Api.Equipments;
 
-public record EquipmentEquipRequestViewModel(IReadOnlyList<EquipmentWearerRequestViewModel>? Equipments);
+public sealed record EquipmentEquipRequestViewModel(IReadOnlyList<EquipmentWearerRequestViewModel>? Equipments);

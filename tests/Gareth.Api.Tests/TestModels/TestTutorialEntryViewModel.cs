@@ -1,3 +1,3 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestTutorialEntryViewModel(long MasterTutorialId);
+public sealed record TestTutorialEntryViewModel(long MasterTutorialId);

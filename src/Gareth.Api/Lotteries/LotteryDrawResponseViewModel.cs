@@ -5,7 +5,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Lotteries;
 
-public record LotteryDrawResponseViewModel
+public sealed record LotteryDrawResponseViewModel
 {
     public int Code { get; init; }
 

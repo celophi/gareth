@@ -1,6 +1,6 @@
 namespace Gareth.Shared;
 
-public record RequestLogEntry(
+public sealed record RequestLogEntry(
     DateTimeOffset At,
     string Method,
     string Path,

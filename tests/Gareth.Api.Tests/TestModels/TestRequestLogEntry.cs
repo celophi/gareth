@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestRequestLogEntry
+public sealed record TestRequestLogEntry
 {
     public DateTimeOffset At { get; init; }
 

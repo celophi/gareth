@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestClientIdRequestViewModel
+public sealed record TestClientIdRequestViewModel
 {
     [JsonPropertyName("x_uid")]
     public string? XUid { get; set; }

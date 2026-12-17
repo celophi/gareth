@@ -7,7 +7,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Quests;
 
-public record QuestStartRequestViewModel(
+public sealed record QuestStartRequestViewModel(
     long MasterQuestChapterId,
     IReadOnlyList<JsonElement>? Enemies,
     bool? IsRetry,

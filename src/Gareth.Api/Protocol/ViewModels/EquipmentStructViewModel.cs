@@ -2,7 +2,7 @@ using Gareth.Domain.Equipments;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
-public record EquipmentStructViewModel(
+public sealed record EquipmentStructViewModel(
     string EquipmentId,
     long MasterEquipmentId,
     int Rarity,

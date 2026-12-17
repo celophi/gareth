@@ -3,7 +3,7 @@ using Gareth.Domain.Equipments;
 
 namespace Gareth.Api.Equipments;
 
-public record EquipmentRefineResponseViewModel(
+public sealed record EquipmentRefineResponseViewModel(
     int Code,
     EquipmentStructViewModel Equipment,
     IReadOnlyList<EquipmentSubOptionStructViewModel> SubOptions,

@@ -3,7 +3,7 @@ using Gareth.Domain.Providers;
 
 namespace Gareth.Infrastructure.Providers.MasterData;
 
-public record MasterDataOptions
+public sealed record MasterDataOptions
 {
     public const string Section = "MasterData";
     public const string DefaultDirectory = "data/server/master";

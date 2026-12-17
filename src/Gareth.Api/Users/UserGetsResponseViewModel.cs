@@ -3,7 +3,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Users;
 
-public record UserGetsResponseViewModel
+public sealed record UserGetsResponseViewModel
 {
     public int Code { get; init; }
 

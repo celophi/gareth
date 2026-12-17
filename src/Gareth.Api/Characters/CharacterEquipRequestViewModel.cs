@@ -1,3 +1,3 @@
 namespace Gareth.Api.Characters;
 
-public record CharacterEquipRequestViewModel(string? CharacterId, IReadOnlyList<string>? EquipmentIds);
+public sealed record CharacterEquipRequestViewModel(string? CharacterId, IReadOnlyList<string>? EquipmentIds);

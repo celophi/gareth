@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Cdn;
 
-public record CdnOptions
+public sealed record CdnOptions
 {
     public const string Section = "Cdn";
     public const string DefaultDirectory = "data/server/cdn";

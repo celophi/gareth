@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestStaminaViewModel
+public sealed record TestStaminaViewModel
 {
     public int Quantity { get; init; }
 

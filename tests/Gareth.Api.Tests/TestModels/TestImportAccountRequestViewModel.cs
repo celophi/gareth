@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestImportAccountRequestViewModel
+public sealed record TestImportAccountRequestViewModel
 {
     public string? Uuid { get; set; }
 

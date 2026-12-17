@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestQuestFinishRequestViewModel
+public sealed record TestQuestFinishRequestViewModel
 {
     public long MasterQuestChapterId { get; set; }
 

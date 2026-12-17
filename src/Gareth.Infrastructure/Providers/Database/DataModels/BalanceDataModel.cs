@@ -1,6 +1,6 @@
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
-internal record BalanceDataModel
+internal sealed record BalanceDataModel
 {
     public long MasterId { get; init; }
 

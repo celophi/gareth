@@ -2,7 +2,7 @@ using Gareth.Api.Protocol.ViewModels;
 
 namespace Gareth.Api.Missions;
 
-public record BingoMissionReceiveResponseViewModel(
+public sealed record BingoMissionReceiveResponseViewModel(
     int Code,
     IReadOnlyList<MissionStructViewModel> UpdatedMissions,
     IReadOnlyList<PointStructViewModel> UpdatedPoints,

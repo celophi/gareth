@@ -1,7 +1,7 @@
 
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
-internal record QuestChapterDataModel
+internal sealed record QuestChapterDataModel
 {
     public long MasterQuestChapterId { get; init; }
 

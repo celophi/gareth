@@ -4,7 +4,7 @@ using Gareth.Domain.Providers;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
-public record RewardStructViewModel(
+public sealed record RewardStructViewModel(
     IReadOnlyList<ItemStructViewModel> Items,
     IReadOnlyList<CharacterStructViewModel> Characters,
     IReadOnlyList<object> LinkLevels,

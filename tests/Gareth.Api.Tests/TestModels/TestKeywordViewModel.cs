@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestKeywordViewModel
+public sealed record TestKeywordViewModel
 {
     public int Id { get; init; }
 
