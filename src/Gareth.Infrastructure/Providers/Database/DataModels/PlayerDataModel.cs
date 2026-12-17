@@ -26,6 +26,16 @@ internal record PlayerDataModel
 
     public int CharacterSequence { get; init; } = StarterCharacterSequence;
 
+    public List<EquipmentDataModel> Equipments { get; init; } = [];
+
+    public int EquipmentSequence { get; init; }
+
+    public List<BalanceDataModel> Items { get; init; } = [];
+
+    public List<BalanceDataModel> Points { get; init; } = [];
+
+    public List<ManaBoardDataModel> ManaBoards { get; init; } = [];
+
     public long RegisteredAt { get; init; }
 
     private const int PlayerDefaultPartyId = 1;

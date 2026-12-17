@@ -10,15 +10,17 @@ public interface IPlayerService
 
     Task<Player> GetAsync(string? userId);
 
+    Task<Player> SignInAsync(string? userId);
+
     Task<UserStatus> GetStatusAsync(string? userId);
 
     Task<Player> UpdateProfileAsync(string? userId, UserUpdate update);
 
-    Task<Player> CompleteTutorialsAsync(string? userId, IEnumerable<long> masterTutorialIds);
+    Task<GrantedRewards> CompleteTutorialsAsync(string? userId, IEnumerable<long> masterTutorialIds);
 
     Task<QuestChapterView> GetQuestChapterAsync(string? userId, long masterQuestChapterId);
 
-    Task<QuestFinishOutcome> FinishQuestAsync(string? userId, long masterQuestChapterId, bool isCleared, int clearTime);
+    Task<QuestFinishOutcome> FinishQuestAsync(string? userId, QuestPlay play);
 
     Task<(UserStatus UserStatus, IReadOnlyList<Party> Parties)> SetPartiesAsync(
         string? userId, IReadOnlyList<Party> parties, int? selectedPartyId);

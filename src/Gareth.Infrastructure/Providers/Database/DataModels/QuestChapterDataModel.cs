@@ -10,4 +10,6 @@ internal record QuestChapterDataModel
     public int ClearCount { get; init; }
 
     public int ClearTime { get; init; }
+
+    public List<long> TreasureChestIds { get; init; } = [];
 }

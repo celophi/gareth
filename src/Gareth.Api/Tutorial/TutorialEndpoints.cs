@@ -22,14 +22,14 @@ public static class TutorialEndpoints
         IPlayerService playerService)
     {
         var received = request.Payload.Tutorials ?? [];
-        await playerService.CompleteTutorialsAsync(
+        var rewards = await playerService.CompleteTutorialsAsync(
             httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
             received.Select(tutorial => tutorial.MasterTutorialId));
 
         return new GameResult(new TutorialSetsResponseViewModel(
             0,
             [.. received.Select(tutorial => new TutorialStructViewModel(tutorial.MasterTutorialId))],
-            RewardStructViewModel.Empty));
+            RewardStructViewModel.Empty.WithRewards(rewards)));
     }
 
     private static async Task<GameResult> SetTutorialLotteryAsync(

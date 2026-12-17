@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Users;
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
 
 namespace Gareth.Api.Quests;
@@ -47,9 +48,12 @@ public static class QuestEndpoints
     {
         var outcome = await playerService.FinishQuestAsync(
             httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
-            request.Payload.MasterQuestChapterId,
-            request.Payload.IsCleared ?? false,
-            request.Payload.ClearTime ?? 0);
+            new QuestPlay(
+                request.Payload.MasterQuestChapterId,
+                request.Payload.IsCleared ?? false,
+                request.Payload.ClearTime ?? 0,
+                request.Payload.MasterTreasureChestIds ?? [],
+                [.. (request.Payload.ConsumeBattleItems ?? []).Select(item => new Balance(item.MasterItemId, item.Quantity))]));
 
         return new GameResult(new QuestFinishResponseViewModel
         {
@@ -63,8 +67,7 @@ public static class QuestEndpoints
             PartyCharacters = [.. outcome.Player.PartyCharacters().Select(QuestPartyCharacterStructViewModel.From)],
             UserStatus = UserStatusViewModel.From(outcome.Player.StatusAt(timeProvider.GetUtcNow())),
             QuestChapter = QuestChapterStructViewModel.From(outcome.QuestChapter),
-            Reward = RewardStructViewModel.Empty.WithQuestRewards(
-                [.. outcome.ClearRewards, .. outcome.FirstClearRewards], outcome.LotteryEquipmentRolls),
+            Reward = RewardStructViewModel.Empty.WithRewards(outcome.Granted),
         });
     }
 

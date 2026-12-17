@@ -48,4 +48,43 @@ public enum GameErrorType
 
     [Description("The tutorial lottery cannot grant this character: it is not in the tutorial pool, or a different character was already confirmed.")]
     TutorialLotteryInvalid,
+
+    [Description("The player does not have this character.")]
+    CharacterNotFound,
+
+    [Description("The player does not have this piece of equipment.")]
+    EquipmentNotFound,
+
+    [Description("This piece of equipment is already at its highest level.")]
+    EquipmentLevelAtMaximum,
+
+    [Description("The piece of equipment is locked. Unlock it before selling it.")]
+    EquipmentLocked,
+
+    [Description("A character wears this piece of equipment. Take it off before selling it.")]
+    EquipmentWorn,
+
+    [Description("An upgrade needs upgrade stones, and at least one of each kind it names.")]
+    UpgradeStonesInvalid,
+
+    [Description("The player does not have enough of these items.")]
+    ItemsInsufficient,
+
+    [Description("This item cannot be sold.")]
+    ItemNotSellable,
+
+    [Description("The player does not have enough lucre.")]
+    LucreInsufficient,
+
+    [Description("This panel is not on the character's mana board.")]
+    ManaBoardPanelInvalid,
+
+    [Description("The character cannot unlock this panel yet. It needs a higher level or rarity, or the panel before it.")]
+    ManaBoardPanelUnavailable,
+
+    [Description("Gems cannot be spent on this server yet.")]
+    GemsNotSupported,
+
+    [Description("The server does not have the game data for this. Data built by an older version of Gareth has to be updated.")]
+    MasterDataMissing,
 }

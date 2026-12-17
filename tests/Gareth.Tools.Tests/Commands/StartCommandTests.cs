@@ -195,6 +195,51 @@ public sealed class StartCommandTests : IDisposable
         output.Should().Contain(expected);
     }
 
+    [Theory(DisplayName = "Start should read only the missing tables' data from the APK when an older version built the data, and the APK is ")]
+    [InlineData("where it was", false)]
+    [InlineData("moved to the originals folder", true)]
+    public async Task Test11(string _, bool isMoved)
+    {
+        Given("a server without one of the tables, whose device data is gone");
+        await StartAsync("--address", Address, "--apk", _apk, "--device-data", _deviceData);
+        var before = await SettingsAsync();
+        File.Delete(DataFile("master", "MasterThing.json"));
+        File.Delete(_deviceData);
+        if (isMoved)
+        {
+            var originals = Directory.CreateDirectory(Path.Combine(_directory.Path, "data", "originals"));
+            File.Move(_apk, Path.Combine(originals.FullName, "game.apk"));
+        }
+
+        When("I start it again");
+        var (exitCode, output) = await StartAsync();
+
+        Then("I expect the table to be built and the rest to be used as it was");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("This version of Gareth needs more of the game's data than was built before.")
+            .And.Contain("MasterThing: 2 rows").And.Contain("Using the data already built in").And.Contain("The server is running.");
+        File.Exists(DataFile("master", "MasterThing.json")).Should().BeTrue();
+        (await SettingsAsync()).Should().Equal(before);
+    }
+
+    [Fact(DisplayName = "Start should fail and say where to put the APK when the data lacks a table and the APK is gone")]
+    public async Task Test12()
+    {
+        Given("a server without one of the tables, whose APK is gone");
+        await StartAsync("--address", Address, "--apk", _apk, "--device-data", _deviceData);
+        File.Delete(DataFile("master", "MasterThing.json"));
+        File.Delete(_apk);
+
+        When("I start it again");
+        var (exitCode, output) = await StartAsync();
+
+        Then("I expect it to fail, say what to do and start nothing more");
+        exitCode.Should().Be(1);
+        output.Should().Contain("There is no APK in ")
+            .And.Contain($"Put your APK of the game in {Path.Combine(_directory.Path, "data", "originals")} and start again.");
+        _docker.Commands.Should().ContainSingle();
+    }
+
     public void Dispose() => _directory.Dispose();
 
     private string DataFile(params string[] path) => Path.Combine([_directory.Path, "data", "server", .. path]);

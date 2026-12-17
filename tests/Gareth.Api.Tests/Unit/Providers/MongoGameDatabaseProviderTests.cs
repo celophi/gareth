@@ -25,6 +25,21 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         Name = "Quilta",
         Gender = 2,
         CompletedTutorialIds = [14001000001, 14001000002],
+        Equipments =
+        [
+            new EquipmentDataModel
+            {
+                EquipmentId = "e00000001",
+                MasterEquipmentId = 3001001101,
+                Rarity = 3,
+                MasterEquipmentMainOptionId = 3004010101,
+                SubOptions = [new() { MasterEquipmentSubOptionId = 3006010101, Value = 26, IsDefault = true, IsHighStatus = true }],
+                RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+            },
+        ],
+        EquipmentSequence = 1,
+        Items = [new() { MasterId = 1050001, Quantity = 36 }],
+        Points = [new() { MasterId = 401010001, Quantity = 1000 }],
         RegisteredAt = Defaults.RegisteredAtUnixSeconds,
     };
 
@@ -202,8 +217,10 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         var document = await ReadSingleDocumentAsync("players");
         document.Names.Should().Equal(
             "_id", "name", "comment", "gender", "favoriteMasterCharacterId", "completedTutorialIds", "characters",
-            "parties", "selectedPartyId", "questChapters", "lotteries", "characterSequence", "registeredAt");
+            "parties", "selectedPartyId", "questChapters", "lotteries", "characterSequence", "equipments", "equipmentSequence",
+            "items", "points", "manaBoards", "registeredAt");
         document["_id"].AsInt64.Should().Be(1);
+        document["items"].AsBsonArray.Single().AsBsonDocument.Names.Should().Equal("masterId", "quantity");
     }
 
     private async Task<BsonDocument> ReadSingleDocumentAsync(string collectionName)

@@ -52,6 +52,10 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         _masterDataProviderMock.Setup(a => a.WeaponTypeOf(CompanionWeaponId)).Returns(KnifeWeaponType);
         _masterDataProviderMock.Setup(a => a.WeaponTypeOf(SecondCompanionWeaponId)).Returns(LanceWeaponType);
 
+        _masterDataProviderMock
+            .Setup(a => a.GetQuestChapter(It.IsAny<long>()))
+            .Returns((long chapterId) => new QuestChapterMasterInfo(chapterId, 0, 0, 0, 0, 0, 0, 0));
+
         _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
         _responseSigningProviderMock
             .Setup(a => a.Sign(It.IsAny<byte[]>()))
@@ -230,6 +234,99 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         Then("I expect bad request and no player lookup");
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
         _gameDatabaseProviderMock.Verify(a => a.GetPlayerByNumberAsync(It.IsAny<long>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "User gets should return the equipment the player has")]
+    public async Task Test8()
+    {
+        Given("a player with a locked helmet that the avatar wears");
+        _player = _player! with
+        {
+            Equipments =
+            [
+                new EquipmentDataModel
+                {
+                    EquipmentId = "e00000001",
+                    MasterEquipmentId = 3001001101,
+                    Rarity = 3,
+                    Level = 4,
+                    Exp = 50,
+                    MasterEquipmentMainOptionId = 3004010101,
+                    SubOptions = [new() { MasterEquipmentSubOptionId = 3006010101, Value = 26, ValueUpCount = 1, IsDefault = true, IsHighStatus = true }],
+                    CharacterId = "c00000001",
+                    IsLocked = true,
+                    RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+                },
+            ],
+        };
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect the helmet as it was saved");
+        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
+        body.Equipments.Should().ContainSingle().Which.Should().BeEquivalentTo(new EquipmentStructViewModel(
+            "e00000001",
+            3001001101,
+            3,
+            50,
+            4,
+            3004010101,
+            [new EquipmentSubOptionStructViewModel(3006010101, 26, 1, true, true)],
+            "c00000001",
+            true,
+            Defaults.RegisteredAtUnixSeconds,
+            0));
+
+        Then("I expect the avatar, and nobody else, to wear it");
+        body.Characters.Where(character => character.EquipmentIds.Contains("e00000001"))
+            .Select(character => character.CharacterId).Should().Equal("c00000001");
+    }
+
+    [Fact(DisplayName = "User gets should return the items and points the player has")]
+    public async Task Test9()
+    {
+        Given("a player with upgrade stones and lucre");
+        _player = _player! with
+        {
+            Items = [new() { MasterId = 1050001, Quantity = 36 }],
+            Points = [new() { MasterId = 401010001, Quantity = 1000 }],
+        };
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect both");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("items").GetRawText().Should().Be("""[{"masterItemId":1050001,"quantity":36}]""");
+        body.GetProperty("points").GetRawText().Should().Be("""[{"masterPointId":401010001,"quantity":1000}]""");
+    }
+
+    [Theory(DisplayName = "User gets should give a candy, once, to a player who passed 1-6 on an older server without one, since 1-7 asks for it, when the player ")]
+    [InlineData("has cleared 1-6 only", new[] { 210010001106 }, 0, 1)]
+    [InlineData("has cleared 1-6 only and has a candy", new[] { 210010001106 }, 2, 2)]
+    [InlineData("has cleared 1-7 too", new[] { 210010001106, 210010001107 }, 0, 0)]
+    [InlineData("has not cleared 1-6", new long[0], 0, 0)]
+    public async Task Test20(string _, long[] clearedChapterIds, int owned, int expected)
+    {
+        Given("a player with these quests cleared");
+        _player = _player! with
+        {
+            Items = owned > 0 ? [new() { MasterId = 1010001, Quantity = owned }] : [],
+            QuestChapters = [.. clearedChapterIds.Select(id => new QuestChapterDataModel { MasterQuestChapterId = id, PlayCount = 1, ClearCount = 1 })],
+        };
+
+        When("I request the user");
+        var response = await GetUserAsync();
+
+        Then("I expect this many candies in the answer");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("items").EnumerateArray().Sum(item => item.GetProperty("quantity").GetInt32()).Should().Be(expected);
+
+        Then("I expect the player to be saved only when the candy was given");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Items.Single().Quantity == 1)),
+            Times.Exactly(expected == owned ? 0 : 1));
     }
 
     #region Helpers

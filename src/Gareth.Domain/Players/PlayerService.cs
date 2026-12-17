@@ -1,4 +1,6 @@
+using Gareth.Domain.Equipments;
 using Gareth.Domain.Identity;
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
@@ -8,7 +10,7 @@ internal class PlayerService(
     IPlayerRepository playerRepository,
     IDeviceAccountRepository deviceAccountRepository,
     IMasterDataProvider masterDataProvider,
-    IRandomProvider randomProvider,
+    IEquipmentLotteryService equipmentLotteryService,
     TimeProvider timeProvider) : IPlayerService
 {
     public async Task<Player> EnrollAsync(string? xuid, AccountNumber sender)
@@ -29,6 +31,17 @@ internal class PlayerService(
         await playerRepository.GetByNumberAsync(UserId.Parse(userId).AccountNumber)
             ?? throw new GameException(GameErrorType.PlayerNotFound);
 
+    public async Task<Player> SignInAsync(string? userId)
+    {
+        var player = await GetAsync(userId);
+        if (player.Items.Receive(BattleItemTutorial.GiftFor(player)).Count > 0)
+        {
+            await playerRepository.UpdateAsync(player);
+        }
+
+        return player;
+    }
+
     public async Task<UserStatus> GetStatusAsync(string? userId) =>
         (await GetAsync(userId)).StatusAt(timeProvider.GetUtcNow());
 
@@ -41,13 +54,14 @@ internal class PlayerService(
         return player;
     }
 
-    public async Task<Player> CompleteTutorialsAsync(string? userId, IEnumerable<long> masterTutorialIds)
+    public async Task<GrantedRewards> CompleteTutorialsAsync(string? userId, IEnumerable<long> masterTutorialIds)
     {
         var player = await GetAsync(userId);
-        player.CompleteTutorials(masterTutorialIds);
+        var rewards = player.CompleteTutorials(masterTutorialIds).SelectMany(masterDataProvider.TutorialRewardsOf).ToList();
+        var granted = Grant(player, rewards, 0);
         await playerRepository.UpdateAsync(player);
 
-        return player;
+        return granted;
     }
 
     public async Task<QuestChapterView> GetQuestChapterAsync(string? userId, long masterQuestChapterId)
@@ -57,58 +71,69 @@ internal class PlayerService(
         return ViewOf(player, masterQuestChapterId);
     }
 
-    public async Task<QuestFinishOutcome> FinishQuestAsync(string? userId, long masterQuestChapterId, bool isCleared, int clearTime)
+    public async Task<QuestFinishOutcome> FinishQuestAsync(string? userId, QuestPlay play)
     {
         var player = await GetAsync(userId);
-        var record = player.RecordQuestPlay(masterQuestChapterId, isCleared, clearTime);
-        await playerRepository.UpdateAsync(player);
-
-        var masterInfo = masterDataProvider.GetQuestChapter(masterQuestChapterId);
-        var isFirstCleared = isCleared && record.ClearCount == 1;
-        var clearRewards = isCleared ? masterDataProvider.QuestRewardsOf(masterInfo.ClearMasterRewardGroupId) : [];
+        player.RecordQuestPlay(play.MasterQuestChapterId, play.IsCleared, play.ClearTime);
+        var newTreasureChests = NewTreasureChestsOf(player, play);
+        var record = player.RecordOpenedTreasureChests(
+            play.MasterQuestChapterId, newTreasureChests.Select(chest => chest.MasterTreasureChestId));
+        var masterInfo = masterDataProvider.GetQuestChapter(play.MasterQuestChapterId);
+        var isFirstCleared = play.IsCleared && record.ClearCount == 1;
+        var clearRewards = play.IsCleared ? masterDataProvider.QuestRewardsOf(masterInfo.ClearMasterRewardGroupId) : [];
         var firstClearRewards = isFirstCleared ? masterDataProvider.QuestRewardsOf(masterInfo.FirstClearMasterRewardGroupId) : [];
+        var treasureChestRewards = newTreasureChests.SelectMany(chest => masterDataProvider.QuestRewardsOf(chest.MasterRewardGroupId));
+        var lucre = play.IsCleared ? masterInfo.RewardGold : 0;
+        var usedItems = player.Items.Use(play.UsedItems);
+        var tutorialItems = player.Items.Receive(BattleItemTutorial.GiftFor(player));
+        var granted = Grant(player, [.. clearRewards, .. firstClearRewards, .. treasureChestRewards], lucre);
+        await playerRepository.UpdateAsync(player);
 
         return new QuestFinishOutcome(
             player,
             record.ToView(masterInfo),
             isFirstCleared,
-            isCleared ? masterInfo.RewardUserExp : 0,
-            isCleared ? masterInfo.RewardUnitExp : 0,
-            isCleared ? masterInfo.RewardGold : 0,
+            play.IsCleared ? masterInfo.RewardUserExp : 0,
+            play.IsCleared ? masterInfo.RewardUnitExp : 0,
+            lucre,
             clearRewards,
-            firstClearRewards,
-            [.. clearRewards.Concat(firstClearRewards).Where(reward => reward.IsLotteryEquipment).Select(RollLotteryEquipment)]);
+            granted with { Items = [.. granted.Items.Concat(tutorialItems).UnionBy(usedItems, item => item.MasterId)] });
     }
 
-    private LotteryEquipmentRoll RollLotteryEquipment(QuestRewardMasterInfo lotteryReward) =>
-        new(
-            lotteryReward,
-            [
-                .. masterDataProvider.LotteryEquipmentsOf(lotteryReward.RewardItemId)
-                    .Where(row => row.IsFixedReward)
-                    .GroupBy(row => row.Group)
-                    .Select(PickWeighted)
-                    .Select(row => masterDataProvider.FindReward(row.MasterRewardId))
-                    .OfType<QuestRewardMasterInfo>(),
-            ]);
-
-    private LotteryEquipmentMasterInfo PickWeighted(IEnumerable<LotteryEquipmentMasterInfo> rows)
+    private List<TreasureChestMasterInfo> NewTreasureChestsOf(Player player, QuestPlay play)
     {
-        var candidates = rows.ToList();
-        var roll = randomProvider.NextInt(Math.Max(1, candidates.Sum(row => row.Rate)));
-
-        foreach (var row in candidates)
+        if (!play.IsCleared || play.OpenedTreasureChestIds.Count == 0)
         {
-            if (roll < row.Rate)
-            {
-                return row;
-            }
-
-            roll -= row.Rate;
+            return [];
         }
 
-        return candidates[^1];
+        var newIds = play.OpenedTreasureChestIds.Except(player.QuestChapterAt(play.MasterQuestChapterId).MasterTreasureChestIds).ToHashSet();
+
+        return
+        [
+            .. masterDataProvider.TreasureChestsOf(play.MasterQuestChapterId)
+                .Where(chest => newIds.Contains(chest.MasterTreasureChestId))
+                .Where(chest => masterDataProvider.QuestRewardsOf(chest.MasterRewardGroupId) is { Count: > 0 } rewards
+                    && rewards.All(reward => reward.IsKept)),
+        ];
     }
+
+    private GrantedRewards Grant(Player player, IReadOnlyList<QuestRewardMasterInfo> rewards, int lucre)
+    {
+        List<LotteryEquipmentRoll> rolls =
+            [.. rewards.Where(reward => reward.IsLotteryEquipment).Select(reward => equipmentLotteryService.Roll(player, reward))];
+        List<QuestRewardMasterInfo> received = [.. rewards, .. rolls.SelectMany(roll => roll.RolledRewards)];
+
+        return new GrantedRewards(
+            received,
+            rolls,
+            player.Items.Receive(QuantitiesOf(received, QuestRewardMasterInfo.ItemRewardType)),
+            player.Points.Receive(
+                QuantitiesOf(received, QuestRewardMasterInfo.PointRewardType).Append(new Balance(Balances.LucrePointId, lucre))));
+    }
+
+    private static IEnumerable<Balance> QuantitiesOf(IEnumerable<QuestRewardMasterInfo> rewards, int rewardType) =>
+        rewards.Where(reward => reward.RewardType == rewardType).Select(reward => new Balance(reward.RewardItemId, reward.Quantity));
 
     public async Task<(UserStatus UserStatus, IReadOnlyList<Party> Parties)> SetPartiesAsync(
         string? userId, IReadOnlyList<Party> parties, int? selectedPartyId)

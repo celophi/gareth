@@ -19,7 +19,9 @@ public record CharacterStructViewModel(
     bool IsLocked,
     long RegisteredAt)
 {
-    public static CharacterStructViewModel From(CharacterRecord character) => new(
+    public static CharacterStructViewModel From(CharacterRecord character) => From(character, []);
+
+    public static CharacterStructViewModel From(CharacterRecord character, IReadOnlyList<string> equipmentIds) => new(
         character.CharacterId,
         character.MasterCharacterId,
         character.Rarity,
@@ -28,10 +30,10 @@ public record CharacterStructViewModel(
         0,
         character.MasterWeaponId,
         0,
-        [],
+        character.ManaBoardPanelIds,
         [],
         string.Empty,
-        [],
+        equipmentIds,
         [],
         false,
         character.RegisteredAt.ToUnixTimeSeconds());

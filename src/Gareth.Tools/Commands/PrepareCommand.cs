@@ -83,6 +83,17 @@ public static class PrepareCommand
         CancellationToken cancellationToken) =>
         new PrepareRun(files, knownApks, sources, output).RunAsync(apk, deviceData, originals, outputDirectory, cancellationToken);
 
+    internal static Task<int> UpdateMasterDataAsync(
+        IFileSystemProvider files,
+        IReadOnlyList<KnownApk> knownApks,
+        IReadOnlyDictionary<string, ServerDataSource> sources,
+        TextWriter output,
+        string? apk,
+        string originals,
+        string outputDirectory,
+        CancellationToken cancellationToken) =>
+        new PrepareRun(files, knownApks, sources, output).UpdateMasterDataAsync(apk, originals, outputDirectory, cancellationToken);
+
     private sealed class PrepareRun(
         IFileSystemProvider files,
         IReadOnlyList<KnownApk> knownApks,
@@ -91,7 +102,19 @@ public static class PrepareCommand
     {
         private readonly CompatibilityWarnings _warnings = new(output);
 
-        public async Task<int> RunAsync(string? apk, string? deviceData, string originals, string outputDirectory, CancellationToken cancellationToken)
+        public Task<int> RunAsync(string? apk, string? deviceData, string originals, string outputDirectory, CancellationToken cancellationToken) =>
+            WithOriginalAsync(apk, originals, (original, source) => PrepareAsync(original, source, deviceData, originals, outputDirectory, cancellationToken), cancellationToken);
+
+        public Task<int> UpdateMasterDataAsync(string? apk, string originals, string outputDirectory, CancellationToken cancellationToken) =>
+            WithOriginalAsync(apk, originals, async (original, source) =>
+            {
+                await using var apkStream = files.OpenRead(original.Path);
+                await BuildMasterDataAsync(new ZipReader(apkStream), source, new ServerDataBuilder(files, outputDirectory), cancellationToken);
+                return ExitCodes.Succeeded;
+            }, cancellationToken);
+
+        private async Task<int> WithOriginalAsync(
+            string? apk, string originals, Func<SelectedApk, ServerDataSource, Task<int>> runAsync, CancellationToken cancellationToken)
         {
             try
             {
@@ -105,22 +128,7 @@ public static class PrepareCommand
                     return ExitCodes.Failed;
                 }
 
-                using var backup = DeviceDataBackup.Find(files, deviceData, originals, source);
-                await _warnings.CheckAsync(backup, version);
-                await using var apkStream = files.OpenRead(original.Path);
-                var apkReader = new ZipReader(apkStream);
-                var check = backup.Check(apkReader);
-                if (check.Files.Count == 0)
-                {
-                    await output.WriteLineAsync("The device data backup has nothing to use: its list of the game's files is damaged.");
-                    return ExitCodes.Failed;
-                }
-
-                await _warnings.CheckAsync(check);
-                await output.WriteLineAsync($"Preparing {Path.GetFullPath(outputDirectory)} for {version}");
-                await BuildAsync(apkReader, check.Files, backup.Source, new ServerDataBuilder(files, outputDirectory), cancellationToken);
-                await files.WriteAllTextAsync(Path.Combine(outputDirectory, CatalogHashFile), backup.Source.CatalogHash + "\n", cancellationToken);
-                return ExitCodes.Succeeded;
+                return await runAsync(original, source);
             }
             catch (Exception exception) when (exception is OriginalNotFoundException or InvalidDataException or CryptographicException or IOException
                 || (_warnings.Any && exception is not OperationCanceledException))
@@ -130,20 +138,46 @@ public static class PrepareCommand
             }
         }
 
+        private async Task<int> PrepareAsync(
+            SelectedApk original, ServerDataSource source, string? deviceData, string originals, string outputDirectory, CancellationToken cancellationToken)
+        {
+            var version = original.Target.Version;
+            using var backup = DeviceDataBackup.Find(files, deviceData, originals, source);
+            await _warnings.CheckAsync(backup, version);
+            await using var apkStream = files.OpenRead(original.Path);
+            var apkReader = new ZipReader(apkStream);
+            var check = backup.Check(apkReader);
+            if (check.Files.Count == 0)
+            {
+                await output.WriteLineAsync("The device data backup has nothing to use: its list of the game's files is damaged.");
+                return ExitCodes.Failed;
+            }
+
+            await _warnings.CheckAsync(check);
+            await output.WriteLineAsync($"Preparing {Path.GetFullPath(outputDirectory)} for {version}");
+            await BuildAsync(apkReader, check.Files, backup.Source, new ServerDataBuilder(files, outputDirectory), cancellationToken);
+            await files.WriteAllTextAsync(Path.Combine(outputDirectory, CatalogHashFile), backup.Source.CatalogHash + "\n", cancellationToken);
+            return ExitCodes.Succeeded;
+        }
+
         private async Task BuildAsync(
             ZipReader apk, IReadOnlyList<CdnFile> cdn, ServerDataSource source, ServerDataBuilder builder, CancellationToken cancellationToken)
         {
             var packs = builder.ExtractAssetPacks(apk, cancellationToken);
             await output.WriteLineAsync($"  {ServerDataBuilder.AssetPackFolder,-10}  {packs} bundles");
 
+            await BuildMasterDataAsync(apk, source, builder, cancellationToken);
+            await output.WriteLineAsync($"  {ServerDataBuilder.CdnFolder,-10}  copying {cdn.Count} files, {cdn.Sum(file => file.Source.Length) / 1e9:0.0} GB");
+            builder.CopyCdn(cdn, cancellationToken);
+            await output.WriteLineAsync(_warnings.Any ? "Done. Remember the warnings above if something does not work." : "Done.");
+        }
+
+        private async Task BuildMasterDataAsync(ZipReader apk, ServerDataSource source, ServerDataBuilder builder, CancellationToken cancellationToken)
+        {
             foreach (var (table, rows) in builder.ExtractMasterData(apk, source, cancellationToken))
             {
                 await output.WriteLineAsync($"  {ServerDataBuilder.MasterDataFolder,-10}  {table}: {rows} rows");
             }
-
-            await output.WriteLineAsync($"  {ServerDataBuilder.CdnFolder,-10}  copying {cdn.Count} files, {cdn.Sum(file => file.Source.Length) / 1e9:0.0} GB");
-            builder.CopyCdn(cdn, cancellationToken);
-            await output.WriteLineAsync(_warnings.Any ? "Done. Remember the warnings above if something does not work." : "Done.");
         }
     }
 }

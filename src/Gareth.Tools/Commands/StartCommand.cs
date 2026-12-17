@@ -138,6 +138,11 @@ public static class StartCommand
             var marker = Path.Combine(dataFolder, PrepareCommand.CatalogHashFile);
             if (apk is null && deviceData is null && files.FileExists(marker))
             {
+                if (!await UpdateMasterDataAsync(settings, dataFolder, cancellationToken))
+                {
+                    return null;
+                }
+
                 await output.WriteLineAsync($"Using the data already built in {dataFolder}");
                 return await ReadMarkerAsync(marker, cancellationToken);
             }
@@ -158,6 +163,32 @@ public static class StartCommand
                 dataFolder,
                 cancellationToken);
             return exitCode == ExitCodes.Succeeded ? await ReadMarkerAsync(marker, cancellationToken) : null;
+        }
+
+        private async Task<bool> UpdateMasterDataAsync(ServerSettings settings, string dataFolder, CancellationToken cancellationToken)
+        {
+            if (sources.Values.Any(source => source.MasterTables.All(table => files.FileExists(ServerDataBuilder.PathOf(dataFolder, table)))))
+            {
+                return true;
+            }
+
+            await output.WriteLineAsync("This version of Gareth needs more of the game's data than was built before. Reading it from your APK.");
+            var originals = Path.GetFullPath(VerifyCommand.DefaultDirectory, _folder);
+            var exitCode = await PrepareCommand.UpdateMasterDataAsync(
+                files,
+                knownApks,
+                sources,
+                output,
+                settings[ServerSettings.Apk] is { } apk && files.FileExists(apk) ? apk : null,
+                originals,
+                dataFolder,
+                cancellationToken);
+            if (exitCode != ExitCodes.Succeeded)
+            {
+                await output.WriteLineAsync($"Put your APK of the game in {originals} and start again. Your players and the rest of the data are not changed.");
+            }
+
+            return exitCode == ExitCodes.Succeeded;
         }
 
         private async Task<string> ReadMarkerAsync(string marker, CancellationToken cancellationToken) =>

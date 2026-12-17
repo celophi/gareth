@@ -40,7 +40,7 @@ internal class LotteryService(
 
         for (var draw = 0; draw < lottery.RewardCount; draw++)
         {
-            var reward = PickReward(PickWeighted(rateGroups));
+            var reward = PickReward(randomProvider.PickWeighted(rateGroups, group => group.Rate)!);
             var isNewGained = false;
 
             if (reward.IsCharacter)
@@ -68,24 +68,6 @@ internal class LotteryService(
         return new LotteryDrawOutcome(record, results, grantedCharacters);
     }
 
-    private LotteryRateGroup PickWeighted(IReadOnlyList<LotteryRateGroup> rateGroups)
-    {
-        var totalRate = rateGroups.Sum(group => group.Rate);
-        var roll = randomProvider.NextInt(totalRate);
-
-        foreach (var group in rateGroups)
-        {
-            if (roll < group.Rate)
-            {
-                return group;
-            }
-
-            roll -= group.Rate;
-        }
-
-        return rateGroups[^1];
-    }
-
     private LotteryRewardMasterInfo PickReward(LotteryRateGroup rateGroup)
     {
         var rewards = masterDataProvider.RewardsOf(rateGroup.MasterLotteryRewardGroupId);
@@ -97,6 +79,6 @@ internal class LotteryService(
                 $"Reward group {rateGroup.MasterLotteryRewardGroupId} has no reward rows.");
         }
 
-        return rewards[randomProvider.NextInt(rewards.Count)];
+        return randomProvider.Pick(rewards);
     }
 }

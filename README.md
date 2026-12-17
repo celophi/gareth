@@ -40,22 +40,29 @@ the game's own code, in libraries such as `Gareth.Master.dll` and `Gareth.Sound.
 
 ### Limited Support
 
-These have been played on a phone, from a fresh install up to story battle 1-5:
+These have been played on a phone, from the opening to the end of story chapter 2 (battle 2-12):
 
-- the opening and the tutorial;
+- the opening and the tutorials;
 - the home screen;
 - summons;
 - parties;
-- story scenes and story battles, with their results screens.
+- story scenes and story battles, with their results screens;
+- treasure chests and battle items;
+- equipment: pieces drop from quests, and players can wear, lock, upgrade and sell them;
+- mana boards, unlocked with crystals.
+
+Items and lucre are kept, and items can be sold.
 
 Little beyond that has been tested.
 
 ### Unsupported
 
-- **Equipment drops.** Equipment from quests is not kept. Chapters that drop only equipment stop at a black screen after
-  the results.
+- **Spending items and lucre on anything but equipment upgrades and mana boards.** The shops, character levels and
+  weapons don't work. Trading in a shop shows an error, and nothing is spent. Resetting equipment isn't possible either,
+  and gems can't be spent on a mana board.
+- **Drops from enemies.** Enemies drop nothing, so upgrade stones come almost only from selling equipment.
 - **Quest missions.** Every mission shows as not achieved, and its reward is not paid.
-- **Progress and currency.** Experience, gold and rank are not kept, and gems, tickets and stamina are not charged.
+- **Progress and gems.** Experience, rank and gems are not kept, and gems, tickets and stamina are not charged.
 - **Security.** The server checks that each request comes from the phone its player signed up on, but it believes the
   quest results that phone reports, so players can cheat. Nothing is encrypted, and nobody has reviewed Gareth's security.
   Only let people you trust reach your server.

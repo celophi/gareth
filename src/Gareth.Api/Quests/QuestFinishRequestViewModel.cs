@@ -11,5 +11,7 @@ public record QuestFinishRequestViewModel(
     long MasterQuestChapterId,
     bool? IsCleared,
     int? ClearTime,
+    IReadOnlyList<QuestUsedItemViewModel>? ConsumeBattleItems,
+    IReadOnlyList<long>? MasterTreasureChestIds,
     bool? IsIgnoreExp,
     string? Hdr);

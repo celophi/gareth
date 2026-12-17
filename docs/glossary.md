@@ -21,6 +21,20 @@ They follow the game client's own names.
 | **Stamina** | Players | The resource that quests cost. A new player starts with full stamina (50) |
 | **Tutorial** | Players | One tutorial step, by master tutorial id. A player's completed tutorials only grow: new ids are merged in, never replacing the list |
 | **Master data** | Master data (planned) | The game's static tables (characters, quests, lotteries and so on), shipped with the client. The server must agree with them |
+| **Equipment** | Equipments | One piece of gear a player owns, with its own rarity, level, main option and sub-options. At most one character wears it |
+| **Main option** | Equipments | The stat a piece always gives, which the game shows as *Main Stat* |
+| **Sub-option** | Equipments | An extra stat on a piece, which the game shows as *Bonus Stats*. The rarity decides how many a piece can start with |
+| **Upgrade** | Equipments | Spend upgrade stones and lucre to raise the level of a piece. The client calls it *refine*. At levels 4, 8, 12, 16 and 20 the piece gets a new sub-option, or one it has grows |
+| **Upgrade stone** | Equipments | An item that gives a piece experience: small 10, medium 50, large 100. The game shows them as *Altena Alloy* |
+| **Lottery equipment** | Equipments | A reward that is rolled when it is given: a piece of equipment, or a fixed reward such as an item |
+| **Item** | Inventories | Something a player holds an amount of, by master item id, such as upgrade stones |
+| **Point** | Inventories | A currency a player holds an amount of, by master point id |
+| **Lucre** | Inventories | The point that quests and sales pay, and that upgrades cost, master point id 401010001 |
+| **Battle item** | Inventories | An item a party takes into a fight, such as a candy. The client reports how many were used when the quest ends |
+| **Treasure chest** | Players | A chest on a quest's map. Each one pays its content once, after a clear, and the player's quest record remembers it |
+| **Mana board** | ManaBoards | A character's board of stat panels, seven chains of 14. Unlocking a panel costs crystals of the character's element and raises one stat for good |
+| **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one for every element |
+| **Balance** | Inventories | The total a player has of one item or point. Responses to the client carry balances, not the amount that was just gained |
 | **Party** | Roster (planned) | Up to three slots, each with a main and a sub character. A player has seven parties |
 | **Lottery** | Gacha (planned) | A gacha banner. A draw picks rewards by the lottery's rate groups |
 | **Request record** | Operations | One logged client request: time, method, path, status, duration and player id |

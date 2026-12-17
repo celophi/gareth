@@ -1,8 +1,11 @@
 using Gareth.Api.Admin;
 using Gareth.Api.Cdn;
+using Gareth.Api.Characters;
+using Gareth.Api.Equipments;
 using Gareth.Api.ErrorHandling;
 using Gareth.Api.Ggl;
 using Gareth.Api.Home;
+using Gareth.Api.Items;
 using Gareth.Api.LoginBonuses;
 using Gareth.Api.Lotteries;
 using Gareth.Api.Maintenance;
@@ -20,6 +23,8 @@ using Gareth.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+
+builder.Services.AddSingleton<PlayerTurns>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GameExceptionHandler>();
@@ -41,6 +46,7 @@ app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler();
 app.UseRouting();
 app.UseMiddleware<GameSignatureMiddleware>();
+app.UseMiddleware<PlayerTurnMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -56,6 +62,9 @@ app.MapTitleEndpoints();
 app.MapTutorialEndpoints();
 app.MapQuestEndpoints();
 app.MapPartyEndpoints();
+app.MapCharacterEndpoints();
+app.MapEquipmentEndpoints();
+app.MapItemEndpoints();
 app.MapLotteryEndpoints();
 app.MapMissionEndpoints();
 app.MapLoginBonusEndpoints();

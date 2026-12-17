@@ -1,0 +1,209 @@
+using System.Text.Json;
+using Gareth.Domain.Players;
+using Gareth.Domain.Providers;
+using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Database.DataModels;
+using Gareth.Infrastructure.Providers.Signing;
+
+namespace Gareth.Api.Tests.Behavioral.Characters;
+
+public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicationFactoryFixture>
+{
+    private const long AvatarMasterCharacterId = 600211101001;
+    private const long CopperId = 1046001;
+    private const long SilverId = 1046002;
+    private const long FirstHpPanel = 101;
+    private const long SecondHpPanel = 102;
+    private const long HighLevelMpPanel = 201;
+    private const long HighRarityLuckPanel = 301;
+
+    private readonly HttpClient _httpClient;
+
+    private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
+    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
+    private readonly Mock<TimeProvider> _timeProviderMock;
+
+    private PlayerDataModel _player = new()
+    {
+        Number = Defaults.AccountNumber,
+        RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+        Items = [new() { MasterId = CopperId, Quantity = 20 }, new() { MasterId = SilverId, Quantity = 2 }],
+        Equipments = [new() { EquipmentId = "e00000001", CharacterId = StarterRoster.AvatarCharacterId }],
+    };
+
+    private readonly TestCharacterManaBoardRefineRequestViewModel _request = new()
+    {
+        CharacterId = StarterRoster.AvatarCharacterId,
+        MasterManaBoardPanelIds = [FirstHpPanel],
+        UseGem = false,
+        Hdr = Defaults.Hdr,
+    };
+
+    public CharacterManaBoardRefineSpecification(WebApplicationFactoryFixture webApplicationFactory)
+    {
+        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
+        _gameDatabaseProviderMock
+            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
+            .ReturnsAsync(() => TestDevice.Account);
+        _gameDatabaseProviderMock
+            .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
+            .ReturnsAsync(() => _player);
+
+        _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
+        _masterDataProviderMock
+            .Setup(a => a.ManaBoardPanelsOf(It.IsAny<long>()))
+            .Returns((long masterCharacterId) => masterCharacterId == AvatarMasterCharacterId
+                ?
+                [
+                    new(FirstHpPanel, 1, 0, 1, 0, [new(CopperId, 4)]),
+                    new(SecondHpPanel, 1, 20, 1, 1, [new(CopperId, 9), new(SilverId, 2)]),
+                    new(HighLevelMpPanel, 1, StarterRoster.StarterLevel + 1, 2, 0, [new(CopperId, 4)]),
+                    new(HighRarityLuckPanel, StarterRoster.AvatarRarity + 1, 0, 7, 0, [new(CopperId, 4)]),
+                ]
+                : []);
+
+        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
+        _responseSigningProviderMock
+            .Setup(a => a.Sign(It.IsAny<byte[]>()))
+            .Returns(() => Defaults.Signature);
+
+        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
+        _timeProviderMock
+            .Setup(a => a.GetUtcNow())
+            .Returns(() => Defaults.UtcNow);
+
+        _httpClient = webApplicationFactory.CreateClient();
+    }
+
+    [Fact(DisplayName = "Mana board refine should unlock the panel, take its materials, and return the character and the new totals")]
+    public async Task Test1()
+    {
+        When("I unlock the first panel of the avatar");
+        var response = await UnlockAsync();
+
+        Then("I expect the avatar with the panel and its gear, and 16 of 20 materials left");
+        response.ShouldBeOk();
+        var body = await response.ReadGameContentAsAsync<UnlockResponse>();
+        body.Character.CharacterId.Should().Be(StarterRoster.AvatarCharacterId);
+        body.Character.MasterManaBoardPanelIds.Should().Equal(FirstHpPanel);
+        body.Character.EquipmentIds.Should().Equal("e00000001");
+        ItemsOf(body).Should().Equal("""{"masterItemId":1046001,"quantity":16}""");
+
+        Then("I expect the player to have been saved once, with both");
+        var expected = _player with
+        {
+            Items = [new() { MasterId = CopperId, Quantity = 16 }, new() { MasterId = SilverId, Quantity = 2 }],
+            ManaBoards = [new() { CharacterId = StarterRoster.AvatarCharacterId, UnlockedPanelIds = [FirstHpPanel] }],
+        };
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(ItShould.Be(
+                expected, options => options.Including(player => player.Items).Including(player => player.ManaBoards))),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "Mana board refine should unlock a whole chain and take the sum of the materials when Unlock All is pressed")]
+    public async Task Test2()
+    {
+        Given("a request for two panels of the same stat, the later one first");
+        _request.MasterManaBoardPanelIds = [SecondHpPanel, FirstHpPanel];
+
+        When("I unlock them");
+        var response = await UnlockAsync();
+
+        Then("I expect both panels, and 4 + 9 copper and 2 silver to be gone");
+        var body = await response.ReadGameContentAsAsync<UnlockResponse>();
+        body.Character.MasterManaBoardPanelIds.Should().BeEquivalentTo([FirstHpPanel, SecondHpPanel]);
+        ItemsOf(body).Should().Equal(
+            """{"masterItemId":1046001,"quantity":7}""", """{"masterItemId":1046002,"quantity":0}""");
+    }
+
+    [Fact(DisplayName = "Mana board refine should take nothing and return the same totals when the panel is already unlocked, as after a Retry")]
+    public async Task Test3()
+    {
+        Given("the avatar already has the panel");
+        _player = _player with
+        {
+            ManaBoards = [new() { CharacterId = StarterRoster.AvatarCharacterId, UnlockedPanelIds = [FirstHpPanel] }],
+        };
+
+        When("I unlock it again");
+        var response = await UnlockAsync();
+
+        Then("I expect the panel and all 20 materials");
+        var body = await response.ReadGameContentAsAsync<UnlockResponse>();
+        body.Character.MasterManaBoardPanelIds.Should().Equal(FirstHpPanel);
+        ItemsOf(body).Should().Equal("""{"masterItemId":1046001,"quantity":20}""");
+        _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    [Theory(DisplayName = "Mana board refine should return bad request and save nothing when ")]
+    [InlineData("the panel before it is still locked", "c00000001", SecondHpPanel, 20, false, "ManaBoardPanelUnavailable", "The character cannot unlock this panel yet. It needs a higher level or rarity, or the panel before it.")]
+    [InlineData("the character's level is too low", "c00000001", HighLevelMpPanel, 20, false, "ManaBoardPanelUnavailable", "The character cannot unlock this panel yet. It needs a higher level or rarity, or the panel before it.")]
+    [InlineData("the character's rarity is too low", "c00000001", HighRarityLuckPanel, 20, false, "ManaBoardPanelUnavailable", "The character cannot unlock this panel yet. It needs a higher level or rarity, or the panel before it.")]
+    [InlineData("the panel is not on the character's board", "c00000002", FirstHpPanel, 20, false, "ManaBoardPanelInvalid", "This panel is not on the character's mana board.")]
+    [InlineData("the player has too few materials", "c00000001", FirstHpPanel, 3, false, "ItemsInsufficient", "The player does not have enough of these items.")]
+    [InlineData("the player does not have the character", "c00000009", FirstHpPanel, 20, false, "CharacterNotFound", "The player does not have this character.")]
+    [InlineData("gems should pay for it", "c00000001", FirstHpPanel, 20, true, "GemsNotSupported", "Gems cannot be spent on this server yet.")]
+    public async Task Test4(
+        string _, string characterId, long panelId, int owned, bool useGem, string expectedError, string expectedDetail)
+    {
+        Given("the request");
+        _player = _player with { Items = [new() { MasterId = CopperId, Quantity = owned }, new() { MasterId = SilverId, Quantity = 2 }] };
+        _request.CharacterId = characterId;
+        _request.MasterManaBoardPanelIds = [panelId];
+        _request.UseGem = useGem;
+
+        When("I send it");
+        var response = await UnlockAsync();
+
+        Then("I expect the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(expectedError, expectedDetail);
+
+        Then("I expect nothing to have been saved");
+        _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "Mana board refine should return bad request when the request names a character but no panels")]
+    public async Task Test5()
+    {
+        Given("a request without panels or a gem choice");
+        _request.MasterManaBoardPanelIds = null;
+        _request.UseGem = null;
+
+        When("I send it");
+        var response = await UnlockAsync();
+
+        Then("I expect the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "ManaBoardPanelInvalid", "This panel is not on the character's mana board.");
+    }
+
+    [Fact(DisplayName = "Mana board refine should return bad request when the request names no character")]
+    public async Task Test6()
+    {
+        Given("a request without a character");
+        _request.CharacterId = null;
+
+        When("I send it");
+        var response = await UnlockAsync();
+
+        Then("I expect the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "CharacterNotFound", "The player does not have this character.");
+    }
+
+    #region Helpers
+
+    private Task<HttpResponseMessage> UnlockAsync() =>
+        _httpClient.PostGameAsync("/api/character/manaboard/refine", _request, Defaults.PlayerId);
+
+    private static IEnumerable<string> ItemsOf(UnlockResponse response) => response.Items.Select(item => item.GetRawText());
+
+    private sealed record UnlockResponse(CharacterResponse Character, IReadOnlyList<JsonElement> Items);
+
+    private sealed record CharacterResponse(
+        string CharacterId, IReadOnlyList<long> MasterManaBoardPanelIds, IReadOnlyList<string> EquipmentIds);
+
+    #endregion
+}

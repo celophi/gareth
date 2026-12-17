@@ -16,6 +16,12 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
     private const long ClearRewardGroupId = 500;
     private const long FirstClearRewardGroupId = 600;
     private const long LotteryEquipmentGroupId = 77;
+    private const long CandyChestId = 261001;
+    private const long GemChestId = 261002;
+    private const long EmptyChestId = 261003;
+    private const long CandyChestRewardGroupId = 701;
+    private const long GemChestRewardGroupId = 702;
+    private const long CandyId = 1010001;
     private const int GemRewardType = 1;
     private const int ItemRewardType = 2;
 
@@ -51,10 +57,8 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
 
     private List<LotteryEquipmentMasterInfo> _lotteryEquipments =
     [
-        new(1, 1, LotteryEquipmentMasterInfo.FixedRewardType, 8001, 30),
-        new(2, 1, LotteryEquipmentMasterInfo.FixedRewardType, 8002, 70),
-        new(3, 1, 2, 0, 100),
-        new(4, 2, 2, 0, 100),
+        FixedReward(1, 8001, 30),
+        FixedReward(2, 8002, 70),
     ];
 
     private readonly Dictionary<long, QuestRewardMasterInfo> _rewardsById = new()
@@ -95,8 +99,18 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
             {
                 ClearRewardGroupId => _clearRewards,
                 FirstClearRewardGroupId => _firstClearRewards,
+                CandyChestRewardGroupId => [new(7101, CandyChestRewardGroupId, ItemRewardType, CandyId, 2)],
+                GemChestRewardGroupId => [new(7102, GemChestRewardGroupId, GemRewardType, 0, 100)],
                 _ => [],
             });
+        _masterDataProviderMock
+            .Setup(a => a.TreasureChestsOf(ChapterId))
+            .Returns(() =>
+            [
+                new(CandyChestId, CandyChestRewardGroupId),
+                new(GemChestId, GemChestRewardGroupId),
+                new(EmptyChestId, 0),
+            ]);
         _masterDataProviderMock
             .Setup(a => a.LotteryEquipmentsOf(It.IsAny<long>()))
             .Returns(() => _lotteryEquipments);
@@ -327,8 +341,8 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         _clearRewards = [_lotteryEquipmentReward];
         _lotteryEquipments =
         [
-            new(1, 1, LotteryEquipmentMasterInfo.FixedRewardType, 8001, 0),
-            new(2, 1, LotteryEquipmentMasterInfo.FixedRewardType, 8002, 0),
+            FixedReward(1, 8001, 0),
+            FixedReward(2, 8002, 0),
         ];
 
         When("I finish the quest with a clear");
@@ -342,7 +356,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
     }
 
     [Fact(DisplayName = "Quest finish should return the first party's characters when the selected party no longer exists")]
-    public async Task Test16()
+    public async Task Test10()
     {
         Given("the player selected party five but only stored party one");
         _player = _player! with
@@ -358,23 +372,6 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
         body.PartyCharacters.Select(character => character.CharacterId).Should()
             .Equal("c00000002", "", "", "", "", "");
-    }
-
-    [Fact(DisplayName = "Quest finish should roll no reward from a lottery equipment group of only equipment, since equipment is not implemented")]
-    public async Task Test10()
-    {
-        Given("the lottery equipment reward has only equipment rows");
-        _clearRewards = [_lotteryEquipmentReward];
-        _lotteryEquipments = [new(4, 2, 2, 0, 100)];
-
-        When("I finish the quest with a clear");
-        var response = await FinishQuestAsync();
-
-        Then("I expect the lottery equipment reward with no rolled rewards");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        RawTextsOf(body.Reward.LotteryEquipmentRewards).Should().Equal(
-            """{"masterRewardId":7001,"masterRewardIds":[],"userEquipmentIds":[]}""");
-        body.Reward.Items.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Quest finish should skip a rolled reward that is missing from the master data")]
@@ -440,7 +437,201 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
             "No player has the supplied user id. A device enrolls its player with client/id first.");
     }
 
+    [Fact(DisplayName = "Quest finish should save the items and lucre and return the player's new totals when the player already has some")]
+    public async Task Test17()
+    {
+        Given("a chapter that also gives two of a point, and a player with items and lucre");
+        _clearRewards = [.. _clearRewards, new(5002, ClearRewardGroupId, QuestRewardMasterInfo.PointRewardType, 401010009, 2)];
+        _player = _player! with
+        {
+            Items = [new() { MasterId = 9001, Quantity = 4 }, new() { MasterId = 9002, Quantity = 1 }],
+            Points = [new() { MasterId = 401010001, Quantity = 700 }],
+        };
+
+        When("I finish the quest with a clear");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the totals of what changed, beside the 300 lucre the quest gave");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        body.Lucre.Should().Be(300);
+        RawTextsOf(body.Reward.Items).Should().Equal("""{"masterItemId":9001,"quantity":7}""");
+        RawTextsOf(body.Reward.Points).Should().Equal(
+            """{"masterPointId":401010009,"quantity":2}""", """{"masterPointId":401010001,"quantity":1000}""");
+
+        Then("I expect the player to have been saved once, with everything");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.Items.Select(item => item.Quantity).SequenceEqual(new[] { 7, 1 })
+                && player.Points.Select(point => point.Quantity).SequenceEqual(new[] { 1000, 2 }))),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "Quest finish should leave the items and lucre alone when the quest is not cleared")]
+    public async Task Test16()
+    {
+        Given("a player with lucre who loses");
+        _player = _player! with { Points = [new() { MasterId = 401010001, Quantity = 700 }] };
+        _request.IsCleared = false;
+
+        When("I finish the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect no totals, and the lucre kept");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        body.Reward.Items.Should().BeEmpty();
+        body.Reward.Points.Should().BeEmpty();
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Items.Count == 0 && player.Points.Single().Quantity == 700)),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "Quest finish should give the content of a treasure chest and remember it as opened when the player opens it for the first time")]
+    public async Task Test18()
+    {
+        Given("the player opened the chest with candy");
+        _request.MasterTreasureChestIds = [CandyChestId];
+
+        When("I finish the quest with a clear");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the candy beside the clear item, and the chest as opened");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        RawTextsOf(body.Reward.Items).Should().Equal(
+            """{"masterItemId":9001,"quantity":3}""", """{"masterItemId":1010001,"quantity":2}""");
+        body.QuestChapter.MasterTreasureChestIds.Should().Equal(CandyChestId);
+
+        Then("I expect both to have been saved");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.Items.Single(item => item.MasterId == CandyId).Quantity == 2
+                && player.QuestChapters.Single().TreasureChestIds.Single() == CandyChestId)),
+            Times.Once());
+    }
+
+    [Theory(DisplayName = "Quest finish should give nothing for a treasure chest when ")]
+    [InlineData("it was opened in an earlier play", CandyChestId, true, true)]
+    [InlineData("the quest is not cleared", CandyChestId, false, false)]
+    [InlineData("its content is something the server does not keep yet", GemChestId, true, false)]
+    [InlineData("it has no content", EmptyChestId, true, false)]
+    [InlineData("it belongs to another quest", 269999L, true, false)]
+    public async Task Test19(string _, long chestId, bool isCleared, bool isOpenedBefore)
+    {
+        Given("the player opened the chest, maybe not for the first time");
+        List<long> openedBefore = isOpenedBefore ? [chestId] : [];
+        _player = _player! with
+        {
+            QuestChapters = [new QuestChapterDataModel { MasterQuestChapterId = ChapterId, PlayCount = 1, ClearCount = 1, ClearTime = 5000, TreasureChestIds = openedBefore }],
+        };
+        _request.IsCleared = isCleared;
+        _request.MasterTreasureChestIds = [chestId];
+        _clearRewards = [];
+
+        When("I finish the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect no reward, and the same opened chests as before");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        body.Reward.Items.Should().BeEmpty();
+        body.Reward.Gems.Should().BeEmpty();
+        body.QuestChapter.MasterTreasureChestIds.Should().Equal(openedBefore);
+    }
+
+    [Theory(DisplayName = "Quest finish should take away the battle items the player used, also when the quest is lost, when the player has ")]
+    [InlineData("more than was used", 5, true, 3)]
+    [InlineData("less than was used", 1, true, 0)]
+    [InlineData("more than was used and loses", 5, false, 3)]
+    public async Task Test20(string _, int owned, bool isCleared, int expected)
+    {
+        Given("the player used two candies");
+        _player = _player! with { Items = [new() { MasterId = CandyId, Quantity = owned }] };
+        _request.ConsumeBattleItems = [new(CandyId, 2)];
+        _request.IsCleared = isCleared;
+        _clearRewards = [];
+
+        When("I finish the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the new total of the candy, saved too");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        RawTextsOf(body.Reward.Items).Should().Equal($$"""{"masterItemId":1010001,"quantity":{{expected}}}""");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Items.Sum(item => item.Quantity) == expected)),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "Quest finish should return one total for an item when the player used some and received some")]
+    public async Task Test21()
+    {
+        Given("the player used one of five candies and found two in a chest");
+        _player = _player! with { Items = [new() { MasterId = CandyId, Quantity = 5 }] };
+        _request.ConsumeBattleItems = [new(CandyId, 1)];
+        _request.MasterTreasureChestIds = [CandyChestId];
+        _clearRewards = [];
+
+        When("I finish the quest with a clear");
+        var response = await FinishQuestAsync();
+
+        Then("I expect six candies");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        RawTextsOf(body.Reward.Items).Should().Equal("""{"masterItemId":1010001,"quantity":6}""");
+    }
+
+    [Theory(DisplayName = "Quest finish should make sure the player has a candy for the battle item tutorial of 1-7, where the game waits until one is picked, when the player ")]
+    [InlineData("clears 1-6 without one", 210010001106, true, 0, 1)]
+    [InlineData("clears 1-6 with some", 210010001106, true, 3, 3)]
+    [InlineData("does not clear 1-6", 210010001106, false, 0, 0)]
+    [InlineData("loses 1-7 after using the last one", 210010001107, false, 0, 1)]
+    [InlineData("clears 1-7", 210010001107, true, 0, 0)]
+    [InlineData("clears an earlier quest", 210010001104, true, 0, 0)]
+    public async Task Test22(string _, long chapterId, bool isCleared, int owned, int expected)
+    {
+        Given("a player who finishes the quest");
+        _clearRewards = [];
+        _request.MasterQuestChapterId = chapterId;
+        _request.IsCleared = isCleared;
+        _player = _player! with
+        {
+            Items = [new() { MasterId = CandyId, Quantity = owned }],
+            QuestChapters = chapterId == 210010001107
+                ? [new QuestChapterDataModel { MasterQuestChapterId = 210010001106, PlayCount = 1, ClearCount = 1 }]
+                : [],
+        };
+
+        When("I finish the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect this many candies to be saved, and the response to name them only when they changed");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        RawTextsOf(body.Reward.Items).Should().Equal(
+            expected == owned ? [] : [$$"""{"masterItemId":1010001,"quantity":{{expected}}}"""]);
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Items.Sum(item => item.Quantity) == expected)),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "Quest finish should change nothing when the player took a battle item along but did not use it")]
+    public async Task Test23()
+    {
+        Given("the client reports the candy with a quantity of zero, as it does for an unused item");
+        _player = _player! with { Items = [new() { MasterId = CandyId, Quantity = 1 }] };
+        _request.ConsumeBattleItems = [new(CandyId, 0)];
+        _clearRewards = [];
+
+        When("I finish the quest with a clear");
+        var response = await FinishQuestAsync();
+
+        Then("I expect no new totals, and the candy kept");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        body.Reward.Items.Should().BeEmpty();
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Items.Single().Quantity == 1)),
+            Times.Once());
+    }
+
     #region Helpers
+
+    private static LotteryEquipmentMasterInfo FixedReward(long id, long masterRewardId, int rate) =>
+        new(id, 1, LotteryEquipmentMasterInfo.FixedRewardType, 0, 0, EquipmentTypes.None, masterRewardId, rate);
 
     private Task<HttpResponseMessage> FinishQuestAsync() =>
         _httpClient.PostGameAsync("/api/quest/finish", _request, Defaults.PlayerId);
@@ -463,6 +654,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
 
     private sealed record RewardResponse(
         IReadOnlyList<JsonElement> Items,
+        IReadOnlyList<JsonElement> Points,
         IReadOnlyList<JsonElement> Gems,
         IReadOnlyList<JsonElement> LotteryEquipmentRewards);
 

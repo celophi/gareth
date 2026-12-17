@@ -8,6 +8,10 @@ public record TestQuestFinishRequestViewModel
 
     public int? ClearTime { get; set; }
 
+    public List<TestQuestUsedItemViewModel>? ConsumeBattleItems { get; set; }
+
+    public List<long>? MasterTreasureChestIds { get; set; }
+
     public bool? IsIgnoreExp { get; set; }
 
     public string? Hdr { get; set; }
