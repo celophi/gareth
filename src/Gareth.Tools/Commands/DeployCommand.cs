@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Globalization;
 using Gareth.Tools.Originals;
 using Gareth.Tools.Patching;
+using Gareth.Tools.Phones;
 using Gareth.Tools.Providers;
 using Gareth.Tools.Settings;
 
@@ -15,15 +16,8 @@ public static class DeployCommand
         {
             Description = $"The patched APK to install. By default, the one in {PatchCommand.DefaultOutputDirectory}.",
         };
-        var deviceOption = new Option<string?>("--device")
-        {
-            Description = "The serial number of the phone, from adb devices. Only needed when several are connected.",
-        };
-        var adbOption = new Option<string>("--adb")
-        {
-            Description = "The adb program, from Android's Platform Tools.",
-            DefaultValueFactory = _ => "adb",
-        };
+        var deviceOption = PhoneOptions.CreateDevice();
+        var adbOption = PhoneOptions.CreateAdb();
         var replaceOption = new Option<bool>("--replace")
         {
             Description = "Uninstall the game that is on the phone first. This deletes its assets and progress from the phone.",
@@ -62,7 +56,7 @@ public static class DeployCommand
                 var settings = await ServerSettings.LoadAsync(files, settingsPath, cancellationToken);
                 var folder = Path.GetDirectoryName(Path.GetFullPath(settingsPath))!;
                 var apkPath = FindApk(apk, Path.GetFullPath(PatchCommand.DefaultOutputDirectory, folder));
-                var serial = await FindDeviceAsync(device, cancellationToken);
+                var serial = await new PhoneFinder(processes, adb).FindAsync(device, cancellationToken);
 
                 if (!await InstallAsync(serial, apkPath, replace, cancellationToken))
                 {
@@ -79,8 +73,7 @@ public static class DeployCommand
             }
             catch (ProgramNotFoundException exception)
             {
-                await output.WriteLineAsync(
-                    $"{exception.Program} was not found. Install Platform Tools from https://developer.android.com/tools/releases/platform-tools, or name the program with --adb.");
+                await output.WriteLineAsync(PhoneFinder.DescribeMissing(exception));
                 return ExitCodes.Failed;
             }
         }
@@ -103,27 +96,6 @@ public static class DeployCommand
             };
         }
 
-        private async Task<string> FindDeviceAsync(string? requested, CancellationToken cancellationToken)
-        {
-            var listing = await processes.RunAsync(adb, ["devices"], null, cancellationToken);
-            var devices = listing.Output
-                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(line => line.Split('\t'))
-                .Where(columns => columns.Length == 2 && (requested is null || columns[0] == requested))
-                .Select(columns => (Serial: columns[0], State: columns[1]))
-                .ToList();
-
-            return devices switch
-            {
-                [] when requested is not null => throw new OriginalNotFoundException($"The phone {requested} is not connected. Run {adb} devices to see which are."),
-                [] => throw new OriginalNotFoundException("No phone is connected. Turn on USB debugging in its developer options, plug it in, and try again."),
-                [(_, "unauthorized")] => throw new OriginalNotFoundException("The phone has not allowed this computer yet. Unlock it, accept the USB debugging question, and try again."),
-                [(var serial, "device")] => serial,
-                [var (serial, state)] => throw new OriginalNotFoundException($"The phone {serial} is not ready: {state}. Plug it in again, and try again."),
-                _ => throw new OriginalNotFoundException($"Several phones are connected: {string.Join(", ", devices.Select(found => found.Serial))}. Choose one with --device."),
-            };
-        }
-
         private async Task<bool> InstallAsync(string serial, string apkPath, bool replace, CancellationToken cancellationToken)
         {
             if (replace)
@@ -143,7 +115,7 @@ public static class DeployCommand
             {
                 await output.WriteLineAsync("The phone has a copy of the game from somewhere else, which must be uninstalled first.");
                 await output.WriteLineAsync("WARNING: uninstalling it deletes the game's assets and progress from the phone. The assets cannot be downloaded again,");
-                await output.WriteLineAsync("         so make sure you have a complete backup of them. Then run deploy again with --replace.");
+                await output.WriteLineAsync("         so make a complete backup first, with the backup command. Then run deploy again with --replace.");
                 return false;
             }
 

@@ -8,6 +8,7 @@ program is named `gareth-tools`.
 
 | Command | |
 | --- | --- |
+| [`backup`](#backup) | Copies the game off the phone connected to this computer, and checks the copy |
 | [`start`](#start) | Builds the server's data if needed, and starts the server |
 | [`patch`](#patch) | Makes a copy of the game that connects to your server |
 | [`deploy`](#deploy) | Installs it on the phone connected to this computer |
@@ -48,6 +49,29 @@ from another version or in another language can be tried as well, and so can one
 are left out. If yours also has the game's private
 storage (`data/data/...`), it holds that device's original account and key, so don't share it.
 
+## `backup`
+
+Copies the installed game off a phone with USB debugging turned on, using adb, and checks the copy as `verify` does. It
+only reads from the phone, which does not need to be rooted. It saves:
+
+- `echoes-of-mana.apk`. A game that was installed in parts gets a file for each part, which the other commands don't
+  support;
+- `device-data.zip`, with the game's whole `Android/data` folder.
+
+It stops without copying anything when the folder already has files, and deletes what it copied when it can't finish. It
+exits with code 1 when the copy is not the complete original game, but keeps the files. That happens when the phone has
+a game that Gareth patched.
+
+The game's private data, with the original account's identity and settings, is not in the backup. Only a rooted phone can
+copy it, and rooting usually erases the phone. See
+[What can't be backed up](getting-started.md#what-cant-be-backed-up).
+
+| Option | Default | |
+| --- | --- | --- |
+| `--output` | `data/originals` | The folder to save the backup in. It must be empty or new |
+| `--device` | the connected phone | Its serial number from `adb devices`, when several are connected |
+| `--adb` | `adb` | The adb program, if it is not on your path |
+
 ## `start`
 
 Makes the server's key if there is none, builds its data if that was not done before, saves the settings in `.env`, and
@@ -73,7 +97,7 @@ and keeps its data.
 
 If the phone has the game from somewhere else, such as Google Play, Android refuses yours. `deploy` then stops and
 changes nothing. **`--replace` uninstalls that game first, which deletes its assets and progress from the phone**, so
-make sure you have a complete backup.
+make a complete [`backup`](#backup) first. `--replace` does not check that you have one.
 
 When the server's address is `http://127.0.0.1`, for playing over USB, it also connects that port on the phone to the
 server. That lasts until you unplug the phone.

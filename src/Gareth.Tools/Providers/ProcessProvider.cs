@@ -9,19 +9,7 @@ public sealed class ProcessProvider : IProcessProvider
     public async Task<ProcessResult> RunAsync(
         string program, IReadOnlyList<string> arguments, TextWriter? liveOutput, CancellationToken cancellationToken)
     {
-        using var process = new Process
-        {
-            StartInfo = new ProcessStartInfo(program, arguments) { RedirectStandardOutput = true, RedirectStandardError = true },
-        };
-        try
-        {
-            process.Start();
-        }
-        catch (Win32Exception exception)
-        {
-            throw new ProgramNotFoundException(program, exception);
-        }
-
+        using var process = Start(program, arguments);
         var output = new StringBuilder();
         var gate = new Lock();
         await Task.WhenAll(ReadAsync(process.StandardOutput), ReadAsync(process.StandardError));
@@ -39,6 +27,44 @@ public sealed class ProcessProvider : IProcessProvider
                     liveOutput?.WriteLine(line);
                 }
             }
+        }
+    }
+
+    public async Task<ProcessResult> StreamAsync(
+        string program, IReadOnlyList<string> arguments, Func<Stream, CancellationToken, Task> readAsync, CancellationToken cancellationToken)
+    {
+        using var process = Start(program, arguments);
+        try
+        {
+            var errors = process.StandardError.ReadToEndAsync(cancellationToken);
+            await readAsync(process.StandardOutput.BaseStream, cancellationToken);
+            await process.WaitForExitAsync(cancellationToken);
+            return new ProcessResult(process.ExitCode, await errors);
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill();
+            }
+        }
+    }
+
+    private static Process Start(string program, IReadOnlyList<string> arguments)
+    {
+        var process = new Process
+        {
+            StartInfo = new ProcessStartInfo(program, arguments) { RedirectStandardOutput = true, RedirectStandardError = true },
+        };
+        try
+        {
+            process.Start();
+            return process;
+        }
+        catch (Win32Exception exception)
+        {
+            process.Dispose();
+            throw new ProgramNotFoundException(program, exception);
         }
     }
 }

@@ -16,8 +16,9 @@ public static class GarethToolsCommand
         TimeProvider timeProvider,
         IProcessProvider processes,
         IWebProvider web) =>
-        new("Run a Gareth server and play on it: start the server, patch the game for it, and deploy the game to a phone.")
+        new("Run a Gareth server and play on it: back up the game, start the server, patch the game for it, and deploy the game to a phone.")
         {
+            BackupCommand.Create(files, knownApks, dataSources, processes),
             StartCommand.Create(files, knownApks, dataSources, processes, web),
             PatchCommand.Create(files, knownApks, patchSets, timeProvider),
             DeployCommand.Create(files, processes),
