@@ -71,21 +71,22 @@ You need:
 Gareth is built for version 1.13.1 and its English data. The tools warn you if yours are different, and let you try
 anyway, but that is not supported.
 
-**If the game is still installed on a phone, don't uninstall it.** Its asset files are deleted with it, and they can no
-longer be downloaded.
+**[Back up the game](docs/getting-started.md#3-back-up-the-game) and store the copy somewhere safe before you go on.**
 
-With those files, the [.NET 10 SDK](https://dotnet.microsoft.com/download) and
-[adb](https://developer.android.com/tools/releases/platform-tools), it takes three commands:
+With the [.NET 10 SDK](https://dotnet.microsoft.com/download) and
+[adb](https://developer.android.com/tools/releases/platform-tools), it takes four commands:
 
 ```bash
 git clone https://github.com/celophi/gareth.git
 cd gareth
 
-./gareth start --apk game.apk --device-data UnityCache.zip --address http://203.0.113.7:8900
+./gareth backup
+./gareth start --address http://203.0.113.7:8900
 ./gareth patch
 ./gareth deploy
 ```
 
+- `backup` copies the game's files off the phone connected to your computer, and checks them.
 - `start` builds the server's data from your files and starts the server and the dashboard. `--address` is where phones
   reach the server: your computer's address on your own network, or a public address for the internet.
 - `patch` makes a copy of the game that connects to that address.

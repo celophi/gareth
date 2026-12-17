@@ -27,11 +27,20 @@ public static class VerifyCommand
             directoryOption,
         };
 
-        command.SetAction((parseResult, cancellationToken) => new VerifyRun(files, knownApks, sources, parseResult.InvocationConfiguration.Output)
-            .RunAsync(parseResult.GetRequiredValue(directoryOption), cancellationToken));
+        command.SetAction((parseResult, cancellationToken) => RunAsync(
+            files, knownApks, sources, parseResult.InvocationConfiguration.Output, parseResult.GetRequiredValue(directoryOption), cancellationToken));
 
         return command;
     }
+
+    public static Task<int> RunAsync(
+        IFileSystemProvider files,
+        IReadOnlyList<KnownApk> knownApks,
+        IReadOnlyDictionary<string, ServerDataSource> sources,
+        TextWriter output,
+        string directory,
+        CancellationToken cancellationToken) =>
+        new VerifyRun(files, knownApks, sources, output).RunAsync(directory, cancellationToken);
 
     private sealed class VerifyRun(
         IFileSystemProvider files,

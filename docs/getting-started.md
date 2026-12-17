@@ -1,19 +1,41 @@
 # Getting started
 
 This guide takes you from your own copy of the game to a phone playing on your own server, at home or over the
-internet. You copy the game's files off a phone, then run three commands: `start` builds the server's data and starts
-the server, `patch` makes a copy of the game that connects to it, and `deploy` installs that on a phone.
+internet. It takes four commands: `backup` copies the game off a phone, `start` builds the server's data and starts the
+server, `patch` makes a copy of the game that connects to it, and `deploy` installs that on a phone.
 
-Copying files takes most of the time. The commands take minutes.
+> [!CAUTION]
+> ## Still have the game on an old phone? Back it up first.
+>
+> **The game can no longer be downloaded. If you delete it, it is gone for good.** Reinstalling won't bring it back, and
+> neither will this project: it doesn't include the game.
+>
+> **Until you have a backup, do not:**
+>
+> - uninstall or archive the game;
+> - use "Clear storage" or "Clear data" on it in Android's settings;
+> - reset, sell, trade in or recycle the phone.
+>
+> **Do this before anything else, even if you never run a server:**
+>
+> 1. **Run `./gareth backup`**, as [step 3](#3-back-up-the-game) shows. It only reads from the phone, and needs no root and
+>    no server. Of the requirements below, you can skip Docker.
+> 2. **Wait for it to say "The game is backed up."** If it says anything else, don't rely on the copy yet.
+> 3. **Copy both files to at least two safe places**, such as an external drive and your own private cloud storage. One
+>    copy on one computer is not enough.
+>
+> **The game's private data is not in the backup.** That is the original account's identity and the game's settings.
+> Android only lets a rooted phone copy it, and Gareth doesn't need it. **Don't root the phone to get it before you have
+> a backup: rooting usually erases the phone, and the game with it.** [More about private data](#what-cant-be-backed-up).
 
 ## 1. Requirements
 
-- **A phone that still has the game's last update, in English, with its assets downloaded.** Don't uninstall the game:
-  that deletes the assets, and the game's own servers can't send them again. A backup you made of them earlier works
-  too.
-- **The game's APK**, version 1.13.1 (7542). Step 3 copies it off the phone.
+- **A phone that still has the game's last update, in English, with its assets downloaded**, or a backup you made of
+  them earlier.
+- **The game's APK**, version 1.13.1 (7542). Step 3 copies it off the phone too.
 - **A computer** with Windows, macOS or Linux, and about 20 GB of free space.
-- **[Docker](https://docs.docker.com/get-started/get-docker/)**, with Docker Compose. Docker Desktop includes it.
+- **[Docker](https://docs.docker.com/get-started/get-docker/)**, with Docker Compose. Docker Desktop includes it. A backup
+  doesn't need it.
 - **[adb](https://developer.android.com/tools/releases/platform-tools)**, the Android tool that copies files from a
   phone and installs apps. It is in the Platform Tools download.
 - **Git and the [.NET 10 SDK](https://dotnet.microsoft.com/download)**, unless you use a release.
@@ -49,18 +71,64 @@ Unpack the archive and move the `gareth-tools` program next to `compose.yaml`. O
 `./gareth-tools` wherever this guide says `./gareth`. On Windows, that is `.\gareth-tools`. On a Mac, if it won't open
 because it comes from an unidentified developer, run `xattr -d com.apple.quarantine gareth-tools` once.
 
-## 3. Copy the game off the phone
+## 3. Back up the game
 
 Turn on [USB debugging](https://developer.android.com/studio/debug/dev-options) on the phone, plug it in and accept
 the question it asks. `adb devices` should list it. The phone does not need to be rooted.
 
-Make the folder the tools look in:
+Close the game, then run:
+
+```bash
+./gareth backup
+```
+
+This saves two files in `data/originals`, where the other commands look for them, and changes nothing on the phone:
+
+- `echoes-of-mana.apk`, the game itself;
+- `device-data.zip`, everything it downloaded, about 6 GB.
+
+It takes 10 minutes or more. Then it checks them, and ends with this when nothing is missing:
+
+```
+Found the APK and a complete device data backup for 1.13.1 (7542).
+
+The game is backed up. Copy both files to another drive or computer as well: they can't be downloaded again.
+```
+
+If it says anything else, **don't uninstall the game**. A copy that fails halfway is deleted, so you can run `backup`
+again. It never writes over an earlier backup: to make another one, name a new folder with `--output`.
+
+### Keep it safe
+
+`data/originals` is inside Gareth's folder, so deleting that folder deletes your backup. **Copy both files to at least
+two other places**, such as an external drive and your own private cloud storage, and keep them private. To check a copy later, run
+`./gareth verify --originals <folder>`.
+
+> [!CAUTION]
+> **Stop here until you have made those copies.** The steps after this can end with the original game
+> being uninstalled, and then your backup is the only copy you have.
+
+### What can't be backed up
+
+**The game's private data is not in the backup.** It is in `/data/data/com.square_enix.android_googleplay.EchoesofManaww`,
+and holds the original account's identity and the game's settings. The game doesn't allow Android to back it up, so only
+a rooted phone can copy it. Gareth doesn't need it, but uninstalling the game deletes it for good.
+
+- **If the phone is not rooted, don't root it for this before you have a backup.** Rooting usually means unlocking the
+  bootloader, which erases the whole phone: the game, its assets and the private data you were after.
+- **If the phone is already rooted**, you can copy that folder yourself with a root file manager or a root shell.
+  `backup` doesn't do it for you. Never share the copy: it holds the account's private key.
+- **If it matters to you and the phone is not rooted**, leave the game on that phone and play on another one.
+
+### Copy it by hand instead
+
+You only need this if `backup` doesn't work on your phone. Make the folder the tools look in:
 
 ```bash
 mkdir -p data/originals     # on Windows: mkdir data\originals
 ```
 
-### The APK
+#### The APK
 
 Ask the phone where it is:
 
@@ -75,7 +143,7 @@ files, the game was installed in parts, which Gareth doesn't support.
 adb pull /data/app/.../base.apk data/originals/echoes-of-mana.apk
 ```
 
-### The assets
+#### The assets
 
 ```bash
 adb pull /sdcard/Android/data/com.square_enix.android_googleplay.EchoesofManaww/files/UnityCache
@@ -91,9 +159,9 @@ zip -r -0 data/originals/device-data.zip UnityCache             # Linux
 tar -a -cf data/originals/device-data.zip UnityCache            # Windows and macOS
 ```
 
-Keep this zip somewhere safe. It can't be downloaded again. You can delete the `UnityCache` folder after the next step.
+You can delete the `UnityCache` folder after the next step.
 
-### Check them
+#### Check them
 
 ```bash
 ./gareth verify
@@ -169,8 +237,12 @@ Turn on USB debugging on the phone, as in step 3, and plug it in.
 ```
 
 Android won't install your copy over the original game. If the phone has it, `deploy` stops and says so, and the
-original has to go first. **Uninstalling it deletes its assets. Do it only after `verify` found your backup
-complete.** Then run:
+original has to go first.
+
+> [!CAUTION]
+> **The next command deletes the original game, its assets and the original account's data from the phone for good, and `--replace`
+> does not check that you have a backup.** Use it only after `backup` or `verify` found yours complete, and you have
+> copied it somewhere safe. If you can, leave the original alone and play on another phone.
 
 ```bash
 ./gareth deploy --replace     # uninstalls the original game first

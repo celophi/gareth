@@ -41,4 +41,31 @@ public sealed class ProcessProviderTests
         Then("I expect an error that names it");
         (await run.Should().ThrowAsync<ProgramNotFoundException>()).Which.Program.Should().Be("gareth-no-such-program");
     }
+
+    [Fact(DisplayName = "Process provider should stream what a program writes, and return its errors apart")]
+    public async Task Test4()
+    {
+        Given("somewhere to keep the output");
+        using var received = new MemoryStream();
+
+        When("I stream .NET's version");
+        var result = await _provider.StreamAsync("dotnet", ["--version"], (stream, token) => stream.CopyToAsync(received, token), TestContext.Current.CancellationToken);
+
+        Then("I expect the version in the stream, and no errors");
+        result.Should().Be(new ProcessResult(0, string.Empty));
+        System.Text.Encoding.UTF8.GetString(received.ToArray()).Should().MatchRegex(@"^\d+\.");
+    }
+
+    [Fact(DisplayName = "Process provider should stop the program when reading its output fails")]
+    public async Task Test5()
+    {
+        Given("a reader that fails at once");
+        static Task FailAsync(Stream stream, CancellationToken token) => throw new IOException("The disk is full.");
+
+        When("I stream a program's output to it");
+        var run = () => _provider.StreamAsync("dotnet", ["--info"], FailAsync, TestContext.Current.CancellationToken);
+
+        Then("I expect the reader's error");
+        await run.Should().ThrowAsync<IOException>().WithMessage("The disk is full.");
+    }
 }
