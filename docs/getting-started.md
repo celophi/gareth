@@ -1,14 +1,14 @@
 # Getting started
 
 This guide takes you from your own copy of the game to a phone playing on your own server, at home or over the
-internet. It takes four commands: `backup` copies the game off a phone, `start` builds the server's data and starts the
-server, `patch` makes a copy of the game that connects to it, and `deploy` installs that on a phone.
+internet. Please follow this guide carefully especially the message blow.
 
 > [!CAUTION]
-> ## Still have the game on an old phone? Back it up first.
+> ## Create a Backup of the Game
 >
+> If you still have the game installed on a device, you need to back it up first.
 > **The game can no longer be downloaded. If you delete it, it is gone for good.** Reinstalling won't bring it back, and
-> neither will this project: it doesn't include the game.
+> neither will this project because it does not include the game.
 >
 > **Until you have a backup, do not:**
 >
