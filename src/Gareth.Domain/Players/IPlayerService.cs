@@ -6,7 +6,7 @@ namespace Gareth.Domain.Players;
 
 public interface IPlayerService
 {
-    Task<Player> EnrollAsync(string? xuid);
+    Task<Player> EnrollAsync(string? xuid, AccountNumber sender);
 
     Task<Player> GetAsync(string? userId);
 

@@ -1,0 +1,15 @@
+name: Feature request
+description: Something Gareth should do
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The README lists the [features that are known to be missing](https://github.com/celophi/gareth#unsupported). **Don't attach or paste any of the game's files.** Screenshots are fine.
+  - type: textarea
+    id: feature
+    attributes:
+      label: What should Gareth do?
+      description: If it is a feature of the original game, describe how it worked.
+    validations:
+      required: true

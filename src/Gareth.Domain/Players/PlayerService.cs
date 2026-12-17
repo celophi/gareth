@@ -11,9 +11,15 @@ internal class PlayerService(
     IRandomProvider randomProvider,
     TimeProvider timeProvider) : IPlayerService
 {
-    public async Task<Player> EnrollAsync(string? xuid)
+    public async Task<Player> EnrollAsync(string? xuid, AccountNumber sender)
     {
-        var account = await deviceAccountRepository.GetByNumberAsync(XUid.Parse(xuid).AccountNumber)
+        var number = XUid.Parse(xuid).AccountNumber;
+        if (number != sender)
+        {
+            throw new GameException(GameErrorType.XUidNotOwned);
+        }
+
+        var account = await deviceAccountRepository.GetByNumberAsync(number)
             ?? throw new GameException(GameErrorType.AccountNotFound);
 
         return await playerRepository.AddIfAbsentAsync(Player.Enroll(account.Number, timeProvider.GetUtcNow()));

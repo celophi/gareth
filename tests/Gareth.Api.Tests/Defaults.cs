@@ -13,7 +13,8 @@ public static class Defaults
     public const long UserId = 1000001;
     public const string PlayerId = "1000001";
     public const string DeviceId = "==DLuMmZ2xmL3L2Z0DQZjpmZ";
-    public const string DevicePublicKey = "-----BEGIN PUBLIC KEY-----\nMFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf\n-----END PUBLIC KEY-----\n";
+    public const string DevicePublicKey =
+        "-----BEGIN PUBLIC KEY-----\nMFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAMB8CXEawiYkqe/xjhO6mAjs3R9ce/DqVrQHfOToKeqriUoOFERxEIxHi7TOzevIVPpoJS3PqP7ofyeyms7Z6tMCAwEAAQ==\n-----END PUBLIC KEY-----\n";
     public const string AppId = "701804407732287";
     public const string Signature = "test-signature";
     public const string AdminKey = "test-admin-key";

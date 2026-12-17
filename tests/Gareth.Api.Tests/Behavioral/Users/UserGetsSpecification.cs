@@ -23,6 +23,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
     private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
+    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -39,6 +40,10 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     {
         _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
         _gameDatabaseProviderMock
+            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
+            .ReturnsAsync(() => TestDevice.Account);
+
+        _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
 
@@ -51,6 +56,11 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         _responseSigningProviderMock
             .Setup(a => a.Sign(It.IsAny<byte[]>()))
             .Returns(() => Defaults.Signature);
+
+        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
+        _timeProviderMock
+            .Setup(a => a.GetUtcNow())
+            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -204,17 +214,15 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     }
 
     [Theory(DisplayName = "User gets should return bad request when the body is ")]
-    [InlineData("not a packed game body", "application/game-body", "not packed")]
-    [InlineData("a packed JSON null", "application/game-body", null)]
-    public async Task Test7(string _, string contentType, string? text)
+    [InlineData("not a packed game body", "not packed")]
+    [InlineData("a packed JSON null", null)]
+    public async Task Test7(string _, string? text)
     {
         Given("a request body the game protocol cannot read");
-        var content = new ByteArrayContent(text is null
+        var body = text is null
             ? Gareth.Api.Protocol.GameBodyCodec.Pack("null"u8.ToArray())
-            : System.Text.Encoding.UTF8.GetBytes(text));
-        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/user/gets") { Content = content };
-        request.Headers.Add("x-player-id", Defaults.PlayerId);
+            : System.Text.Encoding.UTF8.GetBytes(text);
+        var request = GameHttpRequest.Signed("/api/user/gets", body, Defaults.PlayerId);
 
         When("I get the user data");
         var response = await _httpClient.SendAsync(request, TestContext.Current.CancellationToken);

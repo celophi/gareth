@@ -94,6 +94,26 @@ public class InitializeSpecification : IClassFixture<WebApplicationFactoryFixtur
             "The device public key is missing. Initialize must send the device's RSA public key as the token.");
     }
 
+    [Theory(DisplayName = "Initialize should return bad request and store no account when the device public key ")]
+    [InlineData("is not PEM", "not a key")]
+    [InlineData("is PEM without a key in it", "-----BEGIN PUBLIC KEY-----\nAAAA\n-----END PUBLIC KEY-----\n")]
+    public async Task Test7(string _, string token)
+    {
+        Given("the device public key cannot be read");
+        _request.Token = token;
+
+        When("I initialize a device");
+        var response = await InitializeAsync("/v1.0/auth/initialize", _request);
+
+        Then("I expect the response to be the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "DevicePublicKeyInvalid",
+            "The device public key cannot be read. It must be an RSA public key in PEM form.");
+
+        Then("I expect no account to have been stored in the database");
+        _gameDatabaseProviderMock.Verify(a => a.InsertAccountAsync(It.IsAny<AccountDataModel>()), Times.Never());
+    }
+
     [Fact(DisplayName = "Initialize should not store an account when the device public key is missing")]
     public async Task Test4()
     {

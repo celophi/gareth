@@ -10,16 +10,19 @@ public static class UserEndpoints
     {
         var user = app.MapGroup("/api/user").WithTags("User");
 
-        user.MapPost("/client/id", GetClientIdAsync).WithName("UserClientId");
+        user.MapPost("/client/id", GetClientIdAsync).WithName("UserClientId").WithMetadata(new SentBeforeClockSyncMetadata());
         user.MapPost("/gets", GetUserAsync).WithName("UserGets");
         user.MapPost("/update", UpdateUserAsync).WithName("UserUpdate");
 
         return app;
     }
 
-    private static async Task<GameResult> GetClientIdAsync(GameRequest<ClientIdRequestViewModel> request, IPlayerService playerService)
+    private static async Task<GameResult> GetClientIdAsync(
+        GameRequest<ClientIdRequestViewModel> request,
+        HttpRequest httpRequest,
+        IPlayerService playerService)
     {
-        var player = await playerService.EnrollAsync(request.Payload.XUid);
+        var player = await playerService.EnrollAsync(request.Payload.XUid, GameSender.AccountNumberOf(httpRequest));
 
         return new GameResult(new ClientIdResponseViewModel(0, player.UserId.Value));
     }

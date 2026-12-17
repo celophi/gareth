@@ -5,19 +5,14 @@ namespace Gareth.Api.Tests.Behavioral.Ggl;
 
 public class AuthorizeSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
+    private const string Url = "http://localhost/v1.0/auth/authorize";
+
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
 
-    private string? _authorization = Defaults.Authorization;
-    private AccountDataModel? _account = new()
-    {
-        Number = Defaults.AccountNumber,
-        Uuid = Defaults.Uuid,
-        DeviceId = Defaults.DeviceId,
-        DevicePublicKey = Defaults.DevicePublicKey,
-        RegisteredAt = Defaults.RegisteredAtUnixSeconds,
-    };
+    private string? _authorization = GglHttpRequest.Signed(HttpMethod.Post, Url).Headers.GetValues("Authorization").Single();
+    private AccountDataModel? _account = TestDevice.Account;
 
     public AuthorizeSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
@@ -86,6 +81,67 @@ public class AuthorizeSpecification : IClassFixture<WebApplicationFactoryFixture
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "RequestorMissing",
             "The request does not name an account. The OAuth header must carry xoauth_requestor_id.");
+    }
+    [Theory(DisplayName = "Authorize should return bad request when the request ")]
+    [InlineData("is signed for another address", "http://other.example/v1.0/auth/authorize", GglHttpRequest.EmptyBodyHash)]
+    [InlineData("is signed for another path", "http://localhost/v1.0/auth/initialize", GglHttpRequest.EmptyBodyHash)]
+    [InlineData("is signed with the hash of another body", "http://localhost/v1.0/auth/authorize", "b3RoZXI=")]
+    public async Task Test5(string _, string signedUrl, string bodyHash)
+    {
+        Given("a request whose signature covers something else");
+        var signed = GglHttpRequest.Signed(HttpMethod.Post, signedUrl, bodyHash: bodyHash);
+        _authorization = signed.Headers.GetValues("Authorization").Single();
+
+        When("I authorize");
+        var response = await AuthorizeAsync();
+
+        Then("I expect the response to be the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "SignatureInvalid",
+            "The request is not signed with the device key of the account it names.");
+    }
+
+    [Fact(DisplayName = "Authorize should return bad request when the account's device key is another one")]
+    public async Task Test6()
+    {
+        Given("the account has the key of another device");
+        _account = TestDevice.Account with { DevicePublicKey = Defaults.DevicePublicKey };
+
+        When("I authorize");
+        var response = await AuthorizeAsync();
+
+        Then("I expect the response to be the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "SignatureInvalid",
+            "The request is not signed with the device key of the account it names.");
+    }
+
+    [Fact(DisplayName = "Authorize should return bad request when the request names an account without a signature")]
+    public async Task Test7()
+    {
+        Given("the authorization header has no signature");
+        _authorization = Defaults.Authorization;
+
+        When("I authorize");
+        var response = await AuthorizeAsync();
+
+        Then("I expect the response to be the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "SignatureInvalid",
+            "The request is not signed with the device key of the account it names.");
+    }
+
+    [Theory(DisplayName = "Authorize should answer when the client signed ")]
+    [InlineData("the slash padded address it was patched with", "http://localhost/////////////////v1.0/auth/authorize", "http")]
+    [InlineData("an https address, since a proxy can end TLS before the server", "http://localhost/v1.0/auth/authorize", "https")]
+    public async Task Test8(string _, string url, string signedScheme)
+    {
+        When("I authorize");
+        var response = await _httpClient.SendAsync(
+            GglHttpRequest.Signed(HttpMethod.Post, url, signedScheme), TestContext.Current.CancellationToken);
+
+        Then("I expect the response to be ok");
+        response.ShouldBeOk();
     }
 
     #region Helpers

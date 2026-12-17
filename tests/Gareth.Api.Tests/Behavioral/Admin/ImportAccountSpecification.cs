@@ -7,8 +7,6 @@ namespace Gareth.Api.Tests.Behavioral.Admin;
 
 public class ImportAccountSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
-    private const string ImportedPublicKey = "-----BEGIN PUBLIC KEY-----\nimported, key not verified\n-----END PUBLIC KEY-----";
-
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
@@ -76,21 +74,41 @@ public class ImportAccountSpecification : IClassFixture<WebApplicationFactoryFix
             Times.Once());
     }
 
-    [Fact(DisplayName = "Import account should store a placeholder device and key when the import names neither")]
+    [Fact(DisplayName = "Import account should store a placeholder device when the import names none")]
     public async Task Test3()
     {
-        Given("the import has no device id or public key");
+        Given("the import has no device id");
         _request.DeviceId = null;
-        _request.DevicePublicKey = " ";
 
         When("I import an account");
         await ImportAsync();
 
-        Then("I expect the placeholder device and key to have been stored");
+        Then("I expect the placeholder device to have been stored");
         _gameDatabaseProviderMock.Verify(
-            a => a.InsertAccountAsync(It.Is<AccountDataModel>(account =>
-                account.DeviceId == "imported" && account.DevicePublicKey == ImportedPublicKey)),
+            a => a.InsertAccountAsync(It.Is<AccountDataModel>(account => account.DeviceId == "imported")),
             Times.Once());
+    }
+
+    [Theory(DisplayName = "Import account should return bad request and store nothing when the device public key ")]
+    [InlineData("is missing", null)]
+    [InlineData("is blank", " ")]
+    [InlineData("cannot be read", "not a key")]
+    public async Task Test9(string _, string? devicePublicKey)
+    {
+        Given("the import has no usable device public key");
+        _request.DevicePublicKey = devicePublicKey;
+
+        When("I import an account");
+        var response = await ImportAsync();
+
+        Then("I expect the response to be the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "ImportInvalid",
+            "The import must name an account number, a uuid and the device's public key.",
+            "The import needs the device's RSA public key in PEM form. Without it the server cannot check the device's requests.");
+
+        Then("I expect nothing to have been stored");
+        _gameDatabaseProviderMock.Verify(a => a.InsertAccountAsync(It.IsAny<AccountDataModel>()), Times.Never());
     }
 
     [Fact(DisplayName = "Import account should return the existing account and store nothing when the uuid was imported before")]
@@ -131,7 +149,7 @@ public class ImportAccountSpecification : IClassFixture<WebApplicationFactoryFix
         Then("I expect the response to be the following error");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "ImportInvalid",
-            "The import must name an account number and a uuid.",
+            "The import must name an account number, a uuid and the device's public key.",
             "The import needs the account number the uuid was issued with.");
     }
 
@@ -154,7 +172,7 @@ public class ImportAccountSpecification : IClassFixture<WebApplicationFactoryFix
         Then("I expect the response to be the following error");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "ImportInvalid",
-            "The import must name an account number and a uuid.",
+            "The import must name an account number, a uuid and the device's public key.",
             "Account number 1 already belongs to another uuid.");
 
         Then("I expect nothing to have been reserved or stored");

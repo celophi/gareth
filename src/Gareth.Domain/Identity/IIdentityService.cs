@@ -1,10 +1,16 @@
+using Gareth.Domain.SharedKernel;
+
 namespace Gareth.Domain.Identity;
 
 public interface IIdentityService
 {
     Task<DeviceAccount> RegisterAsync(string? deviceId, string? devicePublicKey);
 
-    Task<DeviceAccount> GetByUuidAsync(string? uuid);
+    Task<DeviceAccount> AuthenticateAsync(string? uuid, RequestSignature signature);
+
+    Task<DeviceAccount> AuthenticateAsync(AccountNumber number, RequestSignature signature);
+
+    Task<DeviceAccount> AuthenticateOnceAsync(AccountNumber number, RequestSignature signature, DateTimeOffset? sentAt);
 
     Task<DeviceAccount> ImportAsync(string? uuid, long? accountNumber, string? deviceId, string? devicePublicKey);
 }

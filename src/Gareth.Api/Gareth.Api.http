@@ -8,7 +8,7 @@ GET {{Gareth.Api_HostAddress}}/maintenance?t=0
 POST {{Gareth.Api_HostAddress}}/v1.0/auth/initialize
 Content-Type: application/json
 
-{"device_id": "dev-device", "token": "-----BEGIN PUBLIC KEY-----\nplaceholder\n-----END PUBLIC KEY-----\n"}
+{"device_id": "dev-device", "token": "-----BEGIN PUBLIC KEY-----\nMFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAMV2XFPAu1PdcUxpJQZdVuaAOoskrY4V\nKspCKOHEyyiB1PzoREk7trBInbRiz/xFg3RTyBZdnPgPBsMLMIjU9vMCAwEAAQ==\n-----END PUBLIC KEY-----\n"}
 
 ###
 

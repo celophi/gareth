@@ -15,7 +15,10 @@ public class AccountImportTests
     }
 
     private IdentityService IdentityService() => new(
-        _deviceAccountRepositoryMock.Object, new Mock<IGuidProvider>().Object, _timeProviderMock.Object);
+        _deviceAccountRepositoryMock.Object,
+        new Mock<IReceivedRequestProvider>().Object,
+        new Mock<IGuidProvider>().Object,
+        _timeProviderMock.Object);
 
     [Fact(DisplayName = "Importing an account number that another uuid owns should fail as an invalid import")]
     public async Task Test1()

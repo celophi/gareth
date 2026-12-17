@@ -56,8 +56,9 @@ Little beyond that has been tested.
   the results.
 - **Quest missions.** Every mission shows as not achieved, and its reward is not paid.
 - **Progress and currency.** Experience, gold and rank are not kept, and gems, tickets and stamina are not charged.
-- **Security.** The server does not check the client's signatures, and believes the quest results it reports. Someone who
-  can reach your server could cheat or pose as another player. Until that is fixed, only let people you trust reach it.
+- **Security.** The server checks that each request comes from the phone its player signed up on, but it believes the
+  quest results that phone reports, so players can cheat. Nothing is encrypted, and nobody has reviewed Gareth's security.
+  Only let people you trust reach your server.
 
 This list covers the known gaps. Features of the game that it doesn't mention may not work either.
 

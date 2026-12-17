@@ -42,7 +42,8 @@ The domain is modelled with domain-driven design, as Eric Evans describes it. Th
 - **User interface:** the dashboard (`Gareth`) and the endpoints (`Gareth.Api`). The API is also the
   anti-corruption layer: it turns the client's wire format into calls on application services, and domain
   objects into view models.
-  - `Protocol/` has the codecs, `GameRequest<T>`, `GameResult` and the middleware.
+  - `Protocol/` has the codecs, `GameRequest<T>`, `GameResult` and the middleware, which includes the check that refuses
+    any request under `/api` that its player's device didn't sign.
   - `Ggl/` has the Gree Game Library endpoints.
   - `Users/`, `Titles/` and `Maintenance/` have the game endpoints.
   - `Admin/` serves the dashboard.
@@ -59,6 +60,7 @@ The domain is modelled with domain-driven design, as Eric Evans describes it. Th
   - MongoDB, with one document per aggregate;
   - the RSA response signer;
   - the in-memory request log;
+  - the in-memory record of the requests received in the last few minutes, so that each is accepted once;
   - id generation and the clock (`IGuidProvider`, `TimeProvider`).
 
 The dashboard (`Gareth`) has three pages, Status, Accounts and Requests. It reads the key-protected admin API and is built to WCAG 2.2 AA practice.
@@ -106,7 +108,8 @@ tests/CodeCoverage.xml          Which assemblies coverage measures
 | Web pages | `/web/...`, an empty page for the in-game web views |
 
 `initialize` creates a device account, keyed by the GGL uuid, and the game enrolls a player for one at `client/id`.
-Both are stored in MongoDB.
+Both are stored in MongoDB. From then on, every request under `/api`, and `authorize` and `x_uid`, must be signed with the
+key the device sent to `initialize`.
 
 ## Tests
 
@@ -115,7 +118,7 @@ dotnet test
 ```
 
 - `tests/Gareth.Api.Tests/Behavioral/` has one specification per endpoint. Each one runs the whole API in memory with
-  only providers mocked, and sends real encoded game bodies.
+  only providers mocked, and sends real encoded game bodies, signed by `TestDevice` the way a phone signs them.
 - `tests/Gareth.Api.Tests/Unit/` covers the codecs, checked against golden bytes, the OAuth header parsing and each
   provider. The MongoDB provider's tests start a `mongo:8.0` container with Testcontainers.
 - `tests/Gareth.Tests/` has bUnit tests of each dashboard page and the main layout, including accessibility markup, and
