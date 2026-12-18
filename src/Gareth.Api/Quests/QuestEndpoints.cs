@@ -1,8 +1,9 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using Gareth.Api.Protocol;
+using System.Text.Json;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Protocol;
 using Gareth.Api.Users;
+using Gareth.Application.Players;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
 

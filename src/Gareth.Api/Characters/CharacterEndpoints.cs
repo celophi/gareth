@@ -1,6 +1,6 @@
 using Gareth.Api.Protocol;
-using Gareth.Domain.Equipments;
-using Gareth.Domain.ManaBoards;
+using Gareth.Application.Equipments;
+using Gareth.Application.ManaBoards;
 
 namespace Gareth.Api.Characters;
 

@@ -1,4 +1,4 @@
-namespace Gareth.Domain.Operations;
+namespace Gareth.Application.Operations;
 
 public interface IAccountOverviewService
 {

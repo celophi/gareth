@@ -12,7 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Gareth.Shared\Gareth.Shared.csproj" />
-    <ProjectReference Include="..\Gareth.Domain\Gareth.Domain.csproj" />
+    <ProjectReference Include="..\Gareth.Application\Gareth.Application.csproj" />
     <ProjectReference Include="..\Gareth.Infrastructure\Gareth.Infrastructure.csproj" />
   </ItemGroup>
 

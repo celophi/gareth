@@ -1,4 +1,6 @@
-namespace Gareth.Domain.ManaBoards;
+using Gareth.Domain.ManaBoards;
+
+namespace Gareth.Application.ManaBoards;
 
 public interface IManaBoardService
 {

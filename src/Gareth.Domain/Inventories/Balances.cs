@@ -15,7 +15,7 @@ public sealed class Balances(IEnumerable<Balance> balances, int limit)
 
     public Balance Of(long masterId) => new(masterId, _quantities.GetValueOrDefault(masterId));
 
-    public IReadOnlyList<Balance> Receive(IEnumerable<Balance> received)
+    internal IReadOnlyList<Balance> Receive(IEnumerable<Balance> received)
     {
         var totals = TotalsOf(received);
         foreach (var (masterId, quantity) in totals)
@@ -26,7 +26,7 @@ public sealed class Balances(IEnumerable<Balance> balances, int limit)
         return [.. totals.Keys.Select(Of)];
     }
 
-    public IReadOnlyList<Balance> Use(IEnumerable<Balance> used)
+    internal IReadOnlyList<Balance> Use(IEnumerable<Balance> used)
     {
         var totals = TotalsOf(used);
         foreach (var (masterId, quantity) in totals)
@@ -37,7 +37,7 @@ public sealed class Balances(IEnumerable<Balance> balances, int limit)
         return [.. totals.Keys.Select(Of)];
     }
 
-    public bool TrySpend(IEnumerable<Balance> spent)
+    internal bool TrySpend(IEnumerable<Balance> spent)
     {
         var totals = TotalsOf(spent);
         if (totals.Any(total => total.Value > Of(total.Key).Quantity))

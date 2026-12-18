@@ -1,7 +1,7 @@
 using Gareth.Domain.Identity;
 using Gareth.Domain.Players;
 
-namespace Gareth.Domain.Operations;
+namespace Gareth.Application.Operations;
 
 internal class AccountOverviewService(
     IDeviceAccountRepository deviceAccountRepository,

@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Gareth.Analyzers/Gareth.Analyzers.csproj" />
     <Project Path="src/Gareth.Api/Gareth.Api.csproj" />
+    <Project Path="src/Gareth.Application/Gareth.Application.csproj" />
     <Project Path="src/Gareth.Domain/Gareth.Domain.csproj" />
     <Project Path="src/Gareth.Infrastructure/Gareth.Infrastructure.csproj" />
     <Project Path="src/Gareth.Shared/Gareth.Shared.csproj" />

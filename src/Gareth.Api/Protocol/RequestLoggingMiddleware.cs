@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Gareth.Application.Operations;
 using Gareth.Domain.Operations;
 
 namespace Gareth.Api.Protocol;

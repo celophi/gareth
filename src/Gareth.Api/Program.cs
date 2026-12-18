@@ -17,7 +17,7 @@ using Gareth.Api.Titles;
 using Gareth.Api.Tutorial;
 using Gareth.Api.Users;
 using Gareth.Api.Web;
-using Gareth.Domain;
+using Gareth.Application;
 using Gareth.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,7 +36,7 @@ builder.Services.Configure<MaintenanceOptions>(builder.Configuration.GetSection(
 builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection(AdminOptions.Section));
 
 builder.Services
-    .AddDomain()
+    .AddApplication()
     .AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();

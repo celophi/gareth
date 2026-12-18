@@ -1,4 +1,6 @@
-namespace Gareth.Domain.Operations;
+using Gareth.Domain.Operations;
+
+namespace Gareth.Application.Operations;
 
 public interface IRequestLogService
 {

@@ -1,7 +1,8 @@
+using Gareth.Domain.Identity;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
-namespace Gareth.Domain.Identity;
+namespace Gareth.Application.Identity;
 
 internal class IdentityService(
     IDeviceAccountRepository deviceAccountRepository,

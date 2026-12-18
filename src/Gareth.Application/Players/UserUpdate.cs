@@ -1,8 +1,6 @@
-using Gareth.Domain.Identity;
-using Gareth.Domain.Providers;
-using Gareth.Domain.SharedKernel;
+using Gareth.Domain.Players;
 
-namespace Gareth.Domain.Players;
+namespace Gareth.Application.Players;
 
 public sealed record UserUpdate(
     string? Name,

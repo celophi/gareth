@@ -1,5 +1,6 @@
-using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Protocol;
+using Gareth.Application.Inventories;
 using Gareth.Domain.Inventories;
 
 namespace Gareth.Api.Items;

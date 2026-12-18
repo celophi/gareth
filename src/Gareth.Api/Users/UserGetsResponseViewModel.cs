@@ -1,4 +1,5 @@
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Application.Players;
 using Gareth.Domain.Players;
 
 namespace Gareth.Api.Users;

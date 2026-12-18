@@ -1,4 +1,6 @@
-namespace Gareth.Domain.Inventories;
+using Gareth.Domain.Inventories;
+
+namespace Gareth.Application.Inventories;
 
 public interface IItemService
 {

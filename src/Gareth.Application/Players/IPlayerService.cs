@@ -1,8 +1,7 @@
-using Gareth.Domain.Identity;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Players;
 using Gareth.Domain.SharedKernel;
 
-namespace Gareth.Domain.Players;
+namespace Gareth.Application.Players;
 
 public interface IPlayerService
 {

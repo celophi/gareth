@@ -3,4 +3,8 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Domain.ManaBoards;
 
-public sealed record ManaBoardUnlock(Player Player, CharacterRecord Character, IReadOnlyList<Balance> Items);
+public sealed record ManaBoardUnlock(
+    Player Player,
+    CharacterRecord Character,
+    IReadOnlyList<Balance> Items,
+    IReadOnlyList<long> UnlockedPanelIds);

@@ -1,6 +1,7 @@
+using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
 
-namespace Gareth.Domain.Equipments;
+namespace Gareth.Application.Equipments;
 
 public interface IEquipmentService
 {

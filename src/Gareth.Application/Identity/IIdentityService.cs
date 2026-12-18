@@ -1,6 +1,7 @@
+using Gareth.Domain.Identity;
 using Gareth.Domain.SharedKernel;
 
-namespace Gareth.Domain.Identity;
+namespace Gareth.Application.Identity;
 
 public interface IIdentityService
 {

@@ -1,6 +1,6 @@
-using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
-using Gareth.Domain.Players;
+using Gareth.Api.Protocol;
+using Gareth.Application.Players;
 
 namespace Gareth.Api.Tutorial;
 
