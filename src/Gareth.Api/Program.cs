@@ -19,6 +19,7 @@ using Gareth.Api.Users;
 using Gareth.Api.Web;
 using Gareth.Application;
 using Gareth.Infrastructure;
+using Gareth.Infrastructure.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,14 +31,16 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GameExceptionHandler>();
 builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
 
-builder.Services.Configure<GameProtocolOptions>(builder.Configuration.GetSection(GameProtocolOptions.Section));
-builder.Services.Configure<GglOptions>(builder.Configuration.GetSection(GglOptions.Section));
-builder.Services.Configure<MaintenanceOptions>(builder.Configuration.GetSection(MaintenanceOptions.Section));
-builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection(AdminOptions.Section));
+builder.Services
+    .AddSettings<GameProtocolOptions, GameProtocolOptionsValidator>(GameProtocolOptions.Section)
+    .AddSettings<GglOptions, GglOptionsValidator>(GglOptions.Section)
+    .AddSettings<MaintenanceOptions>(MaintenanceOptions.Section)
+    .AddSettings<AdminOptions>(AdminOptions.Section)
+    .AddSettings<CdnOptions, CdnOptionsValidator>(CdnOptions.Section);
 
 builder.Services
     .AddApplication()
-    .AddInfrastructure(builder.Configuration);
+    .AddInfrastructure();
 
 var app = builder.Build();
 
@@ -70,7 +73,7 @@ app.MapMissionEndpoints();
 app.MapLoginBonusEndpoints();
 app.MapHomeEndpoints();
 app.MapWebEndpoints();
-app.MapCdnEndpoints(builder.Configuration, builder.Environment.ContentRootPath);
+app.MapCdnEndpoints();
 app.MapAdminEndpoints();
 
 app.Run();

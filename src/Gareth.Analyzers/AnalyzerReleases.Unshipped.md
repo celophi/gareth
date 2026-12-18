@@ -13,3 +13,4 @@ BSP0005 | Maintainability | Error | NoCommentsAnalyzer, [Documentation](../../CO
 BSP0006 | Testability | Error | ProviderOnlyApiAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0006)
 BSP0007 | Design | Error | SealedRecordAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0007)
 BSP0008 | Design | Error | NoInheritanceAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0008)
+BSP0009 | Design | Error | SettingsThroughOptionsAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0009)

@@ -9,9 +9,10 @@ using Gareth.Infrastructure.Providers.ReceivedRequests;
 using Gareth.Infrastructure.Providers.RequestLog;
 using Gareth.Infrastructure.Providers.Signing;
 using Gareth.Infrastructure.Repositories;
-using Microsoft.Extensions.Configuration;
+using Gareth.Infrastructure.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace Gareth.Infrastructure;
 
@@ -19,40 +20,39 @@ public static class DependencyInjection
 {
     public const int RequestLogCapacity = 500;
 
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
     {
+        services
+            .AddSettings<DatabaseOptions, DatabaseOptionsValidator>(DatabaseOptions.Section)
+            .AddSettings<MasterDataOptions, MasterDataOptionsValidator>(MasterDataOptions.Section)
+            .AddSettings<SigningOptions, SigningOptionsValidator>(SigningOptions.Section);
+
         services
             .AddTransient<IDeviceAccountRepository, DeviceAccountRepository>()
             .AddTransient<IPlayerRepository, PlayerRepository>()
             .AddTransient<IRequestLogRepository, RequestLogRepository>();
 
-        services.AddSingleton<IGameDatabaseProvider>(_ => new MongoGameDatabaseProvider(
-            configuration.GetConnectionString("Gareth")
-                ?? throw new InvalidOperationException("Missing connection string 'Gareth'.")));
+        services.AddSingleton<IGameDatabaseProvider>(provider => new MongoGameDatabaseProvider(
+            provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
         services.AddHostedService<DatabaseInitializer>();
 
         services.AddSingleton<IReceivedRequestProvider, InMemoryReceivedRequestProvider>();
         services.AddSingleton<IRandomProvider, RandomProvider>();
-        services.AddSingleton<IMasterDataProvider>(provider => new MasterDataProvider(
-            new MasterDataOptions
-            {
-                Directory = ResolvePath(
-                    provider.GetRequiredService<IHostEnvironment>(),
-                    configuration[$"{MasterDataOptions.Section}:Directory"] ?? MasterDataOptions.DefaultDirectory),
-            }));
+        services.AddSingleton<IMasterDataProvider>(provider =>
+        {
+            var options = provider.GetRequiredService<IOptions<MasterDataOptions>>().Value;
+            var environment = provider.GetRequiredService<IHostEnvironment>();
+            return new MasterDataProvider(options with { Directory = ContentPaths.Resolve(environment, options.Directory) });
+        });
 
         services.AddSingleton<IRequestLogProvider>(_ => new InMemoryRequestLogProvider(RequestLogCapacity));
 
         services.AddSingleton<IResponseSigningProvider>(provider => RsaResponseSigningProvider.FromPemFile(
-            ResolvePath(
+            ContentPaths.Resolve(
                 provider.GetRequiredService<IHostEnvironment>(),
-                configuration["Signing:PrivateKeyPath"]
-                    ?? throw new InvalidOperationException("Missing configuration value 'Signing:PrivateKeyPath'."))));
+                provider.GetRequiredService<IOptions<SigningOptions>>().Value.PrivateKeyPath)));
         services.AddHostedService<ResponseSigningKeyLoader>();
 
         return services;
     }
-
-    private static string ResolvePath(IHostEnvironment environment, string path) =>
-        Path.IsPathRooted(path) ? path : Path.GetFullPath(Path.Combine(environment.ContentRootPath, path));
 }

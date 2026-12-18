@@ -89,7 +89,7 @@ src/Gareth/                     Blazor dashboard
 src/Gareth.Api/                 Game server: protocol, endpoints, view models, admin API
 src/Gareth.Application/         Application services: load, call the domain, save
 src/Gareth.Domain/              Domain, by bounded context: aggregates, value objects, game rules, repository interfaces
-src/Gareth.Infrastructure/      Repositories and providers (MongoDB, signing, request log)
+src/Gareth.Infrastructure/      Repositories, providers (MongoDB, signing, request log) and the settings helpers
 src/Gareth.Shared/              Contracts shared by the dashboard and the API
 src/Gareth.Analyzers/           Roslyn analyzers that enforce the coding rules
 src/Gareth.Tools/               Command line tools for operators: start a server, patch the client, put it on a phone. `./gareth` runs them
@@ -126,6 +126,33 @@ price, a limit or a reward goes in the domain. A service may only branch to:
 
 The compiler holds the line: a service can't call `player.Items.TrySpend(...)`, because only `Player` can change a
 player's items. If a service needs to change a player in a new way, add a method to `Player`.
+
+### Settings
+
+Each section of `appsettings.json` has an options record with a `Section` constant, such as `SigningOptions` for
+`Signing`. A required setting gets a data annotation whose message names the setting and says what to put there. A
+validator, made by .NET's `[OptionsValidator]` source generator, checks the annotations:
+
+```csharp
+public sealed record SigningOptions
+{
+    public const string Section = "Signing";
+
+    [Required(ErrorMessage = "Set Signing:PrivateKeyPath to the PEM private key that keygen made.")]
+    public string PrivateKeyPath { get; init; } = "";
+}
+
+[OptionsValidator]
+public sealed partial class SigningOptionsValidator : IValidateOptions<SigningOptions>
+{
+}
+```
+
+Register it with `services.AddSettings<SigningOptions, SigningOptionsValidator>(SigningOptions.Section)`, or
+`AddSettings<T>` when nothing needs checking, and take `IOptions<T>` where it's used. `AddSettings` binds the section
+and checks it when the app starts, so a missing or wrong setting stops the app with that message instead of failing on
+the first request. `ContentPaths.Resolve` turns a relative folder into a full path from the app's folder. Code doesn't
+read `IConfiguration` by key: [BSP0009](#bsp0009) stops it.
 
 ### What the API serves
 
@@ -246,6 +273,12 @@ a `Providers` namespace may use them directly.
 **No inheritance from our own types.** A class or record may inherit from a framework or library type, such as
 `Exception` or `WebApplicationFactory`, but not from one of ours. Share code by composition instead: hold the
 shared type in a field, or pass it in. Implementing interfaces is fine.
+
+### BSP0009
+
+**Read settings through options classes.** Don't read `IConfiguration` by key, with its indexer, `GetSection`,
+`GetValue`, `Get`, `Bind` or `GetConnectionString`. Bind the section to an options record and take `IOptions<T>`, as
+[Settings](#settings) shows, so the setting is checked when the app starts. Tests and generated code are exempt.
 
 ## Versions and releases
 

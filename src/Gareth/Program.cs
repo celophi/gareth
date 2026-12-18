@@ -1,21 +1,21 @@
 using Gareth.Components;
 using Gareth.Services;
 using Gareth.Shared;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-var apiBaseUrl = builder.Configuration["Api:BaseUrl"]
-    ?? throw new InvalidOperationException("Missing configuration value 'Api:BaseUrl'.");
-var adminKey = builder.Configuration["Api:AdminKey"]
-    ?? throw new InvalidOperationException("Missing configuration value 'Api:AdminKey'.");
+builder.Services.AddOptions<ApiOptions>().BindConfiguration(ApiOptions.Section).ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<ApiOptions>, ApiOptionsValidator>();
 
-builder.Services.AddHttpClient<IGarethApiClient, GarethApiClient>(client =>
+builder.Services.AddHttpClient<IGarethApiClient, GarethApiClient>((provider, client) =>
 {
-    client.BaseAddress = new Uri(apiBaseUrl);
-    client.DefaultRequestHeaders.Add(AdminHeaders.ApiKey, adminKey);
+    var api = provider.GetRequiredService<IOptions<ApiOptions>>().Value;
+    client.BaseAddress = new Uri(api.BaseUrl);
+    client.DefaultRequestHeaders.Add(AdminHeaders.ApiKey, api.AdminKey);
 });
 
 var app = builder.Build();

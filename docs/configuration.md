@@ -31,6 +31,9 @@ The compose file passes them on as the settings below. To change another setting
 | `Admin:ApiKey` | Api | Key the admin endpoints require in `X-Admin-Key`. Empty refuses every admin call |
 | `Api:BaseUrl`, `Api:AdminKey` | Dashboard | Where the API is, and the admin key to send |
 
+If a setting is missing or can't be used, such as an empty `Signing:PrivateKeyPath` or a `Game:CatalogHash` that isn't
+32 hexadecimal characters, the server or dashboard stops as it starts and its log says which setting to fix.
+
 A relative folder is resolved from the app's own folder. The Docker image sets the folders and the key's path to
 places under `/data`, where the compose file mounts `GARETH_DATA`.
 
