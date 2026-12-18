@@ -60,7 +60,7 @@ public sealed class NoInheritanceAnalyzer : DiagnosticAnalyzer
 
     private static string RootName(string? assemblyName)
     {
-        var name = assemblyName ?? "";
+        var name = assemblyName ?? string.Empty;
         var dot = name.IndexOf('.');
         return dot < 0 ? name : name.Substring(0, dot);
     }

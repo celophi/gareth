@@ -130,8 +130,9 @@ player's items. If a service needs to change a player in a new way, add a method
 ### Settings
 
 Each section of `appsettings.json` has an options record with a `Section` constant, such as `SigningOptions` for
-`Signing`. A required setting gets a data annotation whose message names the setting and says what to put there. A
-validator, made by .NET's `[OptionsValidator]` source generator, checks the annotations:
+`Signing`. Defaults live only in `appsettings.json`, so it lists every setting the app reads. The records hold none: a
+string starts as `string.Empty`. A required setting gets a data annotation whose message names the setting and says what
+to put there. A validator, made by .NET's `[OptionsValidator]` source generator, checks the annotations:
 
 ```csharp
 public sealed record SigningOptions
@@ -139,7 +140,7 @@ public sealed record SigningOptions
     public const string Section = "Signing";
 
     [Required(ErrorMessage = "Set Signing:PrivateKeyPath to the PEM private key that keygen made.")]
-    public string PrivateKeyPath { get; init; } = "";
+    public string PrivateKeyPath { get; init; } = string.Empty;
 }
 
 [OptionsValidator]

@@ -1,3 +1,10 @@
+using Gareth.Api.Cdn;
+using Gareth.Api.Ggl;
+using Gareth.Api.Maintenance;
+using Gareth.Api.Protocol;
+using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.MasterData;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Tests.Behavioral.Settings;
@@ -49,6 +56,47 @@ public sealed class SettingsSpecification
 
         Then("I expect it to start");
         start.Should().NotThrow();
+    }
+
+    [Fact(DisplayName = "Server should take every default from appsettings.json")]
+    public void Test4()
+    {
+        Given("a server in production, with only the signing key path set");
+        using var context = new BehavioralTestContext<Program>(new Dictionary<string, object>
+        {
+            ["environment"] = "Production",
+            ["Signing:PrivateKeyPath"] = "behavioral-tests-use-a-mock.pem",
+        });
+
+        When("the server starts");
+        var services = context.Server.Services;
+
+        Then("I expect the defaults that appsettings.json holds");
+        services.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString
+            .Should().Be("mongodb://localhost:27017/gareth");
+        services.GetRequiredService<IOptions<MasterDataOptions>>().Value.Directory.Should().Be("data/server/master");
+        services.GetRequiredService<IOptions<CdnOptions>>().Value.Should().Be(new CdnOptions
+        {
+            Directory = "data/server/cdn",
+            ApkPackDirectory = "data/server/assetpacks",
+        });
+        services.GetRequiredService<IOptions<GameProtocolOptions>>().Value.Should().Be(new GameProtocolOptions
+        {
+            ServerHash = "gareth",
+            CatalogHash = string.Empty,
+        });
+        services.GetRequiredService<IOptions<GglOptions>>().Value.Should().Be(new GglOptions
+        {
+            AppId = "701804407732287",
+            PlaceholderKeyword = "\u2063eom-local-placeholder\u2063",
+        });
+        services.GetRequiredService<IOptions<MaintenanceOptions>>().Value.Should().Be(new MaintenanceOptions
+        {
+            Enabled = 0,
+            Start = 0,
+            End = 0,
+            Region = "ALL",
+        });
     }
 
     private static BehavioralTestContext<Program> ContextWith(string setting, string value)

@@ -9,5 +9,5 @@ public sealed record DatabaseOptions
 
     [Required(ErrorMessage = "Set ConnectionStrings:Gareth to the MongoDB URL, such as mongodb://localhost:27017/gareth.")]
     [ConfigurationKeyName("Gareth")]
-    public string ConnectionString { get; init; } = "";
+    public string ConnectionString { get; init; } = string.Empty;
 }

@@ -17,7 +17,7 @@ public static class MaintenanceEndpoints
     {
         var maintenance = options.Value;
         var json = JsonSerializer.SerializeToUtf8Bytes(
-            new MaintenanceViewModel(maintenance.Enabled, maintenance.Start, maintenance.End, maintenance.Region, [], [""], [""], [""]),
+            new MaintenanceViewModel(maintenance.Enabled, maintenance.Start, maintenance.End, maintenance.Region, [], [string.Empty], [string.Empty], [string.Empty]),
             GameJson.Options);
 
         return TypedResults.Bytes(MaintenanceCodec.Apply(json), "application/octet-stream");

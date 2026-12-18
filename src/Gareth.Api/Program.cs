@@ -34,7 +34,7 @@ builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
 builder.Services
     .AddSettings<GameProtocolOptions, GameProtocolOptionsValidator>(GameProtocolOptions.Section)
     .AddSettings<GglOptions, GglOptionsValidator>(GglOptions.Section)
-    .AddSettings<MaintenanceOptions>(MaintenanceOptions.Section)
+    .AddSettings<MaintenanceOptions, MaintenanceOptionsValidator>(MaintenanceOptions.Section)
     .AddSettings<AdminOptions>(AdminOptions.Section)
     .AddSettings<CdnOptions, CdnOptionsValidator>(CdnOptions.Section);
 
