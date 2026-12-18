@@ -49,7 +49,8 @@ These have been played on a phone, from the opening to the end of story chapter 
 - story scenes and story battles, with their results screens;
 - treasure chests and battle items;
 - equipment: pieces drop from quests, and players can wear, lock, upgrade and sell them;
-- mana boards, unlocked with crystals.
+- mana boards, unlocked with crystals;
+- enemy drops, paid when the battle is won (tried in the *Item Dungeon* of the *Training* tab).
 
 Items and lucre are kept, and items can be sold.
 
@@ -60,7 +61,7 @@ Little beyond that has been tested.
 - **Spending items and lucre on anything but equipment upgrades and mana boards.** The shops, character levels and
   weapons don't work. Trading in a shop shows an error, and nothing is spent. Resetting equipment isn't possible either,
   and gems can't be spent on a mana board.
-- **Drops from enemies.** Enemies drop nothing, so upgrade stones come almost only from selling equipment.
+- **Characters that enemies drop.** Gareth leaves out any drop that gives a character.
 - **Quest missions.** Every mission shows as not achieved, and its reward is not paid.
 - **Progress and gems.** Experience, rank and gems are not kept, and gems, tickets and stamina are not charged.
 - **Security.** The server checks that each request comes from the phone its player signed up on, but it believes the

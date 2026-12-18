@@ -36,6 +36,8 @@ internal sealed record PlayerDataModel
 
     public List<ManaBoardDataModel> ManaBoards { get; init; } = [];
 
+    public QuestBattleDataModel? QuestBattle { get; init; }
+
     public long RegisteredAt { get; init; }
 
     private const int PlayerDefaultPartyId = 1;

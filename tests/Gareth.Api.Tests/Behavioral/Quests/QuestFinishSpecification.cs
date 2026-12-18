@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Users;
 using Gareth.Domain.Players;
@@ -22,6 +23,8 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
     private const long CandyChestRewardGroupId = 701;
     private const long GemChestRewardGroupId = 702;
     private const long CandyId = 1010001;
+    private const long CandyDropId = 2017002001;
+    private const long CandyDropRewardGroupId = 703;
     private const int GemRewardType = 1;
     private const int ItemRewardType = 2;
 
@@ -101,6 +104,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
                 FirstClearRewardGroupId => _firstClearRewards,
                 CandyChestRewardGroupId => [new(7101, CandyChestRewardGroupId, ItemRewardType, CandyId, 2)],
                 GemChestRewardGroupId => [new(7102, GemChestRewardGroupId, GemRewardType, 0, 100)],
+                CandyDropRewardGroupId => [new(7103, CandyDropRewardGroupId, ItemRewardType, CandyId, 1)],
                 _ => [],
             });
         _masterDataProviderMock
@@ -111,6 +115,9 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
                 new(GemChestId, GemChestRewardGroupId),
                 new(EmptyChestId, 0),
             ]);
+        _masterDataProviderMock
+            .Setup(a => a.FindQuestDrop(CandyDropId))
+            .Returns(new QuestDropMasterInfo(CandyDropId, 2017002, 1, 10000, CandyDropRewardGroupId));
         _masterDataProviderMock
             .Setup(a => a.LotteryEquipmentsOf(It.IsAny<long>()))
             .Returns(() => _lotteryEquipments);
@@ -628,6 +635,68 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
             Times.Once());
     }
 
+    [Fact(DisplayName = "Quest finish should pay the drops rolled at the start once for each defeat, list them, and end the battle in progress")]
+    public async Task Test24()
+    {
+        Given("the battle in progress has a candy drop for enemy 5, and the client reports enemy 5 defeated twice, without the drops, as it does");
+        _player = _player! with
+        {
+            QuestBattle = new()
+            {
+                MasterQuestChapterId = ChapterId,
+                Enemies = [new() { EnemyId = 5, MasterQuestDropIds = [CandyDropId] }],
+            },
+        };
+        _request.Enemies =
+        [
+            JsonNode.Parse("""{"enemyId":5,"masterEnemyId":1201001,"masterQuestDropGroupId":2017002,"masterQuestDropIds":null,"damage":120,"isRandom":false,"appearCount":2,"defeatCount":2}"""),
+            JsonNode.Parse("""{"enemyId":6,"defeatCount":1}"""),
+            null,
+        ];
+
+        When("I finish the quest with a clear");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the drop listed twice, and two candies beside the clear item");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        body.DropRewardIds.Should().Equal(CandyDropId, CandyDropId);
+        RawTextsOf(body.Reward.Items).Should().Equal(
+            """{"masterItemId":9001,"quantity":3}""", """{"masterItemId":1010001,"quantity":2}""");
+
+        Then("I expect the candies saved and the battle in progress gone");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.Items.Single(item => item.MasterId == CandyId).Quantity == 2 && player.QuestBattle == null)),
+            Times.Once());
+    }
+
+    [Theory(DisplayName = "Quest finish should list no drops when ")]
+    [InlineData("no battle is in progress, as after a Retry of the finish", false, true)]
+    [InlineData("the battle is lost", true, false)]
+    public async Task Test25(string _, bool battleInProgress, bool isCleared)
+    {
+        Given("the battle in progress, if any, has a candy drop for enemy 5, and the client reports enemy 5 defeated");
+        _player = _player! with
+        {
+            QuestBattle = battleInProgress
+                ? new() { MasterQuestChapterId = ChapterId, Enemies = [new() { EnemyId = 5, MasterQuestDropIds = [CandyDropId] }] }
+                : null,
+        };
+        _request.Enemies = [JsonNode.Parse("""{"enemyId":5,"defeatCount":1}""")];
+        _request.IsCleared = isCleared;
+
+        When("I finish the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect an empty drop list and no candy");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        body.DropRewardIds.Should().BeEmpty();
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.Items.All(item => item.MasterId != CandyId) && player.QuestBattle == null)),
+            Times.Once());
+    }
+
     #region Helpers
 
     private static LotteryEquipmentMasterInfo FixedReward(long id, long masterRewardId, int rate) =>
@@ -650,7 +719,8 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         IReadOnlyList<QuestPartyCharacterStructViewModel> PartyCharacters,
         UserStatusViewModel UserStatus,
         QuestChapterStructViewModel QuestChapter,
-        RewardResponse Reward);
+        RewardResponse Reward,
+        IReadOnlyList<long> DropRewardIds);
 
     private sealed record RewardResponse(
         IReadOnlyList<JsonElement> Items,

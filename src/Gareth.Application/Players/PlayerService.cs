@@ -11,6 +11,7 @@ internal class PlayerService(
     IDeviceAccountRepository deviceAccountRepository,
     IMasterDataProvider masterDataProvider,
     IEquipmentLotteryService equipmentLotteryService,
+    IRandomProvider randomProvider,
     TimeProvider timeProvider) : IPlayerService
 {
     public async Task<Player> EnrollAsync(string? xuid, AccountNumber sender)
@@ -63,11 +64,14 @@ internal class PlayerService(
         return granted;
     }
 
-    public async Task<QuestChapterView> GetQuestChapterAsync(string? userId, long masterQuestChapterId)
+    public async Task<(Player Player, QuestChapterView QuestChapter, QuestBattle Battle)> StartQuestAsync(
+        string? userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies)
     {
         var player = await GetAsync(userId);
+        var battle = player.StartQuest(masterQuestChapterId, enemies, masterDataProvider, randomProvider);
+        await playerRepository.UpdateAsync(player);
 
-        return ViewOf(player, masterQuestChapterId);
+        return (player, ViewOf(player, masterQuestChapterId), battle);
     }
 
     public async Task<QuestFinishOutcome> FinishQuestAsync(string? userId, QuestPlay play)

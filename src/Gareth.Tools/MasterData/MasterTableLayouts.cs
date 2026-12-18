@@ -361,6 +361,15 @@ public static class MasterTableLayouts
             new("MasterQuestChapterId", LongNumber, 2),
             new("MasterRewardGroupId", LongNumber, 3),
         ]),
+        new("MasterQuestDrop",
+        [
+            new("ReleaseLabel", Text, 0),
+            new("MasterQuestDropId", LongNumber, 1),
+            new("MasterQuestDropGroupId", LongNumber, 2),
+            new("Group", WholeNumber, 3),
+            new("Rate", WholeNumber, 4),
+            new("MasterRewardGroupId", LongNumber, 5),
+        ]),
         new("MasterWeapon",
         [
             new("ReleaseLabel", Text, 0),

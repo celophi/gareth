@@ -107,6 +107,15 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             CharacterId = board.CharacterId,
             UnlockedPanelIds = [.. board.UnlockedPanelIds],
         })],
+        QuestBattle = player.QuestBattle is not { } battle ? null : new QuestBattleDataModel
+        {
+            MasterQuestChapterId = battle.MasterQuestChapterId,
+            Enemies = [.. battle.Enemies.Select(enemy => new QuestEnemyDropsDataModel
+            {
+                EnemyId = enemy.EnemyId,
+                MasterQuestDropIds = [.. enemy.MasterQuestDropIds],
+            })],
+        },
         RegisteredAt = player.RegisteredAt.ToUnixTimeSeconds(),
     };
 
@@ -168,5 +177,8 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         data.Items.Select(Unmap),
         data.Points.Select(Unmap),
         data.ManaBoards.Select(board => new ManaBoard(board.CharacterId, board.UnlockedPanelIds)),
+        data.QuestBattle is null ? null : new QuestBattle(
+            data.QuestBattle.MasterQuestChapterId,
+            [.. data.QuestBattle.Enemies.Select(enemy => new QuestEnemyDrops(enemy.EnemyId, enemy.MasterQuestDropIds))]),
         DateTimeOffset.FromUnixTimeSeconds(data.RegisteredAt));
 }

@@ -264,6 +264,24 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.TreasureChestsOf(210010001106).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Master data provider should group enemy drops by their drop group in table order, and find a drop by its own id")]
+    public void Test22()
+    {
+        Given("two drops of one group and one of another");
+        WriteTable("MasterQuestDrop", """[{"ReleaseLabel":"","MasterQuestDropId":2017000101,"MasterQuestDropGroupId":2017000,"Group":1,"Rate":2000,"MasterRewardGroupId":41},{"ReleaseLabel":"","MasterQuestDropId":2017002001,"MasterQuestDropGroupId":2017002,"Group":1,"Rate":10000,"MasterRewardGroupId":43},{"ReleaseLabel":"","MasterQuestDropId":2017000201,"MasterQuestDropGroupId":2017000,"Group":2,"Rate":500,"MasterRewardGroupId":42}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect each group's drops in table order, each drop by its id, and nothing for an unknown group or id");
+        provider.QuestDropsOf(2017000).Should().Equal(
+            new QuestDropMasterInfo(2017000101, 2017000, 1, 2000, 41), new QuestDropMasterInfo(2017000201, 2017000, 2, 500, 42));
+        provider.QuestDropsOf(2017002).Should().Equal(new QuestDropMasterInfo(2017002001, 2017002, 1, 10000, 43));
+        provider.FindQuestDrop(2017000201).Should().Be(new QuestDropMasterInfo(2017000201, 2017000, 2, 500, 42));
+        provider.QuestDropsOf(2017001).Should().BeEmpty();
+        provider.FindQuestDrop(1).Should().BeNull();
+    }
+
     [Fact(DisplayName = "Master data provider should read the equipment levels, the stones' experience, the sale prices and the defines")]
     public void Test15()
     {
@@ -342,6 +360,8 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.FindEquipmentSellPrice(1).Should().BeNull();
         provider.DefineValueOf("EQUIPMENT_MAX_SUBOPTION_COUNT").Should().Be(0);
         provider.FindReward(411400000101).Should().BeNull();
+        provider.QuestDropsOf(2017002).Should().BeEmpty();
+        provider.FindQuestDrop(2017002001).Should().BeNull();
     }
 
     [Fact(DisplayName = "Master data provider should read the game's real tables for the first story chapters and the tutorial lottery")]

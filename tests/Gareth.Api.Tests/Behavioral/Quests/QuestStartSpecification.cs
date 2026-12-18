@@ -12,11 +12,15 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
 {
     private const long ChapterId = 1101001;
     private const long EpisodeId = 1101;
+    private const long CandyDropGroupId = 2017002;
+    private const long CandyDropId = 2017002001;
+    private const long CandyDropRewardGroupId = 703;
 
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
+    private readonly Mock<IRandomProvider> _randomProviderMock;
     private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
     private readonly Mock<TimeProvider> _timeProviderMock;
 
@@ -51,6 +55,21 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         _masterDataProviderMock
             .Setup(a => a.GetQuestChapter(It.IsAny<long>()))
             .Returns(() => _questChapter);
+        _masterDataProviderMock
+            .Setup(a => a.QuestDropsOf(It.IsAny<long>()))
+            .Returns((long groupId) => groupId == CandyDropGroupId
+                ? [new QuestDropMasterInfo(CandyDropId, CandyDropGroupId, 1, 10000, CandyDropRewardGroupId)]
+                : []);
+        _masterDataProviderMock
+            .Setup(a => a.QuestRewardsOf(It.IsAny<long>()))
+            .Returns((long groupId) => groupId == CandyDropRewardGroupId
+                ? [new QuestRewardMasterInfo(7103, CandyDropRewardGroupId, QuestRewardMasterInfo.ItemRewardType, 1010001, 1)]
+                : []);
+
+        _randomProviderMock = webApplicationFactory.Mock<IRandomProvider>();
+        _randomProviderMock
+            .Setup(a => a.NextInt(It.IsAny<int>()))
+            .Returns(0);
 
         _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
         _responseSigningProviderMock
@@ -115,7 +134,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         _masterDataProviderMock.Verify(a => a.GetQuestChapter(ChapterId), Times.Once());
     }
 
-    [Fact(DisplayName = "Quest start should echo the enemies with their drops emptied, since drops are not implemented")]
+    [Fact(DisplayName = "Quest start should echo the enemies with the drops the client sent replaced by none when the enemies have no drop group")]
     public async Task Test4()
     {
         Given("the client sends two enemies, one of them with drops");
@@ -177,6 +196,57 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "PlayerNotFound",
             "No player has the supplied user id. A device enrolls its player with client/id first.");
+    }
+
+    [Fact(DisplayName = "Quest start should send the drops rolled for each enemy that has a drop group, and save them as the battle in progress")]
+    public async Task Test8()
+    {
+        Given("the client sends an enemy with the candy's drop group, with a defeat count left over from the last battle, and one without a group");
+        _request.Enemies =
+        [
+            JsonNode.Parse("""{"enemyId":5,"masterEnemyId":1201001,"masterQuestDropGroupId":2017002,"masterQuestDropIds":null,"defeatCount":3}"""),
+            JsonNode.Parse("""{"enemyId":6,"masterEnemyId":1201002,"masterQuestDropGroupId":0}"""),
+        ];
+
+        When("I start the quest");
+        var response = await StartQuestAsync();
+
+        Then("I expect the candy drop for the first enemy and none for the second, with everything else as sent");
+        var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
+        body.Enemies.Select(enemy => enemy.GetRawText()).Should().Equal(
+            """{"enemyId":5,"masterEnemyId":1201001,"masterQuestDropGroupId":2017002,"masterQuestDropIds":[2017002001],"defeatCount":3}""",
+            """{"enemyId":6,"masterEnemyId":1201002,"masterQuestDropGroupId":0,"masterQuestDropIds":[]}""");
+
+        Then("I expect the battle in progress to have been saved with the drop");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.QuestBattle!.MasterQuestChapterId == ChapterId
+                && player.QuestBattle.Enemies.Single().EnemyId == 5
+                && player.QuestBattle.Enemies.Single().MasterQuestDropIds.SequenceEqual(new[] { CandyDropId }))),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "Quest start should replace the battle in progress, so drops of a battle that was never finished are not paid later")]
+    public async Task Test9()
+    {
+        Given("a battle in progress on another quest");
+        _player = _player! with
+        {
+            QuestBattle = new()
+            {
+                MasterQuestChapterId = ChapterId + 1,
+                Enemies = [new() { EnemyId = 5, MasterQuestDropIds = [CandyDropId] }],
+            },
+        };
+
+        When("I start the quest with no enemies that drop");
+        await StartQuestAsync();
+
+        Then("I expect the new battle, with no drops, to have been saved in its place");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.QuestBattle!.MasterQuestChapterId == ChapterId && player.QuestBattle.Enemies.Count == 0)),
+            Times.Once());
     }
 
     #region Helpers

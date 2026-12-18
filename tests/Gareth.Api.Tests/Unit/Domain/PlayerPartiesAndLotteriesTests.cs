@@ -24,6 +24,7 @@ public class PlayerPartiesAndLotteriesTests
             [],
             [],
             [],
+            null,
             Defaults.RegisteredAt);
 
     [Fact(DisplayName = "Setting no parties should keep the parties the player already has")]

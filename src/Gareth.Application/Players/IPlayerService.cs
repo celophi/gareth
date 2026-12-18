@@ -17,7 +17,8 @@ public interface IPlayerService
 
     Task<GrantedRewards> CompleteTutorialsAsync(string? userId, IEnumerable<long> masterTutorialIds);
 
-    Task<QuestChapterView> GetQuestChapterAsync(string? userId, long masterQuestChapterId);
+    Task<(Player Player, QuestChapterView QuestChapter, QuestBattle Battle)> StartQuestAsync(
+        string? userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies);
 
     Task<QuestFinishOutcome> FinishQuestAsync(string? userId, QuestPlay play);
 

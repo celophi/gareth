@@ -342,6 +342,7 @@ public sealed class PrepareCommandTests : IDisposable
             ["MasterManaBoard"] = 6,
             ["MasterManaBoardPanel"] = 588,
             ["MasterTreasureChest"] = 60,
+            ["MasterQuestDrop"] = 2235,
             ["MasterWeapon"] = 104,
         });
         check.IsComplete.Should().BeTrue(check.Describe());

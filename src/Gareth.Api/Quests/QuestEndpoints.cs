@@ -28,9 +28,11 @@ public static class QuestEndpoints
         IPlayerService playerService,
         TimeProvider timeProvider)
     {
-        var userId = httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault();
-        var player = await playerService.GetAsync(userId);
-        var chapter = await playerService.GetQuestChapterAsync(userId, request.Payload.MasterQuestChapterId);
+        var enemies = request.Payload.Enemies ?? [];
+        var (player, chapter, battle) = await playerService.StartQuestAsync(
+            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            request.Payload.MasterQuestChapterId,
+            [.. enemies.Select(enemy => new QuestEnemy(NumberOf(enemy, "enemyId"), NumberOf(enemy, "masterQuestDropGroupId")))]);
 
         return new GameResult(new QuestStartResponseViewModel(
             0,
@@ -38,7 +40,7 @@ public static class QuestEndpoints
             UserStatusViewModel.From(player.StatusAt(timeProvider.GetUtcNow())),
             [],
             [],
-            [.. (request.Payload.Enemies ?? []).Select(WithEmptyDrops)]));
+            [.. enemies.Select(enemy => WithDrops(enemy, battle.DropsOf(NumberOf(enemy, "enemyId"))))]));
     }
 
     private static async Task<GameResult> FinishAsync(
@@ -54,7 +56,12 @@ public static class QuestEndpoints
                 request.Payload.IsCleared ?? false,
                 request.Payload.ClearTime ?? 0,
                 request.Payload.MasterTreasureChestIds ?? [],
-                [.. (request.Payload.ConsumeBattleItems ?? []).Select(item => new Balance(item.MasterItemId, item.Quantity))]));
+                [.. (request.Payload.ConsumeBattleItems ?? []).Select(item => new Balance(item.MasterItemId, item.Quantity))],
+                [
+                    .. (request.Payload.Enemies ?? [])
+                        .OfType<QuestFinishEnemyViewModel>()
+                        .Select(enemy => new QuestEnemyDefeat(enemy.EnemyId, enemy.DefeatCount ?? 0)),
+                ]));
 
         return new GameResult(new QuestFinishResponseViewModel
         {
@@ -69,16 +76,25 @@ public static class QuestEndpoints
             UserStatus = UserStatusViewModel.From(outcome.Player.StatusAt(timeProvider.GetUtcNow())),
             QuestChapter = QuestChapterStructViewModel.From(outcome.QuestChapter),
             Reward = RewardStructViewModel.Empty.WithRewards(outcome.Granted),
+            DropRewardIds = outcome.DropRewardIds,
         });
     }
 
     private static Task<GameResult> GetSupportersAsync() =>
         Task.FromResult(new GameResult(new QuestSupporterGetsResponseViewModel(0, [])));
 
-    private static JsonNode WithEmptyDrops(JsonElement enemy)
+    private static long NumberOf(JsonElement enemy, string propertyName) =>
+        enemy.ValueKind == JsonValueKind.Object
+        && enemy.TryGetProperty(propertyName, out var value)
+        && value.ValueKind == JsonValueKind.Number
+        && value.TryGetInt64(out var number)
+            ? number
+            : 0;
+
+    private static JsonNode WithDrops(JsonElement enemy, IReadOnlyList<long> masterQuestDropIds)
     {
         var node = JsonNode.Parse(enemy.GetRawText())?.AsObject() ?? new JsonObject();
-        node["masterQuestDropIds"] = new JsonArray();
+        node["masterQuestDropIds"] = new JsonArray([.. masterQuestDropIds.Select(id => JsonValue.Create(id))]);
 
         return node;
     }

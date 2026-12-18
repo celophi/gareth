@@ -31,6 +31,7 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
     private readonly Dictionary<string, long> defineValues = Load("MasterDefineValue.json", ReadDefineValues, options.Directory);
     private readonly Dictionary<long, long> tutorialRewardGroups = Load("MasterTutorial.json", ReadTutorialRewardGroups, options.Directory);
     private readonly Dictionary<long, List<TreasureChestMasterInfo>> treasureChests = Load("MasterTreasureChest.json", ReadTreasureChests, options.Directory);
+    private readonly Dictionary<long, QuestDropMasterInfo> questDrops = Load("MasterQuestDrop.json", ReadQuestDrops, options.Directory);
     private readonly Dictionary<long, int> weaponTypes = Load("MasterWeapon.json", ReadWeaponTypes, options.Directory);
 
     public QuestChapterMasterInfo GetQuestChapter(long masterQuestChapterId) =>
@@ -74,6 +75,12 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
     public IReadOnlyList<TreasureChestMasterInfo> TreasureChestsOf(long masterQuestChapterId) =>
         treasureChests.TryGetValue(masterQuestChapterId, out var rows) ? rows : [];
 
+    public IReadOnlyList<QuestDropMasterInfo> QuestDropsOf(long masterQuestDropGroupId) =>
+        QuestDropGroups.TryGetValue(masterQuestDropGroupId, out var rows) ? rows : [];
+
+    public QuestDropMasterInfo? FindQuestDrop(long masterQuestDropId) =>
+        questDrops.TryGetValue(masterQuestDropId, out var drop) ? drop : null;
+
     public QuestRewardMasterInfo? FindReward(long masterRewardId) =>
         RewardsById.TryGetValue(masterRewardId, out var reward) ? reward : null;
 
@@ -110,6 +117,13 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
         rewardsById ??= questRewards.Values.SelectMany(rows => rows).ToDictionary(row => row.MasterRewardId);
 
     private Dictionary<long, QuestRewardMasterInfo>? rewardsById;
+
+    private Dictionary<long, List<QuestDropMasterInfo>> QuestDropGroups =>
+        questDropGroups ??= questDrops.Values
+            .GroupBy(drop => drop.MasterQuestDropGroupId)
+            .ToDictionary(group => group.Key, group => group.ToList());
+
+    private Dictionary<long, List<QuestDropMasterInfo>>? questDropGroups;
 
     public int WeaponTypeOf(long masterWeaponId) =>
         weaponTypes.TryGetValue(masterWeaponId, out var weaponType) ? weaponType : LanceWeaponType;
@@ -308,6 +322,10 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
             .ToDictionary(
                 group => group.Key,
                 group => group.Select(row => new TreasureChestMasterInfo(row.MasterTreasureChestId, row.MasterRewardGroupId)).ToList());
+
+    private static Dictionary<long, QuestDropMasterInfo> ReadQuestDrops(Stream stream) =>
+        JsonSerializer.Deserialize<List<QuestDropMasterInfo>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.MasterQuestDropId);
 
     private static Dictionary<long, int> ReadWeaponTypes(Stream stream) =>
         JsonSerializer.Deserialize<List<WeaponRow>>(stream, SerializationOptions)!

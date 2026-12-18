@@ -20,6 +20,10 @@ public interface IMasterDataProvider
 
     IReadOnlyList<TreasureChestMasterInfo> TreasureChestsOf(long masterQuestChapterId);
 
+    IReadOnlyList<QuestDropMasterInfo> QuestDropsOf(long masterQuestDropGroupId);
+
+    QuestDropMasterInfo? FindQuestDrop(long masterQuestDropId);
+
     QuestRewardMasterInfo? FindReward(long masterRewardId);
 
     IReadOnlyList<LotteryEquipmentMasterInfo> LotteryEquipmentsOf(long masterLotteryEquipmentGroupId);

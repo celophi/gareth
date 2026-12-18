@@ -41,6 +41,7 @@ public sealed partial class Player
         IEnumerable<Balance> items,
         IEnumerable<Balance> points,
         IEnumerable<ManaBoard> manaBoards,
+        QuestBattle? questBattle,
         DateTimeOffset registeredAt)
     {
         Number = number;
@@ -57,6 +58,7 @@ public sealed partial class Player
         Items = new Balances(items, Balances.ItemLimit);
         Points = new Balances(points, Balances.PointLimit);
         _manaBoards = manaBoards.ToDictionary(board => board.CharacterId, board => board.UnlockedPanelIds);
+        QuestBattle = questBattle;
         RegisteredAt = registeredAt;
     }
 
@@ -90,11 +92,13 @@ public sealed partial class Player
 
     public IReadOnlyList<ManaBoard> ManaBoards => [.. _manaBoards.Select(board => new ManaBoard(board.Key, board.Value))];
 
+    public QuestBattle? QuestBattle { get; private set; }
+
     public DateTimeOffset RegisteredAt { get; }
 
     public static Player Enroll(AccountNumber number, DateTimeOffset enrolledAt) =>
         new(number, PlayerProfile.Unnamed, [], [], null, StarterPartyId, [],
-            [new LotteryRecord(TutorialLotteryId, 0, enrolledAt, enrolledAt)], 2, [], 0, [], [], [], enrolledAt);
+            [new LotteryRecord(TutorialLotteryId, 0, enrolledAt, enrolledAt)], 2, [], 0, [], [], [], null, enrolledAt);
 
     public static Player Reconstitute(
         AccountNumber number,
@@ -111,6 +115,7 @@ public sealed partial class Player
         IEnumerable<Balance> items,
         IEnumerable<Balance> points,
         IEnumerable<ManaBoard> manaBoards,
+        QuestBattle? questBattle,
         DateTimeOffset registeredAt)
     {
         var completed = completedTutorialIds.ToList();
@@ -124,7 +129,8 @@ public sealed partial class Player
 
         return new(
             number, profile, completed, characters, parties, selectedPartyId,
-            questChapters, lotteryRecords, characterSeq, equipments, equipmentSeq, items, points, manaBoards, registeredAt);
+            questChapters, lotteryRecords, characterSeq, equipments, equipmentSeq, items, points, manaBoards, questBattle,
+            registeredAt);
     }
 
     public UserStatus StatusAt(DateTimeOffset now) => new(

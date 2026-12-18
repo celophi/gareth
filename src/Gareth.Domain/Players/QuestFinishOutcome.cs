@@ -10,4 +10,5 @@ public sealed record QuestFinishOutcome(
     int UnitExp,
     int Lucre,
     IReadOnlyList<QuestRewardMasterInfo> ClearRewards,
-    GrantedRewards Granted);
+    GrantedRewards Granted,
+    IReadOnlyList<long> DropRewardIds);
