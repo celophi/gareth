@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
+using Gareth.Infrastructure.Settings;
+using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Cdn;
 
@@ -9,17 +11,14 @@ public static class CdnEndpoints
         @"^(Android/[0-9a-f]{32})/[a-z]{2}(?:-[A-Za-z]+)?/([0-9a-f]{32}\.bundle)$",
         RegexOptions.Compiled);
 
-    public static IEndpointRouteBuilder MapCdnEndpoints(
-        this IEndpointRouteBuilder app,
-        IConfiguration configuration,
-        string contentRootPath)
+    public static IEndpointRouteBuilder MapCdnEndpoints(this IEndpointRouteBuilder app)
     {
-        var options = new CdnOptions
+        var configured = app.ServiceProvider.GetRequiredService<IOptions<CdnOptions>>().Value;
+        var environment = app.ServiceProvider.GetRequiredService<IHostEnvironment>();
+        var options = configured with
         {
-            Directory = Resolve(configuration[$"{CdnOptions.Section}:Directory"] ?? CdnOptions.DefaultDirectory, contentRootPath),
-            ApkPackDirectory = Resolve(
-                configuration[$"{CdnOptions.Section}:ApkPackDirectory"] ?? CdnOptions.DefaultApkPackDirectory,
-                contentRootPath),
+            Directory = ContentPaths.Resolve(environment, configured.Directory),
+            ApkPackDirectory = ContentPaths.Resolve(environment, configured.ApkPackDirectory),
         };
 
         app.MapGet("/assets/{**relativePath}", (string relativePath) => Serve(relativePath, options))
@@ -28,9 +27,6 @@ public static class CdnEndpoints
 
         return app;
     }
-
-    private static string Resolve(string path, string contentRootPath) =>
-        Path.IsPathRooted(path) ? path : Path.GetFullPath(Path.Combine(contentRootPath, path));
 
     [SuppressMessage("Testability", "BSP0006:Use a provider for the clock, randomness, new GUIDs and files",
         Justification = "The CDN serves the game's asset files straight from disk, and its tests give it a temporary directory.")]

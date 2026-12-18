@@ -1,7 +1,7 @@
 
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
-internal record PartyDataModel
+internal sealed record PartyDataModel
 {
     public int PartyId { get; init; }
 

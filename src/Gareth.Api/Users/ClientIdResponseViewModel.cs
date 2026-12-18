@@ -1,3 +1,3 @@
 namespace Gareth.Api.Users;
 
-public record ClientIdResponseViewModel(int Code, long UserId);
+public sealed record ClientIdResponseViewModel(int Code, long UserId);

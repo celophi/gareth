@@ -2,7 +2,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
-public record LotteryStructViewModel(
+public sealed record LotteryStructViewModel(
     long MasterLotteryId,
     int DrawCount,
     int DrawDailyCount,

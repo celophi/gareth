@@ -2,7 +2,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
-public record QuestChapterStructViewModel(
+public sealed record QuestChapterStructViewModel(
     long MasterQuestChapterId,
     long MasterQuestEpisodeId,
     IReadOnlyList<long> ClearedMasterQuestMissionIds,

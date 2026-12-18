@@ -4,4 +4,4 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Tutorial;
 
-public record TutorialEntryViewModel(long MasterTutorialId);
+public sealed record TutorialEntryViewModel(long MasterTutorialId);

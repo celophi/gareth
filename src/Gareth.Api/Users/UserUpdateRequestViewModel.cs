@@ -2,7 +2,7 @@ using Gareth.Api.Protocol.ViewModels;
 
 namespace Gareth.Api.Users;
 
-public record UserUpdateRequestViewModel(
+public sealed record UserUpdateRequestViewModel(
     string? Name,
     string? Comment,
     int? Gender,

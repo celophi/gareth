@@ -5,6 +5,7 @@
       <Include>
         <ModulePath>.*[/\\]Gareth\.dll$</ModulePath>
         <ModulePath>.*[/\\]Gareth\.Api\.dll$</ModulePath>
+        <ModulePath>.*[/\\]Gareth\.Application\.dll$</ModulePath>
         <ModulePath>.*[/\\]Gareth\.Domain\.dll$</ModulePath>
         <ModulePath>.*[/\\]Gareth\.Infrastructure\.dll$</ModulePath>
         <ModulePath>.*[/\\]Gareth\.Shared\.dll$</ModulePath>

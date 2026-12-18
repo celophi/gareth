@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestUserUpdateRequestViewModel
+public sealed record TestUserUpdateRequestViewModel
 {
     public string? Name { get; set; }
 

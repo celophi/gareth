@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Domain.Equipments;
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 
@@ -15,11 +17,11 @@ public class RewardStructTests
     public void Test1()
     {
         Given("a lottery equipment clear reward that rolled an item reward");
-        var roll = new LotteryEquipmentRoll(LotteryEquipmentReward, [RolledItemReward]);
+        var roll = new LotteryEquipmentRoll(LotteryEquipmentReward, [RolledItemReward], []);
 
         When("I build the reward struct");
         var json = JsonSerializer.SerializeToElement(
-            RewardStructViewModel.Empty.WithQuestRewards([LotteryEquipmentReward], [roll]));
+            RewardStructViewModel.Empty.WithRewards(new GrantedRewards([LotteryEquipmentReward], [roll], [], [])));
 
         Then("I expect the entry to list only the rolled reward and no equipment");
         var entry = json.GetProperty("LotteryEquipmentRewards").EnumerateArray().Single();
@@ -29,19 +31,18 @@ public class RewardStructTests
         entry.GetProperty("userEquipmentIds").GetArrayLength().Should().Be(0);
     }
 
-    [Fact(DisplayName = "A rolled item reward should also be granted as an item")]
+    [Fact(DisplayName = "The items and points of a reward should be the player's new totals, because the client replaces its own amounts with them")]
     public void Test2()
     {
-        Given("a lottery equipment clear reward that rolled an item reward");
-        var roll = new LotteryEquipmentRoll(LotteryEquipmentReward, [RolledItemReward]);
+        Given("a reward of one item for a player who now has seven, and 1150 lucre in total");
+        var granted = new GrantedRewards(
+            [RolledItemReward], [], [new Balance(RolledItemReward.RewardItemId, 7)], [new Balance(Balances.LucrePointId, 1150)]);
 
         When("I build the reward struct");
-        var json = JsonSerializer.SerializeToElement(
-            RewardStructViewModel.Empty.WithQuestRewards([LotteryEquipmentReward], [roll]));
+        var reward = RewardStructViewModel.Empty.WithRewards(granted);
 
-        Then("I expect the rolled item in the items");
-        var item = json.GetProperty("Items").EnumerateArray().Single();
-        item.GetProperty("masterItemId").GetInt64().Should().Be(RolledItemReward.RewardItemId);
-        item.GetProperty("quantity").GetInt32().Should().Be(1);
+        Then("I expect the totals");
+        reward.Items.Should().Equal(new ItemStructViewModel(RolledItemReward.RewardItemId, 7));
+        reward.Points.Should().Equal(new PointStructViewModel(Balances.LucrePointId, 1150));
     }
 }

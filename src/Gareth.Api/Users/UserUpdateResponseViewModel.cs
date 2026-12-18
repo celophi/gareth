@@ -2,7 +2,7 @@ using Gareth.Api.Protocol.ViewModels;
 
 namespace Gareth.Api.Users;
 
-public record UserUpdateResponseViewModel(
+public sealed record UserUpdateResponseViewModel(
     int Code,
     UserStatusViewModel UserStatus,
     IReadOnlyList<PartyStructViewModel> Parties,

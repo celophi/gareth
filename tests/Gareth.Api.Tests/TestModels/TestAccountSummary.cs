@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestAccountSummary
+public sealed record TestAccountSummary
 {
     public long? UserId { get; init; }
 

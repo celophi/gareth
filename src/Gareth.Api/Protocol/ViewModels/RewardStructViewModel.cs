@@ -1,18 +1,19 @@
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
-public record RewardStructViewModel(
-    IReadOnlyList<object> Items,
+public sealed record RewardStructViewModel(
+    IReadOnlyList<ItemStructViewModel> Items,
     IReadOnlyList<CharacterStructViewModel> Characters,
     IReadOnlyList<object> LinkLevels,
     IReadOnlyList<object> MemoryGems,
-    IReadOnlyList<object> Equipments,
+    IReadOnlyList<EquipmentStructViewModel> Equipments,
     IReadOnlyList<WeaponStructViewModel> Weapons,
     IReadOnlyList<WeaponLevelStructViewModel> WeaponLevels,
     IReadOnlyList<object> Costumes,
-    IReadOnlyList<object> Points,
+    IReadOnlyList<PointStructViewModel> Points,
     IReadOnlyList<object> Stamps,
     IReadOnlyList<object> Titles,
     IReadOnlyList<object> Gifts,
@@ -29,31 +30,26 @@ public record RewardStructViewModel(
         IReadOnlyList<WeaponLevelStructViewModel> weaponLevels) =>
         this with { Characters = characters, Weapons = weapons, WeaponLevels = weaponLevels };
 
-    public RewardStructViewModel WithQuestRewards(
-        IReadOnlyList<QuestRewardMasterInfo> rewards,
-        IReadOnlyList<LotteryEquipmentRoll> lotteryEquipmentRolls)
-    {
-        var granted = rewards.Concat(lotteryEquipmentRolls.SelectMany(roll => roll.RolledRewards)).ToList();
-
-        return this with
+    public RewardStructViewModel WithBalances(IReadOnlyList<Balance> items, IReadOnlyList<Balance> points) =>
+        this with
         {
-            Gems = granted.Where(reward => reward.RewardType == GemRewardType)
+            Items = [.. items.Select(ItemStructViewModel.From)],
+            Points = [.. points.Select(PointStructViewModel.From)],
+        };
+
+    public RewardStructViewModel WithRewards(GrantedRewards granted) =>
+        WithBalances(granted.Items, granted.Points) with
+        {
+            Gems = granted.Rewards.Where(reward => reward.RewardType == QuestRewardMasterInfo.GemRewardType)
                 .Select(reward => (object)new { chargeAmount = 0, freeAmount = reward.Quantity })
                 .ToList(),
-            Items = [.. granted.Where(reward => reward.RewardType == ItemRewardType)
-                .Select(reward => (object)new { masterItemId = reward.RewardItemId, quantity = reward.Quantity })],
-            LotteryEquipmentRewards = [.. lotteryEquipmentRolls
+            Equipments = [.. granted.LotteryEquipmentRolls.SelectMany(roll => roll.RolledEquipments).Select(EquipmentStructViewModel.From)],
+            LotteryEquipmentRewards = [.. granted.LotteryEquipmentRolls
                 .Select(roll => (object)new
                 {
                     masterRewardId = roll.LotteryReward.MasterRewardId,
                     masterRewardIds = roll.RolledRewards.Select(reward => reward.MasterRewardId).ToArray(),
-                    userEquipmentIds = Array.Empty<string>(),
+                    userEquipmentIds = roll.RolledEquipments.Select(equipment => equipment.EquipmentId).ToArray(),
                 })],
         };
-    }
-
-    private const int GemRewardType = 1;
-
-    private const int ItemRewardType = 2;
-
 }

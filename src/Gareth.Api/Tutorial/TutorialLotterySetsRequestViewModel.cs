@@ -1,3 +1,3 @@
 namespace Gareth.Api.Tutorial;
 
-public record TutorialLotterySetsRequestViewModel(long MasterCharacterId, string? Hdr);
+public sealed record TutorialLotterySetsRequestViewModel(long MasterCharacterId, string? Hdr);

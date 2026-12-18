@@ -1,6 +1,6 @@
 namespace Gareth.Api.Quests;
 
-public record QuestFinishAbyssStructViewModel(
+public sealed record QuestFinishAbyssStructViewModel(
     AbyssStructViewModel? Abyss = null,
     IReadOnlyList<object>? AbyssCharacters = null)
 {

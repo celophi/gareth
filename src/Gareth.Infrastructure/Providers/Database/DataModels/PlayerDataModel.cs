@@ -1,6 +1,6 @@
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
-internal record PlayerDataModel
+internal sealed record PlayerDataModel
 {
     public long Number { get; init; }
 
@@ -25,6 +25,16 @@ internal record PlayerDataModel
     public List<LotteryDataModel> Lotteries { get; init; } = [];
 
     public int CharacterSequence { get; init; } = StarterCharacterSequence;
+
+    public List<EquipmentDataModel> Equipments { get; init; } = [];
+
+    public int EquipmentSequence { get; init; }
+
+    public List<BalanceDataModel> Items { get; init; } = [];
+
+    public List<BalanceDataModel> Points { get; init; } = [];
+
+    public List<ManaBoardDataModel> ManaBoards { get; init; } = [];
 
     public long RegisteredAt { get; init; }
 

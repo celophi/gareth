@@ -2,7 +2,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Users;
 
-public record StaminaViewModel(
+public sealed record StaminaViewModel(
     int Quantity,
     int MaxQuantity,
     long LastUpdatedTime,

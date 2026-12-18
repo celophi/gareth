@@ -1,6 +1,6 @@
 namespace Gareth.Infrastructure.Providers.RequestLog;
 
-internal record RequestLogDataModel
+internal sealed record RequestLogDataModel
 {
     public DateTimeOffset At { get; init; }
 

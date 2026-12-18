@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestQuestStartRequestViewModel
+public sealed record TestQuestStartRequestViewModel
 {
     public long MasterQuestChapterId { get; set; }
 

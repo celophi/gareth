@@ -5,7 +5,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Parties;
 
-public record PartySlotRequestViewModel(
+public sealed record PartySlotRequestViewModel(
     string? MainCharacterId,
     string? SubCharacterId,
     long? MainScore,

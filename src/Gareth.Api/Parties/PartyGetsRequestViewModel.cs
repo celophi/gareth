@@ -5,4 +5,4 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Parties;
 
-public record PartyGetsRequestViewModel(string? Hdr);
+public sealed record PartyGetsRequestViewModel(string? Hdr);

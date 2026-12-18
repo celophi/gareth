@@ -47,14 +47,22 @@ The domain is modelled with domain-driven design, as Eric Evans describes it. Th
   - `Ggl/` has the Gree Game Library endpoints.
   - `Users/`, `Titles/` and `Maintenance/` have the game endpoints.
   - `Admin/` serves the dashboard.
+- **Application** (`Gareth.Application`): one service per module (`PlayerService`, `EquipmentService`,
+  `ManaBoardService` and so on). A service loads an aggregate, gathers what it needs, calls one method on it and
+  saves it. It holds no game rules: see [where code goes](#where-code-goes).
 - **Domain** (`Gareth.Domain`) is organised by bounded context:
   - `SharedKernel/`: `AccountNumber`, and the domain errors (`GameException`, `GameErrorType`).
   - `Identity/`: the `DeviceAccount` aggregate and its value objects (`GglUuid`, `XUid`, `DevicePublicKey`).
-  - `Players/`: the `Player` aggregate and its value objects (`UserId`, `PlayerProfile`, `UserStatus`).
-  - `Operations/`: the request log and account overviews for operators.
+  - `Players/`: the `Player` aggregate and its value objects (`UserId`, `PlayerProfile`, `UserStatus`). `Player` is
+    split into partial files by topic, such as `Player.Equipments.cs` and `Player.ManaBoards.cs`.
+  - `Equipments/`, `Inventories/`, `Lotteries/` and `ManaBoards/`: parts of the player's state, with the classes that
+    do their calculations (`EquipmentRules`, `EquipmentLevels`, `LotteryRoll`) and the domain services that roll
+    equipment and its options.
+  - `Operations/`: the request log for operators.
+  - `Providers/`: the interfaces for game data, randomness and ids, and the game data records.
 
-  Each module has its aggregates, its value objects, one repository interface per aggregate root, and a thin
-  application service (`IdentityService`, `PlayerService` and so on) that coordinates them.
+  Each module has its aggregates, its value objects and one repository interface per aggregate root. Members that
+  change a player are `internal`, so only `Player`'s own methods can change it.
 - **Infrastructure** (`Gareth.Infrastructure`) implements the repositories and wraps everything outside the
   process in providers. Providers are the seams behavioral tests mock:
   - MongoDB, with one document per aggregate;
@@ -79,8 +87,9 @@ data/                           Your originals and what the tools build from the
 docs/                           Guides for operators, and the glossary
 src/Gareth/                     Blazor dashboard
 src/Gareth.Api/                 Game server: protocol, endpoints, view models, admin API
-src/Gareth.Domain/              Domain, by bounded context: aggregates, value objects, repositories, application services
-src/Gareth.Infrastructure/      Repositories and providers (MongoDB, signing, request log)
+src/Gareth.Application/         Application services: load, call the domain, save
+src/Gareth.Domain/              Domain, by bounded context: aggregates, value objects, game rules, repository interfaces
+src/Gareth.Infrastructure/      Repositories, providers (MongoDB, signing, request log) and the settings helpers
 src/Gareth.Shared/              Contracts shared by the dashboard and the API
 src/Gareth.Analyzers/           Roslyn analyzers that enforce the coding rules
 src/Gareth.Tools/               Command line tools for operators: start a server, patch the client, put it on a phone. `./gareth` runs them
@@ -91,6 +100,60 @@ tests/Gareth.Analyzers.Tests/   Analyzer unit tests
 tests/Gareth.Tools.Tests/       Operator tool tests
 tests/CodeCoverage.xml          Which assemblies coverage measures
 ```
+
+### Where code goes
+
+The service gathers and the domain decides. A service loads the player, gathers the game data, the time or a domain
+service the rule needs, calls one method on the player and saves:
+
+```csharp
+var player = await playerService.GetAsync(userId);
+var board = masterDataProvider.ManaBoardPanelsOf(player.CharacterOf(characterId).MasterCharacterId);
+var unlock = player.UnlockManaBoardPanels(characterId, masterManaBoardPanelIds, board);
+```
+
+`Player` then decides: whether the character's level and rarity are high enough, whether the earlier panels are
+unlocked, and whether there are enough crystals. Then it unlocks the panels and spends the crystals.
+
+To tell where a piece of code goes, ask whether it decides something about the game. A requirement, a cost, a cap, a
+price, a limit or a reward goes in the domain. A service may only branch to:
+
+- refuse a load that finds nothing, such as `PlayerNotFound`;
+- ask something only the database knows, such as whether an imported account number is taken;
+- check who is asking, such as a request's signature;
+- save only when the result says something changed;
+- refuse something Gareth doesn't support yet, such as spending gems.
+
+The compiler holds the line: a service can't call `player.Items.TrySpend(...)`, because only `Player` can change a
+player's items. If a service needs to change a player in a new way, add a method to `Player`.
+
+### Settings
+
+Each section of `appsettings.json` has an options record with a `Section` constant, such as `SigningOptions` for
+`Signing`. Defaults live only in `appsettings.json`, so it lists every setting the app reads. The records hold none: a
+string starts as `string.Empty`. A required setting gets a data annotation whose message names the setting and says what
+to put there. A validator, made by .NET's `[OptionsValidator]` source generator, checks the annotations:
+
+```csharp
+public sealed record SigningOptions
+{
+    public const string Section = "Signing";
+
+    [Required(ErrorMessage = "Set Signing:PrivateKeyPath to the PEM private key that keygen made.")]
+    public string PrivateKeyPath { get; init; } = string.Empty;
+}
+
+[OptionsValidator]
+public sealed partial class SigningOptionsValidator : IValidateOptions<SigningOptions>
+{
+}
+```
+
+Register it with `services.AddSettings<SigningOptions, SigningOptionsValidator>(SigningOptions.Section)`, or
+`AddSettings<T>` when nothing needs checking, and take `IOptions<T>` where it's used. `AddSettings` binds the section
+and checks it when the app starts, so a missing or wrong setting stops the app with that message instead of failing on
+the first request. `ContentPaths.Resolve` turns a relative folder into a full path from the app's folder. Code doesn't
+read `IConfiguration` by key: [BSP0009](#bsp0009) stops it.
 
 ### What the API serves
 
@@ -201,6 +264,22 @@ instead, and put the reason for a change in its commit message.
 **Production code reaches the clock, randomness, new GUIDs and files only through providers:** `TimeProvider`,
 `IGuidProvider`, `IRandomProvider` or a file provider. That is what lets the behavioral tests replace them. Only code in
 a `Providers` namespace may use them directly.
+
+### BSP0007
+
+**Records are sealed.** Record structs are exempt, and classes don't have to be sealed.
+
+### BSP0008
+
+**No inheritance from our own types.** A class or record may inherit from a framework or library type, such as
+`Exception` or `WebApplicationFactory`, but not from one of ours. Share code by composition instead: hold the
+shared type in a field, or pass it in. Implementing interfaces is fine.
+
+### BSP0009
+
+**Read settings through options classes.** Don't read `IConfiguration` by key, with its indexer, `GetSection`,
+`GetValue`, `Get`, `Bind` or `GetConnectionString`. Bind the section to an options record and take `IOptions<T>`, as
+[Settings](#settings) shows, so the setting is checked when the app starts. Tests and generated code are exempt.
 
 ## Versions and releases
 

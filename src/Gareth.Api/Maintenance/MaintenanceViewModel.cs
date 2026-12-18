@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Gareth.Api.Maintenance;
 
-public record MaintenanceViewModel(
+public sealed record MaintenanceViewModel(
     int Enabled,
     double Start,
     double End,

@@ -4,4 +4,4 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Tutorial;
 
-public record TutorialSetsRequestViewModel(IReadOnlyList<TutorialEntryViewModel>? Tutorials);
+public sealed record TutorialSetsRequestViewModel(IReadOnlyList<TutorialEntryViewModel>? Tutorials);

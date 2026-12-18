@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestPartyRequestViewModel
+public sealed record TestPartyRequestViewModel
 {
     public int PartyId { get; set; }
 

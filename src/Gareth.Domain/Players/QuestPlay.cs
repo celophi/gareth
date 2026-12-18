@@ -1,0 +1,10 @@
+using Gareth.Domain.Inventories;
+
+namespace Gareth.Domain.Players;
+
+public sealed record QuestPlay(
+    long MasterQuestChapterId,
+    bool IsCleared,
+    int ClearTime,
+    IReadOnlyList<long> OpenedTreasureChestIds,
+    IReadOnlyList<Balance> UsedItems);

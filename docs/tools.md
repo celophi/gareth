@@ -82,6 +82,9 @@ not.
 It remembers the address, the APK and the port, so `start` without options starts the same server again. Name an APK or
 a backup again to rebuild the data. Lines you add to `.env` yourself are kept.
 
+A newer version of Gareth can need master data tables that an older one did not build. `start` then reads the tables from
+your APK again and leaves the rest of the data as it is. It needs the APK for this, but not the device data backup.
+
 | Option | Default | |
 | --- | --- | --- |
 | `--address` | the last one | The address phones reach the server at: `http://` or `https://`, a host and an optional port, no path. At most 34 characters. Needed the first time |

@@ -1,6 +1,8 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Gareth.Api.Maintenance;
 
-public record MaintenanceOptions
+public sealed record MaintenanceOptions
 {
     public const string Section = "Maintenance";
 
@@ -10,5 +12,6 @@ public record MaintenanceOptions
 
     public double End { get; init; }
 
-    public string Region { get; init; } = "ALL";
+    [Required(ErrorMessage = "Set Maintenance:Region, such as ALL.")]
+    public string Region { get; init; } = string.Empty;
 }

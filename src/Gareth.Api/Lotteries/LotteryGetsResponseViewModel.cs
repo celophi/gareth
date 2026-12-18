@@ -5,7 +5,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Lotteries;
 
-public record LotteryGetsResponseViewModel(
+public sealed record LotteryGetsResponseViewModel(
     int Code,
     IReadOnlyList<LotteryStructViewModel> Lotteries,
     IReadOnlyList<object> TrialParties);

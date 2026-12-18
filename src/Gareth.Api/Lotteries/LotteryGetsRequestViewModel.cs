@@ -5,4 +5,4 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Lotteries;
 
-public record LotteryGetsRequestViewModel(IReadOnlyList<long>? MasterLotteryShopIds, string? Hdr);
+public sealed record LotteryGetsRequestViewModel(IReadOnlyList<long>? MasterLotteryShopIds, string? Hdr);

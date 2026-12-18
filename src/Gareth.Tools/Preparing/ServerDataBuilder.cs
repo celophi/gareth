@@ -36,7 +36,7 @@ public sealed class ServerDataBuilder(IFileSystemProvider files, string outputDi
         {
             cancellationToken.ThrowIfCancellationRequested();
             var table = new MasterTable(MasterDataCipher.Decrypt(bundle.ReadTextAsset(layout.AssetPath), password));
-            Write(Path.Combine(MasterDataFolder, $"{layout.Name}.json"), stream => rowCounts[layout.Name] = table.WriteJson(layout, stream));
+            Write(RelativePathOf(layout), stream => rowCounts[layout.Name] = table.WriteJson(layout, stream));
         }
 
         return rowCounts;
@@ -66,6 +66,10 @@ public sealed class ServerDataBuilder(IFileSystemProvider files, string outputDi
         apk.Entries
             .Where(entry => entry.Name.StartsWith(AssetPackPrefix, StringComparison.Ordinal))
             .ToDictionary(entry => entry.Name[AssetPackPrefix.Length..]);
+
+    public static string PathOf(string dataFolder, MasterTableLayout table) => Path.Combine(dataFolder, RelativePathOf(table));
+
+    private static string RelativePathOf(MasterTableLayout table) => Path.Combine(MasterDataFolder, $"{table.Name}.json");
 
     private static byte[] ReadPassword(byte[] metadata, ServerDataSource source) =>
         metadata.Length >= source.MasterPasswordOffset + ServerDataSource.MasterPasswordLength

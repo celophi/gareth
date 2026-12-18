@@ -1,25 +1,26 @@
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Application.Players;
 using Gareth.Domain.Players;
 
 namespace Gareth.Api.Users;
 
-public record UserGetsResponseViewModel
+public sealed record UserGetsResponseViewModel
 {
     public int Code { get; init; }
 
-    public IReadOnlyList<object> Items { get; init; } = [];
+    public IReadOnlyList<ItemStructViewModel> Items { get; init; } = [];
 
     public IReadOnlyList<CharacterStructViewModel> Characters { get; init; } = [];
 
     public IReadOnlyList<object> MemoryGems { get; init; } = [];
 
-    public IReadOnlyList<object> Equipments { get; init; } = [];
+    public IReadOnlyList<EquipmentStructViewModel> Equipments { get; init; } = [];
 
     public IReadOnlyList<object> MultiParties { get; init; } = [];
 
     public IReadOnlyList<PartyStructViewModel> Parties { get; init; } = [];
 
-    public IReadOnlyList<object> Points { get; init; } = [];
+    public IReadOnlyList<PointStructViewModel> Points { get; init; } = [];
 
     public IReadOnlyList<object> SupportParties { get; init; } = [];
 
@@ -62,7 +63,10 @@ public record UserGetsResponseViewModel
     public static UserGetsResponseViewModel From(Player player, IPlayerService playerService, DateTimeOffset now) => new()
     {
         Tutorials = [.. player.CompletedTutorialIds.Select(id => new TutorialStructViewModel(id))],
-        Characters = [.. player.AllCharacters().Select(CharacterStructViewModel.From)],
+        Characters = [.. player.AllCharacters().Select(character => CharacterStructViewModel.From(character, player.EquipmentIdsOf(character.CharacterId)))],
+        Items = [.. player.Items.All.Select(ItemStructViewModel.From)],
+        Points = [.. player.Points.All.Select(PointStructViewModel.From)],
+        Equipments = [.. player.Equipments.Select(EquipmentStructViewModel.From)],
         Weapons = [.. playerService.WeaponsOf(player).Select(w => new WeaponStructViewModel(w.MasterWeaponId, w.RegisteredAt.ToUnixTimeSeconds()))],
         WeaponLevels = [.. playerService.WeaponLevelsOf(player).Select(level => new WeaponLevelStructViewModel(level.WeaponType, level.Exp, level.Level))],
         Parties = [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],

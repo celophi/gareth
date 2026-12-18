@@ -5,4 +5,4 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Parties;
 
-public record PartyMultiGetsResponseViewModel(int Code, IReadOnlyList<object> MultiParties);
+public sealed record PartyMultiGetsResponseViewModel(int Code, IReadOnlyList<object> MultiParties);

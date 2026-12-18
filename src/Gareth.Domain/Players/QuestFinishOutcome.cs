@@ -1,6 +1,4 @@
-using Gareth.Domain.Identity;
 using Gareth.Domain.Providers;
-using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Players;
 
@@ -12,5 +10,4 @@ public sealed record QuestFinishOutcome(
     int UnitExp,
     int Lucre,
     IReadOnlyList<QuestRewardMasterInfo> ClearRewards,
-    IReadOnlyList<QuestRewardMasterInfo> FirstClearRewards,
-    IReadOnlyList<LotteryEquipmentRoll> LotteryEquipmentRolls);
+    GrantedRewards Granted);

@@ -1,6 +1,6 @@
 namespace Gareth.Api.Quests;
 
-public record AbyssStructViewModel(
+public sealed record AbyssStructViewModel(
     long MasterAbyssId = 0,
     bool IsChallenging = false,
     bool IsSectionStarted = false,

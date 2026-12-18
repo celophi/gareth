@@ -2,7 +2,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Users;
 
-public record UserStatusViewModel(
+public sealed record UserStatusViewModel(
     string Name,
     string Comment,
     int Gender,

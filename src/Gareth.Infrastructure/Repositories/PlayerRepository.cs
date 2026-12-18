@@ -1,3 +1,5 @@
+using Gareth.Domain.Equipments;
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
@@ -66,6 +68,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             PlayCount = chapter.PlayCount,
             ClearCount = chapter.ClearCount,
             ClearTime = chapter.ClearTime,
+            TreasureChestIds = [.. chapter.MasterTreasureChestIds],
         })],
         Lotteries = [.. player.Lotteries.Select(lottery => new LotteryDataModel
         {
@@ -76,8 +79,41 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             RegisteredAt = lottery.RegisteredAt.ToUnixTimeSeconds(),
         })],
         CharacterSequence = player.CharacterSeq,
+        Equipments = [.. player.Equipments.Select(equipment => new EquipmentDataModel
+        {
+            EquipmentId = equipment.EquipmentId,
+            MasterEquipmentId = equipment.MasterEquipmentId,
+            Rarity = equipment.Rarity,
+            Level = equipment.Level,
+            Exp = equipment.Exp,
+            MasterEquipmentMainOptionId = equipment.MasterEquipmentMainOptionId,
+            SubOptions = [.. equipment.SubOptions.Select(subOption => new EquipmentSubOptionDataModel
+            {
+                MasterEquipmentSubOptionId = subOption.MasterEquipmentSubOptionId,
+                Value = subOption.Value,
+                ValueUpCount = subOption.ValueUpCount,
+                IsDefault = subOption.IsDefault,
+                IsHighStatus = subOption.IsHighStatus,
+            })],
+            CharacterId = equipment.CharacterId,
+            IsLocked = equipment.IsLocked,
+            RegisteredAt = equipment.RegisteredAt.ToUnixTimeSeconds(),
+        })],
+        EquipmentSequence = player.EquipmentSeq,
+        Items = Map(player.Items),
+        Points = Map(player.Points),
+        ManaBoards = [.. player.ManaBoards.Select(board => new ManaBoardDataModel
+        {
+            CharacterId = board.CharacterId,
+            UnlockedPanelIds = [.. board.UnlockedPanelIds],
+        })],
         RegisteredAt = player.RegisteredAt.ToUnixTimeSeconds(),
     };
+
+    private static List<BalanceDataModel> Map(Balances balances) =>
+        [.. balances.All.Select(balance => new BalanceDataModel { MasterId = balance.MasterId, Quantity = balance.Quantity })];
+
+    private static Balance Unmap(BalanceDataModel balance) => new(balance.MasterId, balance.Quantity);
 
     private static Player Unmap(PlayerDataModel data) => Player.Reconstitute(
         AccountNumber.From(data.Number),
@@ -104,7 +140,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             party.Score))],
         data.SelectedPartyId,
         data.QuestChapters.Select(chapter => new QuestChapterRecord(
-            chapter.MasterQuestChapterId, chapter.PlayCount, chapter.ClearCount, chapter.ClearTime)),
+            chapter.MasterQuestChapterId, chapter.PlayCount, chapter.ClearCount, chapter.ClearTime, [], chapter.TreasureChestIds)),
         data.Lotteries.Select(lottery => new LotteryRecord(
             lottery.MasterLotteryId,
             lottery.DrawCount,
@@ -112,5 +148,25 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             DateTimeOffset.FromUnixTimeSeconds(lottery.RegisteredAt),
             lottery.DailyDrawCount)),
         data.CharacterSequence,
+        data.Equipments.Select(equipment => new EquipmentRecord(
+            equipment.EquipmentId,
+            equipment.MasterEquipmentId,
+            equipment.Rarity,
+            equipment.Level,
+            equipment.Exp,
+            equipment.MasterEquipmentMainOptionId,
+            equipment.SubOptions.Select(subOption => new EquipmentSubOption(
+                subOption.MasterEquipmentSubOptionId,
+                subOption.Value,
+                subOption.ValueUpCount,
+                subOption.IsDefault,
+                subOption.IsHighStatus)).ToList(),
+            equipment.CharacterId,
+            equipment.IsLocked,
+            DateTimeOffset.FromUnixTimeSeconds(equipment.RegisteredAt))),
+        data.EquipmentSequence,
+        data.Items.Select(Unmap),
+        data.Points.Select(Unmap),
+        data.ManaBoards.Select(board => new ManaBoard(board.CharacterId, board.UnlockedPanelIds)),
         DateTimeOffset.FromUnixTimeSeconds(data.RegisteredAt));
 }

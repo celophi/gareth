@@ -1,5 +1,6 @@
-using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Protocol;
+using Gareth.Application.Players;
 using Gareth.Domain.Players;
 
 namespace Gareth.Api.Users;
@@ -33,7 +34,7 @@ public static class UserEndpoints
         IPlayerService playerService,
         TimeProvider timeProvider)
     {
-        var player = await playerService.GetAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+        var player = await playerService.SignInAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
 
         return new GameResult(UserGetsResponseViewModel.From(player, playerService, timeProvider.GetUtcNow()));
     }

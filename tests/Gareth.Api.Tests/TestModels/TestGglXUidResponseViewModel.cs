@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestGglXUidResponseViewModel
+public sealed record TestGglXUidResponseViewModel
 {
     public string Result { get; init; } = default!;
 

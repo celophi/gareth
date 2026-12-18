@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.TestHost;
+
 namespace Gareth.Api.Tests.Common;
 
-public sealed class CdnWebApplicationFactoryFixture : WebApplicationFactoryFixture, IDisposable
+public sealed class CdnWebApplicationFactoryFixture : IDisposable
 {
     public const string CatalogHash = "0123456789abcdef0123456789abcdef";
     public const string SharedBundle = "11111111111111111111111111111111.bundle";
@@ -11,6 +13,7 @@ public sealed class CdnWebApplicationFactoryFixture : WebApplicationFactoryFixtu
     public const string OutsideFile = "outside.txt";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"gareth-cdn-{Guid.NewGuid():N}");
+    private readonly BehavioralTestContext<Program> _context;
 
     public CdnWebApplicationFactoryFixture()
     {
@@ -22,24 +25,24 @@ public sealed class CdnWebApplicationFactoryFixture : WebApplicationFactoryFixtu
         Write(Path.Combine(ApkPackDirectory, CatalogHash, AssetPackBundle), "asset pack bundle");
         Write(Path.Combine(ApkPackDirectory, "notices-in-pack.txt"), "pack only");
         Write(Path.Combine(_root, OutsideFile), "outside");
+
+        var arguments = WebApplicationFactoryFixture.CommandLineArguments();
+        arguments["Cdn:Directory"] = CdnDirectory;
+        arguments["Cdn:ApkPackDirectory"] = ApkPackDirectory;
+        _context = new BehavioralTestContext<Program>(arguments);
     }
 
     public string CdnDirectory => Path.Combine(_root, "cdn");
 
     public string ApkPackDirectory => Path.Combine(_root, "assetpack");
 
-    protected override Dictionary<string, object>? CommandLineArguments()
-    {
-        var arguments = base.CommandLineArguments() ?? [];
-        arguments["Cdn:Directory"] = CdnDirectory;
-        arguments["Cdn:ApkPackDirectory"] = ApkPackDirectory;
+    public HttpClient CreateClient() => _context.CreateClient();
 
-        return arguments;
-    }
+    public TestServer Server => _context.Server;
 
-    public new void Dispose()
+    public void Dispose()
     {
-        base.Dispose();
+        _context.Dispose();
         Directory.Delete(_root, recursive: true);
     }
 

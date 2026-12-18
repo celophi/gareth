@@ -1,6 +1,6 @@
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
-internal record AccountDataModel
+internal sealed record AccountDataModel
 {
     public long Number { get; init; }
 

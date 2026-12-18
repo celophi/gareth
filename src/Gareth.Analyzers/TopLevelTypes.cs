@@ -31,7 +31,7 @@ internal static class TopLevelTypes
     public static string DisplayName(MemberDeclarationSyntax declaration)
     {
         var typeParameters = TypeParameterNames(declaration);
-        return Identifier(declaration).ValueText + (typeParameters.Count == 0 ? "" : $"<{string.Join(", ", typeParameters)}>");
+        return Identifier(declaration).ValueText + (typeParameters.Count == 0 ? string.Empty : $"<{string.Join(", ", typeParameters)}>");
     }
 
     public static bool IsPartial(MemberDeclarationSyntax declaration) => declaration.Modifiers.Any(SyntaxKind.PartialKeyword);

@@ -1,3 +1,4 @@
+using Gareth.Application.Identity;
 using Gareth.Domain.Identity;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;

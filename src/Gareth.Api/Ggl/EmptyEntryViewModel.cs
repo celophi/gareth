@@ -1,3 +1,3 @@
 namespace Gareth.Api.Ggl;
 
-public record EmptyEntryViewModel;
+public sealed record EmptyEntryViewModel;

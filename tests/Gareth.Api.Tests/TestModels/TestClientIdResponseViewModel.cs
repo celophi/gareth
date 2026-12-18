@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestClientIdResponseViewModel
+public sealed record TestClientIdResponseViewModel
 {
     public int Code { get; init; }
 

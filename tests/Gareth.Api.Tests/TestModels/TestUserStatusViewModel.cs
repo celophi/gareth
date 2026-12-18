@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestUserStatusViewModel
+public sealed record TestUserStatusViewModel
 {
     public string Name { get; init; } = default!;
 

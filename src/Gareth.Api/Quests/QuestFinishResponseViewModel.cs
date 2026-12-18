@@ -7,7 +7,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Quests;
 
-public record QuestFinishResponseViewModel
+public sealed record QuestFinishResponseViewModel
 {
     public int Code { get; init; }
 

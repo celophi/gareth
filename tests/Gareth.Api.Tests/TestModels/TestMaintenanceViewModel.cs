@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestMaintenanceViewModel
+public sealed record TestMaintenanceViewModel
 {
     [JsonPropertyName("enabled")]
     public int Enabled { get; init; }

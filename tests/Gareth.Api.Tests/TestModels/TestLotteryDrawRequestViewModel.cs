@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestLotteryDrawRequestViewModel
+public sealed record TestLotteryDrawRequestViewModel
 {
     public long MasterLotteryId { get; set; }
 

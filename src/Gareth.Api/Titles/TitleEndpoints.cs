@@ -1,6 +1,6 @@
 using Gareth.Api.Protocol;
 using Gareth.Api.Users;
-using Gareth.Domain.Players;
+using Gareth.Application.Players;
 
 namespace Gareth.Api.Titles;
 

@@ -1,10 +1,14 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Gareth.Api.Ggl;
 
-public record GglOptions
+public sealed record GglOptions
 {
     public const string Section = "Ggl";
 
-    public string AppId { get; init; } = "701804407732287";
+    [Required(ErrorMessage = "Set Ggl:AppId to the app id the game expects, 701804407732287.")]
+    public string AppId { get; init; } = string.Empty;
 
-    public string PlaceholderKeyword { get; init; } = "⁣eom-local-placeholder⁣";
+    [Required(ErrorMessage = "Set Ggl:PlaceholderKeyword to a word no player name contains. With none, the game refuses every name.")]
+    public string PlaceholderKeyword { get; init; } = string.Empty;
 }

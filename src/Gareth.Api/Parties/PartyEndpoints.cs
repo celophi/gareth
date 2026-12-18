@@ -1,6 +1,7 @@
-using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Protocol;
 using Gareth.Api.Users;
+using Gareth.Application.Players;
 using Gareth.Domain.Players;
 
 namespace Gareth.Api.Parties;

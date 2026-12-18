@@ -1,8 +1,10 @@
+using Gareth.Domain.Equipments;
+using Gareth.Domain.Inventories;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Players;
 
-public sealed class Player
+public sealed partial class Player
 {
     public const int StarterStamina = 50;
     public const int StarterPartyId = 1;
@@ -10,12 +12,19 @@ public sealed class Player
     public const int PartyMaxCount = 7;
     public const int PartySlotCount = 3;
 
+    public const long TutorialLotteryId = 6002000101;
+
+    public const long TutorialLotteryStepId = 14001000012;
+
     private readonly List<long> _completedTutorialIds;
     private readonly List<CharacterRecord> _characters;
     private List<Party>? _parties;
     private readonly Dictionary<long, QuestChapterRecord> _questChapters;
     private readonly Dictionary<long, LotteryRecord> _lotteries;
+    private readonly List<EquipmentRecord> _equipments;
+    private readonly Dictionary<string, IReadOnlyList<long>> _manaBoards;
     private int _characterSeq;
+    private int _equipmentSeq;
 
     private Player(
         AccountNumber number,
@@ -27,6 +36,11 @@ public sealed class Player
         IEnumerable<QuestChapterRecord> questChapters,
         IEnumerable<LotteryRecord> lotteries,
         int characterSeq,
+        IEnumerable<EquipmentRecord> equipments,
+        int equipmentSeq,
+        IEnumerable<Balance> items,
+        IEnumerable<Balance> points,
+        IEnumerable<ManaBoard> manaBoards,
         DateTimeOffset registeredAt)
     {
         Number = number;
@@ -38,6 +52,11 @@ public sealed class Player
         _questChapters = questChapters.ToDictionary(chapter => chapter.MasterQuestChapterId);
         _lotteries = lotteries.ToDictionary(lottery => lottery.MasterLotteryId);
         _characterSeq = characterSeq;
+        _equipments = [.. equipments];
+        _equipmentSeq = equipmentSeq;
+        Items = new Balances(items, Balances.ItemLimit);
+        Points = new Balances(points, Balances.PointLimit);
+        _manaBoards = manaBoards.ToDictionary(board => board.CharacterId, board => board.UnlockedPanelIds);
         RegisteredAt = registeredAt;
     }
 
@@ -61,13 +80,21 @@ public sealed class Player
 
     public int CharacterSeq => _characterSeq;
 
-    public DateTimeOffset RegisteredAt { get; }
+    public IReadOnlyList<EquipmentRecord> Equipments => _equipments;
 
-    public const long TutorialLotteryId = 6002000101;
+    public int EquipmentSeq => _equipmentSeq;
+
+    public Balances Items { get; }
+
+    public Balances Points { get; }
+
+    public IReadOnlyList<ManaBoard> ManaBoards => [.. _manaBoards.Select(board => new ManaBoard(board.Key, board.Value))];
+
+    public DateTimeOffset RegisteredAt { get; }
 
     public static Player Enroll(AccountNumber number, DateTimeOffset enrolledAt) =>
         new(number, PlayerProfile.Unnamed, [], [], null, StarterPartyId, [],
-            [new LotteryRecord(TutorialLotteryId, 0, enrolledAt, enrolledAt)], 2, enrolledAt);
+            [new LotteryRecord(TutorialLotteryId, 0, enrolledAt, enrolledAt)], 2, [], 0, [], [], [], enrolledAt);
 
     public static Player Reconstitute(
         AccountNumber number,
@@ -79,6 +106,11 @@ public sealed class Player
         IEnumerable<QuestChapterRecord> questChapters,
         IEnumerable<LotteryRecord> lotteries,
         int characterSeq,
+        IEnumerable<EquipmentRecord> equipments,
+        int equipmentSeq,
+        IEnumerable<Balance> items,
+        IEnumerable<Balance> points,
+        IEnumerable<ManaBoard> manaBoards,
         DateTimeOffset registeredAt)
     {
         var completed = completedTutorialIds.ToList();
@@ -92,10 +124,8 @@ public sealed class Player
 
         return new(
             number, profile, completed, characters, parties, selectedPartyId,
-            questChapters, lotteryRecords, characterSeq, registeredAt);
+            questChapters, lotteryRecords, characterSeq, equipments, equipmentSeq, items, points, manaBoards, registeredAt);
     }
-
-    public const long TutorialLotteryStepId = 14001000012;
 
     public UserStatus StatusAt(DateTimeOffset now) => new(
         Profile,
@@ -108,54 +138,19 @@ public sealed class Player
 
     public IReadOnlyList<CharacterRecord> AllCharacters() =>
         [
-            StarterRoster.Avatar(Profile.Gender, RegisteredAt),
-            StarterRoster.Companion(RegisteredAt),
-            StarterRoster.SecondCompanion(RegisteredAt),
-            .. _characters,
+            .. new[]
+                {
+                    StarterRoster.Avatar(Profile.Gender, RegisteredAt),
+                    StarterRoster.Companion(RegisteredAt),
+                    StarterRoster.SecondCompanion(RegisteredAt),
+                }
+                .Concat(_characters)
+                .Select(character => character with { ManaBoardPanelIds = _manaBoards.GetValueOrDefault(character.CharacterId, []) }),
         ];
 
-    public IReadOnlyList<Party> PartiesOrStarter() => _parties is { Count: > 0 } ? _parties : StarterParties();
-
-    private static IReadOnlyList<Party> StarterParties() =>
-        Enumerable.Range(1, PartyMaxCount)
-            .Select(partyId => new Party(
-                partyId,
-                Enumerable.Range(0, PartySlotCount)
-                    .Select(slot => new PartySlot(
-                        slot switch
-                        {
-                            0 => StarterRoster.AvatarCharacterId,
-                            _ => string.Empty,
-                        },
-                        string.Empty,
-                        0,
-                        0))
-                    .ToList(),
-                [],
-                0,
-                0,
-                0))
-            .ToList();
-
-    public QuestChapterRecord QuestChapterAt(long masterQuestChapterId) =>
-        _questChapters.GetValueOrDefault(masterQuestChapterId, QuestChapterRecord.Unplayed(masterQuestChapterId));
-
-    public IReadOnlyList<QuestPartyMember> PartyCharacters()
-    {
-        var party = PartiesOrStarter().FirstOrDefault(p => p.PartyId == SelectedPartyId) ?? PartiesOrStarter()[0];
-        var characters = AllCharacters();
-
-        QuestPartyMember Member(string? characterId) =>
-            characters.FirstOrDefault(c => !string.IsNullOrEmpty(characterId) && c.CharacterId == characterId) is { } c
-                ? new QuestPartyMember(c.CharacterId, c.MasterCharacterId, c.Exp, c.Rarity, c.Level)
-                : QuestPartyMember.Empty;
-
-        return [
-            .. Enumerable.Range(0, PartySlotCount)
-                .Select(index => index < party.Slots.Count ? party.Slots[index] : null)
-                .SelectMany(slot => new[] { Member(slot?.MainCharacterId), Member(slot?.SubCharacterId) }),
-        ];
-    }
+    public CharacterRecord CharacterOf(string characterId) =>
+        AllCharacters().FirstOrDefault(character => character.CharacterId == characterId)
+            ?? throw new GameException(GameErrorType.CharacterNotFound);
 
     public bool HasCharacter(long masterCharacterId) => AllCharacters().Any(c => c.HasMasterCharacter(masterCharacterId));
 
@@ -170,81 +165,13 @@ public sealed class Player
         };
     }
 
-    public void CompleteTutorials(IEnumerable<long> masterTutorialIds)
-    {
-        foreach (var id in masterTutorialIds)
-        {
-            if (!_completedTutorialIds.Contains(id))
-            {
-                _completedTutorialIds.Add(id);
-            }
-        }
-    }
-
-    public QuestChapterRecord RecordQuestPlay(long masterQuestChapterId, bool cleared, int clearTime)
-    {
-        var record = QuestChapterAt(masterQuestChapterId);
-        _questChapters[masterQuestChapterId] = record.Played(cleared, clearTime);
-
-        return _questChapters[masterQuestChapterId];
-    }
-
-    public void SetParties(IReadOnlyList<Party> parties, int? selectedPartyId)
-    {
-        var merged = PartiesOrStarter().ToDictionary(party => party.PartyId);
-        foreach (var party in parties)
-        {
-            merged[party.PartyId] = party;
-        }
-
-        _parties = [.. merged.Values.OrderBy(party => party.PartyId)];
-
-        if (selectedPartyId is > 0 && merged.ContainsKey(selectedPartyId.Value))
-        {
-            SelectedPartyId = selectedPartyId.Value;
-        }
-    }
-
-    public CharacterRecord GrantCharacter(long masterCharacterId, int rarity, long masterWeaponId, DateTimeOffset at)
+    internal CharacterRecord GrantCharacter(long masterCharacterId, int rarity, long masterWeaponId, DateTimeOffset at)
     {
         _characterSeq += 1;
         var character = new CharacterRecord($"c{_characterSeq:D8}", masterCharacterId, rarity, 1, 0, masterWeaponId, at);
         _characters.Add(character);
 
         return character;
-    }
-
-    public LotteryRecord? LotteryOf(long masterLotteryId) => _lotteries.GetValueOrDefault(masterLotteryId);
-
-    public bool HasConfirmedTutorialLottery => LotteryOf(TutorialLotteryId) is { DrawCount: > 0 };
-
-    public LotteryRecord RecordLotteryDraw(long masterLotteryId, DateTimeOffset at)
-    {
-        if (!_lotteries.TryGetValue(masterLotteryId, out var record))
-        {
-            record = new LotteryRecord(masterLotteryId, 0, at, at);
-        }
-
-        var rerollable = masterLotteryId == TutorialLotteryId && record.DrawCount == 0;
-
-        _lotteries[masterLotteryId] = rerollable ? record : record.DrawnAt(at);
-
-        return _lotteries[masterLotteryId];
-    }
-
-    public LotteryRecord ConfirmTutorialLottery(long masterLotteryId, DateTimeOffset at)
-    {
-        if (!_lotteries.TryGetValue(masterLotteryId, out var record))
-        {
-            record = new LotteryRecord(masterLotteryId, 0, at, at);
-        }
-
-        if (record.DrawCount == 0)
-        {
-            _lotteries[masterLotteryId] = record.DrawnAt(at);
-        }
-
-        return _lotteries[masterLotteryId];
     }
 
     public override bool Equals(object? obj) => obj is Player other && other.Number == Number;

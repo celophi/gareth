@@ -1,3 +1,3 @@
 namespace Gareth.Api.Users;
 
-public record UserRankViewModel(long Exp, int Level);
+public sealed record UserRankViewModel(long Exp, int Level);

@@ -5,7 +5,7 @@ using Gareth.Domain.Players;
 
 namespace Gareth.Api.Parties;
 
-public record PartySetsRequestViewModel(
+public sealed record PartySetsRequestViewModel(
     int? PartyId,
     IReadOnlyList<PartyRequestViewModel>? Parties,
     string? Hdr);

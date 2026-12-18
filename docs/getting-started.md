@@ -330,7 +330,7 @@ downloads a small file, the server can be reached.
 | Start it again | `./gareth start` |
 | Back up the players | `docker compose exec -T mongodb mongodump --quiet --db gareth --archive=/tmp/players`, then `docker compose cp mongodb:/tmp/players data/players.archive` |
 | Put that backup back | `docker compose cp data/players.archive mongodb:/tmp/players`, then `docker compose exec -T mongodb mongorestore --drop --archive=/tmp/players`. This replaces the players the server has now |
-| Update Gareth | `git pull`, or download the new `compose.yaml` and `gareth-tools`. Then `./gareth start`. The release notes say if you need to build the data or patch the game again |
+| Update Gareth | `git pull`, or download the new `compose.yaml` and `gareth-tools`. Then `./gareth start`. If the new version needs more of the game's data, `start` reads it from your APK, so keep the APK where it was or in `data/originals`. The release notes say if you need to patch the game again |
 | Change the server's address | `./gareth start --address <new address>`, then `patch` and `deploy`. Players keep their data |
 
 ## When something goes wrong
@@ -344,7 +344,10 @@ downloads a small file, the server can be reached.
 | The address works at home, but not over mobile data | Check that the router forwards TCP port 8900 to this computer. On Linux, the firewall may block outside connections to Docker even though home ones work. If you use `ufw` with the `ufw-docker` rules, run `sudo ufw route allow proto tcp from any to any port 8900` |
 | `deploy` says that no phone is connected | Try another cable or port. `adb devices` should list the phone |
 | The dashboard shows a phone's requests with status 400 | The server refused them, and `docker compose logs server` says why. `RequestExpired` means that the game's clock and the server's are more than 5 minutes apart: check the server computer's clock, then restart the game. `AccountNotFound` means that the player is not in this server's database |
-| The game stops at a black screen after a quest | A [known limit](../README.md#unsupported) for some chapters |
+| `start` says that it needs more of the game's data, and then stops | It could not find your APK. Put it in `data/originals` and run `./gareth start` again. Your players are not changed |
+| The game stops at a black screen after a quest | The server's data may be from an older version of Gareth, which had no equipment. Run `./gareth start` again. If it still happens, open an issue and name the quest |
+| The game asks for an item at story battle 1-7 and shows "No items to display" | Restart the game. Players who got this far on an older version of Gareth are given the item they need when they log in |
+| The game shows `ServerError` and returns to the title screen | It asked for something that is [not supported yet](../README.md#unsupported), such as buying something in a shop |
 
 Still stuck? [Open an issue](https://github.com/celophi/gareth/issues) with what you did and what you saw. Don't attach
 the game's files, your keys or your backup.

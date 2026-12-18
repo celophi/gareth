@@ -1,4 +1,4 @@
-using Gareth.Domain.Identity;
+using Gareth.Application.Identity;
 
 namespace Gareth.Api.Protocol;
 

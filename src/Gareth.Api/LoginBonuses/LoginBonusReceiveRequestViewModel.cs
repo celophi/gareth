@@ -1,3 +1,3 @@
 namespace Gareth.Api.LoginBonuses;
 
-public record LoginBonusReceiveRequestViewModel(int DummyParameter, string? Hdr);
+public sealed record LoginBonusReceiveRequestViewModel(int DummyParameter, string? Hdr);

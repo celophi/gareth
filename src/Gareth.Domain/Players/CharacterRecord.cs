@@ -9,5 +9,7 @@ public sealed record CharacterRecord(
     long MasterWeaponId,
     DateTimeOffset RegisteredAt)
 {
+    public IReadOnlyList<long> ManaBoardPanelIds { get; init; } = [];
+
     public bool HasMasterCharacter(long masterCharacterId) => MasterCharacterId == masterCharacterId;
 }

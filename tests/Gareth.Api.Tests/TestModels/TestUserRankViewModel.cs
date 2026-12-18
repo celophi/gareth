@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestUserRankViewModel
+public sealed record TestUserRankViewModel
 {
     public long Exp { get; init; }
 

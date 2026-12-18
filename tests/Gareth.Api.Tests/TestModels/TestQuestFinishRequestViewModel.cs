@@ -1,12 +1,16 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestQuestFinishRequestViewModel
+public sealed record TestQuestFinishRequestViewModel
 {
     public long MasterQuestChapterId { get; set; }
 
     public bool? IsCleared { get; set; }
 
     public int? ClearTime { get; set; }
+
+    public List<TestQuestUsedItemViewModel>? ConsumeBattleItems { get; set; }
+
+    public List<long>? MasterTreasureChestIds { get; set; }
 
     public bool? IsIgnoreExp { get; set; }
 

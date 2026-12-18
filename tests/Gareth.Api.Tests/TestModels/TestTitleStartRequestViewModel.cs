@@ -1,6 +1,6 @@
 namespace Gareth.Api.Tests.TestModels;
 
-public record TestTitleStartRequestViewModel
+public sealed record TestTitleStartRequestViewModel
 {
     public int DummyParameter { get; set; }
 

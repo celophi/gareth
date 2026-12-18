@@ -1,6 +1,6 @@
 namespace Gareth.Api.Quests;
 
-public record RankingScoreStructViewModel(
+public sealed record RankingScoreStructViewModel(
     int Rank = 0,
     long MasterQuestEpisodeId = 0,
     long MasterQuestChapterId = 0,
