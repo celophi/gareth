@@ -4,8 +4,6 @@ namespace Gareth.Api.Tests.Common;
 
 public sealed class WebApplicationFactoryFixture : IDisposable
 {
-    private const int BinDepthToRepositoryRoot = 6;
-
     private readonly BehavioralTestContext<Program> _context = new(CommandLineArguments());
 
     public static Dictionary<string, object> CommandLineArguments() => new()
@@ -14,9 +12,9 @@ public sealed class WebApplicationFactoryFixture : IDisposable
         ["ConnectionStrings:Gareth"] = "mongodb://localhost:27017/gareth-behavioral-tests",
         ["Signing:PrivateKeyPath"] = "behavioral-tests-use-a-mock.pem",
         ["Game:CatalogHash"] = string.Empty,
-        ["MasterData:Directory"] = RepositoryPath("build", "master"),
-        ["Cdn:Directory"] = RepositoryPath("build", "cdn"),
-        ["Cdn:ApkPackDirectory"] = RepositoryPath("extracted", "raw", "assets", "assetpack"),
+        ["MasterData:Directory"] = NoGameFiles("master"),
+        ["Cdn:Directory"] = NoGameFiles("cdn"),
+        ["Cdn:ApkPackDirectory"] = NoGameFiles("assetpacks"),
     };
 
     public Mock<T> Mock<T>(MockBehavior behavior = MockBehavior.Default)
@@ -29,6 +27,6 @@ public sealed class WebApplicationFactoryFixture : IDisposable
 
     public void Dispose() => _context.Dispose();
 
-    private static string RepositoryPath(params string[] parts) =>
-        Path.GetFullPath(Path.Combine([AppContext.BaseDirectory, .. Enumerable.Repeat("..", BinDepthToRepositoryRoot), .. parts]));
+    private static string NoGameFiles(string folder) =>
+        Path.Combine(AppContext.BaseDirectory, "no-game-files", folder);
 }
