@@ -226,8 +226,9 @@ public class PlayerQuestDropsTests
     {
         Given("a battle in progress with a drop the game data no longer has");
         var player = Player.Reconstitute(
-            AccountNumber.From(Defaults.AccountNumber), PlayerProfile.Unnamed, [], [], null, Player.StarterPartyId, [], [], 2, [], 0,
-            [], [], [], new QuestBattle(ChapterId, [new QuestEnemyDrops(6, [CandyDropId, 999])]), null, [], 0, [], GameRegion.Americas, PossessionExtensions.None, [], [], UserRank.Starting, [], null, null, Defaults.RegisteredAt);
+            AccountNumber.From(Defaults.AccountNumber), PlayerProfile.Unnamed, TutorialLog.Empty, GameRegion.Americas, UserRank.Starting, Defaults.RegisteredAt,
+            Wallet.Empty, Armory.Empty, Roster.Empty, PartyBook.Starter, new QuestLog([], new QuestBattle(ChapterId, [new QuestEnemyDrops(6, [CandyDropId, 999])]), null),
+            StaminaBars.Full, GiftBox.Empty, new LotteryBook([]), ExchangeLedger.Empty, LoginBonusCalendar.Empty);
 
         When("I clear the quest");
         var outcome = player.FinishQuest(

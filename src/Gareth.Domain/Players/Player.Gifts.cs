@@ -1,53 +1,26 @@
 using Gareth.Domain.Providers;
-using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    public const int CharacterExtendsType = 1;
-    public const int MemoryGemExtendsType = 2;
-    public const int EquipmentExtendsType = 3;
+    public const int CharacterExtendsType = GiftBox.CharacterExtendsType;
+    public const int MemoryGemExtendsType = GiftBox.MemoryGemExtendsType;
+    public const int EquipmentExtendsType = GiftBox.EquipmentExtendsType;
 
-    private const string OverPossessionReasonDefine = "GIFT_OVER_POSSESSION_REASON_ID";
+    public PossessionExtensions Extensions => _giftBox.Extensions;
 
-    private static readonly Dictionary<int, (string Name, string Prefix)> PossessionKinds = new()
-    {
-        [CharacterExtendsType] = ("character", "CHARACTER"),
-        [MemoryGemExtendsType] = ("memory gem", "MEMORY_GEM"),
-        [EquipmentExtendsType] = ("equipment", "EQUIPMENT"),
-    };
+    public IReadOnlyList<GiftRecord> Gifts => _giftBox.Gifts;
 
-    public PossessionExtensions Extensions { get; private set; }
+    public IReadOnlyList<GiftRecord> UnreceivedGifts => _giftBox.Unreceived;
 
-    public IReadOnlyList<GiftRecord> Gifts => _gifts;
-
-    public IReadOnlyList<GiftRecord> UnreceivedGifts => [.. _gifts.Where(gift => !gift.IsReceived)];
-
-    public int CharacterLimit(IMasterDataProvider masterDataProvider) => PossessionLimit(CharacterExtendsType, masterDataProvider);
+    public int CharacterLimit(IMasterDataProvider masterDataProvider) => _giftBox.LimitOf(CharacterExtendsType, masterDataProvider);
 
     public void ExtendPossession(int extendsType, IMasterDataProvider masterDataProvider)
     {
-        if (!PossessionKinds.TryGetValue(extendsType, out var kind))
-        {
-            throw new GameException(GameErrorType.PossessionExtendInvalid, $"There is no box of type {extendsType}.");
-        }
-
-        var limit = PossessionLimit(extendsType, masterDataProvider);
-        var maximum = (int)masterDataProvider.DefineValueOf($"{kind.Prefix}_MAX_POSSESSION_COUNT");
-        if (limit >= maximum)
-        {
-            throw new GameException(
-                GameErrorType.PossessionExtendLimitReached, $"The {kind.Name} box holds {limit}, which is the most it can hold.");
-        }
-
-        SpendGems((int)masterDataProvider.DefineValueOf($"{kind.Prefix}_EXTEND_POSSESSION_REQUIRED_GEM"), $"Extending the {kind.Name} box");
-        Extensions = extendsType switch
-        {
-            CharacterExtendsType => Extensions with { Characters = Extensions.Characters + 1 },
-            MemoryGemExtendsType => Extensions with { MemoryGems = Extensions.MemoryGems + 1 },
-            _ => Extensions with { Equipments = Extensions.Equipments + 1 },
-        };
+        var (gems, purpose) = _giftBox.PriceExtension(extendsType, masterDataProvider);
+        _wallet.SpendGems(gems, purpose);
+        _giftBox.Extend(extendsType);
     }
 
     public GiftReceipt ReceiveGifts(IReadOnlyList<string> giftIds, IMasterDataProvider masterDataProvider, DateTimeOffset now)
@@ -58,13 +31,7 @@ public sealed partial class Player
 
         foreach (var giftId in giftIds.Distinct())
         {
-            var index = _gifts.FindIndex(gift => gift.GiftId == giftId && !gift.IsReceived);
-            if (index < 0)
-            {
-                throw new GameException(GameErrorType.GiftNotFound, $"The player has no gift {giftId} to receive.");
-            }
-
-            var gift = _gifts[index];
+            var gift = _giftBox.UnreceivedGift(giftId);
             if (gift.RewardType == CharacterRewardType)
             {
                 if (AllCharacters().Count + gift.ItemCount > CharacterLimit(masterDataProvider))
@@ -81,8 +48,7 @@ public sealed partial class Player
                 rewards.Add(new QuestRewardMasterInfo(0, 0, gift.RewardType, gift.ItemId, gift.ItemCount));
             }
 
-            _gifts[index] = gift with { ReceivedAt = now };
-            received.Add(_gifts[index]);
+            received.Add(_giftBox.MarkReceived(gift, now));
         }
 
         return new GiftReceipt(received, characters, Grant(rewards, [], 0, now));
@@ -96,29 +62,6 @@ public sealed partial class Player
             return (GrantCharacter(character.MasterCharacterId, character.Rarity, character.MasterWeaponId, now), null);
         }
 
-        var gift = new GiftRecord(
-            $"g{_gifts.Count + 1:D8}",
-            CharacterRewardType,
-            character.MasterCharacterId,
-            1,
-            masterDataProvider.DefineValueOf(OverPossessionReasonDefine),
-            now);
-        _gifts.Add(gift);
-
-        return (null, gift);
-    }
-
-    private int PossessionLimit(int extendsType, IMasterDataProvider masterDataProvider)
-    {
-        var prefix = PossessionKinds[extendsType].Prefix;
-        var start = (int)masterDataProvider.DefineValueOf($"{prefix}_MAX_POSSESSION_COUNT_DEFAULT");
-        var extensions = extendsType switch
-        {
-            CharacterExtendsType => Extensions.Characters,
-            MemoryGemExtendsType => Extensions.MemoryGems,
-            _ => Extensions.Equipments,
-        };
-
-        return start == 0 ? int.MaxValue : start + (extensions * (int)masterDataProvider.DefineValueOf($"{prefix}_EXTEND_POSSESSION_COUNT"));
+        return (null, _giftBox.HoldCharacter(character.MasterCharacterId, masterDataProvider, now));
     }
 }

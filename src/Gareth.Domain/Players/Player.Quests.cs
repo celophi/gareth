@@ -5,10 +5,9 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    public const int MostDefeatsPaid = 99;
+    public const int MostDefeatsPaid = QuestLog.MostDefeatsPaid;
 
-    public QuestChapterRecord QuestChapterAt(long masterQuestChapterId) =>
-        _questChapters.GetValueOrDefault(masterQuestChapterId, QuestChapterRecord.Unplayed(masterQuestChapterId));
+    public QuestChapterRecord QuestChapterAt(long masterQuestChapterId) => _questLog.ChapterAt(masterQuestChapterId);
 
     public QuestBattle StartQuest(
         long masterQuestChapterId,
@@ -24,34 +23,17 @@ public sealed partial class Player
             ChargeStamina(masterDataProvider.GetQuestChapter(masterQuestChapterId), masterDataProvider, now);
         }
 
-        QuestBattle = new QuestBattle(
-            masterQuestChapterId,
-            [
-                .. enemies
-                    .Where(enemy => enemy.MasterQuestDropGroupId != 0)
-                    .DistinctBy(enemy => enemy.EnemyId)
-                    .Select(enemy => new QuestEnemyDrops(
-                        enemy.EnemyId,
-                        [
-                            .. QuestDropRoll.Roll(masterDataProvider.QuestDropsOf(enemy.MasterQuestDropGroupId), randomProvider)
-                                .Where(drop => IsKept(drop.MasterRewardGroupId, masterDataProvider))
-                                .Select(drop => drop.MasterQuestDropId),
-                        ]))
-                    .Where(enemy => enemy.MasterQuestDropIds.Count > 0),
-            ]);
-
-        return QuestBattle;
+        return _questLog.BeginBattle(masterQuestChapterId, enemies, masterDataProvider, randomProvider);
     }
 
     public QuestFinishOutcome FinishQuest(
         QuestPlay play, IMasterDataProvider masterDataProvider, IEquipmentLotteryService equipmentLotteryService, DateTimeOffset now)
     {
-        var (drops, shownDropIds) = SettleQuestDrops(play, masterDataProvider);
-        RecordQuestPlay(play.MasterQuestChapterId, play.IsCleared, play.ClearTime);
-        var newTreasureChests = NewTreasureChestsOf(play, masterDataProvider);
-        RecordOpenedTreasureChests(play.MasterQuestChapterId, newTreasureChests.Select(chest => chest.MasterTreasureChestId));
+        var (drops, shownDropIds) = _questLog.SettleDrops(play, masterDataProvider);
+        _questLog.RecordPlay(play.MasterQuestChapterId, play.IsCleared, play.ClearTime);
+        var newTreasureChests = _questLog.OpenTreasureChests(play, masterDataProvider);
         var masterInfo = masterDataProvider.GetQuestChapter(play.MasterQuestChapterId);
-        var newMissions = AchieveQuestMissions(play, masterInfo, masterDataProvider);
+        var newMissions = _questLog.AchieveMissions(play, masterInfo, masterDataProvider);
         var record = QuestChapterAt(play.MasterQuestChapterId);
         var isFirstCleared = play.IsCleared && record.ClearCount == 1;
         var clearRewards = play.IsCleared ? masterDataProvider.QuestRewardsOf(masterInfo.ClearMasterRewardGroupId) : [];
@@ -64,7 +46,7 @@ public sealed partial class Player
         var grownCharacters = unitExp > 0 ? GrowParty(unitExp, masterDataProvider) : [];
         var userExp = play.IsCleared ? masterInfo.RewardUserExp : 0;
         GainRankExp(userExp, masterDataProvider, now);
-        var usedItems = Items.Use(play.UsedItems);
+        var usedItems = _wallet.UseItems(play.UsedItems);
         var tutorialItems = ReceiveTutorialGifts();
         var granted = Grant(
             [.. clearRewards, .. firstClearRewards, .. treasureChestRewards, .. dropRewards, .. missionRewards],
@@ -84,68 +66,5 @@ public sealed partial class Player
             shownDropIds,
             grownCharacters,
             [.. newMissions.Select(mission => mission.MasterQuestMissionId)]);
-    }
-
-    private static bool IsKept(long masterRewardGroupId, IMasterDataProvider masterDataProvider) =>
-        masterDataProvider.QuestRewardsOf(masterRewardGroupId) is { Count: > 0 } rewards && rewards.All(reward => reward.IsKept);
-
-    private (List<QuestDropMasterInfo> Paid, IReadOnlyList<long> Shown) SettleQuestDrops(
-        QuestPlay play, IMasterDataProvider masterDataProvider)
-    {
-        if (QuestBattle is not { } battle)
-        {
-            return ([], LastPaidQuestDrops is { } last && last.MasterQuestChapterId == play.MasterQuestChapterId
-                ? last.MasterQuestDropIds
-                : []);
-        }
-
-        QuestBattle = null;
-        var paid = play.IsCleared && battle.MasterQuestChapterId == play.MasterQuestChapterId
-            ? DropsOf(battle, play.DefeatedEnemies, masterDataProvider)
-            : [];
-        LastPaidQuestDrops = new PaidQuestDrops(play.MasterQuestChapterId, [.. paid.Select(drop => drop.MasterQuestDropId)]);
-
-        return (paid, LastPaidQuestDrops.MasterQuestDropIds);
-    }
-
-    private static List<QuestDropMasterInfo> DropsOf(
-        QuestBattle battle, IReadOnlyList<QuestEnemyDefeat> defeatedEnemies, IMasterDataProvider masterDataProvider) =>
-    [
-        .. defeatedEnemies
-            .DistinctBy(enemy => enemy.EnemyId)
-            .SelectMany(enemy => Enumerable
-                .Repeat(battle.DropsOf(enemy.EnemyId), Math.Clamp(enemy.DefeatCount, 0, MostDefeatsPaid))
-                .SelectMany(dropIds => dropIds))
-            .Select(masterDataProvider.FindQuestDrop)
-            .OfType<QuestDropMasterInfo>(),
-    ];
-
-    private void RecordQuestPlay(long masterQuestChapterId, bool cleared, int clearTime) =>
-        _questChapters[masterQuestChapterId] = QuestChapterAt(masterQuestChapterId).Played(cleared, clearTime);
-
-    private void RecordOpenedTreasureChests(long masterQuestChapterId, IEnumerable<long> masterTreasureChestIds)
-    {
-        var record = QuestChapterAt(masterQuestChapterId);
-        _questChapters[masterQuestChapterId] = record with
-        {
-            MasterTreasureChestIds = [.. record.MasterTreasureChestIds.Union(masterTreasureChestIds)],
-        };
-    }
-
-    private List<TreasureChestMasterInfo> NewTreasureChestsOf(QuestPlay play, IMasterDataProvider masterDataProvider)
-    {
-        if (!play.IsCleared || play.OpenedTreasureChestIds.Count == 0)
-        {
-            return [];
-        }
-
-        var newIds = play.OpenedTreasureChestIds.Except(QuestChapterAt(play.MasterQuestChapterId).MasterTreasureChestIds).ToHashSet();
-
-        return
-        [
-            .. masterDataProvider.TreasureChestsOf(play.MasterQuestChapterId)
-                .Where(chest => newIds.Contains(chest.MasterTreasureChestId))
-                .Where(chest => IsKept(chest.MasterRewardGroupId, masterDataProvider)),
-        ];
     }
 }

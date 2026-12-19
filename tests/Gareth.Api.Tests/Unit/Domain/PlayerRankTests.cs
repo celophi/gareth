@@ -1,4 +1,5 @@
 using Gareth.Domain.Equipments;
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -104,9 +105,9 @@ public class PlayerRankTests
             });
         _masterDataProviderMock.Setup(a => a.DefineValueOf(It.IsAny<string>())).Returns(300);
         var player = Player.Reconstitute(
-            AccountNumber.From(Defaults.AccountNumber), PlayerProfile.Unnamed, [], [], null, Player.StarterPartyId, [], [], 2, [], 0,
-            [], [], [], null, null, [], 0, [], GameRegion.Americas, PossessionExtensions.None, [], [], UserRank.Starting, [],
-            new StaminaGauge(4, Defaults.UtcNow), new StaminaGauge(90, Defaults.UtcNow), Defaults.RegisteredAt);
+            AccountNumber.From(Defaults.AccountNumber), PlayerProfile.Unnamed, TutorialLog.Empty, GameRegion.Americas, UserRank.Starting, Defaults.RegisteredAt,
+            Wallet.Empty, Armory.Empty, Roster.Empty, PartyBook.Starter, QuestLog.Empty,
+            new StaminaBars(new StaminaGauge(4, Defaults.UtcNow), new StaminaGauge(90, Defaults.UtcNow)), GiftBox.Empty, new LotteryBook([]), ExchangeLedger.Empty, LoginBonusCalendar.Empty);
 
         When("I clear it");
         player.FinishQuest(new QuestPlay(ChapterId, true, 1000, [], [], []), _masterDataProviderMock.Object, _equipmentLotteryServiceMock.Object, Defaults.UtcNow);

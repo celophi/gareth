@@ -1,3 +1,5 @@
+using Gareth.Domain.Equipments;
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
 using Gareth.Domain.SharedKernel;
 
@@ -12,32 +14,20 @@ public class PlayerPartiesAndLotteriesTests
         Player.Reconstitute(
             AccountNumber.From(Defaults.AccountNumber),
             PlayerProfile.Unnamed,
-            completedTutorialIds,
-            [],
-            parties,
-            Player.StarterPartyId,
-            [],
-            [],
-            2,
-            [],
-            0,
-            [],
-            [],
-            [],
-            null,
-            null,
-            [],
-            0,
-            [],
+            new TutorialLog(completedTutorialIds),
             GameRegion.Americas,
-            PossessionExtensions.None,
-            [],
-            [],
             UserRank.Starting,
-            [],
-            null,
-            null,
-            Defaults.RegisteredAt);
+            Defaults.RegisteredAt,
+            Wallet.Empty,
+            Armory.Empty,
+            Roster.Empty,
+            new PartyBook(parties, Player.StarterPartyId),
+            QuestLog.Empty,
+            StaminaBars.Full,
+            GiftBox.Empty,
+            new LotteryBook([]),
+            ExchangeLedger.Empty,
+            LoginBonusCalendar.Empty);
 
     [Fact(DisplayName = "Setting no parties should keep the parties the player already has")]
     public void Test1()

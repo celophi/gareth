@@ -13,13 +13,12 @@ public sealed partial class Player
         IEquipmentLotteryService equipmentLotteryService,
         DateTimeOffset now)
     {
-        List<long> completed = [.. masterTutorialIds.Distinct().Except(_completedTutorialIds)];
-        _completedTutorialIds.AddRange(completed);
+        var completed = _tutorialLog.Complete(masterTutorialIds);
 
         return Grant([.. completed.SelectMany(masterDataProvider.TutorialRewardsOf)], 0, equipmentLotteryService, now);
     }
 
-    public IReadOnlyList<Balance> ReceiveTutorialGifts() => Items.Receive(BattleItemTutorial.GiftFor(this));
+    public IReadOnlyList<Balance> ReceiveTutorialGifts() => _wallet.ReceiveItems(BattleItemTutorial.GiftFor(this));
 
     public TutorialCharacterChoice ChooseTutorialCharacter(
         long masterCharacterId, IMasterDataProvider masterDataProvider, DateTimeOffset now)

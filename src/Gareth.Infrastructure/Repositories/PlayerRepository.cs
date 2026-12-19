@@ -207,48 +207,37 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
     private static Player Unmap(PlayerDataModel data) => Player.Reconstitute(
         AccountNumber.From(data.Number),
         new PlayerProfile(data.Name, data.Comment, (Gender)data.Gender, data.FavoriteMasterCharacterId),
-        data.CompletedTutorialIds,
-        data.Characters.Select(character => new CharacterRecord(
-            character.CharacterId,
-            character.MasterCharacterId,
-            character.Rarity,
-            character.Level,
-            character.Exp,
-            character.MasterWeaponId,
-            DateTimeOffset.FromUnixTimeSeconds(character.RegisteredAt))
-        {
-            StatusItems = [.. character.StatusItems.Select(Unmap)],
-            StrategyIds = character.StrategyIds,
-            IsLocked = character.IsLocked,
-        }),
-        data.Parties is null ? null : [.. data.Parties.Select(party => new Party(
-            party.PartyId,
-            party.Slots.Select(slot => new PartySlot(
-                slot.MainCharacterId,
-                slot.SubCharacterId,
-                slot.MainScore,
-                slot.SubScore)).ToList(),
-            party.MasterItemIds,
-            party.MasterUserTitleId,
-            party.MasterUserTitleIdForEfficacy,
-            party.Score))],
-        data.SelectedPartyId,
-        data.QuestChapters.Select(chapter => new QuestChapterRecord(
-            chapter.MasterQuestChapterId,
-            chapter.PlayCount,
-            chapter.ClearCount,
-            chapter.ClearTime,
-            chapter.ClearedMissionIds,
-            chapter.TreasureChestIds)),
-        data.Lotteries.Select(lottery => new LotteryRecord(
-            lottery.MasterLotteryId,
-            lottery.DrawCount,
-            DateTimeOffset.FromUnixTimeSeconds(lottery.LastDrawAt),
-            DateTimeOffset.FromUnixTimeSeconds(lottery.RegisteredAt),
-            lottery.DailyDrawCount,
-            lottery.Step,
-            lottery.Point)),
-        data.CharacterSequence,
+        new TutorialLog(data.CompletedTutorialIds),
+        GameRegion.FromCode(data.Region) ?? GameRegion.Americas,
+        new UserRank(data.RankExp, Math.Max(1, data.RankLevel)),
+        DateTimeOffset.FromUnixTimeSeconds(data.RegisteredAt),
+        new Wallet(data.Gems, data.Items.Select(Unmap), data.Points.Select(Unmap)),
+        ArmoryOf(data),
+        RosterOf(data),
+        PartyBookOf(data),
+        QuestLogOf(data),
+        new StaminaBars(Unmap(data.Stamina), Unmap(data.EventStamina)),
+        GiftBoxOf(data),
+        new LotteryBook(
+            data.Lotteries.Select(lottery => new LotteryRecord(
+                lottery.MasterLotteryId,
+                lottery.DrawCount,
+                DateTimeOffset.FromUnixTimeSeconds(lottery.LastDrawAt),
+                DateTimeOffset.FromUnixTimeSeconds(lottery.RegisteredAt),
+                lottery.DailyDrawCount,
+                lottery.Step,
+                lottery.Point))),
+        new ExchangeLedger(
+            data.Exchanges.Select(exchange => new ExchangeRecord(
+                exchange.MasterExchangeItemId, exchange.Count, DateTimeOffset.FromUnixTimeSeconds(exchange.CountedAt)))),
+        new LoginBonusCalendar(
+            data.LoginBonuses.Select(loginBonus => new LoginBonusRecord(
+                loginBonus.MasterLoginBonusId,
+                loginBonus.LastReceivedLap,
+                loginBonus.LastReceivedDay,
+                DateTimeOffset.FromUnixTimeSeconds(loginBonus.LastReceivedAt)))));
+
+    private static Armory ArmoryOf(PlayerDataModel data) => new(
         data.Equipments.Select(equipment => new EquipmentRecord(
             equipment.EquipmentId,
             equipment.MasterEquipmentId,
@@ -265,26 +254,24 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             equipment.CharacterId,
             equipment.IsLocked,
             DateTimeOffset.FromUnixTimeSeconds(equipment.RegisteredAt))),
-        data.EquipmentSequence,
-        data.Items.Select(Unmap),
-        data.Points.Select(Unmap),
-        data.ManaBoards.Select(board => new ManaBoard(board.CharacterId, board.UnlockedPanelIds)),
+        data.EquipmentSequence);
+
+    private static QuestLog QuestLogOf(PlayerDataModel data) => new(
+        data.QuestChapters.Select(chapter => new QuestChapterRecord(
+            chapter.MasterQuestChapterId,
+            chapter.PlayCount,
+            chapter.ClearCount,
+            chapter.ClearTime,
+            chapter.ClearedMissionIds,
+            chapter.TreasureChestIds)),
         data.QuestBattle is null ? null : new QuestBattle(
             data.QuestBattle.MasterQuestChapterId,
             [.. data.QuestBattle.Enemies.Select(enemy => new QuestEnemyDrops(enemy.EnemyId, enemy.MasterQuestDropIds))]),
         data.LastPaidQuestDrops is null
             ? null
-            : new PaidQuestDrops(data.LastPaidQuestDrops.MasterQuestChapterId, data.LastPaidQuestDrops.MasterQuestDropIds),
-        data.LoginBonuses.Select(loginBonus => new LoginBonusRecord(
-            loginBonus.MasterLoginBonusId,
-            loginBonus.LastReceivedLap,
-            loginBonus.LastReceivedDay,
-            DateTimeOffset.FromUnixTimeSeconds(loginBonus.LastReceivedAt))),
-        data.Gems,
-        data.Exchanges.Select(exchange => new ExchangeRecord(
-            exchange.MasterExchangeItemId, exchange.Count, DateTimeOffset.FromUnixTimeSeconds(exchange.CountedAt))),
-        GameRegion.FromCode(data.Region) ?? GameRegion.Americas,
-        new PossessionExtensions(data.ExtendCharacterCount, data.ExtendMemoryGemCount, data.ExtendEquipmentCount),
+            : new PaidQuestDrops(data.LastPaidQuestDrops.MasterQuestChapterId, data.LastPaidQuestDrops.MasterQuestDropIds));
+
+    private static GiftBox GiftBoxOf(PlayerDataModel data) => new(
         data.Gifts.Select(gift => new GiftRecord(
             gift.GiftId,
             gift.RewardType,
@@ -293,6 +280,22 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             gift.MasterReasonId,
             DateTimeOffset.FromUnixTimeSeconds(gift.RegisteredAt),
             gift.ReceivedAt is { } receivedAt ? DateTimeOffset.FromUnixTimeSeconds(receivedAt) : null)),
+        new PossessionExtensions(data.ExtendCharacterCount, data.ExtendMemoryGemCount, data.ExtendEquipmentCount));
+
+    private static Roster RosterOf(PlayerDataModel data) => new(
+        data.Characters.Select(character => new CharacterRecord(
+            character.CharacterId,
+            character.MasterCharacterId,
+            character.Rarity,
+            character.Level,
+            character.Exp,
+            character.MasterWeaponId,
+            DateTimeOffset.FromUnixTimeSeconds(character.RegisteredAt))
+        {
+            StatusItems = [.. character.StatusItems.Select(Unmap)],
+            StrategyIds = character.StrategyIds,
+            IsLocked = character.IsLocked,
+        }),
         data.StarterCharacters.Select(starter => new CharacterProgress(
             starter.CharacterId, starter.Level, starter.Exp, [.. starter.StatusItems.Select(Unmap)])
         {
@@ -300,9 +303,21 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             StrategyIds = starter.StrategyIds,
             IsLocked = starter.IsLocked,
         }),
-        new UserRank(data.RankExp, Math.Max(1, data.RankLevel)),
+        data.CharacterSequence,
         data.Weapons.Select(weapon => new PlayerWeapon(weapon.MasterWeaponId, DateTimeOffset.FromUnixTimeSeconds(weapon.RegisteredAt))),
-        Unmap(data.Stamina),
-        Unmap(data.EventStamina),
-        DateTimeOffset.FromUnixTimeSeconds(data.RegisteredAt));
+        data.ManaBoards.Select(board => new ManaBoard(board.CharacterId, board.UnlockedPanelIds)));
+
+    private static PartyBook PartyBookOf(PlayerDataModel data) => new(
+        data.Parties is null ? null : [.. data.Parties.Select(party => new Party(
+            party.PartyId,
+            party.Slots.Select(slot => new PartySlot(
+                slot.MainCharacterId,
+                slot.SubCharacterId,
+                slot.MainScore,
+                slot.SubScore)).ToList(),
+            party.MasterItemIds,
+            party.MasterUserTitleId,
+            party.MasterUserTitleIdForEfficacy,
+            party.Score))],
+        data.SelectedPartyId);
 }

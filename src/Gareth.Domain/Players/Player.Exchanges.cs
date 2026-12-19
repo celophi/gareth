@@ -7,27 +7,14 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    private const int CharacterRewardType = 3;
+    private const int CharacterRewardType = GiftBox.CharacterRewardType;
 
-    public IReadOnlyCollection<ExchangeRecord> Exchanges => _exchanges.Values;
+    public IReadOnlyCollection<ExchangeRecord> Exchanges => _exchangeLedger.Records;
 
     public ExchangeOutcome Exchange(
         ExchangeItemMasterInfo item, int count, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
-        if (count <= 0)
-        {
-            throw new GameException(GameErrorType.ExchangeInvalid, $"Exchange {item.MasterExchangeItemId} asks for {count}.");
-        }
-
-        EnsureUnlocked(item, masterDataProvider, now);
-
-        var exchanged = ExchangedCountOf(item, now);
-        if (item.IsLimited && exchanged + count > item.LimitCount)
-        {
-            throw new GameException(
-                GameErrorType.ExchangeLimitReached,
-                $"Exchange {item.MasterExchangeItemId} allows {item.LimitCount}; the player has {exchanged} and asks for {count}.");
-        }
+        var exchanged = _exchangeLedger.CheckExchange(item, count, masterDataProvider, Region, now);
 
         var rewards = masterDataProvider.QuestRewardsOf(item.MasterRewardGroupId);
         if (rewards.Any(reward => reward.RewardType is not (CharacterRewardType or QuestRewardMasterInfo.GemRewardType
@@ -59,8 +46,7 @@ public sealed partial class Player
             0,
             now);
 
-        var record = new ExchangeRecord(item.MasterExchangeItemId, exchanged + count, now);
-        _exchanges[item.MasterExchangeItemId] = record;
+        var record = _exchangeLedger.Record(item, exchanged + count, now);
 
         return new ExchangeOutcome(
             record,
@@ -74,47 +60,19 @@ public sealed partial class Player
         };
     }
 
-    private int ExchangedCountOf(ExchangeItemMasterInfo item, DateTimeOffset now) =>
-        _exchanges.TryGetValue(item.MasterExchangeItemId, out var record) ? record.CountAt(item.ResetType, now, Region) : 0;
-
-    private void EnsureUnlocked(ExchangeItemMasterInfo item, IMasterDataProvider masterDataProvider, DateTimeOffset now)
-    {
-        if (item.UnlockTargetMasterExchangeItemId == 0)
-        {
-            return;
-        }
-
-        var target = masterDataProvider.FindExchangeItem(item.UnlockTargetMasterExchangeItemId);
-        if (target is { IsLimited: true } && ExchangedCountOf(target, now) < target.LimitCount)
-        {
-            throw new GameException(
-                GameErrorType.ExchangeLocked,
-                $"Exchange {item.MasterExchangeItemId} opens when exchange {target.MasterExchangeItemId} is sold out.");
-        }
-    }
-
     private IReadOnlyList<Balance> SpendOnExchange(ExchangeItemMasterInfo item, int cost)
     {
         switch (item.ConsumeType)
         {
             case ExchangeItemMasterInfo.GemConsumeType:
-                SpendGems(cost, $"Exchange {item.MasterExchangeItemId}");
+                _wallet.SpendGems(cost, $"Exchange {item.MasterExchangeItemId}");
                 return [];
             case ExchangeItemMasterInfo.PointConsumeType:
-                if (!Points.TrySpend([new Balance(item.ConsumeItemId, cost)]))
-                {
-                    throw new GameException(
-                        item.ConsumeItemId == Balances.LucrePointId ? GameErrorType.LucreInsufficient : GameErrorType.PointsInsufficient,
-                        $"Exchange {item.MasterExchangeItemId} costs {cost} of point {item.ConsumeItemId}.");
-                }
-
-                return [Points.Of(item.ConsumeItemId)];
+                return [_wallet.SpendPoint(
+                    new Balance(item.ConsumeItemId, cost), $"Exchange {item.MasterExchangeItemId} costs {cost} of point {item.ConsumeItemId}.")];
             default:
-                if (!Items.TrySpend([new Balance(item.ConsumeItemId, cost)]))
-                {
-                    throw new GameException(
-                        GameErrorType.ItemsInsufficient, $"Exchange {item.MasterExchangeItemId} costs {cost} of item {item.ConsumeItemId}.");
-                }
+                _wallet.SpendItems(
+                    [new Balance(item.ConsumeItemId, cost)], $"Exchange {item.MasterExchangeItemId} costs {cost} of item {item.ConsumeItemId}.");
 
                 return [Items.Of(item.ConsumeItemId)];
         }

@@ -14,12 +14,8 @@ public sealed partial class Player
             throw new GameException(GameErrorType.ItemNotSellable);
         }
 
-        if (!Items.TrySpend([sold]))
-        {
-            throw new GameException(GameErrorType.ItemsInsufficient);
-        }
-
-        Points.Receive([new Balance(Balances.LucrePointId, price * sold.Quantity)]);
+        _wallet.SpendItems([sold]);
+        _wallet.ReceivePoints([new Balance(Balances.LucrePointId, price * sold.Quantity)]);
 
         return new ItemSale(Items.Of(sold.MasterId), Points.Of(Balances.LucrePointId));
     }
@@ -37,13 +33,13 @@ public sealed partial class Player
         IReadOnlyList<QuestRewardMasterInfo> received, IReadOnlyList<LotteryEquipmentRoll> rolls, int lucre, DateTimeOffset now)
     {
         var gems = QuantitiesOf(received, QuestRewardMasterInfo.GemRewardType).Sum(balance => balance.Quantity);
-        Gems = Math.Min(Gems + gems, GemLimit);
+        _wallet.ReceiveGems(gems);
 
         return new(
             received,
             rolls,
-            Items.Receive(QuantitiesOf(received, QuestRewardMasterInfo.ItemRewardType)),
-            Points.Receive(
+            _wallet.ReceiveItems(QuantitiesOf(received, QuestRewardMasterInfo.ItemRewardType)),
+            _wallet.ReceivePoints(
                 QuantitiesOf(received, QuestRewardMasterInfo.PointRewardType).Append(new Balance(Balances.LucrePointId, lucre))),
             gems > 0 ? Gems : null)
         {

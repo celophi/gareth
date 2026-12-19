@@ -1,3 +1,4 @@
+using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
@@ -78,8 +79,9 @@ public class PlayerLotteryPointsTests
 
     private static Player PlayerWith(params Balance[] items) =>
         Player.Reconstitute(
-            AccountNumber.From(Defaults.AccountNumber), PlayerProfile.Unnamed, [], [], null, Player.StarterPartyId, [], [], 2, [], 0,
-            items, [], [], null, null, [], 0, [], GameRegion.Americas, PossessionExtensions.None, [], [], UserRank.Starting, [], null, null, Defaults.RegisteredAt);
+            AccountNumber.From(Defaults.AccountNumber), PlayerProfile.Unnamed, TutorialLog.Empty, GameRegion.Americas, UserRank.Starting, Defaults.RegisteredAt,
+            new Wallet(0, items, []), Armory.Empty, Roster.Empty, PartyBook.Starter, QuestLog.Empty,
+            StaminaBars.Full, GiftBox.Empty, new LotteryBook([]), ExchangeLedger.Empty, LoginBonusCalendar.Empty);
 
     #endregion
 }

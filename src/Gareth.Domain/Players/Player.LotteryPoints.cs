@@ -20,7 +20,7 @@ public sealed partial class Player
 
             rewards.AddRange(masterDataProvider.QuestRewardsOf(pointItem.AutoExchangeMasterRewardGroupId)
                 .Select(reward => reward with { Quantity = reward.Quantity * held * pointItem.AutoExchangeRate }));
-            closed.AddRange(Items.Use([new Balance(pointItem.MasterLotteryPointItemId, held)]));
+            closed.AddRange(_wallet.UseItems([new Balance(pointItem.MasterLotteryPointItemId, held)]));
         }
 
         var granted = Grant(rewards, [], 0, now);
