@@ -42,7 +42,7 @@ public static class ClientPatches
         ],
         [
             .. Regions.Select(region => new LiteralTemplate(
-                $"api_host_{region}", $"https://api-{region}.seiken-eom.wfs.games/", LiteralTarget.Server, "The game API address.")),
+                $"api_host_{region}", $"https://api-{region}.seiken-eom.wfs.games/", LiteralTarget.Api, "The game API address, tagged with the region.", region)),
             new("maintenance_url",
                 "https://storage.googleapis.com/seiken-eom-assets/maintenance/8d161e6058d5389e3d5ceed0e5faf61574b30e21",
                 LiteralTarget.Maintenance,

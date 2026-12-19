@@ -8,4 +8,14 @@ public sealed record QuestChapterMasterInfo(
     int RewardUnitExp,
     int RewardGold,
     long FirstClearMasterRewardGroupId,
-    long ClearMasterRewardGroupId);
+    long ClearMasterRewardGroupId,
+    int MasterQuestMissionGroupId,
+    long MasterQuestTimeRankId,
+    int StaminaType = QuestChapterMasterInfo.NormalStaminaType)
+{
+    public const int NormalStaminaType = 1;
+
+    public const int EventStaminaType = 2;
+
+    public bool UsesEventStamina => StaminaType == EventStaminaType;
+}

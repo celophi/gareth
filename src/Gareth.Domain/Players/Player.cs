@@ -6,58 +6,61 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    public const int StarterStamina = 50;
-    public const int StarterPartyId = 1;
+    public const int StarterPartyId = PartyBook.StarterPartyId;
 
-    public const int PartyMaxCount = 7;
-    public const int PartySlotCount = 3;
+    public const int PartyMaxCount = PartyBook.MaxCount;
+    public const int PartySlotCount = PartyBook.SlotCount;
 
-    public const long TutorialLotteryId = 6002000101;
+    public const long TutorialLotteryId = LotteryBook.TutorialLotteryId;
 
     public const long TutorialLotteryStepId = 14001000012;
 
-    private readonly List<long> _completedTutorialIds;
-    private readonly List<CharacterRecord> _characters;
-    private List<Party>? _parties;
-    private readonly Dictionary<long, QuestChapterRecord> _questChapters;
-    private readonly Dictionary<long, LotteryRecord> _lotteries;
-    private readonly List<EquipmentRecord> _equipments;
-    private readonly Dictionary<string, IReadOnlyList<long>> _manaBoards;
-    private int _characterSeq;
-    private int _equipmentSeq;
+    private readonly TutorialLog _tutorialLog;
+    private readonly Wallet _wallet;
+    private readonly Armory _armory;
+    private readonly Roster _roster;
+    private readonly PartyBook _partyBook;
+    private readonly QuestLog _questLog;
+    private readonly StaminaBars _staminaBars;
+    private readonly GiftBox _giftBox;
+    private readonly LotteryBook _lotteryBook;
+    private readonly ExchangeLedger _exchangeLedger;
+    private readonly LoginBonusCalendar _loginBonusCalendar;
 
     private Player(
         AccountNumber number,
         PlayerProfile profile,
-        IEnumerable<long> completedTutorialIds,
-        IEnumerable<CharacterRecord> characters,
-        IReadOnlyList<Party>? parties,
-        int selectedPartyId,
-        IEnumerable<QuestChapterRecord> questChapters,
-        IEnumerable<LotteryRecord> lotteries,
-        int characterSeq,
-        IEnumerable<EquipmentRecord> equipments,
-        int equipmentSeq,
-        IEnumerable<Balance> items,
-        IEnumerable<Balance> points,
-        IEnumerable<ManaBoard> manaBoards,
-        DateTimeOffset registeredAt)
+        TutorialLog tutorialLog,
+        GameRegion region,
+        UserRank rank,
+        DateTimeOffset registeredAt,
+        Wallet wallet,
+        Armory armory,
+        Roster roster,
+        PartyBook partyBook,
+        QuestLog questLog,
+        StaminaBars staminaBars,
+        GiftBox giftBox,
+        LotteryBook lotteryBook,
+        ExchangeLedger exchangeLedger,
+        LoginBonusCalendar loginBonusCalendar)
     {
         Number = number;
         Profile = profile;
-        _completedTutorialIds = [.. completedTutorialIds];
-        _characters = [.. characters];
-        _parties = parties is null ? null : [.. parties];
-        SelectedPartyId = selectedPartyId;
-        _questChapters = questChapters.ToDictionary(chapter => chapter.MasterQuestChapterId);
-        _lotteries = lotteries.ToDictionary(lottery => lottery.MasterLotteryId);
-        _characterSeq = characterSeq;
-        _equipments = [.. equipments];
-        _equipmentSeq = equipmentSeq;
-        Items = new Balances(items, Balances.ItemLimit);
-        Points = new Balances(points, Balances.PointLimit);
-        _manaBoards = manaBoards.ToDictionary(board => board.CharacterId, board => board.UnlockedPanelIds);
+        _tutorialLog = tutorialLog;
+        Region = region;
+        Rank = rank;
         RegisteredAt = registeredAt;
+        _wallet = wallet;
+        _armory = armory;
+        _roster = roster;
+        _partyBook = partyBook;
+        _questLog = questLog;
+        _staminaBars = staminaBars;
+        _giftBox = giftBox;
+        _lotteryBook = lotteryBook;
+        _exchangeLedger = exchangeLedger;
+        _loginBonusCalendar = loginBonusCalendar;
     }
 
     public AccountNumber Number { get; }
@@ -66,91 +69,89 @@ public sealed partial class Player
 
     public PlayerProfile Profile { get; private set; }
 
-    public IReadOnlyList<long> CompletedTutorialIds => _completedTutorialIds;
+    public IReadOnlyList<long> CompletedTutorialIds => _tutorialLog.CompletedIds;
 
-    public IReadOnlyList<CharacterRecord> Characters => _characters;
+    public IReadOnlyList<CharacterRecord> Characters => _roster.Characters;
 
-    public IReadOnlyList<Party>? Parties => _parties;
+    public IReadOnlyList<Party>? Parties => _partyBook.Parties;
 
-    public int SelectedPartyId { get; private set; }
+    public int SelectedPartyId => _partyBook.SelectedPartyId;
 
-    public IReadOnlyCollection<QuestChapterRecord> QuestChapters => _questChapters.Values;
+    public IReadOnlyCollection<QuestChapterRecord> QuestChapters => _questLog.Chapters;
 
-    public IReadOnlyCollection<LotteryRecord> Lotteries => _lotteries.Values;
+    public IReadOnlyCollection<LotteryRecord> Lotteries => _lotteryBook.Records;
 
-    public int CharacterSeq => _characterSeq;
+    public int CharacterSeq => _roster.Sequence;
 
-    public IReadOnlyList<EquipmentRecord> Equipments => _equipments;
+    public IReadOnlyList<EquipmentRecord> Equipments => _armory.Pieces;
 
-    public int EquipmentSeq => _equipmentSeq;
+    public int EquipmentSeq => _armory.Sequence;
 
-    public Balances Items { get; }
+    public Balances Items => _wallet.Items;
 
-    public Balances Points { get; }
+    public Balances Points => _wallet.Points;
 
-    public IReadOnlyList<ManaBoard> ManaBoards => [.. _manaBoards.Select(board => new ManaBoard(board.Key, board.Value))];
+    public IReadOnlyList<ManaBoard> ManaBoards => _roster.ManaBoards;
+
+    public QuestBattle? QuestBattle => _questLog.Battle;
+
+    public PaidQuestDrops? LastPaidQuestDrops => _questLog.LastPaidDrops;
+
+    public int Gems => _wallet.Gems;
+
+    public GameRegion Region { get; private set; }
+
+    public UserRank Rank { get; private set; }
 
     public DateTimeOffset RegisteredAt { get; }
 
     public static Player Enroll(AccountNumber number, DateTimeOffset enrolledAt) =>
-        new(number, PlayerProfile.Unnamed, [], [], null, StarterPartyId, [],
-            [new LotteryRecord(TutorialLotteryId, 0, enrolledAt, enrolledAt)], 2, [], 0, [], [], [], enrolledAt);
+        new(
+            number,
+            PlayerProfile.Unnamed,
+            TutorialLog.Empty,
+            GameRegion.Americas,
+            UserRank.Starting,
+            enrolledAt,
+            Wallet.Empty,
+            Armory.Empty,
+            Roster.Empty,
+            PartyBook.Starter,
+            QuestLog.Empty,
+            StaminaBars.Full,
+            GiftBox.Empty,
+            LotteryBook.StartingAt(enrolledAt),
+            ExchangeLedger.Empty,
+            LoginBonusCalendar.Empty);
 
     public static Player Reconstitute(
         AccountNumber number,
         PlayerProfile profile,
-        IEnumerable<long> completedTutorialIds,
-        IEnumerable<CharacterRecord> characters,
-        IReadOnlyList<Party>? parties,
-        int selectedPartyId,
-        IEnumerable<QuestChapterRecord> questChapters,
-        IEnumerable<LotteryRecord> lotteries,
-        int characterSeq,
-        IEnumerable<EquipmentRecord> equipments,
-        int equipmentSeq,
-        IEnumerable<Balance> items,
-        IEnumerable<Balance> points,
-        IEnumerable<ManaBoard> manaBoards,
-        DateTimeOffset registeredAt)
+        TutorialLog tutorialLog,
+        GameRegion region,
+        UserRank rank,
+        DateTimeOffset registeredAt,
+        Wallet wallet,
+        Armory armory,
+        Roster roster,
+        PartyBook partyBook,
+        QuestLog questLog,
+        StaminaBars staminaBars,
+        GiftBox giftBox,
+        LotteryBook lotteryBook,
+        ExchangeLedger exchangeLedger,
+        LoginBonusCalendar loginBonusCalendar)
     {
-        var completed = completedTutorialIds.ToList();
-        var lotteryRecords = lotteries.ToList();
-
-        if (lotteryRecords.All(lottery => lottery.MasterLotteryId != TutorialLotteryId))
-        {
-            var drawCount = completed.Contains(TutorialLotteryStepId) ? 1 : 0;
-            lotteryRecords.Add(new LotteryRecord(TutorialLotteryId, drawCount, registeredAt, registeredAt, drawCount));
-        }
+        lotteryBook.RestoreTutorial(tutorialLog.Has(TutorialLotteryStepId), registeredAt);
 
         return new(
-            number, profile, completed, characters, parties, selectedPartyId,
-            questChapters, lotteryRecords, characterSeq, equipments, equipmentSeq, items, points, manaBoards, registeredAt);
+            number, profile, tutorialLog, region, rank, registeredAt,
+            wallet, armory, roster, partyBook, questLog, staminaBars, giftBox, lotteryBook, exchangeLedger, loginBonusCalendar);
     }
 
-    public UserStatus StatusAt(DateTimeOffset now) => new(
-        Profile,
-        UserRank.Starting,
-        Stamina.Full(StarterStamina, now),
-        Stamina.Full(StarterStamina, now),
-        SelectedPartyId,
-        StarterPartyId,
-        RegisteredAt);
+    public IReadOnlyList<CharacterRecord> AllCharacters() => _roster.All(Profile.Gender, RegisteredAt);
 
-    public IReadOnlyList<CharacterRecord> AllCharacters() =>
-        [
-            .. new[]
-                {
-                    StarterRoster.Avatar(Profile.Gender, RegisteredAt),
-                    StarterRoster.Companion(RegisteredAt),
-                    StarterRoster.SecondCompanion(RegisteredAt),
-                }
-                .Concat(_characters)
-                .Select(character => character with { ManaBoardPanelIds = _manaBoards.GetValueOrDefault(character.CharacterId, []) }),
-        ];
-
-    public CharacterRecord CharacterOf(string characterId) =>
-        AllCharacters().FirstOrDefault(character => character.CharacterId == characterId)
-            ?? throw new GameException(GameErrorType.CharacterNotFound);
+    public CharacterRecord CharacterOf(string characterId) => _roster.Of(characterId, Profile.Gender, RegisteredAt);
 
     public bool HasCharacter(long masterCharacterId) => AllCharacters().Any(c => c.HasMasterCharacter(masterCharacterId));
 
@@ -165,14 +166,8 @@ public sealed partial class Player
         };
     }
 
-    internal CharacterRecord GrantCharacter(long masterCharacterId, int rarity, long masterWeaponId, DateTimeOffset at)
-    {
-        _characterSeq += 1;
-        var character = new CharacterRecord($"c{_characterSeq:D8}", masterCharacterId, rarity, 1, 0, masterWeaponId, at);
-        _characters.Add(character);
-
-        return character;
-    }
+    internal CharacterRecord GrantCharacter(long masterCharacterId, int rarity, long masterWeaponId, DateTimeOffset at) =>
+        _roster.Add(masterCharacterId, rarity, masterWeaponId, at);
 
     public override bool Equals(object? obj) => obj is Player other && other.Number == Number;
 

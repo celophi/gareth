@@ -30,9 +30,9 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
                 PartyId = 2,
                 Slots =
                 [
-                    new TestPartySlotRequestViewModel { MainCharacterId = "c00000002", SubCharacterId = "", MainScore = 10, SubScore = 0 },
-                    new TestPartySlotRequestViewModel { MainCharacterId = "c00000001", SubCharacterId = "", MainScore = 20, SubScore = 0 },
-                    new TestPartySlotRequestViewModel { MainCharacterId = "", SubCharacterId = "", MainScore = 0, SubScore = 0 },
+                    new TestPartySlotRequestViewModel { MainCharacterId = "c00000002", SubCharacterId = string.Empty, MainScore = 10, SubScore = 0 },
+                    new TestPartySlotRequestViewModel { MainCharacterId = "c00000001", SubCharacterId = string.Empty, MainScore = 20, SubScore = 0 },
+                    new TestPartySlotRequestViewModel { MainCharacterId = string.Empty, SubCharacterId = string.Empty, MainScore = 0, SubScore = 0 },
                 ],
                 MasterItemIds = [41],
                 MasterUserTitleId = 7,
@@ -78,9 +78,9 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
         expectedParties[1] = new PartyStructViewModel(
             2,
             [
-                new PartySlotStructViewModel("c00000002", "", 10, 0),
-                new PartySlotStructViewModel("c00000001", "", 20, 0),
-                new PartySlotStructViewModel("", "", 0, 0),
+                new PartySlotStructViewModel("c00000002", string.Empty, 10, 0),
+                new PartySlotStructViewModel("c00000001", string.Empty, 20, 0),
+                new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0),
             ],
             [41],
             7,
@@ -155,7 +155,7 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
         Then("I expect party two with an empty slot and zero values");
         var body = await response.ReadGameContentAsAsync<PartySetsResponseViewModel>();
         body.UpdatedParties[1].Should().BeEquivalentTo(
-            new PartyStructViewModel(2, [new PartySlotStructViewModel("", "", 0, 0)], [], 0, 0, 0));
+            new PartyStructViewModel(2, [new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0)], [], 0, 0, 0));
     }
 
     [Fact(DisplayName = "Party sets should store a party with no slots when the client leaves the slots out")]

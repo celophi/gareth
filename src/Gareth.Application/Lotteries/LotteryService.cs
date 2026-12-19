@@ -28,4 +28,19 @@ internal class LotteryService(
 
         return outcome;
     }
+
+    public async Task<GrantedRewards> ClosePointsAsync(string? userId)
+    {
+        var player = await playerRepository.GetByNumberAsync(UserId.Parse(userId).AccountNumber)
+            ?? throw new GameException(GameErrorType.PlayerNotFound);
+
+        var closed = player.CloseLotteryPoints(masterDataProvider, timeProvider.GetUtcNow());
+
+        if (closed.Items.Count > 0)
+        {
+            await playerRepository.UpdateAsync(player);
+        }
+
+        return closed;
+    }
 }

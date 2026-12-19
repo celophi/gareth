@@ -1,0 +1,9 @@
+namespace Gareth.Domain.Providers;
+
+public sealed record LotteryPointItemMasterInfo(
+    long MasterLotteryPointItemId,
+    long MasterLotteryShopId,
+    int MaxLimit,
+    int AutoExchangeRate = 0,
+    long AutoExchangeMasterRewardGroupId = 0,
+    ReleaseWindow? AutoExchangeRelease = null);

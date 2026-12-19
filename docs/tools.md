@@ -168,7 +168,7 @@ place would only crash. That is what usually happens with another version of the
 
 | Option | Default | |
 | --- | --- | --- |
-| `--server` | the address given to `start` | The address players reach your server at: `http://` or `https://`, a host and an optional port, no path. At most 34 characters, the length of the shortest address it replaces |
+| `--server` | the address given to `start` | The address players reach your server at: `http://` or `https://`, a host and an optional port, no path. At most 34 characters, the length of the shortest address it replaces. At 33 or fewer, `patch` adds the player's region to the game's address, so daily rewards change at 4 am in that region |
 | `--apk` | the one given to `start`, or the one in `--originals` | Your original APK |
 | `--originals` | `data/originals` | The folder to look for the APK in |
 | `--response-key` | `data/server/keys/response-signing.pem` | The server's key, from `start` or `keygen`. It must be RSA-1024 |

@@ -19,7 +19,7 @@ public sealed record LotteryDrawResponseViewModel
 
     public long MasterOgcLotteryBonusId { get; init; }
 
-    public IReadOnlyList<object> Gems { get; init; } = [];
+    public IReadOnlyList<GemStructViewModel> Gems { get; init; } = [];
 
-    public IReadOnlyList<object> Items { get; init; } = [];
+    public IReadOnlyList<ItemStructViewModel> Items { get; init; } = [];
 }

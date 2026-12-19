@@ -14,4 +14,6 @@ public interface IEquipmentService
     Task<EquipmentUpgrade> UpgradeAsync(string? userId, string equipmentId, IReadOnlyCollection<Balance> stones);
 
     Task<EquipmentSale> SellAsync(string? userId, IReadOnlyCollection<string> equipmentIds);
+
+    Task<EquipmentReset> ResetAsync(string? userId, string equipmentId);
 }

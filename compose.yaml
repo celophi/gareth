@@ -38,6 +38,7 @@ services:
       ConnectionStrings__Gareth: mongodb://mongodb:27017/gareth
       Game__CatalogHash: ${GARETH_CATALOG_HASH:-8b15e1f81b5f6b218e99abd024476b40}
       Admin__ApiKey: ${GARETH_ADMIN_KEY:-}
+      Gameplay__ChargeStamina: ${GARETH_CHARGE_STAMINA:-true}
     volumes:
       - type: bind
         source: ${GARETH_DATA:-./data/server}

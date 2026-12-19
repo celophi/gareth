@@ -35,6 +35,18 @@ public class GetWebPageSpecification : IClassFixture<WebApplicationFactoryFixtur
             .Should().Contain("<link rel=\"icon\" href=\"data:,\">");
     }
 
+    [Fact(DisplayName = "Get web page should answer a client patched with a region, which puts the region before the page's path")]
+    public async Task Test4()
+    {
+        When("I open the in-game web page the way a client patched for the Americas asks for it");
+        var response = await _httpClient.GetAsync("/us////////////web/announcement", TestContext.Current.CancellationToken);
+
+        Then("I expect the page");
+        response.ShouldBeOk();
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
+            .Should().Contain("No notices on this server.");
+    }
+
     [Fact(DisplayName = "Get favicon should return no content instead of not found, since the game's web view shows an error dialog for a failed request")]
     public async Task Test3()
     {

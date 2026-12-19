@@ -14,29 +14,37 @@ public sealed partial class Player
             throw new GameException(GameErrorType.ItemNotSellable);
         }
 
-        if (!Items.TrySpend([sold]))
-        {
-            throw new GameException(GameErrorType.ItemsInsufficient);
-        }
-
-        Points.Receive([new Balance(Balances.LucrePointId, price * sold.Quantity)]);
+        _wallet.SpendItems([sold]);
+        _wallet.ReceivePoints([new Balance(Balances.LucrePointId, price * sold.Quantity)]);
 
         return new ItemSale(Items.Of(sold.MasterId), Points.Of(Balances.LucrePointId));
     }
 
     private GrantedRewards Grant(
-        IReadOnlyList<QuestRewardMasterInfo> rewards, int lucre, IEquipmentLotteryService equipmentLotteryService)
+        IReadOnlyList<QuestRewardMasterInfo> rewards, int lucre, IEquipmentLotteryService equipmentLotteryService, DateTimeOffset now)
     {
         List<LotteryEquipmentRoll> rolls =
             [.. rewards.Where(reward => reward.IsLotteryEquipment).Select(reward => equipmentLotteryService.Roll(this, reward))];
-        List<QuestRewardMasterInfo> received = [.. rewards, .. rolls.SelectMany(roll => roll.RolledRewards)];
 
-        return new GrantedRewards(
+        return Grant([.. rewards, .. rolls.SelectMany(roll => roll.RolledRewards)], rolls, lucre, now);
+    }
+
+    private GrantedRewards Grant(
+        IReadOnlyList<QuestRewardMasterInfo> received, IReadOnlyList<LotteryEquipmentRoll> rolls, int lucre, DateTimeOffset now)
+    {
+        var gems = QuantitiesOf(received, QuestRewardMasterInfo.GemRewardType).Sum(balance => balance.Quantity);
+        _wallet.ReceiveGems(gems);
+
+        return new(
             received,
             rolls,
-            Items.Receive(QuantitiesOf(received, QuestRewardMasterInfo.ItemRewardType)),
-            Points.Receive(
-                QuantitiesOf(received, QuestRewardMasterInfo.PointRewardType).Append(new Balance(Balances.LucrePointId, lucre))));
+            _wallet.ReceiveItems(QuantitiesOf(received, QuestRewardMasterInfo.ItemRewardType)),
+            _wallet.ReceivePoints(
+                QuantitiesOf(received, QuestRewardMasterInfo.PointRewardType).Append(new Balance(Balances.LucrePointId, lucre))),
+            gems > 0 ? Gems : null)
+        {
+            Weapons = KeepWeapons(QuantitiesOf(received, QuestRewardMasterInfo.WeaponRewardType).Select(weapon => weapon.MasterId), now),
+        };
     }
 
     private static IEnumerable<Balance> QuantitiesOf(IEnumerable<QuestRewardMasterInfo> rewards, int rewardType) =>

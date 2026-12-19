@@ -13,9 +13,12 @@ public sealed record QuestRewardMasterInfo(
 
     public const int LotteryEquipmentRewardType = 6;
 
+    public const int WeaponRewardType = 7;
+
     public const int PointRewardType = 9;
 
     public bool IsLotteryEquipment => RewardType == LotteryEquipmentRewardType;
 
-    public bool IsKept => RewardType is ItemRewardType or LotteryEquipmentRewardType or PointRewardType;
+    public bool IsKept => RewardType is GemRewardType or ItemRewardType or LotteryEquipmentRewardType or WeaponRewardType
+        or PointRewardType;
 }

@@ -166,8 +166,8 @@ public class ClientIdSpecification : IClassFixture<WebApplicationFactoryFixture>
             a => a.InsertPlayerIfAbsentAsync(ItShould.Be(new PlayerDataModel
             {
                 Number = 1,
-                Name = "",
-                Comment = "",
+                Name = string.Empty,
+                Comment = string.Empty,
                 Gender = 0,
                 FavoriteMasterCharacterId = 0,
                 CompletedTutorialIds = new List<long>(),
@@ -181,6 +181,8 @@ public class ClientIdSpecification : IClassFixture<WebApplicationFactoryFixture>
                         RegisteredAt = Defaults.UtcNowUnixSeconds,
                     },
                 },
+                Region = "us",
+                RankLevel = 1,
                 RegisteredAt = Defaults.UtcNowUnixSeconds,
             })),
             Times.Once());

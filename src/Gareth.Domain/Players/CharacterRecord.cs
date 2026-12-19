@@ -1,3 +1,5 @@
+using Gareth.Domain.Inventories;
+
 namespace Gareth.Domain.Players;
 
 public sealed record CharacterRecord(
@@ -10,6 +12,12 @@ public sealed record CharacterRecord(
     DateTimeOffset RegisteredAt)
 {
     public IReadOnlyList<long> ManaBoardPanelIds { get; init; } = [];
+
+    public IReadOnlyList<Balance> StatusItems { get; init; } = [];
+
+    public IReadOnlyList<long> StrategyIds { get; init; } = [];
+
+    public bool IsLocked { get; init; }
 
     public bool HasMasterCharacter(long masterCharacterId) => MasterCharacterId == masterCharacterId;
 }

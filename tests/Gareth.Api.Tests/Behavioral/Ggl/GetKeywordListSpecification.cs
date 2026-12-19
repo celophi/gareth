@@ -27,7 +27,7 @@ public class GetKeywordListSpecification : IClassFixture<WebApplicationFactoryFi
         {
             Result = "OK",
             Code = 0,
-            Message = "",
+            Message = string.Empty,
             Entry = new TestKeywordListEntryViewModel
             {
                 Timestamp = "1797154200",

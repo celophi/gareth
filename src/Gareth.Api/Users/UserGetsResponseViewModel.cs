@@ -44,7 +44,7 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<TutorialStructViewModel> Tutorials { get; init; } = [];
 
-    public IReadOnlyList<object> Exchanges { get; init; } = [];
+    public IReadOnlyList<ExchangeStructViewModel> Exchanges { get; init; } = [];
 
     public IReadOnlyList<LotteryStructViewModel> Lotteries { get; init; } = [];
 
@@ -71,6 +71,7 @@ public sealed record UserGetsResponseViewModel
         WeaponLevels = [.. playerService.WeaponLevelsOf(player).Select(level => new WeaponLevelStructViewModel(level.WeaponType, level.Exp, level.Level))],
         Parties = [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
         QuestChapters = [.. playerService.QuestChaptersOf(player).Select(QuestChapterStructViewModel.From)],
-        Lotteries = [.. player.Lotteries.Select(lottery => LotteryStructViewModel.From(lottery, now))],
+        Lotteries = [.. player.Lotteries.Select(lottery => LotteryStructViewModel.From(lottery, now, player.Region))],
+        Exchanges = [.. player.Exchanges.Select(ExchangeStructViewModel.From)],
     };
 }

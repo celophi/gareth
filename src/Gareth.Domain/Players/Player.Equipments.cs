@@ -1,16 +1,14 @@
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Providers;
-using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    public IReadOnlyList<string> EquipmentIdsOf(string characterId) =>
-        [.. _equipments.Where(equipment => equipment.CharacterId == characterId).Select(equipment => equipment.EquipmentId)];
+    public IReadOnlyList<string> EquipmentIdsOf(string characterId) => _armory.IdsWornBy(characterId);
 
-    public EquipmentRecord EquipmentOf(string equipmentId) => _equipments[IndexOfEquipment(equipmentId)];
+    public EquipmentRecord EquipmentOf(string equipmentId) => _armory.PieceOf(equipmentId);
 
     public EquipmentChange Equip(string characterId, IReadOnlyCollection<string> equipmentIds)
     {
@@ -18,7 +16,7 @@ public sealed partial class Player
 
         foreach (var equipmentId in equipmentIds)
         {
-            _ = IndexOfEquipment(equipmentId);
+            _ = _armory.PieceOf(equipmentId);
         }
 
         return ChangeWearers([characterId], equipment => equipment.WornBy(characterId, equipmentIds.Contains(equipment.EquipmentId)));
@@ -28,7 +26,7 @@ public sealed partial class Player
     {
         foreach (var (equipmentId, characterId) in characterIdsByEquipmentId)
         {
-            _ = IndexOfEquipment(equipmentId);
+            _ = _armory.PieceOf(equipmentId);
 
             if (characterId.Length > 0)
             {
@@ -41,13 +39,7 @@ public sealed partial class Player
             : equipment);
     }
 
-    public EquipmentRecord SetEquipmentLock(string equipmentId, bool isLocked)
-    {
-        var index = IndexOfEquipment(equipmentId);
-        _equipments[index] = _equipments[index] with { IsLocked = isLocked };
-
-        return _equipments[index];
-    }
+    public EquipmentRecord SetEquipmentLock(string equipmentId, bool isLocked) => _armory.SetLock(equipmentId, isLocked);
 
     public EquipmentUpgrade UpgradeEquipment(
         string equipmentId,
@@ -55,78 +47,34 @@ public sealed partial class Player
         IMasterDataProvider masterDataProvider,
         IEquipmentSubOptionService subOptionService)
     {
-        var rules = new EquipmentRules(masterDataProvider);
-        var before = EquipmentOf(equipmentId);
-        var levels = rules.LevelsOf(before.Rarity);
-
-        if (before.Level >= levels.MaxLevel)
-        {
-            throw new GameException(GameErrorType.EquipmentLevelAtMaximum);
-        }
-
-        var exp = (int)Math.Min(levels.MaxExp, before.Exp + rules.ExpOf(stones));
-        var level = levels.LevelOf(exp);
-
-        if (!Items.TrySpend(stones))
-        {
-            throw new GameException(GameErrorType.ItemsInsufficient);
-        }
-
-        if (!Points.TrySpend([new Balance(Balances.LucrePointId, levels.CostBetween(before.Exp, exp))]))
-        {
-            throw new GameException(GameErrorType.LucreInsufficient);
-        }
-
-        var after = before with { Exp = exp, Level = level };
-        var improved = new List<EquipmentSubOption>();
-        var improvements = levels.ImprovementsBetween(before.Level, level);
-
-        for (var i = 0; i < improvements; i++)
-        {
-            if (subOptionService.Improve(after) is { } subOption)
-            {
-                after = after.WithSubOption(subOption);
-                improved.Add(subOption);
-            }
-        }
-
-        _equipments[IndexOfEquipment(equipmentId)] = after;
+        var (before, exp, level, lucreCost, improvements) = _armory.PriceUpgrade(equipmentId, stones, masterDataProvider);
+        _wallet.Pay([.. stones], lucreCost);
+        var (after, improved) = _armory.Upgrade(before, exp, level, improvements, subOptionService);
 
         return new EquipmentUpgrade(
             after,
             improved,
             [.. stones.Select(stone => stone.MasterId).Distinct().Select(Items.Of)],
-            Points.Of(Balances.LucrePointId));
+            _wallet.Lucre);
+    }
+
+    public EquipmentReset ResetEquipment(
+        string equipmentId, IMasterDataProvider masterDataProvider, IEquipmentSubOptionService subOptionService)
+    {
+        var (before, cost) = _armory.PriceReset(equipmentId, masterDataProvider);
+        _wallet.Pay([new Balance(EquipmentResetMasterInfo.HammerItemId, cost.RequiredItemAmount)], cost.RequiredLucreValue);
+        var after = _armory.Reset(before, subOptionService);
+
+        return new EquipmentReset(after, Items.Of(EquipmentResetMasterInfo.HammerItemId), _wallet.Lucre);
     }
 
     public EquipmentSale SellEquipments(IReadOnlyCollection<string> equipmentIds, IMasterDataProvider masterDataProvider)
     {
-        var rules = new EquipmentRules(masterDataProvider);
-        List<EquipmentRecord> sold = [.. _equipments.Where(equipment => equipmentIds.Contains(equipment.EquipmentId))];
+        var (sold, lucre, stones, stoneIds) = _armory.Sell(equipmentIds, masterDataProvider);
+        _wallet.ReceivePoints(lucre);
+        _wallet.ReceiveItems(stones);
 
-        if (sold.Any(equipment => equipment.IsLocked))
-        {
-            throw new GameException(GameErrorType.EquipmentLocked);
-        }
-
-        if (sold.Any(equipment => equipment.CharacterId.Length > 0))
-        {
-            throw new GameException(GameErrorType.EquipmentWorn);
-        }
-
-        var stones = rules.StonesByExp();
-
-        if (sold.Count > 0)
-        {
-            _ = _equipments.RemoveAll(sold.Contains);
-            Points.Receive(sold.Select(equipment => new Balance(Balances.LucrePointId, rules.PriceOf(equipment))));
-            Items.Receive(rules.StonesFor(sold, stones));
-        }
-
-        return new EquipmentSale(
-            sold,
-            [.. stones.Select(stone => Items.Of(stone.MasterItemId))],
-            Points.Of(Balances.LucrePointId));
+        return new EquipmentSale(sold, [.. stoneIds.Select(Items.Of)], _wallet.Lucre);
     }
 
     internal EquipmentRecord GrantEquipment(
@@ -134,28 +82,12 @@ public sealed partial class Player
         int rarity,
         long masterEquipmentMainOptionId,
         IReadOnlyList<EquipmentSubOption> subOptions,
-        DateTimeOffset at)
-    {
-        _equipmentSeq += 1;
-        var equipment = new EquipmentRecord(
-            $"e{_equipmentSeq:D8}", masterEquipmentId, rarity, 1, 0, masterEquipmentMainOptionId, subOptions, string.Empty, false, at);
-        _equipments.Add(equipment);
-
-        return equipment;
-    }
+        DateTimeOffset at) =>
+        _armory.Add(masterEquipmentId, rarity, masterEquipmentMainOptionId, subOptions, at);
 
     private EquipmentChange ChangeWearers(IEnumerable<string> namedCharacterIds, Func<EquipmentRecord, EquipmentRecord> change)
     {
-        var changes = _equipments
-            .Select(before => (Before: before, After: change(before)))
-            .Where(pair => pair.After != pair.Before)
-            .ToList();
-
-        foreach (var (_, after) in changes)
-        {
-            _equipments[IndexOfEquipment(after.EquipmentId)] = after;
-        }
-
+        var changes = _armory.ChangeWearers(change);
         var characterIds = changes
             .SelectMany(pair => new[] { pair.Before.CharacterId, pair.After.CharacterId })
             .Concat(namedCharacterIds)
@@ -165,14 +97,5 @@ public sealed partial class Player
             this,
             [.. AllCharacters().Where(character => characterIds.Contains(character.CharacterId))],
             [.. changes.Select(pair => pair.After)]);
-    }
-
-    private int IndexOfEquipment(string equipmentId)
-    {
-        var index = _equipments.FindIndex(equipment => equipment.EquipmentId == equipmentId);
-
-        return index >= 0
-            ? index
-            : throw new GameException(GameErrorType.EquipmentNotFound);
     }
 }

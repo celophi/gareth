@@ -30,9 +30,9 @@ public class GetMaintenanceSpecification : IClassFixture<WebApplicationFactoryFi
             End = 0,
             Region = "ALL",
             Cause = [],
-            Pass = [""],
-            PassVersions = [""],
-            TargetPlatforms = [""],
+            Pass = [string.Empty],
+            PassVersions = [string.Empty],
+            TargetPlatforms = [string.Empty],
         });
     }
 

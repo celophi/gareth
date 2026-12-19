@@ -1,3 +1,4 @@
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Lotteries;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -6,25 +7,25 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    public bool HasConfirmedTutorialLottery => LotteryOf(TutorialLotteryId) is { DrawCount: > 0 };
+    public bool HasConfirmedTutorialLottery => _lotteryBook.HasConfirmedTutorial;
 
-    public LotteryRecord? LotteryOf(long masterLotteryId) => _lotteries.GetValueOrDefault(masterLotteryId);
+    public LotteryRecord? LotteryOf(long masterLotteryId) => _lotteryBook.Of(masterLotteryId);
 
     public LotteryDrawOutcome DrawLottery(
         LotteryMasterInfo lottery, IMasterDataProvider masterDataProvider, IRandomProvider randomProvider, DateTimeOffset now)
     {
-        if (LotteryOf(lottery.MasterLotteryId)?.HasReachedLimit(lottery.LimitDrawCount) == true)
-        {
-            throw new GameException(
-                GameErrorType.LotteryLimitReached,
-                $"Lottery {lottery.MasterLotteryId} allows {lottery.LimitDrawCount} draws.");
-        }
+        var steps = masterDataProvider.LotteryStepsOf(lottery.MasterLotteryId);
+        var step = _lotteryBook.NextStepOf(lottery, steps);
+        var priced = steps.FirstOrDefault(row => row.Step == step) is { } stepRow ? lottery.At(stepRow) : lottery;
 
+        var items = SpendTicket(priced);
+        int? gems = priced.IsPaidWithGems ? _wallet.SpendGems(priced.GemCost, $"Lottery {lottery.MasterLotteryId}") : null;
         var isTutorial = lottery.MasterLotteryId == TutorialLotteryId;
         var results = new List<LotteryDrawItem>();
         var grantedCharacters = new List<CharacterRecord>();
+        var gifts = new List<GiftRecord>();
 
-        foreach (var reward in LotteryRoll.Draw(lottery, masterDataProvider, randomProvider))
+        foreach (var reward in LotteryRoll.Draw(priced, masterDataProvider, randomProvider))
         {
             var isNewGained = false;
 
@@ -33,44 +34,56 @@ public sealed partial class Player
                 var character = masterDataProvider.GetCharacter(reward.LotteryRewardId);
                 isNewGained = !HasCharacter(character.MasterCharacterId);
 
-                if (isNewGained && !isTutorial)
+                if (!isTutorial)
                 {
-                    grantedCharacters.Add(GrantCharacter(character.MasterCharacterId, character.Rarity, character.MasterWeaponId, now));
+                    var (granted, gift) = GrantCharacterOrGift(character, masterDataProvider, now);
+                    grantedCharacters.AddRange(granted is null ? [] : [granted]);
+                    gifts.AddRange(gift is null ? [] : [gift]);
                 }
             }
 
-            results.Add(new LotteryDrawItem(reward.MasterLotteryRewardId, reward.LotteryRewardType, isNewGained));
+            results.Add(new LotteryDrawItem(reward.LotteryRewardId, reward.LotteryRewardType, isNewGained));
         }
 
-        return new LotteryDrawOutcome(RecordLotteryDraw(lottery.MasterLotteryId, now), results, grantedCharacters, !isTutorial);
+        var tradePoints = ReceiveTradePoints(masterDataProvider.FindLotteryPointItem(lottery.MasterLotteryShopId), priced.Point);
+
+        return new LotteryDrawOutcome(
+            _lotteryBook.RecordDraw(lottery.MasterLotteryId, now, step, priced.Point, Region),
+            results,
+            grantedCharacters,
+            !isTutorial,
+            [.. items, .. tradePoints],
+            gems,
+            gifts);
     }
 
-    internal LotteryRecord ConfirmTutorialLottery(long masterLotteryId, DateTimeOffset at)
+    private IReadOnlyList<Balance> ReceiveTradePoints(LotteryPointItemMasterInfo? pointItem, int points)
     {
-        if (!_lotteries.TryGetValue(masterLotteryId, out var record))
+        if (pointItem is null || points == 0)
         {
-            record = new LotteryRecord(masterLotteryId, 0, at, at);
+            return [];
         }
 
-        if (record.DrawCount == 0)
-        {
-            _lotteries[masterLotteryId] = record.DrawnAt(at);
-        }
+        var room = Math.Max(0, pointItem.MaxLimit - Items.Of(pointItem.MasterLotteryPointItemId).Quantity);
+        _wallet.ReceiveItems([new Balance(pointItem.MasterLotteryPointItemId, Math.Min(points, room))]);
 
-        return _lotteries[masterLotteryId];
+        return [Items.Of(pointItem.MasterLotteryPointItemId)];
     }
 
-    private LotteryRecord RecordLotteryDraw(long masterLotteryId, DateTimeOffset at)
+    private IReadOnlyList<Balance> SpendTicket(LotteryMasterInfo lottery)
     {
-        if (!_lotteries.TryGetValue(masterLotteryId, out var record))
+        if (!lottery.IsPaidWithTicket)
         {
-            record = new LotteryRecord(masterLotteryId, 0, at, at);
+            return [];
         }
 
-        var rerollable = masterLotteryId == TutorialLotteryId && record.DrawCount == 0;
+        _wallet.SpendItems(
+            [new Balance(lottery.ConsumeItemId, lottery.TicketCost)],
+            $"Lottery {lottery.MasterLotteryId} costs {lottery.TicketCost} of item {lottery.ConsumeItemId}.");
 
-        _lotteries[masterLotteryId] = rerollable ? record : record.DrawnAt(at);
-
-        return _lotteries[masterLotteryId];
+        return [Items.Of(lottery.ConsumeItemId)];
     }
+
+    internal LotteryRecord ConfirmTutorialLottery(long masterLotteryId, DateTimeOffset at) =>
+        _lotteryBook.ConfirmTutorial(masterLotteryId, at, Region);
 }

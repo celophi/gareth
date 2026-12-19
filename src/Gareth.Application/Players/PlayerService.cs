@@ -11,6 +11,7 @@ internal class PlayerService(
     IDeviceAccountRepository deviceAccountRepository,
     IMasterDataProvider masterDataProvider,
     IEquipmentLotteryService equipmentLotteryService,
+    IRandomProvider randomProvider,
     TimeProvider timeProvider) : IPlayerService
 {
     public async Task<Player> EnrollAsync(string? xuid, AccountNumber sender)
@@ -31,6 +32,9 @@ internal class PlayerService(
         await playerRepository.GetByNumberAsync(UserId.Parse(userId).AccountNumber)
             ?? throw new GameException(GameErrorType.PlayerNotFound);
 
+    public async Task<int> GemsOfAsync(AccountNumber number) =>
+        (await playerRepository.GetByNumberAsync(number))?.Gems ?? 0;
+
     public async Task<Player> SignInAsync(string? userId)
     {
         var player = await GetAsync(userId);
@@ -43,7 +47,9 @@ internal class PlayerService(
     }
 
     public async Task<UserStatus> GetStatusAsync(string? userId) =>
-        (await GetAsync(userId)).StatusAt(timeProvider.GetUtcNow());
+        StatusOf(await GetAsync(userId));
+
+    public UserStatus StatusOf(Player player) => player.StatusAt(timeProvider.GetUtcNow(), masterDataProvider);
 
     public async Task<Player> UpdateProfileAsync(string? userId, UserUpdate update)
     {
@@ -57,23 +63,26 @@ internal class PlayerService(
     public async Task<GrantedRewards> CompleteTutorialsAsync(string? userId, IEnumerable<long> masterTutorialIds)
     {
         var player = await GetAsync(userId);
-        var granted = player.CompleteTutorials(masterTutorialIds, masterDataProvider, equipmentLotteryService);
+        var granted = player.CompleteTutorials(masterTutorialIds, masterDataProvider, equipmentLotteryService, timeProvider.GetUtcNow());
         await playerRepository.UpdateAsync(player);
 
         return granted;
     }
 
-    public async Task<QuestChapterView> GetQuestChapterAsync(string? userId, long masterQuestChapterId)
+    public async Task<(Player Player, QuestChapterView QuestChapter, QuestBattle Battle)> StartQuestAsync(
+        string? userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, bool isRetry, bool chargesStamina)
     {
         var player = await GetAsync(userId);
+        var battle = player.StartQuest(masterQuestChapterId, enemies, masterDataProvider, randomProvider, isRetry, chargesStamina, timeProvider.GetUtcNow());
+        await playerRepository.UpdateAsync(player);
 
-        return ViewOf(player, masterQuestChapterId);
+        return (player, ViewOf(player, masterQuestChapterId), battle);
     }
 
     public async Task<QuestFinishOutcome> FinishQuestAsync(string? userId, QuestPlay play)
     {
         var player = await GetAsync(userId);
-        var outcome = player.FinishQuest(play, masterDataProvider, equipmentLotteryService);
+        var outcome = player.FinishQuest(play, masterDataProvider, equipmentLotteryService, timeProvider.GetUtcNow());
         await playerRepository.UpdateAsync(player);
 
         return outcome;
@@ -86,7 +95,7 @@ internal class PlayerService(
         player.SetParties(parties, selectedPartyId);
         await playerRepository.UpdateAsync(player);
 
-        return (player.StatusAt(timeProvider.GetUtcNow()), player.PartiesOrStarter());
+        return (StatusOf(player), player.PartiesOrStarter());
     }
 
     public async Task<CharacterRecord> GrantTutorialCharacterAsync(string? userId, long masterCharacterId)
@@ -102,22 +111,22 @@ internal class PlayerService(
         return choice.Character;
     }
 
-    public IReadOnlyList<PlayerWeapon> WeaponsOf(Player player) =>
-        [.. player.AllCharacters()
-            .Where(character => character.MasterWeaponId != 0)
-            .GroupBy(character => character.MasterWeaponId)
-            .Select(weapon => new PlayerWeapon(weapon.Key, weapon.First().RegisteredAt))];
+    public IReadOnlyList<PlayerWeapon> WeaponsOf(Player player) => player.Weapons;
 
-    public IReadOnlyList<WeaponLevel> WeaponLevelsOf(Player player) =>
-        [.. player.AllCharacters()
-            .Where(character => character.MasterWeaponId != 0)
-            .Select(character => masterDataProvider.WeaponTypeOf(character.MasterWeaponId))
-            .Distinct()
-            .Select(weaponType => new WeaponLevel(weaponType, 0, 1))];
+    public IReadOnlyList<WeaponLevel> WeaponLevelsOf(Player player) => player.WeaponLevels(masterDataProvider);
 
     public IReadOnlyList<QuestChapterView> QuestChaptersOf(Player player) =>
         [.. player.QuestChapters.Select(record => record.ToView(masterDataProvider.GetQuestChapter(record.MasterQuestChapterId)))];
 
     private QuestChapterView ViewOf(Player player, long masterQuestChapterId) =>
         player.QuestChapterAt(masterQuestChapterId).ToView(masterDataProvider.GetQuestChapter(masterQuestChapterId));
+
+    public async Task<StaminaRecoveryOutcome> RecoverStaminaAsync(string? userId, StaminaRecovery recovery)
+    {
+        var player = await GetAsync(userId);
+        var outcome = player.RecoverStamina(recovery, masterDataProvider, timeProvider.GetUtcNow());
+        await playerRepository.UpdateAsync(player);
+
+        return outcome;
+    }
 }

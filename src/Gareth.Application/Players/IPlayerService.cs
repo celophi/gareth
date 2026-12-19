@@ -9,15 +9,22 @@ public interface IPlayerService
 
     Task<Player> GetAsync(string? userId);
 
+    Task<int> GemsOfAsync(AccountNumber number);
+
     Task<Player> SignInAsync(string? userId);
 
     Task<UserStatus> GetStatusAsync(string? userId);
+
+    UserStatus StatusOf(Player player);
+
+    Task<StaminaRecoveryOutcome> RecoverStaminaAsync(string? userId, StaminaRecovery recovery);
 
     Task<Player> UpdateProfileAsync(string? userId, UserUpdate update);
 
     Task<GrantedRewards> CompleteTutorialsAsync(string? userId, IEnumerable<long> masterTutorialIds);
 
-    Task<QuestChapterView> GetQuestChapterAsync(string? userId, long masterQuestChapterId);
+    Task<(Player Player, QuestChapterView QuestChapter, QuestBattle Battle)> StartQuestAsync(
+        string? userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, bool isRetry, bool chargesStamina);
 
     Task<QuestFinishOutcome> FinishQuestAsync(string? userId, QuestPlay play);
 

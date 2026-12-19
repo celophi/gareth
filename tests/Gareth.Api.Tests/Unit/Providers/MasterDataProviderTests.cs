@@ -20,7 +20,7 @@ public sealed class MasterDataProviderTests : IDisposable
         Given("a quest chapter table with two chapters and fields the provider ignores");
         WriteTable("MasterQuestChapter", """
             [
-              {"ReleaseLabel":"release.initial","MasterQuestChapterId":11,"MasterQuestEpisodeId":1,"ConsumeStamina":7,"RewardUserExp":8,"RewardUnitExp":21,"RewardGold":700,"FirstClearMasterRewardGroupId":40,"ClearMasterRewardGroupId":30},
+              {"ReleaseLabel":"release.initial","MasterQuestChapterId":11,"MasterQuestEpisodeId":1,"ConsumeStamina":7,"RewardUserExp":8,"RewardUnitExp":21,"RewardGold":700,"FirstClearMasterRewardGroupId":40,"ClearMasterRewardGroupId":30,"MasterQuestMissionGroupId":1010,"MasterQuestTimeRankId":280002000001},
               {"MasterQuestChapterId":12,"MasterQuestEpisodeId":1}
             ]
             """);
@@ -29,7 +29,7 @@ public sealed class MasterDataProviderTests : IDisposable
         var chapter = CreateProvider().GetQuestChapter(11);
 
         Then("I expect every field the server uses");
-        chapter.Should().Be(new QuestChapterMasterInfo(11, 1, 7, 8, 21, 700, 40, 30));
+        chapter.Should().Be(new QuestChapterMasterInfo(11, 1, 7, 8, 21, 700, 40, 30, 1010, 280002000001));
     }
 
     [Fact(DisplayName = "Master data provider should return a chapter with no episode, cost or rewards when the chapter is unknown")]
@@ -42,7 +42,7 @@ public sealed class MasterDataProviderTests : IDisposable
         var chapter = CreateProvider().GetQuestChapter(99);
 
         Then("I expect an empty chapter with the requested id");
-        chapter.Should().Be(new QuestChapterMasterInfo(99, 0, 0, 0, 0, 0, 0, 0));
+        chapter.Should().Be(new QuestChapterMasterInfo(99, 0, 0, 0, 0, 0, 0, 0, 0, 0));
     }
 
     [Fact(DisplayName = "Master data provider should read a character's rarity and weapon, and default an unknown character to rarity three with no weapon")]
@@ -65,7 +65,7 @@ public sealed class MasterDataProviderTests : IDisposable
     public void Test4()
     {
         Given("a lottery table with one lottery");
-        WriteTable("MasterLottery", """[{"MasterLotteryId":6002000101,"MasterLotteryShopId":6001000001,"MasterLotteryRateGroupId":2,"RewardCount":1,"GemCost":300,"TicketCost":1,"LimitDrawCount":1}]""");
+        WriteTable("MasterLottery", """[{"MasterLotteryId":6002000101,"MasterLotteryShopId":6001000001,"MasterLotteryRateGroupId":2,"ReplaceRateGroupStep":"","ReplaceRateGroupStepId":"","RewardCount":1,"GemCost":300,"TicketCost":1,"LimitDrawCount":1,"ConsumeItemId":1080002,"Point":1}]""");
         var provider = CreateProvider();
 
         When("I find the known and an unknown lottery");
@@ -73,7 +73,7 @@ public sealed class MasterDataProviderTests : IDisposable
         var unknown = provider.FindLottery(123);
 
         Then("I expect the stored lottery and null");
-        known.Should().Be(new LotteryMasterInfo(6002000101, 6001000001, 2, 1, 300, 1, 1));
+        known.Should().Be(new LotteryMasterInfo(6002000101, 6001000001, 2, 1, 300, 1, 1, 1080002, 1, 0, 0));
         unknown.Should().BeNull();
     }
 
@@ -264,6 +264,160 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.TreasureChestsOf(210010001106).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Master data provider should group enemy drops by their drop group in table order, and find a drop by its own id")]
+    public void Test22()
+    {
+        Given("two drops of one group and one of another");
+        WriteTable("MasterQuestDrop", """[{"ReleaseLabel":"","MasterQuestDropId":2017000101,"MasterQuestDropGroupId":2017000,"Group":1,"Rate":2000,"MasterRewardGroupId":41},{"ReleaseLabel":"","MasterQuestDropId":2017002001,"MasterQuestDropGroupId":2017002,"Group":1,"Rate":10000,"MasterRewardGroupId":43},{"ReleaseLabel":"","MasterQuestDropId":2017000201,"MasterQuestDropGroupId":2017000,"Group":2,"Rate":500,"MasterRewardGroupId":42}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect each group's drops in table order, each drop by its id, and nothing for an unknown group or id");
+        provider.QuestDropsOf(2017000).Should().Equal(
+            new QuestDropMasterInfo(2017000101, 2017000, 1, 2000, 41), new QuestDropMasterInfo(2017000201, 2017000, 2, 500, 42));
+        provider.QuestDropsOf(2017002).Should().Equal(new QuestDropMasterInfo(2017002001, 2017002, 1, 10000, 43));
+        provider.FindQuestDrop(2017000201).Should().Be(new QuestDropMasterInfo(2017000201, 2017000, 2, 500, 42));
+        provider.QuestDropsOf(2017001).Should().BeEmpty();
+        provider.FindQuestDrop(1).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Master data provider should list a login bonus's days in day order, and none for an unknown bonus")]
+    public void Test23()
+    {
+        Given("two days of the beginner bonus, out of order, and a day of another bonus");
+        WriteTable("MasterLoginBonusContent", """[{"ReleaseLabel":"release.initial","MasterLoginBonusContentId":52020001002,"MasterLoginBonusId":51000020001,"Day":2,"MasterRewardGroupId":420051000007},{"ReleaseLabel":"release.initial","MasterLoginBonusContentId":52000001001,"MasterLoginBonusId":51000000001,"Day":1,"MasterRewardGroupId":420051000002},{"ReleaseLabel":"release.initial","MasterLoginBonusContentId":52020001001,"MasterLoginBonusId":51000020001,"Day":1,"MasterRewardGroupId":420051000006}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect the beginner bonus's two days in order, and nothing for an unknown bonus");
+        provider.LoginBonusContentsOf(51000020001).Should().Equal(
+            new LoginBonusContentMasterInfo(51000020001, 1, 420051000006), new LoginBonusContentMasterInfo(51000020001, 2, 420051000007));
+        provider.LoginBonusContentsOf(51000099999).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Master data provider should read a ten-draw lottery's points and its guaranteed last slot")]
+    public void Test24()
+    {
+        Given("a ten-draw lottery whose tenth result comes from rate group 5");
+        WriteTable("MasterLottery", """[{"MasterLotteryId":6002200102,"MasterLotteryShopId":6001002001,"MasterLotteryRateGroupId":1,"ReplaceRateGroupStep":"10","ReplaceRateGroupStepId":"5","RewardCount":10,"ConsumeType":1,"ConsumeItemId":0,"GemCost":2700,"TicketCost":0,"LimitDrawCount":0,"Point":10}]""");
+
+        When("I find the lottery");
+        var lottery = CreateProvider().FindLottery(6002200102);
+
+        Then("I expect its ten points and the tenth slot's rate group");
+        lottery.Should().Be(new LotteryMasterInfo(6002200102, 6001002001, 1, 10, 2700, 0, 0, 0, 10, 10, 5));
+    }
+
+    [Fact(DisplayName = "Master data provider should list a lottery's steps in step order, and none for a lottery without steps")]
+    public void Test25()
+    {
+        Given("two steps of one lottery, out of order, and a step of another lottery");
+        WriteTable("MasterLotteryStep", """[{"ReleaseLabel":"x","MasterLotteryStepId":6005000102,"MasterLotteryId":6002200412,"Step":2,"NextStep":1,"MasterLotteryRateGroupId":153,"ReplaceRateGroupStep":"","ReplaceRateGroupStepId":"","RewardCount":10,"GemCost":2700,"TicketCost":0,"Point":0},{"ReleaseLabel":"x","MasterLotteryStepId":6005004101,"MasterLotteryId":6002200412,"Step":1,"NextStep":0,"MasterLotteryRateGroupId":153,"ReplaceRateGroupStep":"10","ReplaceRateGroupStepId":"164","RewardCount":10,"GemCost":1350,"TicketCost":0,"Point":0},{"ReleaseLabel":"x","MasterLotteryStepId":6005004201,"MasterLotteryId":6002200422,"Step":1,"NextStep":0,"MasterLotteryRateGroupId":204,"ReplaceRateGroupStep":"10","ReplaceRateGroupStepId":"216","RewardCount":10,"GemCost":1350,"TicketCost":0,"Point":0}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect the lottery's two steps in order, and nothing for a lottery without steps");
+        provider.LotteryStepsOf(6002200412).Should().Equal(
+            new LotteryStepMasterInfo(6002200412, 1, 0, 153, 10, 164, 10, 1350, 0, 0),
+            new LotteryStepMasterInfo(6002200412, 2, 1, 153, 0, 0, 10, 2700, 0, 0));
+        provider.LotteryStepsOf(6002200102).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Master data provider should find a banner's trade point item by its shop, and null for a banner without one")]
+    public void Test26()
+    {
+        Given("the trade point item of one banner");
+        WriteTable("MasterLotteryPointItem", """[{"ReleaseLabel":"x","MasterLotteryPointItemId":6007002039,"MasterLotteryShopId":6001020391,"ItemCategory":9,"MaxLimit":10000,"AutoExchangeRate":1,"AutoExchangeMasterRewardGroupId":420034000023,"AutoExchangeReleaseLabel":"y"}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect the banner's item, its limit and its exchange never opening for a release the data lacks, and null for another banner");
+        provider.FindLotteryPointItem(6001020391).Should().Be(
+            new LotteryPointItemMasterInfo(6007002039, 6001020391, 10000, 1, 420034000023, ReleaseWindow.Never));
+        provider.FindLotteryPointItem(6001000001).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Master data provider should read the login bonuses in id order with their release windows")]
+    public void Test28()
+    {
+        Given("an everyday bonus that always runs, a comeback bonus in local time, and a bonus whose release is missing");
+        WriteTable("MasterLoginBonus", """[{"ReleaseLabel":"release.comeback","MasterLoginBonusId":51000030001,"LoginBonusTargetType":3,"DisplayPriority":1,"TargetValue":21,"Laps":1,"LogoPath":"","BackgroundImagePath":""},{"ReleaseLabel":"release.initial","MasterLoginBonusId":51000000001,"LoginBonusTargetType":0,"DisplayPriority":4,"TargetValue":0,"Laps":0,"LogoPath":"","BackgroundImagePath":""},{"ReleaseLabel":"release.gone","MasterLoginBonusId":51000020002,"LoginBonusTargetType":2,"DisplayPriority":1,"TargetValue":0,"Laps":1,"LogoPath":"","BackgroundImagePath":""}]""");
+        WriteTable("MasterRelease", """[{"MasterReleaseId":301020001,"ReleaseLabel":"release.initial","OpenAt":"","CloseAt":"","IsLocal":false,"Region":15},{"MasterReleaseId":301021082,"ReleaseLabel":"release.comeback","OpenAt":"2022/07/15 4:00:00","CloseAt":"2022/09/30 3:59:59","IsLocal":true,"Region":15}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect the bonuses in id order, the comeback bonus's window in local time, and the missing release never open");
+        provider.LoginBonuses.Should().Equal(
+            new LoginBonusMasterInfo(51000000001, 0, 0, 0, ReleaseWindow.Always),
+            new LoginBonusMasterInfo(51000020002, 2, 0, 1, ReleaseWindow.Never),
+            new LoginBonusMasterInfo(
+                51000030001,
+                3,
+                21,
+                1,
+                new ReleaseWindow(new DateTime(2022, 7, 15, 4, 0, 0, DateTimeKind.Unspecified), new DateTime(2022, 9, 30, 3, 59, 59, DateTimeKind.Unspecified), true)));
+    }
+
+    [Fact(DisplayName = "Master data provider should list every trade point item with its exchange release")]
+    public void Test29()
+    {
+        Given("a trade point item that exchanges from 2023/12/31 6:00:00 UTC and one that never exchanges");
+        WriteTable("MasterLotteryPointItem", """[{"ReleaseLabel":"x","MasterLotteryPointItemId":6007002039,"MasterLotteryShopId":6001020391,"ItemCategory":9,"MaxLimit":10000,"AutoExchangeRate":1,"AutoExchangeMasterRewardGroupId":420034000023,"AutoExchangeReleaseLabel":"release.close"},{"ReleaseLabel":"x","MasterLotteryPointItemId":6007002001,"MasterLotteryShopId":6001020011,"ItemCategory":9,"MaxLimit":10000,"AutoExchangeRate":0,"AutoExchangeMasterRewardGroupId":0,"AutoExchangeReleaseLabel":""}]""");
+        WriteTable("MasterRelease", """[{"MasterReleaseId":301060300,"ReleaseLabel":"release.close","OpenAt":"2023/12/31 6:00:00","CloseAt":"","IsLocal":false,"Region":15}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect both items in id order, the first without an exchange");
+        provider.LotteryPointItems.Should().Equal(
+            new LotteryPointItemMasterInfo(6007002001, 6001020011, 10000),
+            new LotteryPointItemMasterInfo(
+                6007002039, 6001020391, 10000, 1, 420034000023, new ReleaseWindow(new DateTime(2023, 12, 31, 6, 0, 0, DateTimeKind.Unspecified), null, false)));
+    }
+
+    [Fact(DisplayName = "Master data provider should read the character levels, the tomes' exp, the serums and the serum ceilings")]
+    public void Test30()
+    {
+        Given("two level groups, a tome, a serum, a ceiling and a character that names them");
+        WriteTable("MasterCharacterLevel", """[{"MasterCharacterLevelId":610101001002,"MasterCharacterLevelGroupId":1,"Level":2,"RequiredExp":10,"Price":0},{"MasterCharacterLevelId":610101001001,"MasterCharacterLevelGroupId":1,"Level":1,"RequiredExp":0,"Price":0},{"MasterCharacterLevelId":610101002001,"MasterCharacterLevelGroupId":2,"Level":1,"RequiredExp":0,"Price":0}]""");
+        WriteTable("MasterCharacterExpItem", """[{"MasterCharacterExpItemId":1020002,"Value":50,"Price":60}]""");
+        WriteTable("MasterStatusWaterItem", """[{"MasterStatusWaterItemId":1120003,"ItemCategory":12,"StatusType":3,"Value":5,"MaxLimit":99999,"Price":0}]""");
+        WriteTable("MasterCharacterStatusWaterLimit", """[{"MasterCharacterStatusWaterLimitId":610107000003,"Hp":650,"Mp":50,"PhyAtk":300,"PhyDef":250,"MagAtk":300,"MagDef":250,"Luck":30}]""");
+        WriteTable("MasterCharacter", """[{"MasterCharacterId":600210305001,"Rarity":3,"MasterWeaponId":3201000021,"MasterCharacterLevelGroupId":2,"MasterCharacterStatusWaterLimitId":610107000003}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect each group's exp in level order, the tome's exp, the serum, the ceiling in stat order and the character's ids");
+        provider.CharacterLevelExpOf(1).Should().Equal(0, 10);
+        provider.CharacterLevelExpOf(2).Should().Equal(0);
+        provider.CharacterExpItemValueOf(1020002).Should().Be(50);
+        provider.CharacterExpItemValueOf(1010001).Should().Be(0);
+        provider.ItemPriceOf(1020002).Should().Be(60);
+        provider.FindStatusWaterItem(1120003).Should().Be(new StatusWaterItemMasterInfo(1120003, 3, 5));
+        provider.StatusWaterLimitOf(610107000003).Should().Equal(650, 50, 300, 250, 300, 250, 30);
+        provider.GetCharacter(600210305001).Should().Be(new CharacterMasterInfo(600210305001, 3, 3201000021, 2, 610107000003));
+    }
+
+    [Fact(DisplayName = "Master data provider should find a shop exchange by id, and null for an unknown one")]
+    public void Test27()
+    {
+        Given("one exchange of the Lucre Shop");
+        WriteTable("MasterExchangeItem", """[{"ReleaseLabel":"release.initial","MasterExchangeItemId":42030001001,"MasterExchangeShopId":41000030001,"ExchangeConsumeType":0,"ExchangeComsumeItemId":401010001,"ExchangeAmount":5000,"MasterRewardGroupId":420034000056,"ExchangeLimitCount":3,"ExchangeResetType":2,"UnlockTargetMasterExchangeItemId":0,"Priority":0}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect the exchange, and null for another id");
+        provider.FindExchangeItem(42030001001).Should().Be(new ExchangeItemMasterInfo(42030001001, 0, 401010001, 5000, 420034000056, 3, 2, 0));
+        provider.FindExchangeItem(1).Should().BeNull();
+    }
+
     [Fact(DisplayName = "Master data provider should read the equipment levels, the stones' experience, the sale prices and the defines")]
     public void Test15()
     {
@@ -289,11 +443,11 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.FindEquipmentMainOption(1).Should().BeNull();
     }
 
-    [Fact(DisplayName = "Master data provider should find an item's price in the table of its kind, and zero when no table has it")]
+    [Fact(DisplayName = "Master data provider should find an item's price in the table of its kind, a mana board item's gem value, and zero when no table has it")]
     public void Test16()
     {
         Given("two of the item tables");
-        WriteTable("MasterManaBoardItem", """[{"MasterManaBoardItemId":1044001,"Price":50}]""");
+        WriteTable("MasterManaBoardItem", """[{"MasterManaBoardItemId":1044001,"Value":5,"Price":50}]""");
         WriteTable("MasterStaminaItem", """[{"MasterStaminaItemId":1061001,"Price":1000},{"MasterStaminaItemId":1061002,"Price":3000}]""");
 
         When("I create the provider");
@@ -303,6 +457,10 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.ItemPriceOf(1044001).Should().Be(50);
         provider.ItemPriceOf(1061002).Should().Be(3000);
         provider.ItemPriceOf(1080002).Should().Be(0);
+
+        Then("I expect the mana board item's gem value, and zero for another item");
+        provider.ManaBoardItemGemPriceOf(1044001).Should().Be(5);
+        provider.ManaBoardItemGemPriceOf(1061001).Should().Be(0);
     }
 
     [Fact(DisplayName = "Master data provider should read a weapon's type and default an unknown weapon to the lance")]
@@ -319,6 +477,77 @@ public sealed class MasterDataProviderTests : IDisposable
         Then("I expect the knife's type and the lance");
         knife.Should().Be(7);
         unknown.Should().Be(8);
+    }
+
+    [Fact(DisplayName = "Master data provider should read each rank's stamina, the chapter's stamina type, the campaigns, the potions and the gem prices")]
+    public void Test35()
+    {
+        Given("a rank, an event episode with a chapter, campaigns for the episode, the chapter and another, a potion and two gem prices");
+        WriteTable("MasterUserLevel", """[{"Level":1,"RequiredExp":0,"MaxStamina":20,"MaxStaminaEvent":25}]""");
+        WriteTable("MasterQuestEpisode", """[{"MasterQuestEpisodeId":200000020001,"StaminaType":2},{"MasterQuestEpisodeId":200000010000,"StaminaType":1}]""");
+        WriteTable("MasterQuestChapter", """[{"MasterQuestChapterId":210020000101,"MasterQuestEpisodeId":200000020001,"ConsumeStamina":10},{"MasterQuestChapterId":210010000101,"MasterQuestEpisodeId":200000010000}]""");
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.campaign","OpenAt":"2022/08/04 6:00:00","CloseAt":"2022/08/31 5:59:59","IsLocal":false}]""");
+        WriteTable("MasterQuestCampaign", """[{"ReleaseLabel":"release.campaign","MasterQuestCampaignId":1,"MasterQuestEpisodeId":200000020001,"MasterQuestChapterId":0,"ConsumeStaminaRatio":5000},{"ReleaseLabel":"release.campaign","MasterQuestCampaignId":2,"MasterQuestEpisodeId":0,"MasterQuestChapterId":210020000101,"ConsumeStaminaRatio":2500},{"ReleaseLabel":"release.campaign","MasterQuestCampaignId":3,"MasterQuestEpisodeId":0,"MasterQuestChapterId":210020000102,"ConsumeStaminaRatio":0}]""");
+        WriteTable("MasterStaminaItem", """[{"MasterStaminaItemId":1062001,"StaminaType":2,"Value":10,"Price":1000}]""");
+        WriteTable("MasterStaminaProduct", """[{"MasterStaminaProductId":204010001,"StaminaType":1,"SortOrder":1,"Price":30},{"MasterStaminaProductId":204020003,"StaminaType":2,"SortOrder":3,"Price":50}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect each read, with nothing for what is missing");
+        provider.MaxStaminaOf(1, false).Should().Be(20);
+        provider.MaxStaminaOf(1, true).Should().Be(25);
+        provider.MaxStaminaOf(2, false).Should().Be(0);
+        provider.GetQuestChapter(210020000101).StaminaType.Should().Be(QuestChapterMasterInfo.EventStaminaType);
+        provider.GetQuestChapter(210020000101).UsesEventStamina.Should().BeTrue();
+        provider.GetQuestChapter(210010000101).StaminaType.Should().Be(QuestChapterMasterInfo.NormalStaminaType);
+        var window = new ReleaseWindow(new DateTime(2022, 8, 4, 6, 0, 0, DateTimeKind.Unspecified), new DateTime(2022, 8, 31, 5, 59, 59, DateTimeKind.Unspecified), false);
+        provider.QuestCampaignsOf(210020000101, 200000020001).Should().BeEquivalentTo(
+        [
+            new QuestCampaignMasterInfo(200000020001, 0, 5000, window),
+            new QuestCampaignMasterInfo(0, 210020000101, 2500, window),
+        ]);
+        provider.QuestCampaignsOf(210010000101, 200000010000).Should().BeEmpty();
+        provider.FindStaminaItem(1062001).Should().Be(new StaminaItemMasterInfo(1062001, 2, 10));
+        provider.FindStaminaItem(1061001).Should().BeNull();
+        provider.StaminaGemPriceOf(1, 1).Should().Be(30);
+        provider.StaminaGemPriceOf(2, 3).Should().Be(50);
+        provider.StaminaGemPriceOf(1, 11).Should().Be(0);
+    }
+
+    [Fact(DisplayName = "Master data provider should find a piece's reset cost through its reset group and rarity, and null without one")]
+    public void Test34()
+    {
+        Given("a piece in reset group 1001, and costs for that group and the old group 1");
+        WriteTable("MasterEquipment", """[{"MasterEquipmentId":3001001101,"MasterEquipmentSeriesId":3002000001,"EquipmentType":1,"MasterEquipmentResetGroupId":1001},{"MasterEquipmentId":3001001102,"MasterEquipmentSeriesId":3002000001,"EquipmentType":2,"MasterEquipmentResetGroupId":0}]""");
+        WriteTable("MasterEquipmentReset", """[{"MasterEquipmentResetId":3013000013,"MasterEquipmentResetGroupId":1,"Rarity":3,"RequiredItemAmount":3,"RequiredLucreValue":300},{"MasterEquipmentResetId":3013010013,"MasterEquipmentResetGroupId":1001,"Rarity":3,"RequiredItemAmount":1,"RequiredLucreValue":100000}]""");
+        var provider = CreateProvider();
+
+        When("I find the costs");
+        var cost = provider.FindEquipmentReset(3001001101, 3);
+
+        Then("I expect group 1001's ★3 cost, and null for another rarity, a piece without a group and an unknown piece");
+        cost.Should().Be(new EquipmentResetMasterInfo(1, 100_000));
+        provider.FindEquipmentReset(3001001101, 4).Should().BeNull();
+        provider.FindEquipmentReset(3001001102, 3).Should().BeNull();
+        provider.FindEquipmentReset(1, 3).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Master data provider should find a weapon with its type, identity and custom type, and null for an unknown one")]
+    public void Test33()
+    {
+        Given("a weapon table with Randi's custom sword");
+        WriteTable("MasterWeapon", """[{"MasterWeaponId":3201000071,"WeaponType":10,"MasterIdentityId":600100010201,"CustomWeaponType":1}]""");
+        var provider = CreateProvider();
+
+        When("I find the sword and an unknown weapon");
+        var sword = provider.FindWeapon(3201000071);
+        var unknown = provider.FindWeapon(1);
+
+        Then("I expect the sword's columns and null");
+        sword.Should().Be(new WeaponMasterInfo(3201000071, 10, 600100010201, 1));
+        sword!.IsCustom.Should().BeTrue();
+        unknown.Should().BeNull();
     }
 
     [Fact(DisplayName = "Master data provider should answer empty results when the master data directory has no tables")]
@@ -340,8 +569,24 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.EquipmentLevels.Should().BeEmpty();
         provider.EquipmentExpItems.Should().BeEmpty();
         provider.FindEquipmentSellPrice(1).Should().BeNull();
+        provider.QuestMissionsOf(1010).Should().BeEmpty();
+        provider.FindQuestTimeRank(280002000001).Should().BeNull();
         provider.DefineValueOf("EQUIPMENT_MAX_SUBOPTION_COUNT").Should().Be(0);
         provider.FindReward(411400000101).Should().BeNull();
+        provider.QuestDropsOf(2017002).Should().BeEmpty();
+        provider.FindQuestDrop(2017002001).Should().BeNull();
+        provider.LoginBonusContentsOf(51000020001).Should().BeEmpty();
+        provider.LotteryStepsOf(6002200412).Should().BeEmpty();
+        provider.FindLotteryPointItem(6001020391).Should().BeNull();
+        provider.FindExchangeItem(42030001001).Should().BeNull();
+        provider.ManaBoardItemGemPriceOf(1041001).Should().Be(0);
+        provider.LoginBonuses.Should().BeEmpty();
+        provider.LotteryPointItems.Should().BeEmpty();
+        provider.CharacterLevelExpOf(1).Should().BeEmpty();
+        provider.CharacterExpItemValueOf(1020001).Should().Be(0);
+        provider.FindStatusWaterItem(1120001).Should().BeNull();
+        provider.StatusWaterLimitOf(610107000003).Should().BeEmpty();
+        provider.UserLevelExp.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Master data provider should read the game's real tables for the first story chapters and the tutorial lottery")]
@@ -356,7 +601,7 @@ public sealed class MasterDataProviderTests : IDisposable
 
         Then("I expect chapter 210010002101 with its rewards and a lottery equipment reward");
         provider.GetQuestChapter(210010002101).Should()
-            .Be(new QuestChapterMasterInfo(210010002101, 200000010002, 7, 8, 21, 700, 420014000001, 420013002000));
+            .Be(new QuestChapterMasterInfo(210010002101, 200000010002, 7, 8, 21, 700, 420014000001, 420013002000, 1010, 280002000004));
         provider.QuestRewardsOf(420013002000).Should().ContainSingle(reward => reward.IsLotteryEquipment);
         provider.LotteryEquipmentsOf(520001002000).Should().NotBeEmpty();
 
@@ -368,8 +613,47 @@ public sealed class MasterDataProviderTests : IDisposable
         rewards.Should().HaveCount(12).And.OnlyContain(reward => reward.IsCharacter);
 
         Then("I expect the companion's rarity, weapon and weapon type");
-        provider.GetCharacter(600210305001).Should().Be(new CharacterMasterInfo(600210305001, 3, 3201000021));
+        provider.GetCharacter(600210305001).Should().Be(new CharacterMasterInfo(600210305001, 3, 3201000021, 1, 610107000003, 600100010305));
         provider.WeaponTypeOf(3201000021).Should().Be(7);
+    }
+
+    [Fact(DisplayName = "Master data provider should read the user levels' exp in level order")]
+    public void Test31()
+    {
+        Given("three user levels listed out of order");
+        WriteTable("MasterUserLevel", """[{"MasterUserLevelId":201000003,"Level":3,"RequiredExp":6,"MaxStamina":35},{"MasterUserLevelId":201000001,"Level":1,"RequiredExp":0,"MaxStamina":20},{"MasterUserLevelId":201000002,"Level":2,"RequiredExp":3,"MaxStamina":28}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect each level's exp from level 1 up");
+        provider.UserLevelExp.Should().Equal(0, 3, 6);
+    }
+
+    [Fact(DisplayName = "Master data provider should read each mission group in order and the quest time ranks")]
+    public void Test32()
+    {
+        Given("two missions of group 1010 listed out of order, one of group 1011, and a time rank");
+        WriteTable("MasterQuestMission", """
+            [
+              {"MasterQuestMissionId":280003101002,"MasterQuestMissionGroupId":1010,"MissionType":1,"RequiredValue":4,"Order":2,"MasterRewardGroupId":420012000001},
+              {"MasterQuestMissionId":280003101001,"MasterQuestMissionGroupId":1010,"MissionType":16,"RequiredValue":0,"Order":1,"MasterRewardGroupId":420012000002},
+              {"MasterQuestMissionId":280003101102,"MasterQuestMissionGroupId":1011,"MissionType":3,"Order":2,"MasterRewardGroupId":420012000001}
+            ]
+            """);
+        WriteTable("MasterQuestTimeRank", """[{"MasterQuestTimeRankId":280002000001,"RankSTime":40,"RankSBonusRate":2000,"RankATime":60,"RankBTime":80}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect group 1010's missions in order, an unknown group empty, and the time rank");
+        provider.QuestMissionsOf(1010).Should().Equal(
+            new QuestMissionMasterInfo(280003101001, 16, 0, 420012000002),
+            new QuestMissionMasterInfo(280003101002, 1, 4, 420012000001));
+        provider.QuestMissionsOf(1011).Should().ContainSingle();
+        provider.QuestMissionsOf(9999).Should().BeEmpty();
+        provider.FindQuestTimeRank(280002000001).Should().Be(new QuestTimeRankMasterInfo(280002000001, 40, 60, 80));
+        provider.FindQuestTimeRank(1).Should().BeNull();
     }
 
     #region Helpers

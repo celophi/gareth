@@ -19,15 +19,14 @@ public static class HomeEndpoints
     private static async Task<GameResult> UpdateHomeAsync(
         GameRequest<HomeUpdateRequestViewModel> request,
         HttpRequest httpRequest,
-        IPlayerService playerService,
-        TimeProvider timeProvider)
+        IPlayerService playerService)
     {
         var player = await playerService.GetAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
 
         return new GameResult(new HomeUpdateResponseViewModel(
             0,
-            UserStatusViewModel.From(player.StatusAt(timeProvider.GetUtcNow())),
-            [],
+            UserStatusViewModel.From(playerService.StatusOf(player)),
+            [.. player.UnreceivedGifts.Select(GiftStructViewModel.From)],
             [],
             0));
     }

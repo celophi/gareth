@@ -50,7 +50,7 @@ public class MainLayoutTests : BunitContext
         var navigation = cut.Find("header nav");
         navigation.GetAttribute("aria-label").Should().Be("Primary");
         navigation.QuerySelectorAll("a").Select(link => (link.TextContent, link.GetAttribute("href")))
-            .Should().Equal(("Status", ""), ("Accounts", "accounts"), ("Requests", "requests"));
+            .Should().Equal(("Status", string.Empty), ("Accounts", "accounts"), ("Requests", "requests"));
     }
 
     [Theory(DisplayName = "Main layout should mark only the current page's link as active when the browser is at ")]
