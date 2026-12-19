@@ -39,7 +39,7 @@ public static class GglAuthEndpoints
         return TypedResults.Json(new GglXUidResponseViewModel(account.XUid.ToString(), options.Value.AppId), GglJson.Options);
     }
 
-    private static async Task<DeviceAccount> AuthenticateAsync(HttpRequest request, IIdentityService identityService) =>
+    internal static async Task<DeviceAccount> AuthenticateAsync(HttpRequest request, IIdentityService identityService) =>
         await identityService.AuthenticateAsync(
             OAuthHeader.RequestorId(request.Headers[HeaderNames.Authorization]),
             await GglRequestSignature.ReadAsync(request));

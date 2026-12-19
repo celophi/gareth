@@ -1,4 +1,5 @@
 using Gareth.Domain.Players;
+using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
@@ -12,13 +13,13 @@ public sealed record LotteryStructViewModel(
     int Point,
     long RegisteredAt)
 {
-    public static LotteryStructViewModel From(LotteryRecord lottery, DateTimeOffset now) => new(
+    public static LotteryStructViewModel From(LotteryRecord lottery, DateTimeOffset now, GameRegion region) => new(
         lottery.MasterLotteryId,
         lottery.DrawCount,
-        lottery.DailyDrawCountAt(now),
+        lottery.DailyDrawCountAt(now, region),
         lottery.LastDrawAt.ToUnixTimeSeconds(),
         lottery.DrawCount,
-        0,
-        0,
+        lottery.Step,
+        lottery.Point,
         lottery.RegisteredAt.ToUnixTimeSeconds());
 }

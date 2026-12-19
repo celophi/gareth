@@ -36,6 +36,38 @@ internal sealed record PlayerDataModel
 
     public List<ManaBoardDataModel> ManaBoards { get; init; } = [];
 
+    public QuestBattleDataModel? QuestBattle { get; init; }
+
+    public PaidQuestDropsDataModel? LastPaidQuestDrops { get; init; }
+
+    public List<LoginBonusDataModel> LoginBonuses { get; init; } = [];
+
+    public int Gems { get; init; }
+
+    public List<ExchangeDataModel> Exchanges { get; init; } = [];
+
+    public string? Region { get; init; }
+
+    public int ExtendCharacterCount { get; init; }
+
+    public int ExtendMemoryGemCount { get; init; }
+
+    public int ExtendEquipmentCount { get; init; }
+
+    public List<GiftDataModel> Gifts { get; init; } = [];
+
+    public List<CharacterDataModel> StarterCharacters { get; init; } = [];
+
+    public long RankExp { get; init; }
+
+    public int RankLevel { get; init; }
+
+    public List<WeaponDataModel> Weapons { get; init; } = [];
+
+    public StaminaDataModel? Stamina { get; init; }
+
+    public StaminaDataModel? EventStamina { get; init; }
+
     public long RegisteredAt { get; init; }
 
     private const int PlayerDefaultPartyId = 1;

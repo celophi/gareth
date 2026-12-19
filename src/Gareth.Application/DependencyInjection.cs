@@ -1,6 +1,10 @@
+using Gareth.Application.Characters;
 using Gareth.Application.Equipments;
+using Gareth.Application.Exchanges;
+using Gareth.Application.Gifts;
 using Gareth.Application.Identity;
 using Gareth.Application.Inventories;
+using Gareth.Application.LoginBonuses;
 using Gareth.Application.Lotteries;
 using Gareth.Application.ManaBoards;
 using Gareth.Application.Operations;
@@ -21,6 +25,10 @@ public static class DependencyInjection
             .AddTransient<IItemService, ItemService>()
             .AddTransient<IManaBoardService, ManaBoardService>()
             .AddTransient<ILotteryService, LotteryService>()
+            .AddTransient<IExchangeService, ExchangeService>()
+            .AddTransient<IGiftService, GiftService>()
+            .AddTransient<ICharacterService, CharacterService>()
+            .AddTransient<ILoginBonusService, LoginBonusService>()
             .AddTransient<IAccountOverviewService, AccountOverviewService>()
             .AddTransient<IRequestLogService, RequestLogService>();
 }

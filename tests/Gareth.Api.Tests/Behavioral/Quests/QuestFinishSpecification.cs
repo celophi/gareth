@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Users;
 using Gareth.Domain.Players;
@@ -19,11 +20,24 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
     private const long CandyChestId = 261001;
     private const long GemChestId = 261002;
     private const long EmptyChestId = 261003;
+    private const long CharacterChestId = 261004;
+    private const long CharacterChestRewardGroupId = 704;
+    private const int CharacterRewardType = 3;
     private const long CandyChestRewardGroupId = 701;
     private const long GemChestRewardGroupId = 702;
     private const long CandyId = 1010001;
+    private const long CandyDropId = 2017002001;
+    private const long CandyDropRewardGroupId = 703;
     private const int GemRewardType = 1;
     private const int ItemRewardType = 2;
+    private const int MissionGroupId = 1010;
+    private const long TimeRankId = 280002000001;
+    private const long MissionRewardGroupId = 420012000001;
+    private const long CompleteRewardGroupId = 420012000002;
+    private const long CompleteMissionId = 280003101001;
+    private const long RankSMissionId = 280003101002;
+    private const long NoKnockOutMissionId = 280003101003;
+    private const long OneKnockOutMissionId = 280003101004;
 
     private readonly HttpClient _httpClient;
 
@@ -40,7 +54,9 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
     };
 
     private readonly QuestChapterMasterInfo _questChapter =
-        new(ChapterId, EpisodeId, 10, 100, 50, 300, FirstClearRewardGroupId, ClearRewardGroupId);
+        new(ChapterId, EpisodeId, 10, 100, 50, 300, FirstClearRewardGroupId, ClearRewardGroupId, MissionGroupId, TimeRankId);
+
+    private List<QuestMissionMasterInfo> _missions = [];
 
     private List<QuestRewardMasterInfo> _clearRewards =
     [
@@ -91,6 +107,15 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock
+            .Setup(a => a.GetCharacter(It.IsAny<long>()))
+            .Returns((long masterCharacterId) => new CharacterMasterInfo(masterCharacterId, 1, 0));
+        _masterDataProviderMock
+            .Setup(a => a.CharacterLevelExpOf(It.IsAny<int>()))
+            .Returns([0, 10, 25, 45, 70, 100]);
+        _masterDataProviderMock
+            .Setup(a => a.UserLevelExp)
+            .Returns([0, 3, 6, 10]);
+        _masterDataProviderMock
             .Setup(a => a.GetQuestChapter(It.IsAny<long>()))
             .Returns(() => _questChapter);
         _masterDataProviderMock
@@ -101,8 +126,18 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
                 FirstClearRewardGroupId => _firstClearRewards,
                 CandyChestRewardGroupId => [new(7101, CandyChestRewardGroupId, ItemRewardType, CandyId, 2)],
                 GemChestRewardGroupId => [new(7102, GemChestRewardGroupId, GemRewardType, 0, 100)],
+                CandyDropRewardGroupId => [new(7103, CandyDropRewardGroupId, ItemRewardType, CandyId, 1)],
+                CharacterChestRewardGroupId => [new(7104, CharacterChestRewardGroupId, CharacterRewardType, 600210305001, 1)],
+                MissionRewardGroupId => [new(411200000101, MissionRewardGroupId, GemRewardType, 0, 10)],
+                CompleteRewardGroupId => [new(411200000201, CompleteRewardGroupId, GemRewardType, 0, 30)],
                 _ => [],
             });
+        _masterDataProviderMock
+            .Setup(a => a.QuestMissionsOf(It.IsAny<int>()))
+            .Returns((int groupId) => groupId == MissionGroupId ? _missions : []);
+        _masterDataProviderMock
+            .Setup(a => a.FindQuestTimeRank(TimeRankId))
+            .Returns(new QuestTimeRankMasterInfo(TimeRankId, 40, 60, 80));
         _masterDataProviderMock
             .Setup(a => a.TreasureChestsOf(ChapterId))
             .Returns(() =>
@@ -110,7 +145,11 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
                 new(CandyChestId, CandyChestRewardGroupId),
                 new(GemChestId, GemChestRewardGroupId),
                 new(EmptyChestId, 0),
+                new(CharacterChestId, CharacterChestRewardGroupId),
             ]);
+        _masterDataProviderMock
+            .Setup(a => a.FindQuestDrop(CandyDropId))
+            .Returns(new QuestDropMasterInfo(CandyDropId, 2017002, 1, 10000, CandyDropRewardGroupId));
         _masterDataProviderMock
             .Setup(a => a.LotteryEquipmentsOf(It.IsAny<long>()))
             .Returns(() => _lotteryEquipments);
@@ -142,7 +181,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         When("I finish the quest with a clear");
         var response = await FinishQuestAsync();
 
-        Then("I expect a first clear with the chapter's rewards");
+        Then("I expect a first clear with the chapter's rewards, and the rank at the top of the test's levels");
         response.ShouldBeOk();
         var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
         body.Should().BeEquivalentTo(new
@@ -155,7 +194,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
             Lucre = 300,
             ClearRewardIds = new[] { 5001L },
             QuestChapter = new QuestChapterStructViewModel(ChapterId, EpisodeId, [], [], 1, 1, 4200, 0),
-            UserStatus = ExpectedViewModels.StarterUserStatus(),
+            UserStatus = ExpectedViewModels.StarterUserStatus() with { UserRank = new UserRankViewModel(10, 4) },
         });
 
         Then("I expect the reward to list the clear item and the first clear gems");
@@ -271,11 +310,11 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         When("I finish the quest");
         var response = await FinishQuestAsync();
 
-        Then("I expect the starter party, the avatar alone, as six entries with blanks for the empty places");
+        Then("I expect the starter party, the avatar alone and grown by the quest's 50 exp, as six entries with blanks for the empty places");
         var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
         var blank = new QuestPartyCharacterStructViewModel(string.Empty, 0, 0, 0, 0, false, false);
         body.PartyCharacters.Should().Equal(
-            new QuestPartyCharacterStructViewModel(StarterRoster.AvatarCharacterId, 600211101001, 0, 1, StarterRoster.StarterLevel, false, false),
+            new QuestPartyCharacterStructViewModel(StarterRoster.AvatarCharacterId, 600211101001, 50, 1, 4, false, false),
             blank,
             blank,
             blank,
@@ -307,7 +346,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         Then("I expect the companion, then the avatar, then four blanks");
         var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
         body.PartyCharacters.Select(character => character.CharacterId).Should()
-            .Equal("c00000002", "c00000001", "", "", "", "");
+            .Equal("c00000002", "c00000001", string.Empty, string.Empty, string.Empty, string.Empty);
     }
 
     [Theory(DisplayName = "Quest finish should roll one fixed reward per lottery equipment group, weighted by rate, when the roll is ")]
@@ -371,7 +410,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         Then("I expect party one's characters");
         var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
         body.PartyCharacters.Select(character => character.CharacterId).Should()
-            .Equal("c00000002", "", "", "", "", "");
+            .Equal("c00000002", string.Empty, string.Empty, string.Empty, string.Empty, string.Empty);
     }
 
     [Fact(DisplayName = "Quest finish should skip a rolled reward that is missing from the master data")]
@@ -508,10 +547,31 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
             Times.Once());
     }
 
+    [Fact(DisplayName = "Quest finish should add the gems of a first clear and a treasure chest to the player's gems and send the new balance")]
+    public async Task Test27()
+    {
+        Given("a player with 1000 gems who opens the chest with 100 gems on a first clear worth 50");
+        _player = _player! with { Gems = 1000 };
+        _request.MasterTreasureChestIds = [GemChestId];
+
+        When("I finish the quest with a clear");
+        var response = await FinishQuestAsync();
+
+        Then("I expect one entry with the new balance, as the client sets its gems to it");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        RawTextsOf(body.Reward.Gems).Should().Equal("""{"chargeAmount":0,"freeAmount":1150}""");
+        body.QuestChapter.MasterTreasureChestIds.Should().Equal(GemChestId);
+
+        Then("I expect the player saved with 1150 gems");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Gems == 1150)),
+            Times.Once());
+    }
+
     [Theory(DisplayName = "Quest finish should give nothing for a treasure chest when ")]
     [InlineData("it was opened in an earlier play", CandyChestId, true, true)]
     [InlineData("the quest is not cleared", CandyChestId, false, false)]
-    [InlineData("its content is something the server does not keep yet", GemChestId, true, false)]
+    [InlineData("its content is something the server does not keep yet", CharacterChestId, true, false)]
     [InlineData("it has no content", EmptyChestId, true, false)]
     [InlineData("it belongs to another quest", 269999L, true, false)]
     public async Task Test19(string _, long chestId, bool isCleared, bool isOpenedBefore)
@@ -628,10 +688,345 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
             Times.Once());
     }
 
+    [Fact(DisplayName = "Quest finish should pay the drops rolled at the start once for each defeat, list them, and end the battle in progress")]
+    public async Task Test24()
+    {
+        Given("the battle in progress has a candy drop for enemy 5, and the client reports enemy 5 defeated twice, without the drops, as it does");
+        _player = _player! with
+        {
+            QuestBattle = new()
+            {
+                MasterQuestChapterId = ChapterId,
+                Enemies = [new() { EnemyId = 5, MasterQuestDropIds = [CandyDropId] }],
+            },
+        };
+        _request.Enemies =
+        [
+            JsonNode.Parse("""{"enemyId":5,"masterEnemyId":1201001,"masterQuestDropGroupId":2017002,"masterQuestDropIds":null,"damage":120,"isRandom":false,"appearCount":2,"defeatCount":2}"""),
+            JsonNode.Parse("""{"enemyId":6,"defeatCount":1}"""),
+            null,
+        ];
+
+        When("I finish the quest with a clear");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the drop listed twice, and two candies beside the clear item");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        body.DropRewardIds.Should().Equal(CandyDropId, CandyDropId);
+        RawTextsOf(body.Reward.Items).Should().Equal(
+            """{"masterItemId":9001,"quantity":3}""", """{"masterItemId":1010001,"quantity":2}""");
+
+        Then("I expect the candies saved, the battle in progress gone, and the paid drops remembered");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.Items.Single(item => item.MasterId == CandyId).Quantity == 2
+                && player.QuestBattle == null
+                && player.LastPaidQuestDrops!.MasterQuestChapterId == ChapterId
+                && player.LastPaidQuestDrops.MasterQuestDropIds.SequenceEqual(new[] { CandyDropId, CandyDropId }))),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "Quest finish should list the drops of the last finish again, without paying them, when the game sends the same finish again after a lost connection")]
+    public async Task Test26()
+    {
+        Given("no battle in progress, and the last finish of this quest paid two candy drops");
+        _player = _player! with
+        {
+            LastPaidQuestDrops = new() { MasterQuestChapterId = ChapterId, MasterQuestDropIds = [CandyDropId, CandyDropId] },
+        };
+        _request.Enemies = [JsonNode.Parse("""{"enemyId":5,"defeatCount":2}""")];
+
+        When("I finish the quest with a clear");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the two drops listed, no candy paid, and the drops still remembered");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        body.DropRewardIds.Should().Equal(CandyDropId, CandyDropId);
+        RawTextsOf(body.Reward.Items).Should().Equal("""{"masterItemId":9001,"quantity":3}""");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.Items.All(item => item.MasterId != CandyId)
+                && player.LastPaidQuestDrops!.MasterQuestDropIds.Count == 2)),
+            Times.Once());
+    }
+
+    [Theory(DisplayName = "Quest finish should list no drops when ")]
+    [InlineData("no battle is in progress and no finish was remembered", false, true)]
+    [InlineData("the battle is lost", true, false)]
+    public async Task Test25(string _, bool battleInProgress, bool isCleared)
+    {
+        Given("the battle in progress, if any, has a candy drop for enemy 5, and the client reports enemy 5 defeated");
+        _player = _player! with
+        {
+            QuestBattle = battleInProgress
+                ? new() { MasterQuestChapterId = ChapterId, Enemies = [new() { EnemyId = 5, MasterQuestDropIds = [CandyDropId] }] }
+                : null,
+        };
+        _request.Enemies = [JsonNode.Parse("""{"enemyId":5,"defeatCount":1}""")];
+        _request.IsCleared = isCleared;
+
+        When("I finish the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect an empty drop list and no candy");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        body.DropRewardIds.Should().BeEmpty();
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.Items.All(item => item.MasterId != CandyId) && player.QuestBattle == null)),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "Quest finish should give the unit exp to every character of the party, level them up and send them in the reward")]
+    public async Task Test28()
+    {
+        Given("a party of the three starters");
+        _player = _player! with
+        {
+            Parties =
+            [
+                new PartyDataModel
+                {
+                    PartyId = 1,
+                    Slots =
+                    [
+                        new PartySlotDataModel { MainCharacterId = "c00000001", SubCharacterId = "c00000002" },
+                        new PartySlotDataModel { MainCharacterId = "c00000000" },
+                    ],
+                },
+            ],
+        };
+
+        When("I clear the quest worth 50 unit exp");
+        var response = await FinishQuestAsync();
+
+        Then("I expect each starter at level 4 with 50 exp, in the reward and among the party characters");
+        var body = await response.ReadGameJsonAsync();
+        var characters = body.GetProperty("reward").GetProperty("characters").EnumerateArray().ToList();
+        characters.Select(character => character.GetProperty("characterId").GetString()).Should().BeEquivalentTo("c00000000", "c00000001", "c00000002");
+        characters.Should().OnlyContain(character => character.GetProperty("level").GetInt32() == 4 && character.GetProperty("exp").GetInt32() == 50);
+        body.GetProperty("partyCharacters").EnumerateArray()
+            .Where(character => character.GetProperty("characterId").GetString() != string.Empty)
+            .Should().OnlyContain(character => character.GetProperty("level").GetInt32() == 4);
+
+        Then("I expect the starters' growth saved");
+        Saved().StarterCharacters.Should().HaveCount(3).And.OnlyContain(starter => starter.Level == 4 && starter.Exp == 50);
+    }
+
+    [Fact(DisplayName = "Quest finish should give no exp when the game asks it to ignore exp")]
+    public async Task Test29()
+    {
+        Given("a finish that ignores exp");
+        _request.IsIgnoreExp = true;
+
+        When("I clear the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect no unit exp and no characters in the reward");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("unitExp").GetInt32().Should().Be(0);
+        body.GetProperty("reward").GetProperty("characters").GetArrayLength().Should().Be(0);
+        Saved().StarterCharacters.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Quest finish should stop a character's exp at its rarity's level cap")]
+    public async Task Test30()
+    {
+        Given("a level cap of 3 for one-star characters");
+        _masterDataProviderMock
+            .Setup(a => a.DefineValueOf("character.max_level_rarity_1"))
+            .Returns(3);
+
+        When("I clear the quest worth 50 unit exp");
+        await FinishQuestAsync();
+
+        Then("I expect the one-star avatar at level 3 with the 25 exp that level needs");
+        Saved().StarterCharacters.Single(starter => starter.CharacterId == "c00000001")
+            .Should().Match<CharacterDataModel>(starter => starter.Level == 3 && starter.Exp == 25);
+    }
+
+    [Fact(DisplayName = "Quest finish should grow a drawn character in the party and keep its growth on the character")]
+    public async Task Test31()
+    {
+        Given("a party led by a drawn character with 40 exp at level 3");
+        _player = _player! with
+        {
+            Characters = [new CharacterDataModel { CharacterId = "c00000003", MasterCharacterId = 600200001001, Rarity = 4, Level = 3, Exp = 40 }],
+            Parties = [new PartyDataModel { PartyId = 1, Slots = [new PartySlotDataModel { MainCharacterId = "c00000003" }] }],
+        };
+
+        When("I clear the quest worth 50 unit exp");
+        await FinishQuestAsync();
+
+        Then("I expect the character at level 5 with 90 exp, and no starter grown");
+        Saved().Characters.Single().Should().Match<CharacterDataModel>(character => character.Level == 5 && character.Exp == 90);
+        Saved().StarterCharacters.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Quest finish should add the user exp to the player's rank and save it")]
+    public async Task Test32()
+    {
+        Given("a player at rank 2 with 3 exp, and a level 5 that needs 200");
+        _player = _player! with { RankExp = 3, RankLevel = 2 };
+        _masterDataProviderMock.Setup(a => a.UserLevelExp).Returns([0, 3, 6, 10, 200]);
+
+        When("I clear the quest worth 100 user exp");
+        var response = await FinishQuestAsync();
+
+        Then("I expect rank 4 with 103 exp, sent and saved");
+        var body = await response.ReadGameJsonAsync();
+        var rank = body.GetProperty("userStatus").GetProperty("userRank");
+        rank.GetProperty("exp").GetInt64().Should().Be(103);
+        rank.GetProperty("level").GetInt32().Should().Be(4);
+        Saved().Should().Match<PlayerDataModel>(player => player.RankExp == 103 && player.RankLevel == 4);
+    }
+
+    [Fact(DisplayName = "Quest finish should keep the rank when the quest is lost")]
+    public async Task Test33()
+    {
+        Given("a player at rank 2 with 3 exp");
+        _player = _player! with { RankExp = 3, RankLevel = 2 };
+        _request.IsCleared = false;
+
+        When("I lose the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect rank 2 with 3 exp");
+        var rank = (await response.ReadGameJsonAsync()).GetProperty("userStatus").GetProperty("userRank");
+        rank.GetProperty("exp").GetInt64().Should().Be(3);
+        rank.GetProperty("level").GetInt32().Should().Be(2);
+    }
+
+    [Fact(DisplayName = "Quest finish should achieve every mission of a fast clear with no knock-outs, the complete mission too, and pay their gems")]
+    public async Task Test34()
+    {
+        Given("the chapter's S rank, no knock-out and one knock-out missions, and a player with 1000 gems");
+        UseStoryMissions();
+        _player = _player! with { Gems = 1000 };
+        _request.ClearTime = 40;
+        _request.Characters = [CharacterLog(0), CharacterLog(0)];
+
+        When("I clear the quest in 40 seconds with no knock-outs");
+        var response = await FinishQuestAsync();
+
+        Then("I expect all four missions sent as new and in the chapter");
+        var body = await response.ReadGameJsonAsync();
+        IdsOf(body.GetProperty("clearQuestMissionIds"))
+            .Should().Equal(CompleteMissionId, RankSMissionId, NoKnockOutMissionId, OneKnockOutMissionId);
+        IdsOf(body.GetProperty("questChapter").GetProperty("clearedMasterQuestMissionIds"))
+            .Should().BeEquivalentTo([CompleteMissionId, RankSMissionId, NoKnockOutMissionId, OneKnockOutMissionId]);
+
+        Then("I expect 50 first clear gems, 3 x 10 and 30 more, saved with the missions");
+        Saved().Gems.Should().Be(1110);
+        Saved().QuestChapters.Single().ClearedMissionIds
+            .Should().BeEquivalentTo([CompleteMissionId, RankSMissionId, NoKnockOutMissionId, OneKnockOutMissionId]);
+    }
+
+    [Fact(DisplayName = "Quest finish should achieve only the missions a slow clear with one knock-out meets")]
+    public async Task Test35()
+    {
+        Given("the chapter's S rank, no knock-out and one knock-out missions");
+        UseStoryMissions();
+        _request.ClearTime = 41;
+        _request.Characters = [CharacterLog(1), null, CharacterLog(0)];
+
+        When("I clear the quest in 41 seconds with one knock-out");
+        var response = await FinishQuestAsync();
+
+        Then("I expect only the one knock-out mission");
+        var body = await response.ReadGameJsonAsync();
+        IdsOf(body.GetProperty("clearQuestMissionIds")).Should().Equal(OneKnockOutMissionId);
+        Saved().QuestChapters.Single().ClearedMissionIds.Should().Equal(OneKnockOutMissionId);
+    }
+
+    [Fact(DisplayName = "Quest finish should pay only the missions achieved for the first time")]
+    public async Task Test36()
+    {
+        Given("a player who achieved the one knock-out mission before, with 1000 gems");
+        UseStoryMissions();
+        _player = _player! with
+        {
+            Gems = 1000,
+            QuestChapters =
+            [
+                new QuestChapterDataModel
+                {
+                    MasterQuestChapterId = ChapterId, PlayCount = 1, ClearCount = 1, ClearTime = 70,
+                    ClearedMissionIds = [OneKnockOutMissionId],
+                },
+            ],
+        };
+        _request.ClearTime = 30;
+
+        When("I clear the quest again in 30 seconds with no knock-outs");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the other three as new, and 10 + 10 + 30 gems");
+        var body = await response.ReadGameJsonAsync();
+        IdsOf(body.GetProperty("clearQuestMissionIds")).Should().Equal(CompleteMissionId, RankSMissionId, NoKnockOutMissionId);
+        Saved().Gems.Should().Be(1050);
+        Saved().QuestChapters.Single().ClearedMissionIds
+            .Should().BeEquivalentTo([OneKnockOutMissionId, CompleteMissionId, RankSMissionId, NoKnockOutMissionId]);
+    }
+
+    [Fact(DisplayName = "Quest finish should achieve no mission when the quest is lost")]
+    public async Task Test37()
+    {
+        Given("the chapter's missions");
+        UseStoryMissions();
+        _request.IsCleared = false;
+        _request.ClearTime = 10;
+
+        When("I lose the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect no mission");
+        var body = await response.ReadGameJsonAsync();
+        IdsOf(body.GetProperty("clearQuestMissionIds")).Should().BeEmpty();
+        Saved().QuestChapters.Single().ClearedMissionIds.Should().BeEmpty();
+    }
+
+    [Theory(DisplayName = "Quest finish should judge a mission by ")]
+    [InlineData("the no-continue rule, which a clear always meets", 3, 0, 999, true)]
+    [InlineData("an A rank, met at the A time", 1, 3, 60, true)]
+    [InlineData("a B rank, not met past the B time", 1, 2, 81, false)]
+    [InlineData("a type the server does not judge", 2, 0, 1, false)]
+    public async Task Test38(string _, int missionType, int requiredValue, int clearTime, bool isAchieved)
+    {
+        Given("a chapter with that one mission");
+        _missions = [new(RankSMissionId, missionType, requiredValue, MissionRewardGroupId)];
+        _request.ClearTime = clearTime;
+
+        When("I clear the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the mission achieved only when its rule is met");
+        var ids = IdsOf((await response.ReadGameJsonAsync()).GetProperty("clearQuestMissionIds"));
+        (ids.Count == 1).Should().Be(isAchieved);
+    }
+
     #region Helpers
+
+    private void UseStoryMissions() =>
+        _missions =
+        [
+            new(CompleteMissionId, 16, 0, CompleteRewardGroupId),
+            new(RankSMissionId, 1, 4, MissionRewardGroupId),
+            new(NoKnockOutMissionId, 4, 0, MissionRewardGroupId),
+            new(OneKnockOutMissionId, 4, 1, MissionRewardGroupId),
+        ];
+
+    private static JsonNode CharacterLog(int deadCount) =>
+        new JsonObject { ["characterId"] = "c00000001", ["deadCount"] = deadCount, ["damage"] = 120 };
+
+    private static List<long> IdsOf(JsonElement array) => [.. array.EnumerateArray().Select(id => id.GetInt64())];
 
     private static LotteryEquipmentMasterInfo FixedReward(long id, long masterRewardId, int rate) =>
         new(id, 1, LotteryEquipmentMasterInfo.FixedRewardType, 0, 0, EquipmentTypes.None, masterRewardId, rate);
+
+    private PlayerDataModel Saved() =>
+        _gameDatabaseProviderMock.Invocations.Last(invocation => invocation.Method.Name == nameof(IGameDatabaseProvider.UpdatePlayerAsync)).Arguments[0] as PlayerDataModel
+            ?? throw new InvalidOperationException("No player was saved.");
 
     private Task<HttpResponseMessage> FinishQuestAsync() =>
         _httpClient.PostGameAsync("/api/quest/finish", _request, Defaults.PlayerId);
@@ -650,7 +1045,8 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         IReadOnlyList<QuestPartyCharacterStructViewModel> PartyCharacters,
         UserStatusViewModel UserStatus,
         QuestChapterStructViewModel QuestChapter,
-        RewardResponse Reward);
+        RewardResponse Reward,
+        IReadOnlyList<long> DropRewardIds);
 
     private sealed record RewardResponse(
         IReadOnlyList<JsonElement> Items,

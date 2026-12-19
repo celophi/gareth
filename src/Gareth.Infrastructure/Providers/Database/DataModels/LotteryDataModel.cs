@@ -12,4 +12,8 @@ internal sealed record LotteryDataModel
     public long LastDrawAt { get; init; }
 
     public long RegisteredAt { get; init; }
+
+    public int Step { get; init; }
+
+    public int Point { get; init; }
 }

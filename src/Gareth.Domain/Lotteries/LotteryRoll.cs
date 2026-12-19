@@ -15,10 +15,13 @@ internal static class LotteryRoll
             throw new GameException(GameErrorType.LotteryNotFound, $"Lottery {lottery.MasterLotteryId} has no rate group rows.");
         }
 
+        var replacedRateGroups = lottery.ReplaceRateGroupStep > 0 ? masterDataProvider.RateGroupsOf(lottery.ReplaceRateGroupId) : [];
+
         return
         [
-            .. Enumerable.Range(0, lottery.RewardCount)
-                .Select(_ => PickReward(randomProvider.PickWeighted(rateGroups, group => group.Rate)!, masterDataProvider, randomProvider)),
+            .. Enumerable.Range(1, lottery.RewardCount)
+                .Select(number => number == lottery.ReplaceRateGroupStep && replacedRateGroups.Count > 0 ? replacedRateGroups : rateGroups)
+                .Select(groups => PickReward(randomProvider.PickWeighted(groups, group => group.Rate)!, masterDataProvider, randomProvider)),
         ];
     }
 

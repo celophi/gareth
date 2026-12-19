@@ -58,6 +58,9 @@ public enum GameErrorType
     [Description("This piece of equipment is already at its highest level.")]
     EquipmentLevelAtMaximum,
 
+    [Description("This piece of equipment cannot be reset.")]
+    EquipmentResetUnavailable,
+
     [Description("The piece of equipment is locked. Unlock it before selling it.")]
     EquipmentLocked,
 
@@ -76,14 +79,53 @@ public enum GameErrorType
     [Description("The player does not have enough lucre.")]
     LucreInsufficient,
 
+    [Description("The player does not have enough stamina.")]
+    StaminaInsufficient,
+
+    [Description("Stamina cannot be refilled this way now.")]
+    StaminaRecoveryInvalid,
+
+    [Description("The player does not have enough gems.")]
+    GemsInsufficient,
+
     [Description("This panel is not on the character's mana board.")]
     ManaBoardPanelInvalid,
 
     [Description("The character cannot unlock this panel yet. It needs a higher level or rarity, or the panel before it.")]
     ManaBoardPanelUnavailable,
 
-    [Description("Gems cannot be spent on this server yet.")]
-    GemsNotSupported,
+    [Description("The player does not have enough of these points.")]
+    PointsInsufficient,
+
+    [Description("This exchange is not valid.")]
+    ExchangeInvalid,
+
+    [Description("This exchange is sold out.")]
+    ExchangeLimitReached,
+
+    [Description("This exchange is not open yet.")]
+    ExchangeLocked,
+
+    [Description("This server cannot give this reward yet.")]
+    RewardNotSupported,
+
+    [Description("This box cannot be extended.")]
+    PossessionExtendInvalid,
+
+    [Description("This box cannot be extended any further.")]
+    PossessionExtendLimitReached,
+
+    [Description("This gift cannot be received.")]
+    GiftNotFound,
+
+    [Description("These items cannot be used on this character.")]
+    CharacterRefineInvalid,
+
+    [Description("This character cannot take any more of this serum.")]
+    CharacterStatusLimitReached,
+
+    [Description("This character cannot use this weapon.")]
+    CharacterWeaponInvalid,
 
     [Description("The server does not have the game data for this. Data built by an older version of Gareth has to be updated.")]
     MasterDataMissing,

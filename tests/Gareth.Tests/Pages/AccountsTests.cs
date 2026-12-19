@@ -14,7 +14,7 @@ public class AccountsTests : BunitContext
         IReadOnlyList<AccountSummary> accounts =
         [
             new(1000001, "1000000000000001", "a1b2c3d4e5f60718293a4b5c6d7e8f90", "Quilta", new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero)),
-            new(1000002, "1000000000000002", "b2c3d4e5f60718293a4b5c6d7e8f90a1", "", new DateTimeOffset(2026, 12, 13, 9, 30, 0, TimeSpan.Zero)),
+            new(1000002, "1000000000000002", "b2c3d4e5f60718293a4b5c6d7e8f90a1", string.Empty, new DateTimeOffset(2026, 12, 13, 9, 30, 0, TimeSpan.Zero)),
         ];
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Accounts = () => Task.FromResult(accounts) });
 

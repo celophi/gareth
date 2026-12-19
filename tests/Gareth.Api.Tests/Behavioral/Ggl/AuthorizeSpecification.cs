@@ -35,7 +35,7 @@ public class AuthorizeSpecification : IClassFixture<WebApplicationFactoryFixture
         {
             Result = "OK",
             Code = 0,
-            Message = "",
+            Message = string.Empty,
             Uuid = "a1b2c3d4e5f60718293a4b5c6d7e8f90",
         });
     }

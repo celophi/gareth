@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace Gareth.Api.Tests.TestModels;
 
 public sealed record TestQuestFinishRequestViewModel
@@ -12,7 +14,11 @@ public sealed record TestQuestFinishRequestViewModel
 
     public List<long>? MasterTreasureChestIds { get; set; }
 
+    public List<JsonNode?>? Enemies { get; set; }
+
     public bool? IsIgnoreExp { get; set; }
+
+    public List<JsonNode?>? Characters { get; set; }
 
     public string? Hdr { get; set; }
 }

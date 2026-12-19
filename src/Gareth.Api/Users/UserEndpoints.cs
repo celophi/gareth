@@ -1,5 +1,6 @@
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
+using Gareth.Application.Gifts;
 using Gareth.Application.Players;
 using Gareth.Domain.Players;
 
@@ -14,6 +15,7 @@ public static class UserEndpoints
         user.MapPost("/client/id", GetClientIdAsync).WithName("UserClientId").WithMetadata(new SentBeforeClockSyncMetadata());
         user.MapPost("/gets", GetUserAsync).WithName("UserGets");
         user.MapPost("/update", UpdateUserAsync).WithName("UserUpdate");
+        user.MapPost("/extends", ExtendAsync).WithName("UserExtends");
 
         return app;
     }
@@ -26,6 +28,20 @@ public static class UserEndpoints
         var player = await playerService.EnrollAsync(request.Payload.XUid, GameSender.AccountNumberOf(httpRequest));
 
         return new GameResult(new ClientIdResponseViewModel(0, player.UserId.Value));
+    }
+
+    private static async Task<GameResult> ExtendAsync(
+        GameRequest<UserExtendsRequestViewModel> request,
+        HttpRequest httpRequest,
+        IGiftService giftService,
+        IPlayerService playerService)
+    {
+        var player = await giftService.ExtendAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.UserExtendsType);
+
+        return new GameResult(new UserExtendsResponseViewModel(
+            0,
+            UserStatusViewModel.From(playerService.StatusOf(player)),
+            GemStructViewModel.BalanceOf(player.Gems).Single()));
     }
 
     private static async Task<GameResult> GetUserAsync(
@@ -42,8 +58,7 @@ public static class UserEndpoints
     private static async Task<GameResult> UpdateUserAsync(
         GameRequest<UserUpdateRequestViewModel> request,
         HttpRequest httpRequest,
-        IPlayerService playerService,
-        TimeProvider timeProvider)
+        IPlayerService playerService)
     {
         var player = await playerService.UpdateProfileAsync(
             httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
@@ -55,7 +70,7 @@ public static class UserEndpoints
 
         return new GameResult(new UserUpdateResponseViewModel(
             0,
-            UserStatusViewModel.From(player.StatusAt(timeProvider.GetUtcNow())),
+            UserStatusViewModel.From(playerService.StatusOf(player)),
             [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
             [],
             [],

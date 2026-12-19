@@ -66,7 +66,7 @@ public class TitleStartSpecification : IClassFixture<WebApplicationFactoryFixtur
             UserStatus = new TestUserStatusViewModel
             {
                 Name = "Quilta",
-                Comment = "",
+                Comment = string.Empty,
                 Gender = 2,
                 UserRank = new TestUserRankViewModel { Exp = 0, Level = 1 },
                 Stamina = new TestStaminaViewModel { Quantity = 50, MaxQuantity = 50, LastUpdatedTime = 1797154200 },

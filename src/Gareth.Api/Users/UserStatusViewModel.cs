@@ -27,8 +27,8 @@ public sealed record UserStatusViewModel(
         status.PartyId,
         status.MultiPartyId,
         status.Profile.FavoriteMasterCharacterId,
-        0,
-        0,
-        0,
+        status.Extensions?.Characters ?? 0,
+        status.Extensions?.MemoryGems ?? 0,
+        status.Extensions?.Equipments ?? 0,
         status.RegisteredAt.ToUnixTimeSeconds());
 }

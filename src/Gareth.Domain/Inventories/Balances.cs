@@ -37,10 +37,12 @@ public sealed class Balances(IEnumerable<Balance> balances, int limit)
         return [.. totals.Keys.Select(Of)];
     }
 
+    internal bool Covers(IEnumerable<Balance> spent) => Covers(TotalsOf(spent));
+
     internal bool TrySpend(IEnumerable<Balance> spent)
     {
         var totals = TotalsOf(spent);
-        if (totals.Any(total => total.Value > Of(total.Key).Quantity))
+        if (!Covers(totals))
         {
             return false;
         }
@@ -52,6 +54,8 @@ public sealed class Balances(IEnumerable<Balance> balances, int limit)
 
         return true;
     }
+
+    private bool Covers(Dictionary<long, long> totals) => totals.All(total => total.Value <= Of(total.Key).Quantity);
 
     private static Dictionary<long, long> TotalsOf(IEnumerable<Balance> balances) =>
         balances

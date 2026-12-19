@@ -44,25 +44,41 @@ These have been played on a phone, from the opening to the end of story chapter 
 
 - the opening and the tutorials;
 - the home screen;
-- summons;
+- summons paid with spirit crystals (gems) or tickets, at the prices the game shows (the first ×10 at half price, and
+  step-ups), including characters the player already has, which give another copy;
 - parties;
 - story scenes and story battles, with their results screens;
 - treasure chests and battle items;
-- equipment: pieces drop from quests, and players can wear, lock, upgrade and sell them;
-- mana boards, unlocked with crystals.
+- equipment: pieces drop from quests, and players can wear, lock, upgrade, sell and reset them (a reset costs hammers,
+  which some quests drop, and lucre);
+- weapons: allies can change to another weapon they are allowed to use, swap one with another ally, and be locked;
+- mana boards, unlocked with crystals;
+- enemy drops, paid when the battle is won (tried in the *Item Dungeon* of the *Training* tab);
+- the beginner login bonus, whose first day gives a ticket for a harvest of 4★ characters, and the everyday login bonus;
+- character levels: allies start at level 1, gain experience in battle, and can be levelled with Experience Tomes and
+  strengthened with Stat Serums;
+- the Lucre Shop and the traders;
+- spirit crystals in place of missing mana board crystals;
+- the gift box, which gets the characters that don't fit in a full ally box, and buying more ally slots;
+- player rank, which grows with each quest won, and quest missions (clear rank, allies fainting, continues), which pay
+  their spirit crystals;
+- stamina: quests cost it (half during the game's campaigns), it comes back over time up to a cap that grows with the
+  player's rank, and it can be refilled with AP Fillers or spirit crystals. Operators can turn the cost off
+  (`GARETH_CHARGE_STAMINA`, see [configuration](docs/configuration.md)).
 
-Items and lucre are kept, and items can be sold.
+Items, lucre, gems and trade points are kept, and items can be sold. The day changes at 4 am in the player's region,
+as in the game, once the game is patched by this version of Gareth.
 
 Little beyond that has been tested.
 
 ### Unsupported
 
-- **Spending items and lucre on anything but equipment upgrades and mana boards.** The shops, character levels and
-  weapons don't work. Trading in a shop shows an error, and nothing is spent. Resetting equipment isn't possible either,
-  and gems can't be spent on a mana board.
-- **Drops from enemies.** Enemies drop nothing, so upgrade stones come almost only from selling equipment.
-- **Quest missions.** Every mission shows as not achieved, and its reward is not paid.
-- **Progress and gems.** Experience, rank and gems are not kept, and gems, tickets and stamina are not charged.
+- **Weapon experience.** Weapons stay at level 1.
+- **Characters that enemies drop.** Gareth leaves out any drop that gives a character.
+- **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. They were
+  tried with the server's clock moved back to December 2022.
+- **Party power.** The party screen shows 0 power.
+- **Buying gems.** Gems can't be bought; players get them from login bonuses and quests.
 - **Security.** The server checks that each request comes from the phone its player signed up on, but it believes the
   quest results that phone reports, so players can cheat. Nothing is encrypted, and nobody has reviewed Gareth's security.
   Only let people you trust reach your server.

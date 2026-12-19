@@ -8,6 +8,9 @@ using Gareth.Api.Home;
 using Gareth.Api.Items;
 using Gareth.Api.LoginBonuses;
 using Gareth.Api.Lotteries;
+using Gareth.Api.Gifts;
+using Gareth.Api.Shops;
+using Gareth.Api.Staminas;
 using Gareth.Api.Maintenance;
 using Gareth.Api.Missions;
 using Gareth.Api.Parties;
@@ -36,6 +39,7 @@ builder.Services
     .AddSettings<GglOptions, GglOptionsValidator>(GglOptions.Section)
     .AddSettings<MaintenanceOptions, MaintenanceOptionsValidator>(MaintenanceOptions.Section)
     .AddSettings<AdminOptions>(AdminOptions.Section)
+    .AddSettings<GameplayOptions>(GameplayOptions.Section)
     .AddSettings<CdnOptions, CdnOptionsValidator>(CdnOptions.Section);
 
 builder.Services
@@ -64,11 +68,14 @@ app.MapUserEndpoints();
 app.MapTitleEndpoints();
 app.MapTutorialEndpoints();
 app.MapQuestEndpoints();
+app.MapStaminaEndpoints();
 app.MapPartyEndpoints();
 app.MapCharacterEndpoints();
 app.MapEquipmentEndpoints();
 app.MapItemEndpoints();
 app.MapLotteryEndpoints();
+app.MapShopEndpoints();
+app.MapGiftEndpoints();
 app.MapMissionEndpoints();
 app.MapLoginBonusEndpoints();
 app.MapHomeEndpoints();

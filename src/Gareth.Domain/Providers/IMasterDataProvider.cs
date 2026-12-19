@@ -20,7 +20,23 @@ public interface IMasterDataProvider
 
     IReadOnlyList<TreasureChestMasterInfo> TreasureChestsOf(long masterQuestChapterId);
 
+    IReadOnlyList<QuestDropMasterInfo> QuestDropsOf(long masterQuestDropGroupId);
+
+    QuestDropMasterInfo? FindQuestDrop(long masterQuestDropId);
+
+    IReadOnlyList<QuestMissionMasterInfo> QuestMissionsOf(int masterQuestMissionGroupId);
+
+    WeaponMasterInfo? FindWeapon(long masterWeaponId);
+
+    QuestTimeRankMasterInfo? FindQuestTimeRank(long masterQuestTimeRankId);
+
     QuestRewardMasterInfo? FindReward(long masterRewardId);
+
+    IReadOnlyList<LoginBonusContentMasterInfo> LoginBonusContentsOf(long masterLoginBonusId);
+
+    IReadOnlyList<LotteryStepMasterInfo> LotteryStepsOf(long masterLotteryId);
+
+    LotteryPointItemMasterInfo? FindLotteryPointItem(long masterLotteryShopId);
 
     IReadOnlyList<LotteryEquipmentMasterInfo> LotteryEquipmentsOf(long masterLotteryEquipmentGroupId);
 
@@ -40,7 +56,35 @@ public interface IMasterDataProvider
 
     EquipmentSellPriceMasterInfo? FindEquipmentSellPrice(int rarity);
 
+    EquipmentResetMasterInfo? FindEquipmentReset(long masterEquipmentId, int rarity);
+
     int ItemPriceOf(long masterItemId);
+
+    int ManaBoardItemGemPriceOf(long masterItemId);
+
+    ExchangeItemMasterInfo? FindExchangeItem(long masterExchangeItemId);
+
+    IReadOnlyList<LoginBonusMasterInfo> LoginBonuses { get; }
+
+    IReadOnlyList<int> CharacterLevelExpOf(int masterCharacterLevelGroupId);
+
+    IReadOnlyList<int> UserLevelExp { get; }
+
+    int MaxStaminaOf(int rankLevel, bool isEvent);
+
+    IReadOnlyList<QuestCampaignMasterInfo> QuestCampaignsOf(long masterQuestChapterId, long masterQuestEpisodeId);
+
+    StaminaItemMasterInfo? FindStaminaItem(long masterItemId);
+
+    int StaminaGemPriceOf(int staminaType, int sortOrder);
+
+    int CharacterExpItemValueOf(long masterItemId);
+
+    StatusWaterItemMasterInfo? FindStatusWaterItem(long masterItemId);
+
+    IReadOnlyList<int> StatusWaterLimitOf(long masterCharacterStatusWaterLimitId);
+
+    IReadOnlyList<LotteryPointItemMasterInfo> LotteryPointItems { get; }
 
     long DefineValueOf(string defineName);
 

@@ -14,6 +14,7 @@ the ones marked with a star. After you change one yourself, run `start` again.
 | `GARETH_VERSION` | the release the file came with | The release to run |
 | `GARETH_DASHBOARD_PORT` | `5107` | The dashboard's port. Only this computer can reach it |
 | `GARETH_DATABASE_PORT` | `27017` | MongoDB's port. Only this computer can reach it |
+| `GARETH_CHARGE_STAMINA` | `true` | Whether quests cost stamina. Set it to `false` to let players play without waiting for stamina |
 
 The compose file passes them on as the settings below. To change another setting, add it to the service's
 `environment`, with `__` in place of `:`. For example, `Maintenance__Enabled: 1`.
@@ -29,6 +30,7 @@ The compose file passes them on as the settings below. To change another setting
 | `Maintenance:Enabled`, `:Start`, `:End`, `:Region` | Api | The maintenance notice |
 | `Ggl:AppId` | Api | `x_app_id` returned with the x_uid |
 | `Ggl:PlaceholderKeyword` | Api | The one word in the name filter list the game downloads, chosen so it never matches a real name. With an empty list the game refuses every name |
+| `Gameplay:ChargeStamina` | Api | Whether quests cost stamina (default `true`). With `false` the bar still shows, but nothing is taken from it |
 | `Admin:ApiKey` | Api | Key the admin endpoints require in `X-Admin-Key`. Empty refuses every admin call |
 | `Api:BaseUrl`, `Api:AdminKey` | Dashboard | Where the API is, and the admin key to send |
 

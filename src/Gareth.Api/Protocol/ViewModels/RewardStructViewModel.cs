@@ -16,9 +16,9 @@ public sealed record RewardStructViewModel(
     IReadOnlyList<PointStructViewModel> Points,
     IReadOnlyList<object> Stamps,
     IReadOnlyList<object> Titles,
-    IReadOnlyList<object> Gifts,
+    IReadOnlyList<GiftStructViewModel> Gifts,
     IReadOnlyList<object> LotteryEquipmentRewards,
-    IReadOnlyList<object> Gems,
+    IReadOnlyList<GemStructViewModel> Gems,
     IReadOnlyList<MissionStructViewModel> Missions,
     IReadOnlyList<object> UserStatuses)
 {
@@ -40,10 +40,9 @@ public sealed record RewardStructViewModel(
     public RewardStructViewModel WithRewards(GrantedRewards granted) =>
         WithBalances(granted.Items, granted.Points) with
         {
-            Gems = granted.Rewards.Where(reward => reward.RewardType == QuestRewardMasterInfo.GemRewardType)
-                .Select(reward => (object)new { chargeAmount = 0, freeAmount = reward.Quantity })
-                .ToList(),
+            Gems = GemStructViewModel.BalanceOf(granted.Gems),
             Equipments = [.. granted.LotteryEquipmentRolls.SelectMany(roll => roll.RolledEquipments).Select(EquipmentStructViewModel.From)],
+            Weapons = [.. granted.Weapons.Select(weapon => new WeaponStructViewModel(weapon.MasterWeaponId, weapon.RegisteredAt.ToUnixTimeSeconds()))],
             LotteryEquipmentRewards = [.. granted.LotteryEquipmentRolls
                 .Select(roll => (object)new
                 {

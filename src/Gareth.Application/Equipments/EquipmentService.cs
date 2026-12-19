@@ -60,4 +60,13 @@ internal class EquipmentService(
 
         return sale;
     }
+
+    public async Task<EquipmentReset> ResetAsync(string? userId, string equipmentId)
+    {
+        var player = await playerService.GetAsync(userId);
+        var reset = player.ResetEquipment(equipmentId, masterDataProvider, subOptionService);
+        await playerRepository.UpdateAsync(player);
+
+        return reset;
+    }
 }

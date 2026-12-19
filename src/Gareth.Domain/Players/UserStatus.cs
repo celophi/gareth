@@ -7,4 +7,5 @@ public sealed record UserStatus(
     Stamina EventStamina,
     int PartyId,
     int MultiPartyId,
-    DateTimeOffset RegisteredAt);
+    DateTimeOffset RegisteredAt,
+    PossessionExtensions? Extensions = null);

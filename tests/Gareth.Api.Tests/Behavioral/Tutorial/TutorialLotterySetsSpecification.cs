@@ -31,7 +31,7 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
         RegisteredAt = Defaults.RegisteredAtUnixSeconds,
     };
 
-    private LotteryMasterInfo? _tutorialLottery = new(Player.TutorialLotteryId, 1, RateGroupId, 1, 0, 0, 0);
+    private LotteryMasterInfo? _tutorialLottery = new(Player.TutorialLotteryId, 1, RateGroupId, 1, 0, 0, 0, 0, 0, 0, 0);
 
     private readonly List<LotteryRewardMasterInfo> _tutorialRewards =
     [
@@ -65,6 +65,9 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
         _masterDataProviderMock
             .Setup(a => a.FindLottery(It.IsAny<long>()))
             .Returns(() => _tutorialLottery);
+        _masterDataProviderMock
+            .Setup(a => a.LotteryStepsOf(It.IsAny<long>()))
+            .Returns([]);
         _masterDataProviderMock
             .Setup(a => a.RateGroupsOf(It.IsAny<long>()))
             .Returns(() => [new LotteryRateGroup(RewardGroupId, 100)]);

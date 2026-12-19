@@ -1,0 +1,45 @@
+using Gareth.Domain.Characters;
+using Gareth.Domain.Inventories;
+using Gareth.Domain.Providers;
+
+namespace Gareth.Domain.Players;
+
+public sealed partial class Player
+{
+    public IReadOnlyCollection<CharacterProgress> StarterProgress => _roster.StarterProgress;
+
+    public CharacterRefine RefineCharacter(string characterId, IReadOnlyList<Balance> tomes, IMasterDataProvider masterDataProvider)
+    {
+        var character = CharacterOf(characterId);
+        var exp = Roster.ExpOfTomes(characterId, tomes, masterDataProvider);
+
+        _wallet.SpendItems(tomes);
+        _roster.GainExp(character, exp, masterDataProvider);
+
+        return new CharacterRefine(this, CharacterOf(characterId), [.. tomes.Select(tome => tome.MasterId).Distinct().Select(Items.Of)]);
+    }
+
+    public CharacterRefine RefineCharacterStatus(string characterId, IReadOnlyList<Balance> serums, IMasterDataProvider masterDataProvider)
+    {
+        var character = CharacterOf(characterId);
+        var statusItems = Roster.StatusItemsAfter(character, serums, masterDataProvider);
+
+        _wallet.SpendItems(serums);
+        _roster.SetStatusItems(character, statusItems);
+
+        return new CharacterRefine(this, CharacterOf(characterId), [.. serums.Select(serum => serum.MasterId).Distinct().Select(Items.Of)]);
+    }
+
+    private IReadOnlyList<CharacterRecord> GrowParty(int exp, IMasterDataProvider masterDataProvider)
+    {
+        List<string> characterIds =
+            [.. PartyCharacters().Select(member => member.CharacterId).Where(characterId => !string.IsNullOrEmpty(characterId)).Distinct()];
+
+        foreach (var characterId in characterIds)
+        {
+            _roster.GainExp(CharacterOf(characterId), exp, masterDataProvider);
+        }
+
+        return [.. characterIds.Select(CharacterOf)];
+    }
+}

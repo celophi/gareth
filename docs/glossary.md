@@ -18,7 +18,9 @@ They follow the game client's own names.
 | **Player profile** | Players | A player's name, comment, gender and favourite master character |
 | **User status** | Players | The client's summary of a player: profile, user rank, stamina, event stamina, selected party and registration time |
 | **User rank** | Players | The player's level and experience |
-| **Stamina** | Players | The resource that quests cost. A new player starts with full stamina (50) |
+| **Weapon** | Players | What a character fights with. Each character has a default weapon and may change to an owned custom weapon of the same type and identity; weapons taken off stay owned |
+| **Stamina** | Players | The resource that quests cost. It comes back over time up to a cap set by the player's rank (20 at rank 1); event quests use a separate event stamina |
+| **Quest campaign** | Players | A period of the game's data in which quests of an episode or chapter cost less stamina, for example half |
 | **Tutorial** | Players | One tutorial step, by master tutorial id. A player's completed tutorials only grow: new ids are merged in, never replacing the list |
 | **Master data** | Master data (planned) | The game's static tables (characters, quests, lotteries and so on), shipped with the client. The server must agree with them |
 | **Equipment** | Equipments | One piece of gear a player owns, with its own rarity, level, main option and sub-options. At most one character wears it |
@@ -26,6 +28,7 @@ They follow the game client's own names.
 | **Sub-option** | Equipments | An extra stat on a piece, which the game shows as *Bonus Stats*. The rarity decides how many a piece can start with |
 | **Upgrade** | Equipments | Spend upgrade stones and lucre to raise the level of a piece. The client calls it *refine*. At levels 4, 8, 12, 16 and 20 the piece gets a new sub-option, or one it has grows |
 | **Upgrade stone** | Equipments | An item that gives a piece experience: small 10, medium 50, large 100. The game shows them as *Altena Alloy* |
+| **Reset** | Equipments | Spend hammers and lucre to take a piece back to level 1, re-roll its default bonus stats and remove the others |
 | **Lottery equipment** | Equipments | A reward that is rolled when it is given: a piece of equipment, or a fixed reward such as an item |
 | **Item** | Inventories | Something a player holds an amount of, by master item id, such as upgrade stones |
 | **Point** | Inventories | A currency a player holds an amount of, by master point id |
@@ -35,6 +38,18 @@ They follow the game client's own names.
 | **Mana board** | ManaBoards | A character's board of stat panels, seven chains of 14. Unlocking a panel costs crystals of the character's element and raises one stat for good |
 | **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one for every element |
 | **Balance** | Inventories | The total a player has of one item or point. Responses to the client carry balances, not the amount that was just gained |
-| **Party** | Roster (planned) | Up to three slots, each with a main and a sub character. A player has seven parties |
+| **Wallet** | Inventories | A player's gems, items and points, and the rules for spending them: it refuses what the player can't pay before taking anything |
+| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar and tutorial log |
+| **Tutorial log** | Players | A player's completed tutorials. It only grows: completing tutorials adds the new ids and reports which were new |
+| **Armory** | Equipments | A player's equipment pieces and the next piece number, with the rules for locking, upgrading, resetting and selling a piece |
+| **Roster** | Players | A player's characters (the three starters' progress and the others), the next character number, kept weapons and mana boards, with the rules for experience, serums, weapon changes and panels |
+| **Party book** | Players | A player's seven parties and the selected one |
+| **Quest log** | Players | A player's quest records, the battle in progress and the drops last paid, with the rules for drops, treasure chests and missions |
+| **Stamina bars** | Players | A player's normal and event stamina, with the rules for regeneration, charging a quest, refills and the rank-up refill |
+| **Gift box** | Players | A player's gifts and box extensions, with the rules for receiving gifts, extending a box and holding a character when the box is full |
+| **Lottery book** | Players | A player's record of each lottery: draws, the current step and points |
+| **Exchange ledger** | Players | A player's record of each shop exchange, with the limits and when they reset |
+| **Login bonus calendar** | Players | A player's record of each login bonus, with the rule for which day comes next, once per game day |
+| **Party** | Players | Up to three slots, each with a main and a sub character. A player has seven parties |
 | **Lottery** | Gacha (planned) | A gacha banner. A draw picks rewards by the lottery's rate groups |
 | **Request record** | Operations | One logged client request: time, method, path, status, duration and player id |

@@ -1,5 +1,6 @@
 using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Application.LoginBonuses;
 
 namespace Gareth.Api.LoginBonuses;
 
@@ -14,9 +15,18 @@ public static class LoginBonusEndpoints
         return loginBonus;
     }
 
-    private static Task<GameResult> ReceiveAsync(GameRequest<LoginBonusReceiveRequestViewModel> request) =>
-        Task.FromResult(new GameResult(new LoginBonusReceiveResponseViewModel(
+    private static async Task<GameResult> ReceiveAsync(
+        GameRequest<LoginBonusReceiveRequestViewModel> request,
+        HttpRequest httpRequest,
+        ILoginBonusService loginBonusService)
+    {
+        var receipt = await loginBonusService.ReceiveAsync(
+            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.HttpContext.Features.Get<RequestRegion>()?.Region);
+
+        return new GameResult(new LoginBonusReceiveResponseViewModel(
             0,
-            [],
-            RewardStructViewModel.Empty)));
+            [.. receipt.UpdatedLoginBonuses.Select(LoginBonusStructViewModel.From)],
+            RewardStructViewModel.Empty.WithRewards(receipt.Rewards)));
+    }
 }

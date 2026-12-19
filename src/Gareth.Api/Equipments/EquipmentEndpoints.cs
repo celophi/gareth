@@ -16,6 +16,7 @@ public static class EquipmentEndpoints
         equipment.MapPost("/equip", SetWearersAsync).WithName("EquipmentEquip");
         equipment.MapPost("/refine", UpgradeAsync).WithName("EquipmentRefine");
         equipment.MapPost("/sell", SellAsync).WithName("EquipmentSell");
+        equipment.MapPost("/reset", ResetAsync).WithName("EquipmentReset");
 
         return equipment;
     }
@@ -70,5 +71,16 @@ public static class EquipmentEndpoints
 
         return new GameResult(new EquipmentSellResponseViewModel(
             0, RewardStructViewModel.Empty.WithBalances(sale.Items, [sale.Lucre])));
+    }
+
+    private static async Task<GameResult> ResetAsync(
+        GameRequest<EquipmentResetRequestViewModel> request,
+        HttpRequest httpRequest,
+        IEquipmentService equipmentService)
+    {
+        var reset = await equipmentService.ResetAsync(
+            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.EquipmentId ?? string.Empty);
+
+        return new GameResult(EquipmentResetResponseViewModel.From(reset));
     }
 }
