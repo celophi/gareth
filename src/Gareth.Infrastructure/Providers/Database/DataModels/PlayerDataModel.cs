@@ -30,6 +30,10 @@ internal sealed record PlayerDataModel
 
     public int EquipmentSequence { get; init; }
 
+    public List<MemoryGemDataModel> MemoryGems { get; init; } = [];
+
+    public int MemoryGemSequence { get; init; }
+
     public List<BalanceDataModel> Items { get; init; } = [];
 
     public List<BalanceDataModel> Points { get; init; } = [];
@@ -69,6 +73,14 @@ internal sealed record PlayerDataModel
     public StaminaDataModel? EventStamina { get; init; }
 
     public long RegisteredAt { get; init; }
+
+    public List<MissionDataModel> Missions { get; init; } = [];
+
+    public List<BingoSheetDataModel> BingoSheets { get; init; } = [];
+
+    public long? MissionsSeenAt { get; init; }
+
+    public List<long> TitleIds { get; init; } = [];
 
     private const int PlayerDefaultPartyId = 1;
 

@@ -12,8 +12,8 @@ public sealed record CharacterRefineResponseViewModel(
 {
     public static CharacterRefineResponseViewModel From(CharacterRefine refine) => new(
         0,
-        CharacterStructViewModel.From(refine.Character, refine.Player.EquipmentIdsOf(refine.Character.CharacterId)),
+        CharacterStructViewModel.From(refine.Character, refine.Player),
         [.. refine.Items.Select(ItemStructViewModel.From)],
         0,
-        []);
+        [.. refine.Missions.Select(MissionStructViewModel.From)]);
 }

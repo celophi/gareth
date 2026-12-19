@@ -53,7 +53,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         RegisteredAt = Defaults.RegisteredAtUnixSeconds,
     };
 
-    private readonly QuestChapterMasterInfo _questChapter =
+    private QuestChapterMasterInfo _questChapter =
         new(ChapterId, EpisodeId, 10, 100, 50, 300, FirstClearRewardGroupId, ClearRewardGroupId, MissionGroupId, TimeRankId);
 
     private List<QuestMissionMasterInfo> _missions = [];
@@ -987,7 +987,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
     }
 
     [Theory(DisplayName = "Quest finish should judge a mission by ")]
-    [InlineData("the no-continue rule, which a clear always meets", 3, 0, 999, true)]
+    [InlineData("the no-continue rule, met when the battle was not continued", 3, 0, 999, true)]
     [InlineData("an A rank, met at the A time", 1, 3, 60, true)]
     [InlineData("a B rank, not met past the B time", 1, 2, 81, false)]
     [InlineData("a type the server does not judge", 2, 0, 1, false)]
@@ -1003,6 +1003,97 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         Then("I expect the mission achieved only when its rule is met");
         var ids = IdsOf((await response.ReadGameJsonAsync()).GetProperty("clearQuestMissionIds"));
         (ids.Count == 1).Should().Be(isAchieved);
+    }
+
+    [Fact(DisplayName = "Quest finish should not achieve the no-continue mission when the battle was continued")]
+    public async Task Test39()
+    {
+        Given("a chapter whose one mission is to clear without continuing, and a battle continued once");
+        _missions = [new(RankSMissionId, 3, 0, MissionRewardGroupId)];
+        _player = _player! with { QuestBattle = new QuestBattleDataModel { MasterQuestChapterId = ChapterId, ContinueCount = 1 } };
+
+        When("I clear the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect no mission achieved and the battle ended");
+        IdsOf((await response.ReadGameJsonAsync()).GetProperty("clearQuestMissionIds")).Should().BeEmpty();
+        Saved().QuestBattle.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Quest finish should give the episode's memory gem on the first clear of its last area, and name it for the game's modal")]
+    public async Task Test40()
+    {
+        Given("a chapter that is the last area of an episode with a memory gem");
+        _questChapter = _questChapter with { MasterMemoryGemId = 4001110001 };
+
+        When("I clear it for the first time");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the gem named, sent in the reward, and kept at level 1");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("masterMemoryGemId").GetInt64().Should().Be(4001110001);
+        json.GetProperty("reward").GetProperty("memoryGems").EnumerateArray().Single().GetRawText().Should().Be(
+            $$"""{"memoryGemId":"m00000001","masterMemoryGemId":4001110001,"exp":0,"level":1,"limitBreakCount":0,"characterId":"","isLocked":false,"registeredAt":{{Defaults.UtcNow.ToUnixTimeSeconds()}}}""");
+        Saved().MemoryGems.Should().ContainSingle().Which.MasterMemoryGemId.Should().Be(4001110001);
+    }
+
+    [Fact(DisplayName = "Quest finish should not give the episode's memory gem again when the last area was cleared before")]
+    public async Task Test41()
+    {
+        Given("the last area of an episode with a memory gem, cleared before");
+        _questChapter = _questChapter with { MasterMemoryGemId = 4001110001 };
+        _player = _player! with
+        {
+            QuestChapters = [new QuestChapterDataModel { MasterQuestChapterId = ChapterId, PlayCount = 1, ClearCount = 1, ClearTime = 5000 }],
+        };
+
+        When("I clear it again");
+        var response = await FinishQuestAsync();
+
+        Then("I expect no gem");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("masterMemoryGemId").GetInt64().Should().Be(0);
+        json.GetProperty("reward").GetProperty("memoryGems").GetArrayLength().Should().Be(0);
+        Saved().MemoryGems.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Quest finish should count the clear toward the quest clear missions and send their new progress")]
+    public async Task Test42()
+    {
+        Given("missions for clearing quests, and a training chapter");
+        _masterDataProviderMock.SetUpMissionList();
+        _questChapter = _questChapter with { EpisodeType = 2 };
+
+        When("I clear it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the daily clear and daily training missions cleared, and a bingo cell one clear further");
+        var json = await response.ReadGameJsonAsync();
+        var missions = json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).ToList();
+        missions.Should().Contain(
+        [
+            $$"""{"masterMissionId":{{TestMissionMasterData.DailyQuestClearId}},"progress":1,"status":2}""",
+            $$"""{"masterMissionId":{{TestMissionMasterData.DailyEpisodeClearId}},"progress":1,"status":2}""",
+            $$"""{"masterMissionId":{{TestMissionMasterData.FirstCellMissionId}},"progress":1,"status":1}""",
+        ]);
+        Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.DailyQuestClearId && mission.Count == 1);
+    }
+
+    [Fact(DisplayName = "Quest finish should not count a quest that was not cleared")]
+    public async Task Test43()
+    {
+        Given("missions for clearing quests");
+        _masterDataProviderMock.SetUpMissionList();
+
+        When("I finish the quest without clearing it");
+        _request.IsCleared = false;
+        var response = await FinishQuestAsync();
+
+        Then("I expect no quest clear mission sent");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("missions").EnumerateArray()
+            .Select(mission => mission.GetProperty("masterMissionId").GetInt64())
+            .Should().NotContain(TestMissionMasterData.DailyQuestClearId);
     }
 
     #region Helpers

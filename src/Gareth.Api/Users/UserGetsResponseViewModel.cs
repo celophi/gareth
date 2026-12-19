@@ -12,7 +12,7 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<CharacterStructViewModel> Characters { get; init; } = [];
 
-    public IReadOnlyList<object> MemoryGems { get; init; } = [];
+    public IReadOnlyList<MemoryGemStructViewModel> MemoryGems { get; init; } = [];
 
     public IReadOnlyList<EquipmentStructViewModel> Equipments { get; init; } = [];
 
@@ -22,7 +22,7 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<PointStructViewModel> Points { get; init; } = [];
 
-    public IReadOnlyList<object> SupportParties { get; init; } = [];
+    public IReadOnlyList<SupportPartyStructViewModel> SupportParties { get; init; } = [];
 
     public IReadOnlyList<object> Costumes { get; init; } = [];
 
@@ -40,7 +40,7 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<object> Stamps { get; init; } = [];
 
-    public IReadOnlyList<object> Titles { get; init; } = [];
+    public IReadOnlyList<TitleStructViewModel> Titles { get; init; } = [];
 
     public IReadOnlyList<TutorialStructViewModel> Tutorials { get; init; } = [];
 
@@ -48,7 +48,7 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<LotteryStructViewModel> Lotteries { get; init; } = [];
 
-    public IReadOnlyList<object> BingoMissionSheets { get; init; } = [];
+    public IReadOnlyList<BingoMissionSheetStructViewModel> BingoMissionSheets { get; init; } = [];
 
     public IReadOnlyList<object> RankingParties { get; init; } = [];
 
@@ -63,15 +63,19 @@ public sealed record UserGetsResponseViewModel
     public static UserGetsResponseViewModel From(Player player, IPlayerService playerService, DateTimeOffset now) => new()
     {
         Tutorials = [.. player.CompletedTutorialIds.Select(id => new TutorialStructViewModel(id))],
-        Characters = [.. player.AllCharacters().Select(character => CharacterStructViewModel.From(character, player.EquipmentIdsOf(character.CharacterId)))],
+        Characters = [.. player.AllCharacters().Select(character => CharacterStructViewModel.From(character, player))],
         Items = [.. player.Items.All.Select(ItemStructViewModel.From)],
         Points = [.. player.Points.All.Select(PointStructViewModel.From)],
         Equipments = [.. player.Equipments.Select(EquipmentStructViewModel.From)],
+        MemoryGems = [.. player.MemoryGems.Select(MemoryGemStructViewModel.From)],
         Weapons = [.. playerService.WeaponsOf(player).Select(w => new WeaponStructViewModel(w.MasterWeaponId, w.RegisteredAt.ToUnixTimeSeconds()))],
         WeaponLevels = [.. playerService.WeaponLevelsOf(player).Select(level => new WeaponLevelStructViewModel(level.WeaponType, level.Exp, level.Level))],
         Parties = [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
+        SupportParties = [SupportPartyStructViewModel.AvatarInEverySlot],
         QuestChapters = [.. playerService.QuestChaptersOf(player).Select(QuestChapterStructViewModel.From)],
         Lotteries = [.. player.Lotteries.Select(lottery => LotteryStructViewModel.From(lottery, now, player.Region))],
         Exchanges = [.. player.Exchanges.Select(ExchangeStructViewModel.From)],
+        Titles = [.. player.Profile.TitleIds.Select(titleId => new TitleStructViewModel(titleId))],
+        BingoMissionSheets = [.. player.BingoSheets.Select(BingoMissionSheetStructViewModel.From)],
     };
 }

@@ -1,5 +1,7 @@
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.MemoryGems;
+using Gareth.Domain.Missions;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Players;
@@ -26,6 +28,8 @@ public sealed partial class Player
     private readonly LotteryBook _lotteryBook;
     private readonly ExchangeLedger _exchangeLedger;
     private readonly LoginBonusCalendar _loginBonusCalendar;
+    private readonly MemoryGemCase _memoryGemCase;
+    private readonly MissionLog _missionLog;
 
     private Player(
         AccountNumber number,
@@ -43,7 +47,9 @@ public sealed partial class Player
         GiftBox giftBox,
         LotteryBook lotteryBook,
         ExchangeLedger exchangeLedger,
-        LoginBonusCalendar loginBonusCalendar)
+        LoginBonusCalendar loginBonusCalendar,
+        MemoryGemCase memoryGemCase,
+        MissionLog missionLog)
     {
         Number = number;
         Profile = profile;
@@ -61,6 +67,8 @@ public sealed partial class Player
         _lotteryBook = lotteryBook;
         _exchangeLedger = exchangeLedger;
         _loginBonusCalendar = loginBonusCalendar;
+        _memoryGemCase = memoryGemCase;
+        _missionLog = missionLog;
     }
 
     public AccountNumber Number { get; }
@@ -122,7 +130,9 @@ public sealed partial class Player
             GiftBox.Empty,
             LotteryBook.StartingAt(enrolledAt),
             ExchangeLedger.Empty,
-            LoginBonusCalendar.Empty);
+            LoginBonusCalendar.Empty,
+            MemoryGemCase.Empty,
+            MissionLog.Empty);
 
     public static Player Reconstitute(
         AccountNumber number,
@@ -140,13 +150,16 @@ public sealed partial class Player
         GiftBox giftBox,
         LotteryBook lotteryBook,
         ExchangeLedger exchangeLedger,
-        LoginBonusCalendar loginBonusCalendar)
+        LoginBonusCalendar loginBonusCalendar,
+        MemoryGemCase memoryGemCase,
+        MissionLog missionLog)
     {
         lotteryBook.RestoreTutorial(tutorialLog.Has(TutorialLotteryStepId), registeredAt);
 
         return new(
             number, profile, tutorialLog, region, rank, registeredAt,
-            wallet, armory, roster, partyBook, questLog, staminaBars, giftBox, lotteryBook, exchangeLedger, loginBonusCalendar);
+            wallet, armory, roster, partyBook, questLog, staminaBars, giftBox, lotteryBook, exchangeLedger, loginBonusCalendar,
+            memoryGemCase, missionLog);
     }
 
     public IReadOnlyList<CharacterRecord> AllCharacters() => _roster.All(Profile.Gender, RegisteredAt);

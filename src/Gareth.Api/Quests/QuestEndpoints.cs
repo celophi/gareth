@@ -17,6 +17,7 @@ public static class QuestEndpoints
         var quest = app.MapGroup("/api/quest").WithTags("Quest");
 
         quest.MapPost("/start", StartAsync).WithName("QuestStart");
+        quest.MapPost("/continue", ContinueAsync).WithName("QuestContinue");
         quest.MapPost("/finish", FinishAsync).WithName("QuestFinish");
         quest.MapPost("/supporter/gets", GetSupportersAsync).WithName("QuestSupporterGets");
 
@@ -44,6 +45,14 @@ public static class QuestEndpoints
             [],
             [],
             [.. enemies.Select(enemy => WithDrops(enemy, battle.DropsOf(NumberOf(enemy, "enemyId"))))]));
+    }
+
+    private static async Task<GameResult> ContinueAsync(HttpRequest httpRequest, IPlayerService playerService)
+    {
+        var outcome = await playerService.ContinueQuestAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+
+        return new GameResult(new QuestContinueResponseViewModel(
+            0, outcome.RemainingContinueCount, new GemStructViewModel(0, outcome.Gems)));
     }
 
     private static async Task<GameResult> FinishAsync(
@@ -82,10 +91,12 @@ public static class QuestEndpoints
             Reward = RewardStructViewModel.Empty.WithRewards(outcome.Granted) with
             {
                 Characters = [.. outcome.GrownCharacters.Select(character =>
-                    CharacterStructViewModel.From(character, outcome.Player.EquipmentIdsOf(character.CharacterId)))],
+                    CharacterStructViewModel.From(character, outcome.Player))],
             },
             DropRewardIds = outcome.DropRewardIds,
             ClearQuestMissionIds = outcome.NewQuestMissionIds,
+            MasterMemoryGemId = outcome.MasterMemoryGemId,
+            Missions = [.. outcome.Missions.Select(MissionStructViewModel.From)],
         });
     }
 

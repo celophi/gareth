@@ -10,7 +10,8 @@ internal class EquipmentService(
     IPlayerService playerService,
     IPlayerRepository playerRepository,
     IMasterDataProvider masterDataProvider,
-    IEquipmentSubOptionService subOptionService) : IEquipmentService
+    IEquipmentSubOptionService subOptionService,
+    TimeProvider timeProvider) : IEquipmentService
 {
     public async Task<EquipmentChange> EquipAsync(string? userId, string characterId, IReadOnlyCollection<string> equipmentIds)
     {
@@ -42,7 +43,7 @@ internal class EquipmentService(
     public async Task<EquipmentUpgrade> UpgradeAsync(string? userId, string equipmentId, IReadOnlyCollection<Balance> stones)
     {
         var player = await playerService.GetAsync(userId);
-        var upgrade = player.UpgradeEquipment(equipmentId, stones, masterDataProvider, subOptionService);
+        var upgrade = player.UpgradeEquipment(equipmentId, stones, masterDataProvider, subOptionService, timeProvider.GetUtcNow());
         await playerRepository.UpdateAsync(player);
 
         return upgrade;

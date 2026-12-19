@@ -1,5 +1,8 @@
+using Gareth.Api.Tests.Common;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.MemoryGems;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -13,7 +16,7 @@ public class PlayerLotteryPointsTests
     private const long ExchangeGroupId = 420034000023;
     private const long ExchangePointId = 401020013;
 
-    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new();
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new() { DefaultValueProvider = EmptyListDefaultValueProvider.Instance };
 
     private List<LotteryPointItemMasterInfo> _pointItems =
     [
@@ -81,7 +84,7 @@ public class PlayerLotteryPointsTests
         Player.Reconstitute(
             AccountNumber.From(Defaults.AccountNumber), PlayerProfile.Unnamed, TutorialLog.Empty, GameRegion.Americas, UserRank.Starting, Defaults.RegisteredAt,
             new Wallet(0, items, []), Armory.Empty, Roster.Empty, PartyBook.Starter, QuestLog.Empty,
-            StaminaBars.Full, GiftBox.Empty, new LotteryBook([]), ExchangeLedger.Empty, LoginBonusCalendar.Empty);
+            StaminaBars.Full, GiftBox.Empty, new LotteryBook([]), ExchangeLedger.Empty, LoginBonusCalendar.Empty, MemoryGemCase.Empty, MissionLog.Empty);
 
     #endregion
 }

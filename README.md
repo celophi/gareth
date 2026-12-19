@@ -60,8 +60,14 @@ These have been played on a phone, from the opening to the end of story chapter 
 - the Lucre Shop and the traders;
 - spirit crystals in place of missing mana board crystals;
 - the gift box, which gets the characters that don't fit in a full ally box, and buying more ally slots;
-- player rank, which grows with each quest won, and quest missions (clear rank, allies fainting, continues), which pay
-  their spirit crystals;
+- player rank, which grows with each quest won, and quest missions (clear rank, allies fainting, no revives), which
+  pay their spirit crystals;
+- reviving a fallen party with spirit crystals, as many times as the quest allows;
+- memory gems: each story episode gives its gem, and players can equip, level up, limit break and sell them;
+- character growth: limit breaking with copies or material allies, evolving to the next star, awakening with Awaken
+  Orbs, and selling allies;
+- missions: the daily, regular and special lists, the beginner bingo cards with their lines, mission points and
+  mission levels, and the titles and equipment that missions give;
 - stamina: quests cost it (half during the game's campaigns), it comes back over time up to a cap that grows with the
   player's rank, and it can be refilled with AP Fillers or spirit crystals. Operators can turn the cost off
   (`GARETH_CHARGE_STAMINA`, see [configuration](docs/configuration.md)).
@@ -78,6 +84,8 @@ Little beyond that has been tested.
 - **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. They were
   tried with the server's clock moved back to December 2022.
 - **Party power.** The party screen shows 0 power.
+- **Some missions.** Missions that count special attacks, combos, friends, multiplayer, link levels, weapon levels,
+  series effects, points earned, or evolving or limit breaking one named ally never move.
 - **Buying gems.** Gems can't be bought; players get them from login bonuses and quests.
 - **Security.** The server checks that each request comes from the phone its player signed up on, but it believes the
   quest results that phone reports, so players can cheat. Nothing is encrypted, and nobody has reviewed Gareth's security.

@@ -39,7 +39,7 @@ They follow the game client's own names.
 | **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one for every element |
 | **Balance** | Inventories | The total a player has of one item or point. Responses to the client carry balances, not the amount that was just gained |
 | **Wallet** | Inventories | A player's gems, items and points, and the rules for spending them: it refuses what the player can't pay before taking anything |
-| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar and tutorial log |
+| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar, memory gem case, mission log and tutorial log |
 | **Tutorial log** | Players | A player's completed tutorials. It only grows: completing tutorials adds the new ids and reports which were new |
 | **Armory** | Equipments | A player's equipment pieces and the next piece number, with the rules for locking, upgrading, resetting and selling a piece |
 | **Roster** | Players | A player's characters (the three starters' progress and the others), the next character number, kept weapons and mana boards, with the rules for experience, serums, weapon changes and panels |
@@ -50,6 +50,17 @@ They follow the game client's own names.
 | **Lottery book** | Players | A player's record of each lottery: draws, the current step and points |
 | **Exchange ledger** | Players | A player's record of each shop exchange, with the limits and when they reset |
 | **Login bonus calendar** | Players | A player's record of each login bonus, with the rule for which day comes next, once per game day |
+| **Revive** | Players | Spend spirit crystals to stand a fallen party up again, as many times as the quest allows. The game calls it a continue |
+| **Memory gem** | MemoryGems | A gem a character wears for stats and a passive skill. Each story episode gives one, and gems are levelled with gem exp items, limit broken with copies and sold |
+| **Memory gem case** | Players | A player's memory gems and the next gem number, with the rules for locking, equipping, levelling, limit breaking and selling them |
+| **Limit break** | Characters | Use copies or material characters to raise a character's level cap |
+| **Evolve** | Characters | Use characters of the same rarity to raise a character one star |
+| **Awaken** | Characters | Spend Awaken Orbs and lucre to raise a fully grown ★5 character to ★6 |
+| **Mission** | Missions | A goal such as "clear 3 quests" that pays rewards and mission points once received. Daily missions start again each game day; some open only when an earlier one in their chain is received |
+| **Mission log** | Players | A player's mission records and bingo sheets, with the rules for counting progress, receiving rewards and the daily restart |
+| **Mission point** | Missions | The point that received missions pay, master point id 401020004. Enough of them raise the mission level, which pays its own reward |
+| **Bingo sheet** | Missions | A 3 × 3 card of missions. Each new line of received cells pays a line reward, and a full card pays a sheet reward and opens the next card |
+| **Title** | Players | A name plate a player can show on their profile. Some missions give one |
 | **Party** | Players | Up to three slots, each with a main and a sub character. A player has seven parties |
 | **Lottery** | Gacha (planned) | A gacha banner. A draw picks rewards by the lottery's rate groups |
 | **Request record** | Operations | One logged client request: time, method, path, status, duration and player id |

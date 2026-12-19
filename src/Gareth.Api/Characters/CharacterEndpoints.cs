@@ -1,4 +1,5 @@
 using Gareth.Api.Protocol;
+using Gareth.Api.Protocol.ViewModels;
 using Gareth.Application.Characters;
 using Gareth.Application.Equipments;
 using Gareth.Application.ManaBoards;
@@ -13,13 +14,65 @@ public static class CharacterEndpoints
     {
         var character = app.MapGroup("/api/character").WithTags("Character");
 
+        character.MapPost("/awake", AwakeAsync).WithName("CharacterAwake");
         character.MapPost("/equip", EquipAsync).WithName("CharacterEquip");
+        character.MapPost("/evolve", EvolveAsync).WithName("CharacterEvolve");
+        character.MapPost("/limitbreak", LimitBreakAsync).WithName("CharacterLimitBreak");
         character.MapPost("/manaboard/refine", UnlockManaBoardPanelsAsync).WithName("CharacterManaBoardRefine");
         character.MapPost("/refine", RefineAsync).WithName("CharacterRefine");
+        character.MapPost("/sell", SellAsync).WithName("CharacterSell");
         character.MapPost("/sets", SetAsync).WithName("CharacterSets");
         character.MapPost("/status/refine", RefineStatusAsync).WithName("CharacterStatusRefine");
 
         return character;
+    }
+
+    private static async Task<GameResult> AwakeAsync(
+        GameRequest<CharacterAwakeRequestViewModel> request,
+        HttpRequest httpRequest,
+        ICharacterService characterService)
+    {
+        var growth = await characterService.AwakeAsync(
+            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.CharacterId ?? string.Empty);
+
+        return new GameResult(CharacterAwakeResponseViewModel.From(growth));
+    }
+
+    private static async Task<GameResult> EvolveAsync(
+        GameRequest<CharacterGrowthRequestViewModel> request,
+        HttpRequest httpRequest,
+        ICharacterService characterService)
+    {
+        var growth = await characterService.EvolveAsync(
+            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            request.Payload.CharacterId ?? string.Empty,
+            request.Payload.CharacterIds ?? []);
+
+        return new GameResult(CharacterGrowthResponseViewModel.From(growth));
+    }
+
+    private static async Task<GameResult> LimitBreakAsync(
+        GameRequest<CharacterGrowthRequestViewModel> request,
+        HttpRequest httpRequest,
+        ICharacterService characterService)
+    {
+        var growth = await characterService.LimitBreakAsync(
+            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            request.Payload.CharacterId ?? string.Empty,
+            request.Payload.CharacterIds ?? []);
+
+        return new GameResult(CharacterGrowthResponseViewModel.From(growth));
+    }
+
+    private static async Task<GameResult> SellAsync(
+        GameRequest<CharacterSellRequestViewModel> request,
+        HttpRequest httpRequest,
+        ICharacterService characterService)
+    {
+        var sale = await characterService.SellAsync(
+            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.CharacterIds ?? []);
+
+        return new GameResult(new CharacterSellResponseViewModel(0, RewardStructViewModel.Empty.WithRewards(sale.Granted)));
     }
 
     private static async Task<GameResult> EquipAsync(

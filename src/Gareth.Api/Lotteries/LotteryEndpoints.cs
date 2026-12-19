@@ -61,6 +61,7 @@ public static class LotteryEndpoints
                 level.WeaponType, level.Exp, level.Level))]) with
         {
             Gifts = [.. outcome.Gifts.Select(GiftStructViewModel.From)],
+            MemoryGems = [.. outcome.MemoryGems.Select(MemoryGemStructViewModel.From)],
         };
 
         return new GameResult(new LotteryDrawResponseViewModel
@@ -72,6 +73,7 @@ public static class LotteryEndpoints
             Reward = reward,
             Items = [.. outcome.Items.Select(ItemStructViewModel.From)],
             Gems = GemStructViewModel.BalanceOf(outcome.Gems),
+            Missions = [.. outcome.Missions.Select(MissionStructViewModel.From)],
         });
     }
 }

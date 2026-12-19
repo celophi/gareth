@@ -601,7 +601,12 @@ public sealed class MasterDataProviderTests : IDisposable
 
         Then("I expect chapter 210010002101 with its rewards and a lottery equipment reward");
         provider.GetQuestChapter(210010002101).Should()
-            .Be(new QuestChapterMasterInfo(210010002101, 200000010002, 7, 8, 21, 700, 420014000001, 420013002000, 1010, 280002000004));
+            .Be(new QuestChapterMasterInfo(210010002101, 200000010002, 7, 8, 21, 700, 420014000001, 420013002000, 1010, 280002000004)
+            {
+                CanContinue = true,
+                MaxContinueCount = 3,
+                ContinueGemAmount = 50,
+            });
         provider.QuestRewardsOf(420013002000).Should().ContainSingle(reward => reward.IsLotteryEquipment);
         provider.LotteryEquipmentsOf(520001002000).Should().NotBeEmpty();
 
@@ -612,8 +617,9 @@ public sealed class MasterDataProviderTests : IDisposable
             .SelectMany(group => provider.RewardsOf(group.MasterLotteryRewardGroupId)).ToList();
         rewards.Should().HaveCount(12).And.OnlyContain(reward => reward.IsCharacter);
 
-        Then("I expect the companion's rarity, weapon and weapon type");
-        provider.GetCharacter(600210305001).Should().Be(new CharacterMasterInfo(600210305001, 3, 3201000021, 1, 610107000003, 600100010305));
+        Then("I expect the companion's rarity, weapon, attribute, sell lottery and weapon type");
+        provider.GetCharacter(600210305001).Should().Be(
+            new CharacterMasterInfo(600210305001, 3, 3201000021, 1, 610107000003, 600100010305) { Attribute = 5, MasterSellItemLotteryGroupId2 = 2 });
         provider.WeaponTypeOf(3201000021).Should().Be(7);
     }
 
@@ -656,9 +662,194 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.FindQuestTimeRank(1).Should().BeNull();
     }
 
+    [Fact(DisplayName = "Master data provider should read missions, keeping the trigger only for missions that wait on another mission")]
+    public void Test39()
+    {
+        Given("a mission chain, a mission whose trigger column is set but not used, and the release table");
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.initial","OpenAt":"2021/11/24 6:00:00","CloseAt":"","IsLocal":false}]""");
+        WriteTable("MasterMission", """
+            [
+              {"ReleaseLabel":"release.initial","MasterMissionId":8001010002,"MissionCategory":1,"MissionType":1,"MissionUnlockingType":1,"UnlockingTriggerId":8001010001,"ConditionValueN":14,"ConditionValueA":"","ConditionValueB":"","MasterRewardGroupId":420021000020,"Point":1},
+              {"ReleaseLabel":"release.later","MasterMissionId":8001020003,"MissionCategory":2,"MissionType":95,"MissionUnlockingType":0,"UnlockingTriggerId":8001011003,"ConditionValueN":1,"ConditionValueA":"2,7","ConditionValueB":"4","MasterRewardGroupId":0,"Point":1}
+            ]
+            """);
+
+        When("I read them");
+        var provider = CreateProvider();
+        var chained = provider.FindMission(8001010002)!;
+        var daily = provider.FindMission(8001020003)!;
+
+        Then("I expect the chain's trigger kept, the unused trigger dropped, and an unknown release never open");
+        chained.Should().Be(new MissionMasterInfo(
+            8001010002, 1, 1, 8001010001, 14, string.Empty, string.Empty, 420021000020, 1, new ReleaseWindow(new DateTime(2021, 11, 24, 6, 0, 0), null, false)));
+        daily.UnlockingTriggerId.Should().Be(0);
+        daily.IsDaily.Should().BeTrue();
+        daily.TargetIdsA.Should().Equal(2, 7);
+        daily.ConditionB.Should().Be(4);
+        daily.Release.Should().Be(ReleaseWindow.Never);
+        provider.Missions.Should().HaveCount(2);
+        provider.FindMission(1).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Master data provider should read bingo sheets in group and index order, with their cells by position and their line rewards")]
+    public void Test40()
+    {
+        Given("two sheets of one group listed out of order, and cells out of order");
+        WriteTable("MasterBingoMissionSheet", """
+            [
+              {"MasterBingoMissionSheetId":8003020002,"BingoSheetCategory":2,"GroupId":2000,"Index":2,"CompleteRewardGroupId":420021000101},
+              {"MasterBingoMissionSheetId":8003020001,"BingoSheetCategory":2,"GroupId":2000,"Index":1,"BingoLineRewardGroupId1":420021000122,"BingoLineRewardGroupId8":420021000129,"CompleteRewardGroupId":420021000101}
+            ]
+            """);
+        WriteTable("MasterBingoMissionCell", """
+            [
+              {"MasterBingoMissionCellId":8004200012,"MasterBingoMissionSheetId":8003020001,"Position":2,"MasterMissionId":8001050002},
+              {"MasterBingoMissionCellId":8004200011,"MasterBingoMissionSheetId":8003020001,"Position":1,"MasterMissionId":8001050001}
+            ]
+            """);
+
+        When("I read the sheets");
+        var sheets = CreateProvider().BingoSheets;
+
+        Then("I expect the first sheet first, its cells by position, and its first and eighth line rewards");
+        sheets.Select(sheet => sheet.MasterBingoMissionSheetId).Should().Equal(8003020001, 8003020002);
+        sheets[0].Cells.Should().Equal(new BingoCellMasterInfo(1, 8001050001), new BingoCellMasterInfo(2, 8001050002));
+        sheets[0].LineRewardGroupIdOf(1).Should().Be(420021000122);
+        sheets[0].LineRewardGroupIdOf(8).Should().Be(420021000129);
+        sheets[0].LineRewardGroupIdOf(9).Should().Be(0);
+        sheets[1].Cells.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Master data provider should read the mission levels in level order")]
+    public void Test41()
+    {
+        Given("the mission achievement table, out of order");
+        WriteTable("MasterMissionAchievement", """
+            [
+              {"MasterMissionAchievementId":8005000002,"FromLevel":2,"ToLevel":301,"RequiredPoint":10,"MasterRewardGroupId":420021001000},
+              {"MasterMissionAchievementId":8005000001,"FromLevel":1,"ToLevel":1,"RequiredPoint":0,"MasterRewardGroupId":420021001000}
+            ]
+            """);
+
+        When("I read them");
+        var levels = CreateProvider().MissionAchievements;
+
+        Then("I expect level 1 first");
+        levels.Should().Equal(new MissionAchievementMasterInfo(1, 1, 0, 420021001000), new MissionAchievementMasterInfo(2, 301, 10, 420021001000));
+    }
+
+    [Fact(DisplayName = "Master data provider should read fixed equipment with its sub-options, and return null for unknown fixed equipment")]
+    public void Test42()
+    {
+        Given("a fixed piece with two sub-options listed out of order");
+        WriteTable("MasterFixedEquipment", """[{"MasterFixedEquipmentId":3014001101,"MasterEquipmentId":3001001101,"Rarity":3,"Level":12,"MasterEquipmentMainOptionId":3004010101}]""");
+        WriteTable("MasterFixedEquipmentSubOption", """
+            [
+              {"MasterFixedEquipmentSubOptionId":3015011012,"MasterFixedEquipmentId":3014001101,"MasterEquipmentSubOptionId":3006030611,"ValueUpCount":0,"Value":10230},
+              {"MasterFixedEquipmentSubOptionId":3015011011,"MasterFixedEquipmentId":3014001101,"MasterEquipmentSubOptionId":3006030102,"ValueUpCount":2,"Value":10620}
+            ]
+            """);
+
+        When("I find it");
+        var provider = CreateProvider();
+        var piece = provider.FindFixedEquipment(3014001101)!;
+
+        Then("I expect its piece, level and sub-options in table id order");
+        piece.Should().BeEquivalentTo(new FixedEquipmentMasterInfo(
+            3014001101, 3001001101, 3, 12, 3004010101, [new(3006030102, 10620, 2), new(3006030611, 10230, 0)]));
+        provider.FindFixedEquipment(1).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Master data provider should give a chapter the episode type of its episode")]
+    public void Test43()
+    {
+        Given("a training episode and one of its chapters");
+        WriteTable("MasterQuestEpisode", """[{"MasterQuestEpisodeId":2101,"EpisodeType":2}]""");
+        WriteTable("MasterQuestChapter", """[{"MasterQuestChapterId":210020001101,"MasterQuestEpisodeId":2101}]""");
+
+        When("I get the chapter");
+        var chapter = CreateProvider().GetQuestChapter(210020001101);
+
+        Then("I expect the training episode type");
+        chapter.EpisodeType.Should().Be(2);
+    }
+
     #region Helpers
 
     private MasterDataProvider CreateProvider() => new(new MasterDataOptions { Directory = _directory });
+
+    [Fact(DisplayName = "Master data provider should give an episode's memory gem to the Normal chapter of its highest memory gem area only")]
+    public void Test36()
+    {
+        Given("an episode with a gem and areas 1 and 2, a hard chapter with a higher area, and an episode with no gem");
+        WriteTable("MasterQuestEpisode", """
+            [
+              {"MasterQuestEpisodeId":200000010001,"MasterMemoryGemId":4001110001,"StaminaType":1},
+              {"MasterQuestEpisodeId":200000010009,"MasterMemoryGemId":0,"StaminaType":1}
+            ]
+            """);
+        WriteTable("MasterQuestChapter", """
+            [
+              {"MasterQuestChapterId":210010001108,"MasterQuestEpisodeId":200000010001,"Difficulty":1,"MemoryGemUnlockArea":1},
+              {"MasterQuestChapterId":210010001109,"MasterQuestEpisodeId":200000010001,"Difficulty":1,"MemoryGemUnlockArea":2},
+              {"MasterQuestChapterId":210010001110,"MasterQuestEpisodeId":200000010001,"Difficulty":1,"MemoryGemUnlockArea":0},
+              {"MasterQuestChapterId":210020001101,"MasterQuestEpisodeId":200000010001,"Difficulty":2,"MemoryGemUnlockArea":3},
+              {"MasterQuestChapterId":210010009101,"MasterQuestEpisodeId":200000010009,"Difficulty":1,"MemoryGemUnlockArea":5}
+            ]
+            """);
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect the gem on the area 2 chapter only");
+        provider.GetQuestChapter(210010001109).MasterMemoryGemId.Should().Be(4001110001);
+        new long[] { 210010001108, 210010001110, 210020001101, 210010009101 }
+            .Select(id => provider.GetQuestChapter(id).MasterMemoryGemId).Should().AllBeEquivalentTo(0L);
+    }
+
+    [Fact(DisplayName = "Master data provider should read the memory gems, their levels in order, their level caps, sell prices and exp items")]
+    public void Test37()
+    {
+        Given("one gem of each table");
+        WriteTable("MasterMemoryGem", """[{"MasterMemoryGemId":4001010001,"Rarity":4,"MasterMemoryGemLevelGroupId":1,"MemoryGemType":0,"LimitbreakTargetMemoryGemId":0,"LimitbreakMaterialMemoryGemId":4001010001}]""");
+        WriteTable("MasterMemoryGemLevel", """[{"MasterMemoryGemLevelGroupId":1,"Level":2,"RequiredExp":26,"Price":0,"RefineCost":1},{"MasterMemoryGemLevelGroupId":1,"Level":1,"RequiredExp":0,"Price":0,"RefineCost":1}]""");
+        WriteTable("MasterMemoryGemLimitBreak", """[{"Rarity":4,"LimitBreakCount":2,"SpiritMagicLevel":4,"MaxLevel":50}]""");
+        WriteTable("MasterMemoryGemSellPrice", """[{"MasterMemoryGemSellPriceId":4005000004,"Rarity":4,"Price":1000}]""");
+        WriteTable("MasterMemoryGemExpItem", """[{"MasterMemoryGemExpItemId":1030003,"Value":400,"Price":1800}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect each value, and nothing for what the tables do not have");
+        provider.FindMemoryGem(4001010001).Should().Be(new MemoryGemMasterInfo(4001010001, 4, 1, 0, 0, 4001010001));
+        provider.FindMemoryGem(4001010002).Should().BeNull();
+        provider.MemoryGemLevelsOf(1).Should().Equal(new MemoryGemLevelMasterInfo(1, 0, 0, 1), new MemoryGemLevelMasterInfo(2, 26, 0, 1));
+        provider.MemoryGemLevelsOf(2).Should().BeEmpty();
+        provider.MemoryGemMaxLevelOf(4, 2).Should().Be(50);
+        provider.MemoryGemMaxLevelOf(4, 5).Should().Be(0);
+        provider.MemoryGemSellPriceOf(4).Should().Be(1000);
+        provider.MemoryGemExpItemValueOf(1030003).Should().Be(400);
+        provider.ItemPriceOf(1030003).Should().Be(1800);
+    }
+
+    [Fact(DisplayName = "Master data provider should find the fifteen story episode gems in the game's real tables, on the chapters the game shows them for")]
+    public void Test38()
+    {
+        Given("the game's extracted master data, built by a Gareth that reads memory gems");
+        var directory = RepositoryMasterDirectory();
+        Assert.SkipUnless(File.Exists(Path.Combine(directory, "MasterMemoryGem.json")), $"The memory gem tables are not in {directory}.");
+
+        When("I create the provider over it");
+        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory });
+
+        Then("I expect 1-9 to give the first episode's gem, and 1-8 none");
+        provider.GetQuestChapter(210010001109).MasterMemoryGemId.Should().Be(4001110001);
+        provider.GetQuestChapter(210010001108).MasterMemoryGemId.Should().Be(0);
+        provider.GetQuestChapter(210011006110).MasterMemoryGemId.Should().Be(4001110017);
+        provider.FindMemoryGem(4001110001)!.Rarity.Should().Be(3);
+        provider.MemoryGemMaxLevelOf(3, 0).Should().Be(30);
+        provider.MemoryGemLevelsOf(1).Should().HaveCount(60);
+    }
 
     private void WriteTable(string table, string json) => File.WriteAllText(Path.Combine(_directory, $"{table}.json"), json);
 

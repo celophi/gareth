@@ -8,14 +8,15 @@ namespace Gareth.Application.ManaBoards;
 internal class ManaBoardService(
     IPlayerService playerService,
     IPlayerRepository playerRepository,
-    IMasterDataProvider masterDataProvider) : IManaBoardService
+    IMasterDataProvider masterDataProvider,
+    TimeProvider timeProvider) : IManaBoardService
 {
     public async Task<ManaBoardUnlock> UnlockAsync(
         string? userId, string characterId, IReadOnlyCollection<long> masterManaBoardPanelIds, bool useGem)
     {
         var player = await playerService.GetAsync(userId);
         var board = masterDataProvider.ManaBoardPanelsOf(player.CharacterOf(characterId).MasterCharacterId);
-        var unlock = player.UnlockManaBoardPanels(characterId, masterManaBoardPanelIds, board, useGem, masterDataProvider);
+        var unlock = player.UnlockManaBoardPanels(characterId, masterManaBoardPanelIds, board, useGem, masterDataProvider, timeProvider.GetUtcNow());
 
         if (unlock.UnlockedPanelIds.Count > 0)
         {

@@ -9,4 +9,8 @@ public sealed record CharacterProgress(string CharacterId, int Level, int Exp, I
     public IReadOnlyList<long> StrategyIds { get; init; } = [];
 
     public bool IsLocked { get; init; }
+
+    public int Rarity { get; init; }
+
+    public int LimitBreakCount { get; init; }
 }

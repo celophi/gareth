@@ -1,3 +1,4 @@
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 
 namespace Gareth.Domain.Players;
@@ -13,4 +14,9 @@ public sealed record QuestFinishOutcome(
     GrantedRewards Granted,
     IReadOnlyList<long> DropRewardIds,
     IReadOnlyList<CharacterRecord> GrownCharacters,
-    IReadOnlyList<long> NewQuestMissionIds);
+    IReadOnlyList<long> NewQuestMissionIds)
+{
+    public long MasterMemoryGemId { get; init; }
+
+    public IReadOnlyList<MissionProgress> Missions { get; init; } = [];
+}

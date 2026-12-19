@@ -64,13 +64,13 @@ public class UserUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
         When("I update the user");
         var response = await UpdateUserAsync();
 
-        Then("I expect the new profile in the status, the parties and empty lists");
+        Then("I expect the new profile in the status, the parties, the avatar support party and empty lists");
         await response.ShouldBeOkWithGameResponseAsync(new UserUpdateResponseViewModel(
             0,
             ExpectedViewModels.StarterUserStatus("Rion", "on my way", 2, favoriteMasterCharacterId: 600210305001),
             ExpectedViewModels.StarterParties(),
             [],
-            [],
+            [SupportPartyStructViewModel.AvatarInEverySlot],
             RewardStructViewModel.Empty));
     }
 

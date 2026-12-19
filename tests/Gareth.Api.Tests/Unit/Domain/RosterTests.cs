@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.Common;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 
@@ -8,7 +9,7 @@ public class RosterTests
     private const long MasterCharacterId = 600210305001;
     private const long MasterWeaponId = 3201000021;
 
-    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new();
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new() { DefaultValueProvider = EmptyListDefaultValueProvider.Instance };
     private IReadOnlyList<int> _levelExp = [0, 10, 30];
 
     public RosterTests()

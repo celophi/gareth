@@ -16,6 +16,10 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
     private const long CandyRewardGroupId = 420034000056;
     private const long CharacterRewardGroupId = 420034000021;
     private const long MemoryGemRewardGroupId = 420034000099;
+
+    private const long TitleRewardGroupId = 420034000098;
+
+    private const long TradedMasterMemoryGemId = 4001110001;
     private const long WeaponRewardGroupId = 420034000013;
     private const long ShopLanceId = 3201000052;
     private const long CandyId = 1010001;
@@ -82,7 +86,8 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
             {
                 CandyRewardGroupId => [new(413400005601, groupId, QuestRewardMasterInfo.ItemRewardType, CandyId, 1)],
                 CharacterRewardGroupId => [new(413400002101, groupId, 3, TradedMasterCharacterId, 1)],
-                MemoryGemRewardGroupId => [new(413400009901, groupId, 4, 700000000001, 1)],
+                MemoryGemRewardGroupId => [new(413400009901, groupId, QuestRewardMasterInfo.MemoryGemRewardType, TradedMasterMemoryGemId, 1)],
+                TitleRewardGroupId => [new(413400009801, groupId, 11, 700000000001, 1)],
                 WeaponRewardGroupId => [new(413400001301, groupId, QuestRewardMasterInfo.WeaponRewardType, ShopLanceId, 1)],
                 _ => [],
             });
@@ -230,8 +235,8 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
     [Fact(DisplayName = "Shop exchange should return bad request and save nothing when the reward is one the server does not keep")]
     public async Task Test8()
     {
-        Given("a trade for a memory gem");
-        _exchangeItems[TraderItemId] = _exchangeItems[TraderItemId] with { MasterRewardGroupId = MemoryGemRewardGroupId };
+        Given("a trade for a title");
+        _exchangeItems[TraderItemId] = _exchangeItems[TraderItemId] with { MasterRewardGroupId = TitleRewardGroupId };
         _request.MasterExchangeItemId = TraderItemId;
 
         When("I trade");
@@ -295,6 +300,25 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         Then("I expect the lance once, from before");
         response.ShouldBeOk();
         _player.Weapons.Should().ContainSingle().Which.RegisteredAt.Should().Be(Defaults.RegisteredAtUnixSeconds);
+    }
+
+    [Fact(DisplayName = "Shop exchange should give a memory gem, keep it, and send it in the reward")]
+    public async Task Test12()
+    {
+        Given("a trade for a memory gem");
+        _exchangeItems[TraderItemId] = _exchangeItems[TraderItemId] with { MasterRewardGroupId = MemoryGemRewardGroupId };
+        _request.MasterExchangeItemId = TraderItemId;
+
+        When("I trade");
+        var response = await ExchangeAsync();
+
+        Then("I expect a new level 1 gem, sent and kept");
+        response.ShouldBeOk();
+        var body = await response.ReadGameContentAsAsync<ShopExchangeResponseViewModel>();
+        var expected = new MemoryGemStructViewModel("m00000001", TradedMasterMemoryGemId, 0, 1, 0, string.Empty, false, Defaults.UtcNow.ToUnixTimeSeconds());
+        body.Reward.MemoryGems.Should().Equal(expected);
+        _player.MemoryGems.Should().ContainSingle().Which.MasterMemoryGemId.Should().Be(TradedMasterMemoryGemId);
+        _player.MemoryGemSequence.Should().Be(1);
     }
 
     #region Helpers

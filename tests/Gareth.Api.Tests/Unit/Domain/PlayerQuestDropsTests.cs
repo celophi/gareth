@@ -1,5 +1,8 @@
+using Gareth.Api.Tests.Common;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.MemoryGems;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -26,7 +29,7 @@ public class PlayerQuestDropsTests
     private const int CharacterRewardType = 3;
 
     private readonly Player _player = Player.Enroll(AccountNumber.From(Defaults.AccountNumber), Defaults.RegisteredAt);
-    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new();
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new() { DefaultValueProvider = EmptyListDefaultValueProvider.Instance };
     private readonly Mock<IEquipmentLotteryService> _equipmentLotteryServiceMock = new();
     private readonly Mock<IRandomProvider> _randomProviderMock = new();
 
@@ -228,7 +231,7 @@ public class PlayerQuestDropsTests
         var player = Player.Reconstitute(
             AccountNumber.From(Defaults.AccountNumber), PlayerProfile.Unnamed, TutorialLog.Empty, GameRegion.Americas, UserRank.Starting, Defaults.RegisteredAt,
             Wallet.Empty, Armory.Empty, Roster.Empty, PartyBook.Starter, new QuestLog([], new QuestBattle(ChapterId, [new QuestEnemyDrops(6, [CandyDropId, 999])]), null),
-            StaminaBars.Full, GiftBox.Empty, new LotteryBook([]), ExchangeLedger.Empty, LoginBonusCalendar.Empty);
+            StaminaBars.Full, GiftBox.Empty, new LotteryBook([]), ExchangeLedger.Empty, LoginBonusCalendar.Empty, MemoryGemCase.Empty, MissionLog.Empty);
 
         When("I clear the quest");
         var outcome = player.FinishQuest(

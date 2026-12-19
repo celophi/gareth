@@ -19,20 +19,23 @@ public sealed record CharacterStructViewModel(
     bool IsLocked,
     long RegisteredAt)
 {
-    public static CharacterStructViewModel From(CharacterRecord character) => From(character, []);
+    public static CharacterStructViewModel From(CharacterRecord character) => From(character, [], string.Empty);
 
-    public static CharacterStructViewModel From(CharacterRecord character, IReadOnlyList<string> equipmentIds) => new(
+    public static CharacterStructViewModel From(CharacterRecord character, Player player) =>
+        From(character, player.EquipmentIdsOf(character.CharacterId), player.MemoryGemIdOf(character.CharacterId));
+
+    private static CharacterStructViewModel From(CharacterRecord character, IReadOnlyList<string> equipmentIds, string memoryGemId) => new(
         character.CharacterId,
         character.MasterCharacterId,
         character.Rarity,
         character.Exp,
         character.Level,
-        0,
+        character.LimitBreakCount,
         character.MasterWeaponId,
         0,
         character.ManaBoardPanelIds,
         character.StrategyIds,
-        string.Empty,
+        memoryGemId,
         equipmentIds,
         [.. character.StatusItems.Select(ItemStructViewModel.From)],
         character.IsLocked,

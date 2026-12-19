@@ -1,0 +1,292 @@
+using Gareth.Domain.Equipments;
+using Gareth.Domain.Inventories;
+using Gareth.Domain.Missions;
+using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
+
+namespace Gareth.Domain.Players;
+
+public sealed partial class Player
+{
+    public const long MissionPointId = MissionLog.MissionPointId;
+
+    public IReadOnlyCollection<MissionRecord> MissionRecords => _missionLog.Records;
+
+    public IReadOnlyList<BingoSheetRecord> BingoSheets => _missionLog.Sheets;
+
+    public DateTimeOffset? MissionsSeenAt => _missionLog.LastSeenAt;
+
+    public IReadOnlyList<MissionProgress> RefreshMissions(IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        TrackMissions([], masterDataProvider, now);
+
+        return [.. AvailableMissions(masterDataProvider, now).Select(mission => _missionLog.StateOf(mission).ToProgress(mission.Goal))];
+    }
+
+    public MissionReceipt ReceiveMissions(IReadOnlyCollection<long> masterMissionIds, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        TrackMissions([], masterDataProvider, now);
+        var available = AvailableMissions(masterDataProvider, now).ToDictionary(mission => mission.MasterMissionId);
+        var received = masterMissionIds.Distinct()
+            .Select(available.GetValueOrDefault)
+            .OfType<MissionMasterInfo>()
+            .Where(_missionLog.Receive)
+            .ToList();
+
+        var (points, levelRewards) = AddMissionPoints(received, masterDataProvider);
+        var granted = GrantMissionRewards(
+            [.. received.SelectMany(mission => masterDataProvider.QuestRewardsOf(mission.MasterRewardGroupId)), .. levelRewards],
+            masterDataProvider,
+            now);
+        OpenChainedMissions(received, masterDataProvider, now);
+
+        return new MissionReceipt(
+            TrackMissions([], masterDataProvider, now),
+            [.. points, .. granted.Points.Where(point => point.MasterId != MissionPointId)],
+            granted);
+    }
+
+    public BingoReceipt ReceiveBingoSheet(long masterBingoMissionSheetId, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        var sheet = masterDataProvider.BingoSheets.FirstOrDefault(sheet => sheet.MasterBingoMissionSheetId == masterBingoMissionSheetId)
+            ?? throw new GameException(GameErrorType.BingoSheetNotFound, $"Bingo sheet {masterBingoMissionSheetId} does not exist.");
+        TrackMissions([], masterDataProvider, now);
+
+        var cells = sheet.Cells
+            .Select(cell => (cell.Position, Mission: masterDataProvider.FindMission(cell.MasterMissionId)))
+            .Where(cell => cell.Mission is not null && IsAvailable(cell.Mission, masterDataProvider, now))
+            .ToList();
+        var received = cells.Where(cell => _missionLog.Receive(cell.Mission!)).Select(cell => cell.Mission!).ToList();
+        var lines = BingoLines.CountOf(cells.Where(cell => _missionLog.IsReceived(cell.Mission!.MasterMissionId)).Select(cell => cell.Position).ToHashSet());
+        var drawn = _missionLog.LinesOf(sheet.MasterBingoMissionSheetId);
+        var completes = lines >= BingoSheetMasterInfo.LineCount && drawn < BingoSheetMasterInfo.LineCount;
+        long[] sheetRewardGroups =
+        [
+            .. Enumerable.Range(drawn + 1, Math.Max(0, lines - drawn)).Select(sheet.LineRewardGroupIdOf),
+            .. completes ? [sheet.CompleteRewardGroupId] : Array.Empty<long>(),
+        ];
+        if (lines > drawn)
+        {
+            _missionLog.DrawLines(sheet.MasterBingoMissionSheetId, lines);
+        }
+
+        var (points, levelRewards) = AddMissionPoints(received, masterDataProvider);
+        var missionRewards = GrantMissionRewards(
+            [.. received.SelectMany(mission => masterDataProvider.QuestRewardsOf(mission.MasterRewardGroupId))], masterDataProvider, now);
+        var sheetRewards = GrantMissionRewards(
+            [.. sheetRewardGroups.SelectMany(masterDataProvider.QuestRewardsOf), .. levelRewards], masterDataProvider, now);
+        var missions = TrackMissions([], masterDataProvider, now).ToList();
+        if (completes)
+        {
+            missions.AddRange(NextSheetMissions(sheet, masterDataProvider, now).Where(next => missions.All(known => known.MasterMissionId != next.MasterMissionId)));
+        }
+
+        return new BingoReceipt(
+            missions,
+            [.. points, .. missionRewards.Points, .. sheetRewards.Points.Where(point => point.MasterId != MissionPointId)],
+            missionRewards,
+            sheetRewards,
+            lines > drawn ? [new BingoSheetRecord(sheet.MasterBingoMissionSheetId, lines)] : []);
+    }
+
+    private IReadOnlyList<MissionProgress> TrackMissions(IReadOnlyList<MissionCount> counts, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        if (_missionLog.StartDay(now, Region, masterMissionId => masterDataProvider.FindMission(masterMissionId)?.IsDaily == true))
+        {
+            counts = [.. counts, new MissionCount(MissionTypes.LoginCount, 1)];
+        }
+
+        var available = AvailableMissions(masterDataProvider, now);
+        foreach (var mission in available)
+        {
+            _missionLog.Count(mission, counts.Where(count => count.Counts(mission)).Sum(count => count.Amount));
+        }
+
+        foreach (var mission in available.OrderBy(mission => mission.Type == MissionTypes.MissionClear))
+        {
+            if (MeasureOf(mission, masterDataProvider) is { } value)
+            {
+                _missionLog.Measure(mission, value);
+            }
+        }
+
+        return [.. _missionLog.TakeTouched()
+            .Select(masterDataProvider.FindMission)
+            .OfType<MissionMasterInfo>()
+            .Select(mission => _missionLog.StateOf(mission).ToProgress(mission.Goal))];
+    }
+
+    private List<MissionMasterInfo> AvailableMissions(IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        var bingoMissionIds = CurrentBingoSheets(masterDataProvider, now)
+            .SelectMany(sheet => sheet.Cells)
+            .Select(cell => cell.MasterMissionId)
+            .ToHashSet();
+
+        return [.. masterDataProvider.Missions
+            .Where(mission => IsAvailable(mission, bingoMissionIds, now))
+            .OrderBy(mission => mission.MasterMissionId)];
+    }
+
+    private bool IsAvailable(MissionMasterInfo mission, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+        IsAvailable(
+            mission,
+            CurrentBingoSheets(masterDataProvider, now).SelectMany(sheet => sheet.Cells).Select(cell => cell.MasterMissionId).ToHashSet(),
+            now);
+
+    private bool IsAvailable(MissionMasterInfo mission, IReadOnlySet<long> bingoMissionIds, DateTimeOffset now) =>
+        mission.Release.IsOpenAt(now, Region)
+        && (!mission.IsChained || _missionLog.IsReceived(mission.UnlockingTriggerId))
+        && (!mission.IsBingoCell || bingoMissionIds.Contains(mission.MasterMissionId));
+
+    private IEnumerable<BingoSheetMasterInfo> CurrentBingoSheets(IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+        masterDataProvider.BingoSheets
+            .Where(sheet => sheet.Release.IsOpenAt(now, Region))
+            .GroupBy(sheet => sheet.GroupId)
+            .Select(group => group.OrderBy(sheet => sheet.Index)
+                .FirstOrDefault(sheet => _missionLog.LinesOf(sheet.MasterBingoMissionSheetId) < BingoSheetMasterInfo.LineCount))
+            .OfType<BingoSheetMasterInfo>();
+
+    private IEnumerable<MissionProgress> NextSheetMissions(BingoSheetMasterInfo sheet, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+        CurrentBingoSheets(masterDataProvider, now)
+            .Where(next => next.GroupId == sheet.GroupId)
+            .SelectMany(next => next.Cells)
+            .Select(cell => masterDataProvider.FindMission(cell.MasterMissionId))
+            .OfType<MissionMasterInfo>()
+            .Select(mission => _missionLog.StateOf(mission).ToProgress(mission.Goal));
+
+    private void OpenChainedMissions(IReadOnlyList<MissionMasterInfo> received, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        var triggers = received.ToDictionary(mission => mission.MasterMissionId);
+        foreach (var next in masterDataProvider.Missions.Where(mission => mission.IsChained && mission.Release.IsOpenAt(now, Region)))
+        {
+            if (triggers.TryGetValue(next.UnlockingTriggerId, out var trigger))
+            {
+                _missionLog.Open(next, trigger);
+            }
+        }
+    }
+
+    private (IReadOnlyList<Balance> Points, IReadOnlyList<QuestRewardMasterInfo> LevelRewards) AddMissionPoints(
+        IReadOnlyList<MissionMasterInfo> received, IMasterDataProvider masterDataProvider)
+    {
+        var gained = received.Sum(mission => (long)mission.Point);
+        if (gained <= 0)
+        {
+            return ([], []);
+        }
+
+        var before = Points.Of(MissionPointId).Quantity;
+        var points = _wallet.ReceivePoints([new Balance(MissionPointId, (int)gained)]);
+        var achievements = masterDataProvider.MissionAchievements;
+        var levelRewards = MissionLevels
+            .RewardGroupsBetween(MissionLevels.LevelOf(before, achievements), MissionLevels.LevelOf(before + gained, achievements), achievements)
+            .SelectMany(masterDataProvider.QuestRewardsOf)
+            .ToList();
+
+        return (points, levelRewards);
+    }
+
+    private long? MeasureOf(MissionMasterInfo mission, IMasterDataProvider masterDataProvider) => mission.Type switch
+    {
+        MissionTypes.UserRank => Rank.Level,
+        MissionTypes.QuestChapterClear or MissionTypes.QuestChapterClearSinglePlay =>
+            QuestChapterAt(mission.ConditionA).ClearCount > 0 ? 1 : 0,
+        MissionTypes.QuestChapterClearTimeRank => BestTimeRankOf(mission.ConditionA, masterDataProvider) >= mission.ConditionB ? 1 : 0,
+        MissionTypes.CharacterCollection => AllCharacters().Select(character => character.MasterCharacterId).Distinct().Count(),
+        MissionTypes.MemoryGemCollection => _memoryGemCase.Gems.Select(gem => gem.MasterMemoryGemId).Distinct().Count(),
+        MissionTypes.EquipmentCollection => _armory.Pieces.Select(piece => piece.MasterEquipmentId).Distinct().Count(),
+        MissionTypes.EquipmentLevel => _armory.Pieces.Count(piece => piece.Level >= mission.ConditionA),
+        MissionTypes.RefineCharacterRarity =>
+            AllCharacters().Count(character => character.Rarity >= mission.ConditionA && character.Level >= mission.ConditionB),
+        MissionTypes.MemoryGemLevel => _memoryGemCase.Gems.Count(gem => gem.Level >= mission.ConditionA),
+        MissionTypes.MemoryGemRarityLevel => _memoryGemCase.Gems.Count(gem =>
+            masterDataProvider.FindMemoryGem(gem.MasterMemoryGemId)?.Rarity == mission.ConditionA && gem.Level >= mission.ConditionB),
+        MissionTypes.MissionClear => mission.TargetIdsA.Count(_missionLog.IsCleared),
+        _ => null,
+    };
+
+    private int BestTimeRankOf(long masterQuestChapterId, IMasterDataProvider masterDataProvider)
+    {
+        var record = QuestChapterAt(masterQuestChapterId);
+        if (record.ClearCount == 0)
+        {
+            return 0;
+        }
+
+        var masterInfo = masterDataProvider.GetQuestChapter(masterQuestChapterId);
+
+        return masterDataProvider.FindQuestTimeRank(masterInfo.MasterQuestTimeRankId)?.RankOf(record.ClearTime) ?? 0;
+    }
+
+    private GrantedRewards GrantMissionRewards(
+        IReadOnlyList<QuestRewardMasterInfo> rewards, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        List<CharacterRecord> characters = [];
+        List<GiftRecord> gifts = [];
+        List<long> titleIds = [];
+        List<EquipmentRecord> equipments = [];
+
+        foreach (var reward in rewards)
+        {
+            switch (reward.RewardType)
+            {
+                case QuestRewardMasterInfo.CharacterRewardType:
+                    var character = masterDataProvider.GetCharacter(reward.RewardItemId);
+                    foreach (var (granted, gift) in Enumerable.Range(0, reward.Quantity)
+                        .Select(_ => GrantCharacterOrGift(character, masterDataProvider, now)).ToList())
+                    {
+                        characters.AddRange(granted is null ? [] : [granted]);
+                        gifts.AddRange(gift is null ? [] : [gift]);
+                    }
+
+                    break;
+                case QuestRewardMasterInfo.TitleRewardType:
+                    Profile = Profile.TitleIds.Contains(reward.RewardItemId)
+                        ? Profile
+                        : Profile with { TitleIds = [.. Profile.TitleIds, reward.RewardItemId] };
+                    titleIds.Add(reward.RewardItemId);
+                    break;
+                case QuestRewardMasterInfo.FixedEquipmentRewardType:
+                    equipments.AddRange(Enumerable.Range(0, reward.Quantity)
+                        .Select(_ => GrantFixedEquipment(reward.RewardItemId, masterDataProvider, now))
+                        .OfType<EquipmentRecord>());
+                    break;
+            }
+        }
+
+        var kept = Grant(
+            [.. rewards.Where(reward => reward.RewardType is not (QuestRewardMasterInfo.CharacterRewardType
+                or QuestRewardMasterInfo.TitleRewardType or QuestRewardMasterInfo.FixedEquipmentRewardType))],
+            [],
+            0,
+            now);
+
+        return kept with { Characters = characters, Gifts = gifts, TitleIds = titleIds, Equipments = equipments };
+    }
+
+    private EquipmentRecord? GrantFixedEquipment(long masterFixedEquipmentId, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        if (masterDataProvider.FindFixedEquipment(masterFixedEquipmentId) is not { } piece)
+        {
+            return null;
+        }
+
+        var known = masterDataProvider.EquipmentSubOptionsOf(piece.Rarity);
+        var exp = masterDataProvider.EquipmentLevels.FirstOrDefault(row => row.Level == piece.Level)?.RequiredExp ?? 0;
+
+        return _armory.AddGrown(
+            piece.MasterEquipmentId,
+            piece.Rarity,
+            piece.Level,
+            exp,
+            piece.MasterEquipmentMainOptionId,
+            [.. piece.SubOptions.Select(subOption => new EquipmentSubOption(
+                subOption.MasterEquipmentSubOptionId,
+                subOption.Value,
+                subOption.ValueUpCount,
+                true,
+                known.FirstOrDefault(row => row.MasterEquipmentSubOptionId == subOption.MasterEquipmentSubOptionId)?.MaxValue == subOption.Value))],
+            now);
+    }
+}

@@ -30,6 +30,7 @@ public static class ShopEndpoints
             Gems = GemStructViewModel.BalanceOf(outcome.Gems),
             Gifts = [.. outcome.Gifts.Select(GiftStructViewModel.From)],
             Weapons = [.. outcome.Weapons.Select(weapon => new WeaponStructViewModel(weapon.MasterWeaponId, weapon.RegisteredAt.ToUnixTimeSeconds()))],
+            MemoryGems = [.. outcome.MemoryGems.Select(MemoryGemStructViewModel.From)],
         };
 
         if (outcome.GrantedCharacters.Count > 0)

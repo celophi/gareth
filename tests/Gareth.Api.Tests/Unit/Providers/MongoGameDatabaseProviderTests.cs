@@ -218,8 +218,9 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         document.Names.Should().Equal(
             "_id", "name", "comment", "gender", "favoriteMasterCharacterId", "completedTutorialIds", "characters",
             "parties", "selectedPartyId", "questChapters", "lotteries", "characterSequence", "equipments", "equipmentSequence",
-            "items", "points", "manaBoards", "questBattle", "lastPaidQuestDrops", "loginBonuses", "gems", "exchanges", "region", "extendCharacterCount",
-            "extendMemoryGemCount", "extendEquipmentCount", "gifts", "starterCharacters", "rankExp", "rankLevel", "weapons", "stamina", "eventStamina", "registeredAt");
+            "memoryGems", "memoryGemSequence", "items", "points", "manaBoards", "questBattle", "lastPaidQuestDrops", "loginBonuses", "gems", "exchanges", "region", "extendCharacterCount",
+            "extendMemoryGemCount", "extendEquipmentCount", "gifts", "starterCharacters", "rankExp", "rankLevel", "weapons", "stamina", "eventStamina", "registeredAt", "missions", "bingoSheets", "missionsSeenAt",
+            "titleIds");
         document["_id"].AsInt64.Should().Be(1);
         document["items"].AsBsonArray.Single().AsBsonDocument.Names.Should().Equal("masterId", "quantity");
     }

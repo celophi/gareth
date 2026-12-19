@@ -11,8 +11,7 @@ public sealed record CharacterEquipResponseViewModel(
 {
     public static CharacterEquipResponseViewModel From(EquipmentChange change) => new(
         0,
-        [.. change.Characters.Select(character => CharacterStructViewModel.From(
-            character, change.Player.EquipmentIdsOf(character.CharacterId)))],
+        [.. change.Characters.Select(character => CharacterStructViewModel.From(character, change.Player))],
         [.. change.Equipments.Select(EquipmentStructViewModel.From)],
         []);
 }

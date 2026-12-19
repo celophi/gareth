@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.Common;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -10,7 +11,7 @@ public class PlayerGiftsTests
     private const long TraderRewardGroupId = 420034000100;
 
     private readonly Player _player = Player.Enroll(AccountNumber.From(Defaults.AccountNumber), Defaults.RegisteredAt);
-    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new();
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new() { DefaultValueProvider = EmptyListDefaultValueProvider.Instance };
 
     private long _characterLimit = 3;
 

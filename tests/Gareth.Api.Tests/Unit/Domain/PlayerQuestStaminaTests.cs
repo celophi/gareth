@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.Common;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -9,7 +10,7 @@ public class PlayerQuestStaminaTests
     private const long ChapterId = 210010000105;
 
     private readonly Player _player = Player.Enroll(AccountNumber.From(Defaults.AccountNumber), Defaults.RegisteredAt);
-    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new();
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new() { DefaultValueProvider = EmptyListDefaultValueProvider.Instance };
     private readonly Mock<IRandomProvider> _randomProviderMock = new();
 
     public PlayerQuestStaminaTests()

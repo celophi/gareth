@@ -79,6 +79,15 @@ internal class PlayerService(
         return (player, ViewOf(player, masterQuestChapterId), battle);
     }
 
+    public async Task<QuestContinueOutcome> ContinueQuestAsync(string? userId)
+    {
+        var player = await GetAsync(userId);
+        var outcome = player.ContinueQuest(masterDataProvider);
+        await playerRepository.UpdateAsync(player);
+
+        return outcome;
+    }
+
     public async Task<QuestFinishOutcome> FinishQuestAsync(string? userId, QuestPlay play)
     {
         var player = await GetAsync(userId);

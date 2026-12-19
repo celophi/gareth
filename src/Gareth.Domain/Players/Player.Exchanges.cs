@@ -18,7 +18,7 @@ public sealed partial class Player
 
         var rewards = masterDataProvider.QuestRewardsOf(item.MasterRewardGroupId);
         if (rewards.Any(reward => reward.RewardType is not (CharacterRewardType or QuestRewardMasterInfo.GemRewardType
-                or QuestRewardMasterInfo.ItemRewardType or QuestRewardMasterInfo.WeaponRewardType
+                or QuestRewardMasterInfo.ItemRewardType or QuestRewardMasterInfo.MemoryGemRewardType or QuestRewardMasterInfo.WeaponRewardType
                 or QuestRewardMasterInfo.PointRewardType)))
         {
             throw new GameException(
@@ -57,6 +57,7 @@ public sealed partial class Player
             granted.Gems ?? (item.ConsumeType == ExchangeItemMasterInfo.GemConsumeType ? Gems : null))
         {
             Weapons = granted.Weapons,
+            MemoryGems = granted.MemoryGems,
         };
     }
 

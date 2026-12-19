@@ -44,6 +44,7 @@ public sealed partial class Player
             gems > 0 ? Gems : null)
         {
             Weapons = KeepWeapons(QuantitiesOf(received, QuestRewardMasterInfo.WeaponRewardType).Select(weapon => weapon.MasterId), now),
+            MemoryGems = KeepMemoryGems(QuantitiesOf(received, QuestRewardMasterInfo.MemoryGemRewardType), now),
         };
     }
 

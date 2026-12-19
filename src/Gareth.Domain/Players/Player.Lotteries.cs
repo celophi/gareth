@@ -1,5 +1,7 @@
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Lotteries;
+using Gareth.Domain.MemoryGems;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
@@ -24,6 +26,7 @@ public sealed partial class Player
         var results = new List<LotteryDrawItem>();
         var grantedCharacters = new List<CharacterRecord>();
         var gifts = new List<GiftRecord>();
+        var memoryGems = new List<MemoryGemRecord>();
 
         foreach (var reward in LotteryRoll.Draw(priced, masterDataProvider, randomProvider))
         {
@@ -41,6 +44,15 @@ public sealed partial class Player
                     gifts.AddRange(gift is null ? [] : [gift]);
                 }
             }
+            else if (reward.IsMemoryGem)
+            {
+                isNewGained = MemoryGems.All(gem => gem.MasterMemoryGemId != reward.LotteryRewardId);
+
+                if (!isTutorial)
+                {
+                    memoryGems.AddRange(KeepMemoryGems([new Balance(reward.LotteryRewardId, 1)], now));
+                }
+            }
 
             results.Add(new LotteryDrawItem(reward.LotteryRewardId, reward.LotteryRewardType, isNewGained));
         }
@@ -54,7 +66,12 @@ public sealed partial class Player
             !isTutorial,
             [.. items, .. tradePoints],
             gems,
-            gifts);
+            gifts)
+        {
+            MemoryGems = memoryGems,
+            Missions = TrackMissions(
+                [new MissionCount(MissionTypes.LotteryCount, isTutorial ? 0 : results.Count)], masterDataProvider, now),
+        };
     }
 
     private IReadOnlyList<Balance> ReceiveTradePoints(LotteryPointItemMasterInfo? pointItem, int points)

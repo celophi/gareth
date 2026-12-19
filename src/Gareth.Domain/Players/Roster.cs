@@ -17,6 +17,10 @@ public sealed class Roster(
 
     private const string MaxLevelDefine = "character.max_level_rarity_";
 
+    private const string MaxRarityDefine = "character.max_rarity";
+
+    private const string LimitBreakUpLevelDefine = "character.max_limit_break_up_level";
+
     private static readonly string[] StarterCharacterIds =
         [StarterRoster.AvatarCharacterId, StarterRoster.CompanionCharacterId, StarterRoster.SecondCompanionCharacterId];
 
@@ -102,10 +106,45 @@ public sealed class Roster(
             return;
         }
 
-        var cap = (int)masterDataProvider.DefineValueOf($"{MaxLevelDefine}{character.Rarity}");
+        var cap = LevelCapOf(character, masterDataProvider);
         var newExp = Math.Max(character.Exp, Math.Min(character.Exp + exp, levels.TotalExpOf(cap > 0 ? cap : levels.MaxLevel)));
 
         Save(character with { Exp = newExp, Level = Math.Max(character.Level, levels.LevelOf(newExp)) });
+    }
+
+    public static int LevelCapOf(CharacterRecord character, IMasterDataProvider masterDataProvider)
+    {
+        var cap = (int)masterDataProvider.DefineValueOf($"{MaxLevelDefine}{character.Rarity}");
+        var maxRarity = masterDataProvider.DefineValueOf(MaxRarityDefine);
+        var isAwakened = maxRarity > 0 && character.Rarity > maxRarity;
+
+        return cap == 0 || isAwakened
+            ? cap
+            : cap + (character.LimitBreakCount * (int)masterDataProvider.DefineValueOf(LimitBreakUpLevelDefine));
+    }
+
+    public static bool IsStarter(string characterId) => StarterCharacterIds.Contains(characterId);
+
+    public void Grow(CharacterRecord character, int rarity, int limitBreakCount) =>
+        Save(character with { Rarity = rarity, LimitBreakCount = limitBreakCount });
+
+    public void Awaken(CharacterRecord character, int rarity, IMasterDataProvider masterDataProvider)
+    {
+        var awakened = character with { Rarity = rarity };
+        var level = LevelCapOf(awakened, masterDataProvider);
+        var levels = new CharacterLevels(
+            masterDataProvider.CharacterLevelExpOf(masterDataProvider.GetCharacter(character.MasterCharacterId).MasterCharacterLevelGroupId));
+
+        Save(level == 0 || levels.IsEmpty ? awakened : awakened with { Level = level, Exp = levels.TotalExpOf(level) });
+    }
+
+    public void Remove(IReadOnlyCollection<string> characterIds)
+    {
+        _ = _characters.RemoveAll(character => characterIds.Contains(character.CharacterId));
+        foreach (var characterId in characterIds)
+        {
+            _ = _manaBoards.Remove(characterId);
+        }
     }
 
     public static IReadOnlyList<Balance> StatusItemsAfter(CharacterRecord character, IReadOnlyList<Balance> serums, IMasterDataProvider masterDataProvider)
@@ -290,6 +329,8 @@ public sealed class Roster(
                 MasterWeaponId = character.MasterWeaponId,
                 StrategyIds = character.StrategyIds,
                 IsLocked = character.IsLocked,
+                Rarity = character.Rarity,
+                LimitBreakCount = character.LimitBreakCount,
             };
 
             return;
@@ -309,6 +350,8 @@ public sealed class Roster(
                 MasterWeaponId = progress.MasterWeaponId != 0 ? progress.MasterWeaponId : starter.MasterWeaponId,
                 StrategyIds = progress.StrategyIds,
                 IsLocked = progress.IsLocked,
+                Rarity = progress.Rarity != 0 ? progress.Rarity : starter.Rarity,
+                LimitBreakCount = progress.LimitBreakCount,
             }
             : starter;
 }

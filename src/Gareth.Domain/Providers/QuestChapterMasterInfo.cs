@@ -13,6 +13,16 @@ public sealed record QuestChapterMasterInfo(
     long MasterQuestTimeRankId,
     int StaminaType = QuestChapterMasterInfo.NormalStaminaType)
 {
+    public bool CanContinue { get; init; }
+
+    public int MaxContinueCount { get; init; }
+
+    public int ContinueGemAmount { get; init; }
+
+    public long MasterMemoryGemId { get; init; }
+
+    public int EpisodeType { get; init; }
+
     public const int NormalStaminaType = 1;
 
     public const int EventStaminaType = 2;

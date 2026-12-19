@@ -728,6 +728,40 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         _player.Characters.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Lottery draw should keep a drawn memory gem and send it in the reward, marked new the first time")]
+    public async Task Test31()
+    {
+        Given("a draw that gives a memory gem");
+        _characterRewards = [new(1003, LotteryRewardMasterInfo.MemoryGemRewardType, 4001010003)];
+
+        When("I draw the lottery");
+        var response = await DrawAsync();
+
+        Then("I expect the gem new, sent at level 1 and kept");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("lotteryResults")[0].GetProperty("isNewGained").GetBoolean().Should().BeTrue();
+        body.GetProperty("reward").GetProperty("memoryGems").GetRawText().Should().Be(
+            $$"""[{"memoryGemId":"m00000001","masterMemoryGemId":4001010003,"exp":0,"level":1,"limitBreakCount":0,"characterId":"","isLocked":false,"registeredAt":{{Defaults.UtcNowUnixSeconds}}}]""");
+        _player!.MemoryGems.Should().ContainSingle().Which.MasterMemoryGemId.Should().Be(4001010003);
+    }
+
+    [Fact(DisplayName = "Lottery draw should count every pull toward the lottery missions and send their new progress")]
+    public async Task Test32()
+    {
+        Given("a mission to draw ten times");
+        _masterDataProviderMock.SetUpMissionList();
+
+        When("I draw the lottery");
+        var response = await DrawAsync();
+
+        Then("I expect the mission counted once for each result");
+        var body = await response.ReadGameJsonAsync();
+        var pulls = body.GetProperty("lotteryResults").GetArrayLength();
+        pulls.Should().BePositive();
+        body.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).Should().Contain(
+            $$"""{"masterMissionId":{{TestMissionMasterData.LotteryMissionId}},"progress":{{pulls}},"status":1}""");
+    }
+
     #region Helpers
 
     private static LotteryStepMasterInfo Step(int step, int nextStep, int gemCost) =>
