@@ -42,7 +42,10 @@ public class PlayerQuestDropsTests
     {
         _masterDataProviderMock
             .Setup(a => a.GetQuestChapter(It.IsAny<long>()))
-            .Returns((long chapterId) => new QuestChapterMasterInfo(chapterId, 1, 0, 0, 0, 100, 0, 0));
+            .Returns((long chapterId) => new QuestChapterMasterInfo(chapterId, 1, 0, 0, 0, 100, 0, 0, 0, 0));
+        _masterDataProviderMock
+            .Setup(a => a.QuestMissionsOf(It.IsAny<int>()))
+            .Returns(Array.Empty<QuestMissionMasterInfo>());
         _masterDataProviderMock
             .Setup(a => a.QuestRewardsOf(It.IsAny<long>()))
             .Returns((long groupId) => groupId switch
@@ -98,7 +101,7 @@ public class PlayerQuestDropsTests
         StartQuest(new QuestEnemy(5, SerumGroupId));
 
         When("I start another quest");
-        _player.StartQuest(OtherChapterId, [new(6, CandyGroupId)], _masterDataProviderMock.Object, _randomProviderMock.Object);
+        _player.StartQuest(OtherChapterId, [new(6, CandyGroupId)], _masterDataProviderMock.Object, _randomProviderMock.Object, false, true, Defaults.UtcNow);
 
         Then("I expect only the new battle");
         _player.QuestBattle.Should().BeEquivalentTo(new QuestBattle(OtherChapterId, [new QuestEnemyDrops(6, [CandyDropId])]));
@@ -143,7 +146,7 @@ public class PlayerQuestDropsTests
         _player.QuestBattle.Should().BeNull();
     }
 
-    [Fact(DisplayName = "Player should pay the drops only once when the same finish is sent again, as the game's Retry does")]
+    [Fact(DisplayName = "Player should list the same drops but pay them only once when the same finish is sent again, as the game's Retry does")]
     public void Test6()
     {
         Given("a quest was started and finished with a clear");
@@ -153,9 +156,39 @@ public class PlayerQuestDropsTests
         When("I send the same finish again");
         var outcome = FinishQuest(ChapterId, true, new QuestEnemyDefeat(5, 1));
 
-        Then("I expect no drops the second time, and the serums of the first time only");
-        outcome.DropRewardIds.Should().BeEmpty();
+        Then("I expect the first finish's drops listed again, and the serums and lucre drop of the first time only");
+        outcome.DropRewardIds.Should().Equal(SerumDropId, LucreDropId);
         _player.Items.Of(SerumId).Quantity.Should().Be(2);
+        _player.Points.Of(Balances.LucrePointId).Quantity.Should().Be(250);
+        _player.LastPaidQuestDrops.Should().BeEquivalentTo(new PaidQuestDrops(ChapterId, [SerumDropId, LucreDropId]));
+    }
+
+    [Theory(DisplayName = "Player should list no drops for a finish without a battle in progress when ")]
+    [InlineData("the last finish was another quest", OtherChapterId, true)]
+    [InlineData("the last finish was a lost battle", ChapterId, false)]
+    public void Test10(string _, long lastChapterId, bool lastCleared)
+    {
+        Given("the last finish, after a start of this quest");
+        StartQuest(new QuestEnemy(5, SerumGroupId));
+        FinishQuest(lastChapterId, lastCleared, new QuestEnemyDefeat(5, 1));
+
+        When("I clear this quest with no battle in progress");
+        var outcome = FinishQuest(ChapterId, true, new QuestEnemyDefeat(5, 1));
+
+        Then("I expect no drops listed or paid");
+        outcome.DropRewardIds.Should().BeEmpty();
+        _player.Items.Of(SerumId).Quantity.Should().Be(0);
+    }
+
+    [Fact(DisplayName = "Player should list no drops for a finish when no quest was ever finished or started")]
+    public void Test11()
+    {
+        When("I clear a quest that was never started");
+        var outcome = FinishQuest(ChapterId, true, new QuestEnemyDefeat(5, 1));
+
+        Then("I expect no drops, and nothing remembered");
+        outcome.DropRewardIds.Should().BeEmpty();
+        _player.LastPaidQuestDrops.Should().BeNull();
     }
 
     [Theory(DisplayName = "Player should pay an enemy's drops ")]
@@ -194,13 +227,14 @@ public class PlayerQuestDropsTests
         Given("a battle in progress with a drop the game data no longer has");
         var player = Player.Reconstitute(
             AccountNumber.From(Defaults.AccountNumber), PlayerProfile.Unnamed, [], [], null, Player.StarterPartyId, [], [], 2, [], 0,
-            [], [], [], new QuestBattle(ChapterId, [new QuestEnemyDrops(6, [CandyDropId, 999])]), Defaults.RegisteredAt);
+            [], [], [], new QuestBattle(ChapterId, [new QuestEnemyDrops(6, [CandyDropId, 999])]), null, [], 0, [], GameRegion.Americas, PossessionExtensions.None, [], [], UserRank.Starting, [], null, null, Defaults.RegisteredAt);
 
         When("I clear the quest");
         var outcome = player.FinishQuest(
             new QuestPlay(ChapterId, true, 1000, [], [], [new(6, 1)]),
             _masterDataProviderMock.Object,
-            _equipmentLotteryServiceMock.Object);
+            _equipmentLotteryServiceMock.Object,
+            Defaults.RegisteredAt);
 
         Then("I expect the drop that still exists only");
         outcome.DropRewardIds.Should().Equal(CandyDropId);
@@ -209,13 +243,14 @@ public class PlayerQuestDropsTests
     #region Helpers
 
     private QuestBattle StartQuest(params QuestEnemy[] enemies) =>
-        _player.StartQuest(ChapterId, enemies, _masterDataProviderMock.Object, _randomProviderMock.Object);
+        _player.StartQuest(ChapterId, enemies, _masterDataProviderMock.Object, _randomProviderMock.Object, false, true, Defaults.UtcNow);
 
     private QuestFinishOutcome FinishQuest(long chapterId, bool isCleared, params QuestEnemyDefeat[] defeats) =>
         _player.FinishQuest(
             new QuestPlay(chapterId, isCleared, 1000, [], [], defeats),
             _masterDataProviderMock.Object,
-            _equipmentLotteryServiceMock.Object);
+            _equipmentLotteryServiceMock.Object,
+            Defaults.RegisteredAt);
 
     #endregion
 }

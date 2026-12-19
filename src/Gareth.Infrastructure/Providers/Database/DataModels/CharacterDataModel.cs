@@ -16,4 +16,10 @@ internal sealed record CharacterDataModel
     public long MasterWeaponId { get; init; }
 
     public long RegisteredAt { get; init; }
+
+    public List<BalanceDataModel> StatusItems { get; init; } = [];
+
+    public List<long> StrategyIds { get; init; } = [];
+
+    public bool IsLocked { get; init; }
 }

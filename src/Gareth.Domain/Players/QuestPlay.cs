@@ -8,4 +8,6 @@ public sealed record QuestPlay(
     int ClearTime,
     IReadOnlyList<long> OpenedTreasureChestIds,
     IReadOnlyList<Balance> UsedItems,
-    IReadOnlyList<QuestEnemyDefeat> DefeatedEnemies);
+    IReadOnlyList<QuestEnemyDefeat> DefeatedEnemies,
+    bool IsIgnoreExp = false,
+    int KnockOuts = 0);

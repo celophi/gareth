@@ -1,3 +1,6 @@
+using Gareth.Application.Identity;
+using Gareth.Application.Players;
+
 namespace Gareth.Api.Ggl;
 
 public static class GglPaymentEndpoints
@@ -6,14 +9,20 @@ public static class GglPaymentEndpoints
     {
         var payment = app.MapGroup("/v1.0/payment").WithTags("GGL");
 
-        payment.MapMethods("/balance", [HttpMethods.Get, HttpMethods.Post], GetBalance).WithName("GglPaymentBalance");
+        payment.MapMethods("/balance", [HttpMethods.Get, HttpMethods.Post], GetBalanceAsync).WithName("GglPaymentBalance");
         payment.MapMethods("/refund/balance", [HttpMethods.Get, HttpMethods.Post], GetRefundBalance).WithName("GglRefundBalance");
 
         return app;
     }
 
-    private static IResult GetBalance() =>
-        TypedResults.Json(new GglEntryResponseViewModel<BalanceEntryViewModel>(new BalanceEntryViewModel(0, 0, 0)), GglJson.Options);
+    private static async Task<IResult> GetBalanceAsync(HttpRequest request, IIdentityService identityService, IPlayerService playerService)
+    {
+        var account = await GglAuthEndpoints.AuthenticateAsync(request, identityService);
+        var gems = await playerService.GemsOfAsync(account.Number);
+
+        return TypedResults.Json(
+            new GglEntryResponseViewModel<BalanceEntryViewModel>(new BalanceEntryViewModel(0, gems, gems)), GglJson.Options);
+    }
 
     private static IResult GetRefundBalance() =>
         TypedResults.Json(

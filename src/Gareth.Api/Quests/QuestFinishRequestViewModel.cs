@@ -15,4 +15,5 @@ public sealed record QuestFinishRequestViewModel(
     IReadOnlyList<long>? MasterTreasureChestIds,
     IReadOnlyList<QuestFinishEnemyViewModel?>? Enemies,
     bool? IsIgnoreExp,
+    IReadOnlyList<QuestFinishCharacterViewModel?>? Characters,
     string? Hdr);

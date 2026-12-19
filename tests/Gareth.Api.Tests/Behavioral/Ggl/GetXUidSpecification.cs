@@ -35,7 +35,7 @@ public class GetXUidSpecification : IClassFixture<WebApplicationFactoryFixture>
         {
             Result = "OK",
             Code = 0,
-            Message = "",
+            Message = string.Empty,
             XUid = "1000000000000001",
             XAppId = "701804407732287",
         });

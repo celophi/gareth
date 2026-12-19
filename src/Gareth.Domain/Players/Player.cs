@@ -23,6 +23,13 @@ public sealed partial class Player
     private readonly Dictionary<long, LotteryRecord> _lotteries;
     private readonly List<EquipmentRecord> _equipments;
     private readonly Dictionary<string, IReadOnlyList<long>> _manaBoards;
+    private readonly Dictionary<long, LoginBonusRecord> _loginBonuses;
+    private readonly Dictionary<long, ExchangeRecord> _exchanges;
+    private readonly List<GiftRecord> _gifts;
+    private readonly Dictionary<string, CharacterProgress> _starterProgress;
+    private readonly List<PlayerWeapon> _weapons;
+    private StaminaGauge? _stamina;
+    private StaminaGauge? _eventStamina;
     private int _characterSeq;
     private int _equipmentSeq;
 
@@ -42,6 +49,18 @@ public sealed partial class Player
         IEnumerable<Balance> points,
         IEnumerable<ManaBoard> manaBoards,
         QuestBattle? questBattle,
+        PaidQuestDrops? lastPaidQuestDrops,
+        IEnumerable<LoginBonusRecord> loginBonuses,
+        int gems,
+        IEnumerable<ExchangeRecord> exchanges,
+        GameRegion region,
+        PossessionExtensions extensions,
+        IEnumerable<GiftRecord> gifts,
+        IEnumerable<CharacterProgress> starterProgress,
+        UserRank rank,
+        IEnumerable<PlayerWeapon> weapons,
+        StaminaGauge? stamina,
+        StaminaGauge? eventStamina,
         DateTimeOffset registeredAt)
     {
         Number = number;
@@ -59,6 +78,18 @@ public sealed partial class Player
         Points = new Balances(points, Balances.PointLimit);
         _manaBoards = manaBoards.ToDictionary(board => board.CharacterId, board => board.UnlockedPanelIds);
         QuestBattle = questBattle;
+        LastPaidQuestDrops = lastPaidQuestDrops;
+        _loginBonuses = loginBonuses.ToDictionary(loginBonus => loginBonus.MasterLoginBonusId);
+        Gems = gems;
+        _exchanges = exchanges.ToDictionary(exchange => exchange.MasterExchangeItemId);
+        Region = region;
+        Extensions = extensions;
+        _gifts = [.. gifts];
+        _starterProgress = starterProgress.ToDictionary(progress => progress.CharacterId);
+        Rank = rank;
+        _weapons = [.. weapons];
+        _stamina = stamina;
+        _eventStamina = eventStamina;
         RegisteredAt = registeredAt;
     }
 
@@ -94,11 +125,19 @@ public sealed partial class Player
 
     public QuestBattle? QuestBattle { get; private set; }
 
+    public PaidQuestDrops? LastPaidQuestDrops { get; private set; }
+
+    public int Gems { get; private set; }
+
+    public GameRegion Region { get; private set; }
+
+    public UserRank Rank { get; private set; }
+
     public DateTimeOffset RegisteredAt { get; }
 
     public static Player Enroll(AccountNumber number, DateTimeOffset enrolledAt) =>
         new(number, PlayerProfile.Unnamed, [], [], null, StarterPartyId, [],
-            [new LotteryRecord(TutorialLotteryId, 0, enrolledAt, enrolledAt)], 2, [], 0, [], [], [], null, enrolledAt);
+            [new LotteryRecord(TutorialLotteryId, 0, enrolledAt, enrolledAt)], 2, [], 0, [], [], [], null, null, [], 0, [], GameRegion.Americas, PossessionExtensions.None, [], [], UserRank.Starting, [], null, null, enrolledAt);
 
     public static Player Reconstitute(
         AccountNumber number,
@@ -116,6 +155,18 @@ public sealed partial class Player
         IEnumerable<Balance> points,
         IEnumerable<ManaBoard> manaBoards,
         QuestBattle? questBattle,
+        PaidQuestDrops? lastPaidQuestDrops,
+        IEnumerable<LoginBonusRecord> loginBonuses,
+        int gems,
+        IEnumerable<ExchangeRecord> exchanges,
+        GameRegion region,
+        PossessionExtensions extensions,
+        IEnumerable<GiftRecord> gifts,
+        IEnumerable<CharacterProgress> starterProgress,
+        UserRank rank,
+        IEnumerable<PlayerWeapon> weapons,
+        StaminaGauge? stamina,
+        StaminaGauge? eventStamina,
         DateTimeOffset registeredAt)
     {
         var completed = completedTutorialIds.ToList();
@@ -130,17 +181,8 @@ public sealed partial class Player
         return new(
             number, profile, completed, characters, parties, selectedPartyId,
             questChapters, lotteryRecords, characterSeq, equipments, equipmentSeq, items, points, manaBoards, questBattle,
-            registeredAt);
+            lastPaidQuestDrops, loginBonuses, gems, exchanges, region, extensions, gifts, starterProgress, rank, weapons, stamina, eventStamina, registeredAt);
     }
-
-    public UserStatus StatusAt(DateTimeOffset now) => new(
-        Profile,
-        UserRank.Starting,
-        Stamina.Full(StarterStamina, now),
-        Stamina.Full(StarterStamina, now),
-        SelectedPartyId,
-        StarterPartyId,
-        RegisteredAt);
 
     public IReadOnlyList<CharacterRecord> AllCharacters() =>
         [
@@ -150,6 +192,7 @@ public sealed partial class Player
                     StarterRoster.Companion(RegisteredAt),
                     StarterRoster.SecondCompanion(RegisteredAt),
                 }
+                .Select(WithProgress)
                 .Concat(_characters)
                 .Select(character => character with { ManaBoardPanelIds = _manaBoards.GetValueOrDefault(character.CharacterId, []) }),
         ];

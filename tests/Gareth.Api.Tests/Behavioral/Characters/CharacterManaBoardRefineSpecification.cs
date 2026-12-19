@@ -16,6 +16,8 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
     private const long SecondHpPanel = 102;
     private const long HighLevelMpPanel = 201;
     private const long HighRarityLuckPanel = 301;
+    private const int CopperGemPrice = 5;
+    private const int SilverGemPrice = 10;
 
     private readonly HttpClient _httpClient;
 
@@ -57,11 +59,14 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
                 ?
                 [
                     new(FirstHpPanel, 1, 0, 1, 0, [new(CopperId, 4)]),
-                    new(SecondHpPanel, 1, 20, 1, 1, [new(CopperId, 9), new(SilverId, 2)]),
+                    new(SecondHpPanel, 1, StarterRoster.StarterLevel, 1, 1, [new(CopperId, 9), new(SilverId, 2)]),
                     new(HighLevelMpPanel, 1, StarterRoster.StarterLevel + 1, 2, 0, [new(CopperId, 4)]),
                     new(HighRarityLuckPanel, StarterRoster.AvatarRarity + 1, 0, 7, 0, [new(CopperId, 4)]),
                 ]
                 : []);
+        _masterDataProviderMock
+            .Setup(a => a.ManaBoardItemGemPriceOf(It.IsAny<long>()))
+            .Returns((long masterItemId) => masterItemId == CopperId ? CopperGemPrice : SilverGemPrice);
 
         _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
         _responseSigningProviderMock
@@ -89,6 +94,7 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
         body.Character.MasterManaBoardPanelIds.Should().Equal(FirstHpPanel);
         body.Character.EquipmentIds.Should().Equal("e00000001");
         ItemsOf(body).Should().Equal("""{"masterItemId":1046001,"quantity":16}""");
+        body.Gem.Should().BeNull();
 
         Then("I expect the player to have been saved once, with both");
         var expected = _player with
@@ -144,7 +150,6 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
     [InlineData("the panel is not on the character's board", "c00000002", FirstHpPanel, 20, false, "ManaBoardPanelInvalid", "This panel is not on the character's mana board.")]
     [InlineData("the player has too few materials", "c00000001", FirstHpPanel, 3, false, "ItemsInsufficient", "The player does not have enough of these items.")]
     [InlineData("the player does not have the character", "c00000009", FirstHpPanel, 20, false, "CharacterNotFound", "The player does not have this character.")]
-    [InlineData("gems should pay for it", "c00000001", FirstHpPanel, 20, true, "GemsNotSupported", "Gems cannot be spent on this server yet.")]
     public async Task Test4(
         string _, string characterId, long panelId, int owned, bool useGem, string expectedError, string expectedDetail)
     {
@@ -193,6 +198,64 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
             "CharacterNotFound", "The player does not have this character.");
     }
 
+    [Fact(DisplayName = "Mana board refine should use the materials the player has and charge gems for the rest at each material's gem value, when gems should pay")]
+    public async Task Test7()
+    {
+        Given("a player with 3 of the 4 copper the panel needs and 100 gems, who chose to pay with gems");
+        _player = _player with { Items = [new() { MasterId = CopperId, Quantity = 3 }], Gems = 100 };
+        _request.UseGem = true;
+
+        When("I unlock the panel");
+        var response = await UnlockAsync();
+
+        Then("I expect the panel, no copper left, and 95 gems as the new balance");
+        var body = await response.ReadGameContentAsAsync<UnlockResponse>();
+        body.Character.MasterManaBoardPanelIds.Should().Equal(FirstHpPanel);
+        ItemsOf(body).Should().Equal("""{"masterItemId":1046001,"quantity":0}""");
+        body.Gem!.Value.GetRawText().Should().Be("""{"chargeAmount":0,"freeAmount":95}""");
+
+        Then("I expect the player saved with 95 gems");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Gems == 100 - CopperGemPrice)),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "Mana board refine should charge gems for every missing material of an Unlock All")]
+    public async Task Test8()
+    {
+        Given("two panels needing 13 copper and 2 silver, a player with 3 copper and 100 gems, who chose to pay with gems");
+        _player = _player with { Items = [new() { MasterId = CopperId, Quantity = 3 }], Gems = 100 };
+        _request.MasterManaBoardPanelIds = [FirstHpPanel, SecondHpPanel];
+        _request.UseGem = true;
+
+        When("I unlock them");
+        var response = await UnlockAsync();
+
+        Then("I expect 10 copper at 5 and 2 silver at 10 charged, so 30 gems left");
+        var body = await response.ReadGameContentAsAsync<UnlockResponse>();
+        body.Gem!.Value.GetRawText().Should().Be("""{"chargeAmount":0,"freeAmount":30}""");
+    }
+
+    [Fact(DisplayName = "Mana board refine should return bad request and save nothing when gems should pay for a missing material, but the player has too few")]
+    public async Task Test9()
+    {
+        Given("a player with 3 of the 4 copper the panel needs and 4 gems, who chose to pay with gems");
+        _player = _player with { Items = [new() { MasterId = CopperId, Quantity = 3 }], Gems = CopperGemPrice - 1 };
+        _request.UseGem = true;
+
+        When("I unlock the panel");
+        var response = await UnlockAsync();
+
+        Then("I expect the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "GemsInsufficient",
+            "The player does not have enough gems.",
+            "Making up the materials for character c00000001's panels costs 5 gems; the player has 4.");
+
+        Then("I expect nothing to have been saved");
+        _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
     #region Helpers
 
     private Task<HttpResponseMessage> UnlockAsync() =>
@@ -200,7 +263,7 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
 
     private static IEnumerable<string> ItemsOf(UnlockResponse response) => response.Items.Select(item => item.GetRawText());
 
-    private sealed record UnlockResponse(CharacterResponse Character, IReadOnlyList<JsonElement> Items);
+    private sealed record UnlockResponse(CharacterResponse Character, IReadOnlyList<JsonElement> Items, JsonElement? Gem);
 
     private sealed record CharacterResponse(
         string CharacterId, IReadOnlyList<long> MasterManaBoardPanelIds, IReadOnlyList<string> EquipmentIds);

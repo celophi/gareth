@@ -8,4 +8,8 @@ public sealed record GrantedRewards(
     IReadOnlyList<QuestRewardMasterInfo> Rewards,
     IReadOnlyList<LotteryEquipmentRoll> LotteryEquipmentRolls,
     IReadOnlyList<Balance> Items,
-    IReadOnlyList<Balance> Points);
+    IReadOnlyList<Balance> Points,
+    int? Gems)
+{
+    public IReadOnlyList<PlayerWeapon> Weapons { get; init; } = [];
+}

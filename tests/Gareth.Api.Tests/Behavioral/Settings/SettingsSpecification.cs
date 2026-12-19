@@ -2,6 +2,7 @@ using Gareth.Api.Cdn;
 using Gareth.Api.Ggl;
 using Gareth.Api.Maintenance;
 using Gareth.Api.Protocol;
+using Gareth.Api.Quests;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.MasterData;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,7 +50,7 @@ public sealed class SettingsSpecification
     public void Test3()
     {
         Given("the setting Game:CatalogHash is empty");
-        using var context = ContextWith("Game:CatalogHash", "");
+        using var context = ContextWith("Game:CatalogHash", string.Empty);
 
         When("the server starts");
         var start = () => context.CreateClient();
@@ -97,6 +98,23 @@ public sealed class SettingsSpecification
             End = 0,
             Region = "ALL",
         });
+        services.GetRequiredService<IOptions<GameplayOptions>>().Value.Should().Be(new GameplayOptions
+        {
+            ChargeStamina = true,
+        });
+    }
+
+    [Fact(DisplayName = "Server should read Gameplay:ChargeStamina when an operator turns stamina off")]
+    public void Test5()
+    {
+        Given("the setting Gameplay:ChargeStamina is false");
+        using var context = ContextWith("Gameplay:ChargeStamina", "false");
+
+        When("the server starts");
+        var options = context.Server.Services.GetRequiredService<IOptions<GameplayOptions>>().Value;
+
+        Then("I expect stamina charging to be off");
+        options.ChargeStamina.Should().BeFalse();
     }
 
     private static BehavioralTestContext<Program> ContextWith(string setting, string value)

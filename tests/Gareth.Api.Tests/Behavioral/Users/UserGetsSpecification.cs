@@ -54,7 +54,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
         _masterDataProviderMock
             .Setup(a => a.GetQuestChapter(It.IsAny<long>()))
-            .Returns((long chapterId) => new QuestChapterMasterInfo(chapterId, 0, 0, 0, 0, 0, 0, 0));
+            .Returns((long chapterId) => new QuestChapterMasterInfo(chapterId, 0, 0, 0, 0, 0, 0, 0, 0, 0));
 
         _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
         _responseSigningProviderMock
@@ -166,7 +166,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         body.Characters.Should().ContainSingle(character => character.CharacterId == "c00000003");
         body.Parties.Should().ContainSingle();
         body.Parties[0].Slots.Select(slot => slot.MainCharacterId).Should()
-            .BeEquivalentTo(["c00000003", "c00000001", ""]);
+            .BeEquivalentTo(["c00000003", "c00000001", string.Empty]);
     }
 
     [Fact(DisplayName = "User gets should return the player's completed tutorials")]
@@ -300,6 +300,24 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var body = await response.ReadGameJsonAsync();
         body.GetProperty("items").GetRawText().Should().Be("""[{"masterItemId":1050001,"quantity":36}]""");
         body.GetProperty("points").GetRawText().Should().Be("""[{"masterPointId":401010001,"quantity":1000}]""");
+    }
+
+    [Fact(DisplayName = "User gets should return the player's shop exchange counts")]
+    public async Task Test21()
+    {
+        Given("a player who bought two candies in the Lucre Shop");
+        _player = _player! with
+        {
+            Exchanges = [new() { MasterExchangeItemId = 42030001001, Count = 2, CountedAt = Defaults.UtcNowUnixSeconds }],
+        };
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect the exchange with its count and when it was counted");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("exchanges").GetRawText().Should().Be(
+            $$"""[{"masterExchangeItemId":42030001001,"count":2,"countedAt":{{Defaults.UtcNowUnixSeconds}}}]""");
     }
 
     [Theory(DisplayName = "User gets should give a candy, once, to a player who passed 1-6 on an older server without one, since 1-7 asks for it, when the player ")]

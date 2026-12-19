@@ -11,5 +11,11 @@ public sealed record StaminaViewModel(
     long LastStaminaRecoveredAt)
 {
     public static StaminaViewModel From(Stamina stamina) =>
-        new(stamina.Quantity, stamina.MaxQuantity, stamina.LastUpdatedAt.ToUnixTimeSeconds(), 0, 0, 0);
+        new(
+            stamina.Quantity,
+            stamina.MaxQuantity,
+            stamina.LastUpdatedAt.ToUnixTimeSeconds(),
+            stamina.RecoveryCountByGem,
+            stamina.RecoveryCountByItem,
+            stamina.LastRecoveredAt?.ToUnixTimeSeconds() ?? 0);
 }

@@ -6,6 +6,6 @@ namespace Gareth.Api.Home;
 public sealed record HomeUpdateResponseViewModel(
     int Code,
     UserStatusViewModel UserStatus,
-    IReadOnlyList<object> Gifts,
+    IReadOnlyList<GiftStructViewModel> Gifts,
     IReadOnlyList<object> Missions,
     int ReceiveFriendApplicationsCount);

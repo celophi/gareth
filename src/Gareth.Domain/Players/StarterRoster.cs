@@ -10,7 +10,7 @@ public static class StarterRoster
     public const int CompanionRarity = 3;
     public const int SecondCompanionRarity = 2;
 
-    public const int StarterLevel = 40;
+    public const int StarterLevel = 1;
 
     public static CharacterRecord Avatar(Gender gender, DateTimeOffset registeredAt)
     {

@@ -122,7 +122,7 @@ price, a limit or a reward goes in the domain. A service may only branch to:
 - ask something only the database knows, such as whether an imported account number is taken;
 - check who is asking, such as a request's signature;
 - save only when the result says something changed;
-- refuse something Gareth doesn't support yet, such as spending gems.
+- refuse something Gareth doesn't support yet, before the domain is asked to do it.
 
 The compiler holds the line: a service can't call `player.Items.TrySpend(...)`, because only `Player` can change a
 player's items. If a service needs to change a player in a new way, add a method to `Player`.

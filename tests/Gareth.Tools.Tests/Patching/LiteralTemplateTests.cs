@@ -53,6 +53,21 @@ public class LiteralTemplateTests
         make.Should().Throw<PatchException>().WithMessage("'http://10.0.0.2:8899' is longer than the address it replaces, 'https://a.b/'.");
     }
 
+    [Theory(DisplayName = "Literal template should tag the game API address with its region ")]
+    [InlineData("when the tagged address fits", "http://10.0.0.2:8899", "http://10.0.0.2:8899/eu/////////////")]
+    [InlineData("only when the tagged address fits, leaving it untagged otherwise", "http://abcdefghijklmnop.example:81", "http://abcdefghijklmnop.example:81//")]
+    public void Test6(string _, string server, string expected)
+    {
+        Given("a server address");
+        var settings = Settings with { Server = ServerAddress.Parse(server) };
+
+        When("I make the patch for the European API address");
+        var patch = new LiteralTemplate("api_host_eu", "https://api-eu.seiken-eom.wfs.games/", LiteralTarget.Api, "The API.", "eu").For(settings);
+
+        Then("I expect the region after the address, padded to the original's length");
+        patch.Patched.Should().Be(expected).And.HaveLength(36);
+    }
+
     [Fact(DisplayName = "Client patches should fit the longest allowed server address in every literal of version 1.13.1")]
     public void Test5()
     {

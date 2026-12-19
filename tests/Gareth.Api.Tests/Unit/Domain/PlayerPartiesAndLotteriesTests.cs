@@ -25,6 +25,18 @@ public class PlayerPartiesAndLotteriesTests
             [],
             [],
             null,
+            null,
+            [],
+            0,
+            [],
+            GameRegion.Americas,
+            PossessionExtensions.None,
+            [],
+            [],
+            UserRank.Starting,
+            [],
+            null,
+            null,
             Defaults.RegisteredAt);
 
     [Fact(DisplayName = "Setting no parties should keep the parties the player already has")]
@@ -131,18 +143,18 @@ public class PlayerPartiesAndLotteriesTests
     {
         Given("a lottery drawn twice today");
         var lottery = new LotteryRecord(6002000201, 0, Defaults.RegisteredAt, Defaults.RegisteredAt)
-            .DrawnAt(Defaults.UtcNow)
-            .DrawnAt(Defaults.UtcNow.AddHours(1));
+            .DrawnAt(Defaults.UtcNow, GameRegion.Americas)
+            .DrawnAt(Defaults.UtcNow.AddHours(1), GameRegion.Americas);
 
         When("I read its daily count later today and tomorrow, and draw again tomorrow");
-        var laterToday = lottery.DailyDrawCountAt(Defaults.UtcNow.AddHours(2));
-        var tomorrowBeforeDrawing = lottery.DailyDrawCountAt(Defaults.UtcNow.AddDays(1));
-        var tomorrow = lottery.DrawnAt(Defaults.UtcNow.AddDays(1));
+        var laterToday = lottery.DailyDrawCountAt(Defaults.UtcNow.AddHours(2), GameRegion.Americas);
+        var tomorrowBeforeDrawing = lottery.DailyDrawCountAt(Defaults.UtcNow.AddDays(1), GameRegion.Americas);
+        var tomorrow = lottery.DrawnAt(Defaults.UtcNow.AddDays(1), GameRegion.Americas);
 
         Then("I expect two draws today, none tomorrow before drawing, and one tomorrow after, three in total");
         laterToday.Should().Be(2);
         tomorrowBeforeDrawing.Should().Be(0);
-        tomorrow.DailyDrawCountAt(Defaults.UtcNow.AddDays(1)).Should().Be(1);
+        tomorrow.DailyDrawCountAt(Defaults.UtcNow.AddDays(1), GameRegion.Americas).Should().Be(1);
         tomorrow.DrawCount.Should().Be(3);
     }
 

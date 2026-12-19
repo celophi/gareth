@@ -1,3 +1,4 @@
+using Gareth.Domain.Inventories;
 using Gareth.Domain.ManaBoards;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -9,9 +10,12 @@ public sealed partial class Player
     public ManaBoardUnlock UnlockManaBoardPanels(
         string characterId,
         IReadOnlyCollection<long> masterManaBoardPanelIds,
-        IReadOnlyList<ManaBoardPanelMasterInfo> board)
+        IReadOnlyList<ManaBoardPanelMasterInfo> board,
+        bool useGem,
+        IMasterDataProvider masterDataProvider)
     {
         var character = CharacterOf(characterId);
+        int? gems = null;
         List<ManaBoardPanelMasterInfo> requested =
             [.. board.Where(panel => masterManaBoardPanelIds.Contains(panel.MasterManaBoardPanelId))];
 
@@ -28,7 +32,14 @@ public sealed partial class Player
             List<long> unlockedPanelIds = [.. character.ManaBoardPanelIds.Union(locked.Select(panel => panel.MasterManaBoardPanelId))];
             EnsureCanUnlock(character, unlockedPanelIds, board, locked);
 
-            if (!Items.TrySpend(locked.SelectMany(panel => panel.Materials)))
+            var materials = locked.SelectMany(panel => panel.Materials).ToList();
+
+            if (useGem)
+            {
+                gems = SpendGems(GemPriceOfShortage(materials, masterDataProvider), $"Making up the materials for character {characterId}'s panels");
+                Items.Use(materials);
+            }
+            else if (!Items.TrySpend(materials))
             {
                 throw new GameException(GameErrorType.ItemsInsufficient);
             }
@@ -40,8 +51,15 @@ public sealed partial class Player
             this,
             CharacterOf(characterId),
             [.. requested.SelectMany(panel => panel.Materials).Select(material => material.MasterId).Distinct().Select(Items.Of)],
-            [.. locked.Select(panel => panel.MasterManaBoardPanelId)]);
+            [.. locked.Select(panel => panel.MasterManaBoardPanelId)],
+            gems);
     }
+
+    private int GemPriceOfShortage(IEnumerable<Balance> materials, IMasterDataProvider masterDataProvider) =>
+        materials
+            .GroupBy(material => material.MasterId)
+            .Sum(group => Math.Max(0, group.Sum(material => material.Quantity) - Items.Of(group.Key).Quantity)
+                * masterDataProvider.ManaBoardItemGemPriceOf(group.Key));
 
     private static void EnsureCanUnlock(
         CharacterRecord character,

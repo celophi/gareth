@@ -11,4 +11,6 @@ public sealed record QuestFinishOutcome(
     int Lucre,
     IReadOnlyList<QuestRewardMasterInfo> ClearRewards,
     GrantedRewards Granted,
-    IReadOnlyList<long> DropRewardIds);
+    IReadOnlyList<long> DropRewardIds,
+    IReadOnlyList<CharacterRecord> GrownCharacters,
+    IReadOnlyList<long> NewQuestMissionIds);

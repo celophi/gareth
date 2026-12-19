@@ -18,5 +18,7 @@ public sealed record TestQuestFinishRequestViewModel
 
     public bool? IsIgnoreExp { get; set; }
 
+    public List<JsonNode?>? Characters { get; set; }
+
     public string? Hdr { get; set; }
 }

@@ -84,7 +84,10 @@ public class QuestFinishEquipmentSpecification : IClassFixture<WebApplicationFac
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock
             .Setup(a => a.GetQuestChapter(It.IsAny<long>()))
-            .Returns(() => new QuestChapterMasterInfo(ChapterId, 0, 0, 0, 0, 0, 0, ClearRewardGroupId));
+            .Returns(() => new QuestChapterMasterInfo(ChapterId, 0, 0, 0, 0, 0, 0, ClearRewardGroupId, 0, 0));
+        _masterDataProviderMock
+            .Setup(a => a.QuestMissionsOf(It.IsAny<int>()))
+            .Returns(Array.Empty<QuestMissionMasterInfo>());
         _masterDataProviderMock
             .Setup(a => a.QuestRewardsOf(It.IsAny<long>()))
             .Returns((long groupId) => groupId == ClearRewardGroupId

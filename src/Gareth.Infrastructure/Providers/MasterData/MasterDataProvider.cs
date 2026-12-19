@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Providers;
@@ -25,19 +26,61 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
     private readonly Dictionary<int, EquipmentLevelMasterInfo> equipmentLevels = Load("MasterEquipmentLevel.json", ReadEquipmentLevels, options.Directory);
     private readonly Dictionary<long, EquipmentExpItemMasterInfo> equipmentExpItems = Load("MasterEquipmentExpItem.json", ReadEquipmentExpItems, options.Directory);
     private readonly Dictionary<int, EquipmentSellPriceMasterInfo> equipmentSellPrices = Load("MasterEquipmentSellPrice.json", ReadEquipmentSellPrices, options.Directory);
+    private readonly Dictionary<long, int> equipmentResetGroups = Load("MasterEquipment.json", ReadEquipmentResetGroups, options.Directory);
+    private readonly Dictionary<(int GroupId, int Rarity), EquipmentResetMasterInfo> equipmentResets = Load("MasterEquipmentReset.json", ReadEquipmentResets, options.Directory);
     private readonly Dictionary<long, int> itemPrices = ItemTables
         .SelectMany(table => Load($"{table}.json", stream => ReadItemPrices(stream, $"{table}Id"), options.Directory))
         .ToDictionary();
+    private readonly Dictionary<long, ExchangeItemMasterInfo> exchangeItems = Load("MasterExchangeItem.json", ReadExchangeItems, options.Directory);
+    private readonly Dictionary<long, int> manaBoardItemGemPrices = Load(
+        "MasterManaBoardItem.json", stream => ReadItemColumn(stream, "MasterManaBoardItemId", "Value"), options.Directory);
     private readonly Dictionary<string, long> defineValues = Load("MasterDefineValue.json", ReadDefineValues, options.Directory);
     private readonly Dictionary<long, long> tutorialRewardGroups = Load("MasterTutorial.json", ReadTutorialRewardGroups, options.Directory);
     private readonly Dictionary<long, List<TreasureChestMasterInfo>> treasureChests = Load("MasterTreasureChest.json", ReadTreasureChests, options.Directory);
     private readonly Dictionary<long, QuestDropMasterInfo> questDrops = Load("MasterQuestDrop.json", ReadQuestDrops, options.Directory);
-    private readonly Dictionary<long, int> weaponTypes = Load("MasterWeapon.json", ReadWeaponTypes, options.Directory);
+    private readonly Dictionary<int, List<QuestMissionMasterInfo>> questMissions = Load("MasterQuestMission.json", ReadQuestMissions, options.Directory);
+    private readonly Dictionary<long, QuestTimeRankMasterInfo> questTimeRanks = Load("MasterQuestTimeRank.json", ReadQuestTimeRanks, options.Directory);
+    private readonly Dictionary<long, List<LoginBonusContentMasterInfo>> loginBonusContents = Load("MasterLoginBonusContent.json", ReadLoginBonusContents, options.Directory);
+    private readonly Dictionary<long, List<LotteryStepMasterInfo>> lotterySteps = Load("MasterLotteryStep.json", ReadLotterySteps, options.Directory);
+    private readonly Dictionary<long, LotteryPointItemRow> lotteryPointItems = Load("MasterLotteryPointItem.json", ReadLotteryPointItems, options.Directory);
+    private readonly Dictionary<long, LoginBonusRow> loginBonuses = Load("MasterLoginBonus.json", ReadLoginBonuses, options.Directory);
+    private readonly Dictionary<string, ReleaseWindow> releases = Load("MasterRelease.json", ReadReleases, options.Directory);
+    private readonly Dictionary<int, List<int>> characterLevels = Load("MasterCharacterLevel.json", ReadCharacterLevels, options.Directory);
+    private readonly Dictionary<int, int> userLevels = Load("MasterUserLevel.json", ReadUserLevels, options.Directory);
+    private readonly Dictionary<long, int> characterExpItems = Load(
+        "MasterCharacterExpItem.json", stream => ReadItemColumn(stream, "MasterCharacterExpItemId", "Value"), options.Directory);
+    private readonly Dictionary<long, StatusWaterItemMasterInfo> statusWaterItems = Load("MasterStatusWaterItem.json", ReadStatusWaterItems, options.Directory);
+    private readonly Dictionary<long, List<int>> statusWaterLimits = Load("MasterCharacterStatusWaterLimit.json", ReadStatusWaterLimits, options.Directory);
+    private readonly Dictionary<long, WeaponMasterInfo> weapons = Load("MasterWeapon.json", ReadWeapons, options.Directory);
+    private readonly Dictionary<long, int> episodeStaminaTypes = Load("MasterQuestEpisode.json", ReadEpisodeStaminaTypes, options.Directory);
+    private readonly Dictionary<long, QuestCampaignRow> questCampaigns = Load("MasterQuestCampaign.json", ReadQuestCampaigns, options.Directory);
+    private readonly Dictionary<int, UserLevelRow> userLevelRows = Load("MasterUserLevel.json", ReadUserLevelRows, options.Directory);
+    private readonly Dictionary<long, StaminaItemMasterInfo> staminaItems = Load("MasterStaminaItem.json", ReadStaminaItems, options.Directory);
+    private readonly Dictionary<(int StaminaType, int SortOrder), int> staminaGemPrices = Load("MasterStaminaProduct.json", ReadStaminaGemPrices, options.Directory);
 
     public QuestChapterMasterInfo GetQuestChapter(long masterQuestChapterId) =>
         questChapters.TryGetValue(masterQuestChapterId, out var chapter)
-            ? chapter
-            : new QuestChapterMasterInfo(masterQuestChapterId, 0, 0, 0, 0, 0, 0, 0);
+            ? chapter with
+            {
+                StaminaType = episodeStaminaTypes.GetValueOrDefault(chapter.MasterQuestEpisodeId, QuestChapterMasterInfo.NormalStaminaType),
+            }
+            : new QuestChapterMasterInfo(masterQuestChapterId, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+    public int MaxStaminaOf(int rankLevel, bool isEvent) =>
+        userLevelRows.TryGetValue(rankLevel, out var row) ? isEvent ? row.MaxStaminaEvent : row.MaxStamina : 0;
+
+    public IReadOnlyList<QuestCampaignMasterInfo> QuestCampaignsOf(long masterQuestChapterId, long masterQuestEpisodeId) =>
+        [
+            .. questCampaigns.Values
+                .Where(row => (row.MasterQuestChapterId != 0 && row.MasterQuestChapterId == masterQuestChapterId)
+                    || (row.MasterQuestChapterId == 0 && row.MasterQuestEpisodeId == masterQuestEpisodeId))
+                .Select(row => new QuestCampaignMasterInfo(
+                    row.MasterQuestEpisodeId, row.MasterQuestChapterId, row.ConsumeStaminaRatio, ReleaseOf(row.ReleaseLabel))),
+        ];
+
+    public StaminaItemMasterInfo? FindStaminaItem(long masterItemId) => staminaItems.GetValueOrDefault(masterItemId);
+
+    public int StaminaGemPriceOf(int staminaType, int sortOrder) => staminaGemPrices.GetValueOrDefault((staminaType, sortOrder));
 
     public CharacterMasterInfo GetCharacter(long masterCharacterId) =>
         characters.TryGetValue(masterCharacterId, out var character)
@@ -75,6 +118,12 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
     public IReadOnlyList<TreasureChestMasterInfo> TreasureChestsOf(long masterQuestChapterId) =>
         treasureChests.TryGetValue(masterQuestChapterId, out var rows) ? rows : [];
 
+    public IReadOnlyList<QuestMissionMasterInfo> QuestMissionsOf(int masterQuestMissionGroupId) =>
+        questMissions.TryGetValue(masterQuestMissionGroupId, out var rows) ? rows : [];
+
+    public QuestTimeRankMasterInfo? FindQuestTimeRank(long masterQuestTimeRankId) =>
+        questTimeRanks.GetValueOrDefault(masterQuestTimeRankId);
+
     public IReadOnlyList<QuestDropMasterInfo> QuestDropsOf(long masterQuestDropGroupId) =>
         QuestDropGroups.TryGetValue(masterQuestDropGroupId, out var rows) ? rows : [];
 
@@ -83,6 +132,34 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
 
     public QuestRewardMasterInfo? FindReward(long masterRewardId) =>
         RewardsById.TryGetValue(masterRewardId, out var reward) ? reward : null;
+
+    public IReadOnlyList<LoginBonusContentMasterInfo> LoginBonusContentsOf(long masterLoginBonusId) =>
+        loginBonusContents.TryGetValue(masterLoginBonusId, out var rows) ? rows : [];
+
+    public IReadOnlyList<LotteryStepMasterInfo> LotteryStepsOf(long masterLotteryId) =>
+        lotterySteps.TryGetValue(masterLotteryId, out var rows) ? rows : [];
+
+    public LotteryPointItemMasterInfo? FindLotteryPointItem(long masterLotteryShopId) =>
+        lotteryPointItems.TryGetValue(masterLotteryShopId, out var row) ? PointItemOf(row) : null;
+
+    public IReadOnlyList<LotteryPointItemMasterInfo> LotteryPointItems =>
+        [.. lotteryPointItems.Values.OrderBy(row => row.MasterLotteryPointItemId).Select(PointItemOf)];
+
+    public IReadOnlyList<int> CharacterLevelExpOf(int masterCharacterLevelGroupId) =>
+        characterLevels.TryGetValue(masterCharacterLevelGroupId, out var rows) ? rows : [];
+
+    public IReadOnlyList<int> UserLevelExp => [.. userLevels.OrderBy(level => level.Key).Select(level => level.Value)];
+
+    public int CharacterExpItemValueOf(long masterItemId) => characterExpItems.GetValueOrDefault(masterItemId);
+
+    public StatusWaterItemMasterInfo? FindStatusWaterItem(long masterItemId) => statusWaterItems.GetValueOrDefault(masterItemId);
+
+    public IReadOnlyList<int> StatusWaterLimitOf(long masterCharacterStatusWaterLimitId) =>
+        statusWaterLimits.TryGetValue(masterCharacterStatusWaterLimitId, out var limits) ? limits : [];
+
+    public IReadOnlyList<LoginBonusMasterInfo> LoginBonuses =>
+        [.. loginBonuses.Values.OrderBy(row => row.MasterLoginBonusId).Select(row => new LoginBonusMasterInfo(
+            row.MasterLoginBonusId, row.LoginBonusTargetType, row.TargetValue, row.Laps, ReleaseOf(row.ReleaseLabel)))];
 
     public IReadOnlyList<LotteryEquipmentMasterInfo> LotteryEquipmentsOf(long masterLotteryEquipmentGroupId) =>
         lotteryEquipments.TryGetValue(masterLotteryEquipmentGroupId, out var rows) ? rows : [];
@@ -109,7 +186,14 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
 
     public EquipmentSellPriceMasterInfo? FindEquipmentSellPrice(int rarity) => equipmentSellPrices.GetValueOrDefault(rarity);
 
+    public EquipmentResetMasterInfo? FindEquipmentReset(long masterEquipmentId, int rarity) =>
+        equipmentResetGroups.TryGetValue(masterEquipmentId, out var groupId) ? equipmentResets.GetValueOrDefault((groupId, rarity)) : null;
+
     public int ItemPriceOf(long masterItemId) => itemPrices.GetValueOrDefault(masterItemId);
+
+    public int ManaBoardItemGemPriceOf(long masterItemId) => manaBoardItemGemPrices.GetValueOrDefault(masterItemId);
+
+    public ExchangeItemMasterInfo? FindExchangeItem(long masterExchangeItemId) => exchangeItems.GetValueOrDefault(masterExchangeItemId);
 
     public long DefineValueOf(string defineName) => defineValues.GetValueOrDefault(defineName);
 
@@ -126,7 +210,9 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
     private Dictionary<long, List<QuestDropMasterInfo>>? questDropGroups;
 
     public int WeaponTypeOf(long masterWeaponId) =>
-        weaponTypes.TryGetValue(masterWeaponId, out var weaponType) ? weaponType : LanceWeaponType;
+        weapons.TryGetValue(masterWeaponId, out var weapon) ? weapon.WeaponType : LanceWeaponType;
+
+    public WeaponMasterInfo? FindWeapon(long masterWeaponId) => weapons.GetValueOrDefault(masterWeaponId);
 
     private const int LanceWeaponType = 8;
 
@@ -177,12 +263,52 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
                 row.RewardUnitExp,
                 row.RewardGold,
                 row.FirstClearMasterRewardGroupId,
-                row.ClearMasterRewardGroupId));
+                row.ClearMasterRewardGroupId,
+                row.MasterQuestMissionGroupId,
+                row.MasterQuestTimeRankId));
 
     private static Dictionary<long, CharacterMasterInfo> ReadCharacters(Stream stream) =>
         JsonSerializer.Deserialize<List<CharacterRow>>(stream, SerializationOptions)!
             .ToDictionary(row => row.MasterCharacterId, row => new CharacterMasterInfo(
-                row.MasterCharacterId, row.Rarity, row.MasterWeaponId));
+                row.MasterCharacterId, row.Rarity, row.MasterWeaponId, row.MasterCharacterLevelGroupId, row.MasterCharacterStatusWaterLimitId,
+                row.MasterIdentityId));
+
+    private static Dictionary<int, List<int>> ReadCharacterLevels(Stream stream) =>
+        JsonSerializer.Deserialize<List<CharacterLevelRow>>(stream, SerializationOptions)!
+            .GroupBy(row => row.MasterCharacterLevelGroupId)
+            .ToDictionary(group => group.Key, group => group.OrderBy(row => row.Level).Select(row => row.RequiredExp).ToList());
+
+    private static Dictionary<long, int> ReadEpisodeStaminaTypes(Stream stream) =>
+        JsonSerializer.Deserialize<List<QuestEpisodeRow>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.MasterQuestEpisodeId, row => row.StaminaType);
+
+    private static Dictionary<long, QuestCampaignRow> ReadQuestCampaigns(Stream stream) =>
+        JsonSerializer.Deserialize<List<QuestCampaignRow>>(stream, SerializationOptions)!.ToDictionary(row => row.MasterQuestCampaignId);
+
+    private static Dictionary<int, UserLevelRow> ReadUserLevelRows(Stream stream) =>
+        JsonSerializer.Deserialize<List<UserLevelRow>>(stream, SerializationOptions)!.ToDictionary(row => row.Level);
+
+    private static Dictionary<long, StaminaItemMasterInfo> ReadStaminaItems(Stream stream) =>
+        JsonSerializer.Deserialize<List<StaminaItemRow>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.MasterStaminaItemId, row => new StaminaItemMasterInfo(row.MasterStaminaItemId, row.StaminaType, row.Value));
+
+    private static Dictionary<(int StaminaType, int SortOrder), int> ReadStaminaGemPrices(Stream stream) =>
+        JsonSerializer.Deserialize<List<StaminaProductRow>>(stream, SerializationOptions)!
+            .ToDictionary(row => (row.StaminaType, row.SortOrder), row => row.Price);
+
+    private static Dictionary<int, int> ReadUserLevels(Stream stream) =>
+        JsonSerializer.Deserialize<List<UserLevelRow>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.Level, row => row.RequiredExp);
+
+    private static Dictionary<long, StatusWaterItemMasterInfo> ReadStatusWaterItems(Stream stream) =>
+        JsonSerializer.Deserialize<List<StatusWaterItemMasterInfo>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.MasterStatusWaterItemId);
+
+    private static Dictionary<long, List<int>> ReadStatusWaterLimits(Stream stream) =>
+        JsonSerializer.Deserialize<List<StatusWaterLimitRow>>(stream, SerializationOptions)!
+            .ToDictionary(
+                row => row.MasterCharacterStatusWaterLimitId,
+                row => new List<int> { row.Hp, row.Mp, row.PhyAtk, row.PhyDef, row.MagAtk, row.MagDef, row.Luck });
 
     private static Dictionary<long, LotteryMasterInfo> ReadLotteries(Stream stream) =>
         JsonSerializer.Deserialize<List<LotteryRow>>(stream, SerializationOptions)!
@@ -193,7 +319,72 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
                 row.RewardCount,
                 row.GemCost,
                 row.TicketCost,
-                row.LimitDrawCount));
+                row.LimitDrawCount,
+                row.ConsumeItemId,
+                row.Point,
+                WholeNumberOf(row.ReplaceRateGroupStep),
+                LongNumberOf(row.ReplaceRateGroupStepId)));
+
+    private static Dictionary<long, List<LotteryStepMasterInfo>> ReadLotterySteps(Stream stream) =>
+        JsonSerializer.Deserialize<List<LotteryStepRow>>(stream, SerializationOptions)!
+            .GroupBy(row => row.MasterLotteryId)
+            .ToDictionary(group => group.Key, group => group
+                .OrderBy(row => row.Step)
+                .Select(row => new LotteryStepMasterInfo(
+                    row.MasterLotteryId,
+                    row.Step,
+                    row.NextStep,
+                    row.MasterLotteryRateGroupId,
+                    WholeNumberOf(row.ReplaceRateGroupStep),
+                    LongNumberOf(row.ReplaceRateGroupStepId),
+                    row.RewardCount,
+                    row.GemCost,
+                    row.TicketCost,
+                    row.Point))
+                .ToList());
+
+    private static Dictionary<long, ExchangeItemMasterInfo> ReadExchangeItems(Stream stream) =>
+        JsonSerializer.Deserialize<List<ExchangeItemRow>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.MasterExchangeItemId, row => new ExchangeItemMasterInfo(
+                row.MasterExchangeItemId,
+                row.ExchangeConsumeType,
+                row.ExchangeComsumeItemId,
+                row.ExchangeAmount,
+                row.MasterRewardGroupId,
+                row.ExchangeLimitCount,
+                row.ExchangeResetType,
+                row.UnlockTargetMasterExchangeItemId));
+
+    private static Dictionary<long, LotteryPointItemRow> ReadLotteryPointItems(Stream stream) =>
+        JsonSerializer.Deserialize<List<LotteryPointItemRow>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.MasterLotteryShopId);
+
+    private static Dictionary<long, LoginBonusRow> ReadLoginBonuses(Stream stream) =>
+        JsonSerializer.Deserialize<List<LoginBonusRow>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.MasterLoginBonusId);
+
+    private static Dictionary<string, ReleaseWindow> ReadReleases(Stream stream) =>
+        JsonSerializer.Deserialize<List<ReleaseRow>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.ReleaseLabel, row => new ReleaseWindow(TimeOf(row.OpenAt), TimeOf(row.CloseAt), row.IsLocal));
+
+    private static DateTime? TimeOf(string? text) =>
+        DateTime.TryParseExact(text, "yyyy/M/d H:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time : null;
+
+    private ReleaseWindow ReleaseOf(string? releaseLabel) =>
+        releaseLabel is not null && releases.TryGetValue(releaseLabel, out var release) ? release : ReleaseWindow.Never;
+
+    private LotteryPointItemMasterInfo PointItemOf(LotteryPointItemRow row) =>
+        new(
+            row.MasterLotteryPointItemId,
+            row.MasterLotteryShopId,
+            row.MaxLimit,
+            row.AutoExchangeRate,
+            row.AutoExchangeMasterRewardGroupId,
+            string.IsNullOrEmpty(row.AutoExchangeReleaseLabel) ? null : ReleaseOf(row.AutoExchangeReleaseLabel));
+
+    private static int WholeNumberOf(string? text) => int.TryParse(text, CultureInfo.InvariantCulture, out var value) ? value : 0;
+
+    private static long LongNumberOf(string? text) => long.TryParse(text, CultureInfo.InvariantCulture, out var value) ? value : 0;
 
     private static Dictionary<long, List<LotteryRateGroup>> ReadRateGroups(Stream stream) =>
         JsonSerializer.Deserialize<List<LotteryRateRow>>(stream, SerializationOptions)!
@@ -291,9 +482,19 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
         JsonSerializer.Deserialize<List<EquipmentSellPriceRow>>(stream, SerializationOptions)!
             .ToDictionary(row => row.Rarity, row => new EquipmentSellPriceMasterInfo(row.Rarity, row.Price, row.BaseExp));
 
-    private static Dictionary<long, int> ReadItemPrices(Stream stream, string idColumn) =>
+    private static Dictionary<long, int> ReadEquipmentResetGroups(Stream stream) =>
+        JsonSerializer.Deserialize<List<EquipmentRow>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.MasterEquipmentId, row => row.MasterEquipmentResetGroupId);
+
+    private static Dictionary<(int GroupId, int Rarity), EquipmentResetMasterInfo> ReadEquipmentResets(Stream stream) =>
+        JsonSerializer.Deserialize<List<EquipmentResetRow>>(stream, SerializationOptions)!
+            .ToDictionary(row => (row.MasterEquipmentResetGroupId, row.Rarity), row => new EquipmentResetMasterInfo(row.RequiredItemAmount, row.RequiredLucreValue));
+
+    private static Dictionary<long, int> ReadItemPrices(Stream stream, string idColumn) => ReadItemColumn(stream, idColumn, "Price");
+
+    private static Dictionary<long, int> ReadItemColumn(Stream stream, string idColumn, string column) =>
         JsonSerializer.Deserialize<List<JsonElement>>(stream, SerializationOptions)!
-            .ToDictionary(row => row.GetProperty(idColumn).GetInt64(), row => row.GetProperty("Price").GetInt32());
+            .ToDictionary(row => row.GetProperty(idColumn).GetInt64(), row => row.GetProperty(column).GetInt32());
 
     private static Dictionary<string, long> ReadDefineValues(Stream stream) =>
         JsonSerializer.Deserialize<List<DefineValueRow>>(stream, SerializationOptions)!
@@ -327,9 +528,28 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
         JsonSerializer.Deserialize<List<QuestDropMasterInfo>>(stream, SerializationOptions)!
             .ToDictionary(row => row.MasterQuestDropId);
 
-    private static Dictionary<long, int> ReadWeaponTypes(Stream stream) =>
+    private static Dictionary<int, List<QuestMissionMasterInfo>> ReadQuestMissions(Stream stream) =>
+        JsonSerializer.Deserialize<List<QuestMissionRow>>(stream, SerializationOptions)!
+            .GroupBy(row => row.MasterQuestMissionGroupId)
+            .ToDictionary(group => group.Key, group =>
+                group.OrderBy(row => row.Order)
+                    .Select(row => new QuestMissionMasterInfo(
+                        row.MasterQuestMissionId, row.MissionType, row.RequiredValue, row.MasterRewardGroupId))
+                    .ToList());
+
+    private static Dictionary<long, QuestTimeRankMasterInfo> ReadQuestTimeRanks(Stream stream) =>
+        JsonSerializer.Deserialize<List<QuestTimeRankMasterInfo>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.MasterQuestTimeRankId);
+
+    private static Dictionary<long, List<LoginBonusContentMasterInfo>> ReadLoginBonusContents(Stream stream) =>
+        JsonSerializer.Deserialize<List<LoginBonusContentMasterInfo>>(stream, SerializationOptions)!
+            .GroupBy(row => row.MasterLoginBonusId)
+            .ToDictionary(group => group.Key, group => group.OrderBy(row => row.Day).ToList());
+
+    private static Dictionary<long, WeaponMasterInfo> ReadWeapons(Stream stream) =>
         JsonSerializer.Deserialize<List<WeaponRow>>(stream, SerializationOptions)!
-            .ToDictionary(row => row.MasterWeaponId, row => row.WeaponType);
+            .ToDictionary(row => row.MasterWeaponId, row => new WeaponMasterInfo(
+                row.MasterWeaponId, row.WeaponType, row.MasterIdentityId, row.CustomWeaponType));
 
     private sealed record QuestChapterRow
     {
@@ -348,6 +568,25 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
         public long FirstClearMasterRewardGroupId { get; init; }
 
         public long ClearMasterRewardGroupId { get; init; }
+
+        public int MasterQuestMissionGroupId { get; init; }
+
+        public long MasterQuestTimeRankId { get; init; }
+    }
+
+    private sealed record QuestMissionRow
+    {
+        public long MasterQuestMissionId { get; init; }
+
+        public int MasterQuestMissionGroupId { get; init; }
+
+        public int MissionType { get; init; }
+
+        public int RequiredValue { get; init; }
+
+        public int Order { get; init; }
+
+        public long MasterRewardGroupId { get; init; }
     }
 
     private sealed record QuestRewardRow
@@ -370,6 +609,89 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
         public int Rarity { get; init; }
 
         public long MasterWeaponId { get; init; }
+
+        public int MasterCharacterLevelGroupId { get; init; } = 1;
+
+        public long MasterCharacterStatusWaterLimitId { get; init; }
+
+        public long MasterIdentityId { get; init; }
+    }
+
+    private sealed record CharacterLevelRow
+    {
+        public int MasterCharacterLevelGroupId { get; init; }
+
+        public int Level { get; init; }
+
+        public int RequiredExp { get; init; }
+    }
+
+    private sealed record UserLevelRow
+    {
+        public int Level { get; init; }
+
+        public int RequiredExp { get; init; }
+
+        public int MaxStamina { get; init; }
+
+        public int MaxStaminaEvent { get; init; }
+    }
+
+    private sealed record QuestEpisodeRow
+    {
+        public long MasterQuestEpisodeId { get; init; }
+
+        public int StaminaType { get; init; } = QuestChapterMasterInfo.NormalStaminaType;
+    }
+
+    private sealed record QuestCampaignRow
+    {
+        public string? ReleaseLabel { get; init; }
+
+        public long MasterQuestCampaignId { get; init; }
+
+        public long MasterQuestEpisodeId { get; init; }
+
+        public long MasterQuestChapterId { get; init; }
+
+        public int ConsumeStaminaRatio { get; init; } = QuestCampaignMasterInfo.FullRatio;
+    }
+
+    private sealed record StaminaItemRow
+    {
+        public long MasterStaminaItemId { get; init; }
+
+        public int StaminaType { get; init; }
+
+        public int Value { get; init; }
+    }
+
+    private sealed record StaminaProductRow
+    {
+        public int StaminaType { get; init; }
+
+        public int SortOrder { get; init; }
+
+        public int Price { get; init; }
+    }
+
+    private sealed record StatusWaterLimitRow
+    {
+        public long MasterCharacterStatusWaterLimitId { get; init; }
+
+        public int Hp { get; init; }
+
+        public int Mp { get; init; }
+
+        public int PhyAtk { get; init; }
+
+        public int PhyDef { get; init; }
+
+        public int MagAtk { get; init; }
+
+        public int MagDef { get; init; }
+
+        public int Luck { get; init; }
     }
 
     private sealed record LotteryRow
@@ -387,6 +709,95 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
         public int TicketCost { get; init; }
 
         public int LimitDrawCount { get; init; }
+
+        public long ConsumeItemId { get; init; }
+
+        public int Point { get; init; }
+
+        public string? ReplaceRateGroupStep { get; init; }
+
+        public string? ReplaceRateGroupStepId { get; init; }
+    }
+
+    private sealed record LotteryPointItemRow
+    {
+        public long MasterLotteryPointItemId { get; init; }
+
+        public long MasterLotteryShopId { get; init; }
+
+        public int MaxLimit { get; init; }
+
+        public int AutoExchangeRate { get; init; }
+
+        public long AutoExchangeMasterRewardGroupId { get; init; }
+
+        public string? AutoExchangeReleaseLabel { get; init; }
+    }
+
+    private sealed record LoginBonusRow
+    {
+        public string? ReleaseLabel { get; init; }
+
+        public long MasterLoginBonusId { get; init; }
+
+        public int LoginBonusTargetType { get; init; }
+
+        public int TargetValue { get; init; }
+
+        public int Laps { get; init; }
+    }
+
+    private sealed record ReleaseRow
+    {
+        public string ReleaseLabel { get; init; } = string.Empty;
+
+        public string? OpenAt { get; init; }
+
+        public string? CloseAt { get; init; }
+
+        public bool IsLocal { get; init; }
+    }
+
+    private sealed record ExchangeItemRow
+    {
+        public long MasterExchangeItemId { get; init; }
+
+        public int ExchangeConsumeType { get; init; }
+
+        public long ExchangeComsumeItemId { get; init; }
+
+        public int ExchangeAmount { get; init; }
+
+        public long MasterRewardGroupId { get; init; }
+
+        public int ExchangeLimitCount { get; init; }
+
+        public int ExchangeResetType { get; init; }
+
+        public long UnlockTargetMasterExchangeItemId { get; init; }
+    }
+
+    private sealed record LotteryStepRow
+    {
+        public long MasterLotteryId { get; init; }
+
+        public int Step { get; init; }
+
+        public int NextStep { get; init; }
+
+        public long MasterLotteryRateGroupId { get; init; }
+
+        public string? ReplaceRateGroupStep { get; init; }
+
+        public string? ReplaceRateGroupStepId { get; init; }
+
+        public int RewardCount { get; init; }
+
+        public int GemCost { get; init; }
+
+        public int TicketCost { get; init; }
+
+        public int Point { get; init; }
     }
 
     private sealed record LotteryRateRow
@@ -458,6 +869,19 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
         public long MasterEquipmentSeriesId { get; init; }
 
         public int EquipmentType { get; init; }
+
+        public int MasterEquipmentResetGroupId { get; init; }
+    }
+
+    private sealed record EquipmentResetRow
+    {
+        public int MasterEquipmentResetGroupId { get; init; }
+
+        public int Rarity { get; init; }
+
+        public int RequiredItemAmount { get; init; }
+
+        public int RequiredLucreValue { get; init; }
     }
 
     private sealed record LotteryEquipmentSeriesRow
@@ -614,5 +1038,9 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
         public long MasterWeaponId { get; init; }
 
         public int WeaponType { get; init; }
+
+        public long MasterIdentityId { get; init; }
+
+        public int CustomWeaponType { get; init; }
     }
 }

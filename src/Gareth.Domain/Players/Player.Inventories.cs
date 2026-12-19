@@ -25,18 +25,30 @@ public sealed partial class Player
     }
 
     private GrantedRewards Grant(
-        IReadOnlyList<QuestRewardMasterInfo> rewards, int lucre, IEquipmentLotteryService equipmentLotteryService)
+        IReadOnlyList<QuestRewardMasterInfo> rewards, int lucre, IEquipmentLotteryService equipmentLotteryService, DateTimeOffset now)
     {
         List<LotteryEquipmentRoll> rolls =
             [.. rewards.Where(reward => reward.IsLotteryEquipment).Select(reward => equipmentLotteryService.Roll(this, reward))];
-        List<QuestRewardMasterInfo> received = [.. rewards, .. rolls.SelectMany(roll => roll.RolledRewards)];
 
-        return new GrantedRewards(
+        return Grant([.. rewards, .. rolls.SelectMany(roll => roll.RolledRewards)], rolls, lucre, now);
+    }
+
+    private GrantedRewards Grant(
+        IReadOnlyList<QuestRewardMasterInfo> received, IReadOnlyList<LotteryEquipmentRoll> rolls, int lucre, DateTimeOffset now)
+    {
+        var gems = QuantitiesOf(received, QuestRewardMasterInfo.GemRewardType).Sum(balance => balance.Quantity);
+        Gems = Math.Min(Gems + gems, GemLimit);
+
+        return new(
             received,
             rolls,
             Items.Receive(QuantitiesOf(received, QuestRewardMasterInfo.ItemRewardType)),
             Points.Receive(
-                QuantitiesOf(received, QuestRewardMasterInfo.PointRewardType).Append(new Balance(Balances.LucrePointId, lucre))));
+                QuantitiesOf(received, QuestRewardMasterInfo.PointRewardType).Append(new Balance(Balances.LucrePointId, lucre))),
+            gems > 0 ? Gems : null)
+        {
+            Weapons = KeepWeapons(QuantitiesOf(received, QuestRewardMasterInfo.WeaponRewardType).Select(weapon => weapon.MasterId), now),
+        };
     }
 
     private static IEnumerable<Balance> QuantitiesOf(IEnumerable<QuestRewardMasterInfo> rewards, int rewardType) =>

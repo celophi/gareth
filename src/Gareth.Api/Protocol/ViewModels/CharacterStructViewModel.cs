@@ -15,7 +15,7 @@ public sealed record CharacterStructViewModel(
     IReadOnlyList<long> MasterCharacterStrategyIds,
     string MemoryGemId,
     IReadOnlyList<string> EquipmentIds,
-    IReadOnlyList<object> StatusItems,
+    IReadOnlyList<ItemStructViewModel> StatusItems,
     bool IsLocked,
     long RegisteredAt)
 {
@@ -31,10 +31,10 @@ public sealed record CharacterStructViewModel(
         character.MasterWeaponId,
         0,
         character.ManaBoardPanelIds,
-        [],
+        character.StrategyIds,
         string.Empty,
         equipmentIds,
-        [],
-        false,
+        [.. character.StatusItems.Select(ItemStructViewModel.From)],
+        character.IsLocked,
         character.RegisteredAt.ToUnixTimeSeconds());
 }

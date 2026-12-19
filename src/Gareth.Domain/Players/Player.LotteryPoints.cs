@@ -1,0 +1,30 @@
+using Gareth.Domain.Inventories;
+using Gareth.Domain.Providers;
+
+namespace Gareth.Domain.Players;
+
+public sealed partial class Player
+{
+    public GrantedRewards CloseLotteryPoints(IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        List<Balance> closed = [];
+        List<QuestRewardMasterInfo> rewards = [];
+
+        foreach (var pointItem in masterDataProvider.LotteryPointItems)
+        {
+            var held = Items.Of(pointItem.MasterLotteryPointItemId).Quantity;
+            if (held == 0 || pointItem.AutoExchangeRelease?.IsOpenAt(now, Region) != true)
+            {
+                continue;
+            }
+
+            rewards.AddRange(masterDataProvider.QuestRewardsOf(pointItem.AutoExchangeMasterRewardGroupId)
+                .Select(reward => reward with { Quantity = reward.Quantity * held * pointItem.AutoExchangeRate }));
+            closed.AddRange(Items.Use([new Balance(pointItem.MasterLotteryPointItemId, held)]));
+        }
+
+        var granted = Grant(rewards, [], 0, now);
+
+        return granted with { Items = [.. closed, .. granted.Items] };
+    }
+}

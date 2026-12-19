@@ -1,11 +1,12 @@
 namespace Gareth.Tools.Patching;
 
-public sealed record LiteralTemplate(string Name, string Stock, LiteralTarget Target, string Description)
+public sealed record LiteralTemplate(string Name, string Stock, LiteralTarget Target, string Description, string? Region = null)
 {
     public LiteralPatch For(PatchSettings settings)
     {
         var replacement = Target switch
         {
+            LiteralTarget.Api => RegionTagged(settings.Server.BaseUrl),
             LiteralTarget.Maintenance => $"{settings.Server.BaseUrl}/maintenance",
             LiteralTarget.Assets => $"{settings.Server.BaseUrl}/assets/",
             LiteralTarget.ResponseKey => settings.ResponsePublicKey,
@@ -25,4 +26,7 @@ public sealed record LiteralTemplate(string Name, string Stock, LiteralTarget Ta
 
         return new LiteralPatch(Name, Stock, replacement.PadRight(Stock.Length, '/'), Description);
     }
+
+    private string RegionTagged(string baseUrl) =>
+        Region is not null && baseUrl.Length + Region.Length + 1 <= Stock.Length ? $"{baseUrl}/{Region}" : baseUrl;
 }

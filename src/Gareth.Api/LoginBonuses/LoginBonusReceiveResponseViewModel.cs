@@ -4,5 +4,5 @@ namespace Gareth.Api.LoginBonuses;
 
 public sealed record LoginBonusReceiveResponseViewModel(
     int Code,
-    IReadOnlyList<object> UpdatedLoginBonuses,
+    IReadOnlyList<LoginBonusStructViewModel> UpdatedLoginBonuses,
     RewardStructViewModel Reward);

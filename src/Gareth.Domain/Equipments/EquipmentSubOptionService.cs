@@ -53,6 +53,20 @@ internal class EquipmentSubOptionService(IMasterDataProvider masterDataProvider,
         };
     }
 
+    public IReadOnlyList<EquipmentSubOption> Reset(EquipmentRecord equipment)
+    {
+        var known = masterDataProvider.EquipmentSubOptionsOf(equipment.Rarity);
+
+        return
+        [
+            .. equipment.SubOptions
+                .Where(subOption => subOption.IsDefault)
+                .Select(subOption => known.FirstOrDefault(row => row.MasterEquipmentSubOptionId == subOption.MasterEquipmentSubOptionId) is { } row
+                    ? RollNew(row, true)
+                    : subOption with { ValueUpCount = 0 }),
+        ];
+    }
+
     private bool CanUnlock(EquipmentRecord equipment, EquipmentSubOptionMasterInfo subOption) =>
         equipment.SubOptions.All(owned => owned.MasterEquipmentSubOptionId != subOption.MasterEquipmentSubOptionId)
         && masterDataProvider.FindEquipmentMainOption(equipment.MasterEquipmentMainOptionId)?.AllowsBeside(subOption) != false;

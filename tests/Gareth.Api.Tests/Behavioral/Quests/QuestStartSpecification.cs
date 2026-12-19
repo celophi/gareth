@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Users;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -30,7 +31,9 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         RegisteredAt = Defaults.RegisteredAtUnixSeconds,
     };
 
-    private readonly QuestChapterMasterInfo _questChapter = new(ChapterId, EpisodeId, 10, 100, 50, 300, 0, 0);
+    private QuestChapterMasterInfo _questChapter = new(ChapterId, EpisodeId, 10, 100, 50, 300, 0, 0, 0, 0);
+
+    private List<QuestCampaignMasterInfo> _campaigns = [];
 
     private readonly TestQuestStartRequestViewModel _request = new()
     {
@@ -55,6 +58,15 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         _masterDataProviderMock
             .Setup(a => a.GetQuestChapter(It.IsAny<long>()))
             .Returns(() => _questChapter);
+        _masterDataProviderMock
+            .Setup(a => a.QuestCampaignsOf(It.IsAny<long>(), It.IsAny<long>()))
+            .Returns(() => _campaigns);
+        _masterDataProviderMock
+            .Setup(a => a.MaxStaminaOf(It.IsAny<int>(), It.IsAny<bool>()))
+            .Returns((int rankLevel, bool isEvent) => isEvent ? 30 : 20);
+        _masterDataProviderMock
+            .Setup(a => a.DefineValueOf(It.IsAny<string>()))
+            .Returns((string defineName) => defineName.EndsWith("RECOVERY_TIME", StringComparison.Ordinal) ? 300 : 0);
         _masterDataProviderMock
             .Setup(a => a.QuestDropsOf(It.IsAny<long>()))
             .Returns((long groupId) => groupId == CandyDropGroupId
@@ -90,13 +102,17 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         When("I start the quest");
         var response = await StartQuestAsync();
 
-        Then("I expect a chapter with no plays that never expires, and full stamina");
+        Then("I expect a chapter with no plays that never expires, and the rank's stamina less the chapter's cost");
         var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
         response.ShouldBeOk();
         body.Should().BeEquivalentTo(new QuestStartResponse(
             0,
             new QuestChapterStructViewModel(ChapterId, EpisodeId, [], [], 0, 0, 0, 0),
-            ExpectedViewModels.StarterUserStatus(),
+            ExpectedViewModels.StarterUserStatus() with
+            {
+                Stamina = new StaminaViewModel(10, 20, Defaults.UtcNowUnixSeconds, 0, 0, 0),
+                EventStamina = new StaminaViewModel(30, 30, Defaults.UtcNowUnixSeconds, 0, 0, 0),
+            },
             [],
             [],
             []));
@@ -131,7 +147,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         await StartQuestAsync();
 
         Then("I expect the master data to have been asked for the requested chapter");
-        _masterDataProviderMock.Verify(a => a.GetQuestChapter(ChapterId), Times.Once());
+        _masterDataProviderMock.Verify(a => a.GetQuestChapter(ChapterId), Times.AtLeastOnce());
     }
 
     [Fact(DisplayName = "Quest start should echo the enemies with the drops the client sent replaced by none when the enemies have no drop group")]
@@ -247,6 +263,78 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
                 player.QuestBattle!.MasterQuestChapterId == ChapterId && player.QuestBattle.Enemies.Count == 0)),
             Times.Once());
+    }
+
+    [Fact(DisplayName = "Quest start should take the cost from the stamina that has come back since it was last spent, and save it")]
+    public async Task Test20()
+    {
+        Given("a player who had 2 stamina 41 minutes ago, so 8 more have come back, one every five minutes");
+        var spentAt = Defaults.UtcNow.AddMinutes(-41);
+        _player = _player! with { Stamina = new StaminaDataModel { Quantity = 2, LastUpdatedAt = spentAt.ToUnixTimeSeconds() } };
+
+        When("I start the quest, which costs 10");
+        var response = await StartQuestAsync();
+
+        Then("I expect 0 left, with the minute toward the next point kept");
+        response.ShouldBeOk();
+        var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
+        body.UserStatus.Stamina.Should().Be(new StaminaViewModel(0, 20, spentAt.AddMinutes(40).ToUnixTimeSeconds(), 0, 0, 0));
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.Stamina!.Quantity == 0 && player.Stamina.LastUpdatedAt == spentAt.AddMinutes(40).ToUnixTimeSeconds())),
+            Times.Once());
+    }
+
+    [Fact(DisplayName = "Quest start should refuse a quest that costs more stamina than the player has, and save nothing")]
+    public async Task Test21()
+    {
+        Given("a player with 9 stamina");
+        _player = _player! with { Stamina = new StaminaDataModel { Quantity = 9, LastUpdatedAt = Defaults.UtcNowUnixSeconds } };
+
+        When("I start the quest, which costs 10");
+        var response = await StartQuestAsync();
+
+        Then("I expect the following error");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "StaminaInsufficient", "The player does not have enough stamina.", $"Chapter {ChapterId} costs 10 stamina; the player has 9.");
+        _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "Quest start should charge nothing for a retry")]
+    public async Task Test22()
+    {
+        Given("a player with 9 stamina who retries the quest");
+        _player = _player! with { Stamina = new StaminaDataModel { Quantity = 9, LastUpdatedAt = Defaults.UtcNowUnixSeconds } };
+        _request.IsRetry = true;
+
+        When("I start the quest");
+        var response = await StartQuestAsync();
+
+        Then("I expect the 9 stamina kept");
+        response.ShouldBeOk();
+        (await response.ReadGameContentAsAsync<QuestStartResponse>()).UserStatus.Stamina.Quantity.Should().Be(9);
+    }
+
+    [Theory(DisplayName = "Quest start should charge ")]
+    [InlineData("event stamina for an episode that uses it", QuestChapterMasterInfo.EventStaminaType, false, 20, 20)]
+    [InlineData("half for a campaign that is on", QuestChapterMasterInfo.NormalStaminaType, true, 15, 30)]
+    [InlineData("in full for a campaign that is over", QuestChapterMasterInfo.NormalStaminaType, false, 10, 30)]
+    public async Task Test23(string _, int staminaType, bool campaignOpen, int normalLeft, int eventLeft)
+    {
+        Given("the chapter's stamina type and a campaign at half the cost");
+        _questChapter = _questChapter with { StaminaType = staminaType };
+        var window = campaignOpen
+            ? new ReleaseWindow(Defaults.UtcNow.UtcDateTime.AddDays(-1), Defaults.UtcNow.UtcDateTime.AddDays(1), false)
+            : new ReleaseWindow(Defaults.UtcNow.UtcDateTime.AddDays(-9), Defaults.UtcNow.UtcDateTime.AddDays(-1), false);
+        _campaigns = [new QuestCampaignMasterInfo(EpisodeId, 0, 5000, window)];
+
+        When("I start the quest, which costs 10");
+        var response = await StartQuestAsync();
+
+        Then("I expect the stamina left of each kind");
+        var status = (await response.ReadGameContentAsAsync<QuestStartResponse>()).UserStatus;
+        status.Stamina.Quantity.Should().Be(normalLeft);
+        status.EventStamina.Quantity.Should().Be(eventLeft);
     }
 
     #region Helpers

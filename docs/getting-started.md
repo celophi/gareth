@@ -190,7 +190,8 @@ The game has to know your server's address before you install it, so decide now 
 | Anywhere, over the internet | Your public address or a name of your own, such as `http://203.0.113.7:8900` or `http://mana.example.com:8900`. [Playing over the internet](#playing-over-the-internet) explains what else it takes |
 | On one phone, over a USB cable | `http://127.0.0.1:8900`, exactly like that |
 
-The whole address can be at most 34 characters.
+The whole address can be at most 34 characters. At 33 or fewer, the game also tells the server its player's region, so
+daily rewards change at 4 am where the player is. A longer address works, but everyone gets the Americas' day.
 
 ## 5. Start the server
 
@@ -347,7 +348,7 @@ downloads a small file, the server can be reached.
 | `start` says that it needs more of the game's data, and then stops | It could not find your APK. Put it in `data/originals` and run `./gareth start` again. Your players are not changed |
 | The game stops at a black screen after a quest | The server's data may be from an older version of Gareth, which had no equipment. Run `./gareth start` again. If it still happens, open an issue and name the quest |
 | The game asks for an item at story battle 1-7 and shows "No items to display" | Restart the game. Players who got this far on an older version of Gareth are given the item they need when they log in |
-| The game shows `ServerError` and returns to the title screen | It asked for something that is [not supported yet](../README.md#unsupported), such as buying something in a shop |
+| The game shows `ServerError` and returns to the title screen | It asked for something that is [not supported yet](../README.md#unsupported), such as buying spirit crystals |
 
 Still stuck? [Open an issue](https://github.com/celophi/gareth/issues) with what you did and what you saw. Don't attach
 the game's files, your keys or your backup.

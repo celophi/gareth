@@ -8,12 +8,15 @@ namespace Gareth.Domain.Players;
 public sealed partial class Player
 {
     public GrantedRewards CompleteTutorials(
-        IEnumerable<long> masterTutorialIds, IMasterDataProvider masterDataProvider, IEquipmentLotteryService equipmentLotteryService)
+        IEnumerable<long> masterTutorialIds,
+        IMasterDataProvider masterDataProvider,
+        IEquipmentLotteryService equipmentLotteryService,
+        DateTimeOffset now)
     {
         List<long> completed = [.. masterTutorialIds.Distinct().Except(_completedTutorialIds)];
         _completedTutorialIds.AddRange(completed);
 
-        return Grant([.. completed.SelectMany(masterDataProvider.TutorialRewardsOf)], 0, equipmentLotteryService);
+        return Grant([.. completed.SelectMany(masterDataProvider.TutorialRewardsOf)], 0, equipmentLotteryService, now);
     }
 
     public IReadOnlyList<Balance> ReceiveTutorialGifts() => Items.Receive(BattleItemTutorial.GiftFor(this));

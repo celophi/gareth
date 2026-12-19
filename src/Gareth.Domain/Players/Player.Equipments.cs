@@ -99,6 +99,30 @@ public sealed partial class Player
             Points.Of(Balances.LucrePointId));
     }
 
+    public EquipmentReset ResetEquipment(
+        string equipmentId, IMasterDataProvider masterDataProvider, IEquipmentSubOptionService subOptionService)
+    {
+        var before = EquipmentOf(equipmentId);
+        var cost = masterDataProvider.FindEquipmentReset(before.MasterEquipmentId, before.Rarity)
+            ?? throw new GameException(
+                GameErrorType.EquipmentResetUnavailable, $"Equipment {before.MasterEquipmentId} of rarity {before.Rarity} has no reset cost.");
+
+        if (!Items.TrySpend([new Balance(EquipmentResetMasterInfo.HammerItemId, cost.RequiredItemAmount)]))
+        {
+            throw new GameException(GameErrorType.ItemsInsufficient);
+        }
+
+        if (!Points.TrySpend([new Balance(Balances.LucrePointId, cost.RequiredLucreValue)]))
+        {
+            throw new GameException(GameErrorType.LucreInsufficient);
+        }
+
+        var after = before with { Level = 1, Exp = 0, SubOptions = subOptionService.Reset(before) };
+        _equipments[IndexOfEquipment(equipmentId)] = after;
+
+        return new EquipmentReset(after, Items.Of(EquipmentResetMasterInfo.HammerItemId), Points.Of(Balances.LucrePointId));
+    }
+
     public EquipmentSale SellEquipments(IReadOnlyCollection<string> equipmentIds, IMasterDataProvider masterDataProvider)
     {
         var rules = new EquipmentRules(masterDataProvider);

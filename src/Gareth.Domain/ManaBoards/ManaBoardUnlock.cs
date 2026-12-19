@@ -7,4 +7,5 @@ public sealed record ManaBoardUnlock(
     Player Player,
     CharacterRecord Character,
     IReadOnlyList<Balance> Items,
-    IReadOnlyList<long> UnlockedPanelIds);
+    IReadOnlyList<long> UnlockedPanelIds,
+    int? Gems);

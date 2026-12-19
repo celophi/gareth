@@ -6,6 +6,7 @@ using Gareth.Api.Users;
 using Gareth.Application.Players;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
+using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Quests;
 
@@ -26,18 +27,20 @@ public static class QuestEndpoints
         GameRequest<QuestStartRequestViewModel> request,
         HttpRequest httpRequest,
         IPlayerService playerService,
-        TimeProvider timeProvider)
+        IOptions<GameplayOptions> gameplayOptions)
     {
         var enemies = request.Payload.Enemies ?? [];
         var (player, chapter, battle) = await playerService.StartQuestAsync(
             httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
             request.Payload.MasterQuestChapterId,
-            [.. enemies.Select(enemy => new QuestEnemy(NumberOf(enemy, "enemyId"), NumberOf(enemy, "masterQuestDropGroupId")))]);
+            [.. enemies.Select(enemy => new QuestEnemy(NumberOf(enemy, "enemyId"), NumberOf(enemy, "masterQuestDropGroupId")))],
+            request.Payload.IsRetry ?? false,
+            gameplayOptions.Value.ChargeStamina);
 
         return new GameResult(new QuestStartResponseViewModel(
             0,
             QuestChapterStructViewModel.From(chapter),
-            UserStatusViewModel.From(player.StatusAt(timeProvider.GetUtcNow())),
+            UserStatusViewModel.From(playerService.StatusOf(player)),
             [],
             [],
             [.. enemies.Select(enemy => WithDrops(enemy, battle.DropsOf(NumberOf(enemy, "enemyId"))))]));
@@ -46,8 +49,7 @@ public static class QuestEndpoints
     private static async Task<GameResult> FinishAsync(
         GameRequest<QuestFinishRequestViewModel> request,
         HttpRequest httpRequest,
-        IPlayerService playerService,
-        TimeProvider timeProvider)
+        IPlayerService playerService)
     {
         var outcome = await playerService.FinishQuestAsync(
             httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
@@ -61,7 +63,9 @@ public static class QuestEndpoints
                     .. (request.Payload.Enemies ?? [])
                         .OfType<QuestFinishEnemyViewModel>()
                         .Select(enemy => new QuestEnemyDefeat(enemy.EnemyId, enemy.DefeatCount ?? 0)),
-                ]));
+                ],
+                request.Payload.IsIgnoreExp ?? false,
+                (request.Payload.Characters ?? []).Sum(character => character?.DeadCount ?? 0)));
 
         return new GameResult(new QuestFinishResponseViewModel
         {
@@ -73,10 +77,15 @@ public static class QuestEndpoints
             Lucre = outcome.Lucre,
             ClearRewardIds = [.. outcome.ClearRewards.Select(reward => reward.MasterRewardId)],
             PartyCharacters = [.. outcome.Player.PartyCharacters().Select(QuestPartyCharacterStructViewModel.From)],
-            UserStatus = UserStatusViewModel.From(outcome.Player.StatusAt(timeProvider.GetUtcNow())),
+            UserStatus = UserStatusViewModel.From(playerService.StatusOf(outcome.Player)),
             QuestChapter = QuestChapterStructViewModel.From(outcome.QuestChapter),
-            Reward = RewardStructViewModel.Empty.WithRewards(outcome.Granted),
+            Reward = RewardStructViewModel.Empty.WithRewards(outcome.Granted) with
+            {
+                Characters = [.. outcome.GrownCharacters.Select(character =>
+                    CharacterStructViewModel.From(character, outcome.Player.EquipmentIdsOf(character.CharacterId)))],
+            },
             DropRewardIds = outcome.DropRewardIds,
+            ClearQuestMissionIds = outcome.NewQuestMissionIds,
         });
     }
 
