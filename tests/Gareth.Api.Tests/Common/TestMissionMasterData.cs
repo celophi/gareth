@@ -22,6 +22,9 @@ public static class TestMissionMasterData
     public const long RefineMemoryGemMissionId = 8001010301;
     public const long LotteryMissionId = 8001010302;
     public const long TalkAtHomeMissionId = 8001010303;
+    public const long SpecialAttackMissionId = 8001013302;
+    public const long MaxComboMissionId = 8001013305;
+    public const long SkillMissionId = 8001031116;
 
     public const long ClearedChapterId = 210010001109;
 
@@ -58,6 +61,9 @@ public static class TestMissionMasterData
         Mission(RefineMemoryGemMissionId, MissionTypes.RefineMemoryGem, 3),
         Mission(LotteryMissionId, MissionTypes.LotteryCount, 10),
         Mission(TalkAtHomeMissionId, MissionTypes.TalkAtHome, 3),
+        Mission(SpecialAttackMissionId, MissionTypes.BattleSpecialAttack, 10),
+        Mission(MaxComboMissionId, MissionTypes.BattleMaxCombo, 100),
+        Mission(SkillMissionId, MissionTypes.BattleSkill, 20),
         .. Enumerable.Range(0, 9).Select(cell =>
             Mission(FirstCellMissionId + cell, MissionTypes.QuestClear, 3, category: MissionMasterInfo.BingoCategory, rewardGroupId: PotionRewardGroupId)),
         .. Enumerable.Range(0, 9).Select(cell =>

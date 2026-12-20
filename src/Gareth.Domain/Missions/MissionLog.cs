@@ -53,6 +53,15 @@ public sealed class MissionLog(IEnumerable<MissionRecord> records, IEnumerable<B
         }
     }
 
+    public void KeepBest(MissionMasterInfo mission, long value)
+    {
+        var record = StateOf(mission);
+        if (!record.IsReceived && value > record.Count)
+        {
+            Save(mission, record, value);
+        }
+    }
+
     public void Measure(MissionMasterInfo mission, long value)
     {
         var record = StateOf(mission);

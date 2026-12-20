@@ -6,21 +6,10 @@ using Gareth.Domain.SharedKernel;
 namespace Gareth.Application.LoginBonuses;
 
 internal class LoginBonusService(
-    IPlayerService playerService,
-    IPlayerRepository playerRepository,
+    IPlayerChanges playerChanges,
     IMasterDataProvider masterDataProvider,
     TimeProvider timeProvider) : ILoginBonusService
 {
-    public async Task<LoginBonusReceipt> ReceiveAsync(string? userId, GameRegion? region)
-    {
-        var player = await playerService.GetAsync(userId);
-        var receipt = player.ReceiveLoginBonuses(masterDataProvider, region, timeProvider.GetUtcNow());
-
-        if (receipt.IsReceived)
-        {
-            await playerRepository.UpdateAsync(player);
-        }
-
-        return receipt;
-    }
+    public Task<LoginBonusReceipt> ReceiveAsync(string? userId, GameRegion? region) =>
+        playerChanges.ApplyAsync(userId, player => player.ReceiveLoginBonuses(masterDataProvider, region, timeProvider.GetUtcNow()), receipt => receipt.IsReceived);
 }

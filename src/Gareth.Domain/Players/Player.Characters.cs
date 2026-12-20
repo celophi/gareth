@@ -46,7 +46,7 @@ public sealed partial class Player
         List<string> characterIds =
             [.. PartyCharacters().Select(member => member.CharacterId).Where(characterId => !string.IsNullOrEmpty(characterId)).Distinct()];
 
-        foreach (var characterId in characterIds)
+        foreach (var characterId in characterIds.Where(_ => exp > 0))
         {
             _roster.GainExp(CharacterOf(characterId), exp, masterDataProvider);
         }

@@ -89,9 +89,18 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public async Task<PlayerDataModel?> GetPlayerByNumberAsync(long number) =>
         await _players.Find(player => player.Number == number).FirstOrDefaultAsync();
 
-    public Task UpdatePlayerAsync(PlayerDataModel player) => _players.ReplaceOneAsync(
-        Builders<PlayerDataModel>.Filter.Eq(existing => existing.Number, player.Number),
-        player);
+    public async Task<PlayerSave> UpdatePlayerAsync(PlayerDataModel player)
+    {
+        var filter = Builders<PlayerDataModel>.Filter;
+        var sameVersion = player.Version == 0
+            ? filter.Or(filter.Eq(existing => existing.Version, 0), filter.Exists(existing => existing.Version, false))
+            : filter.Eq(existing => existing.Version, player.Version);
+        var result = await _players.ReplaceOneAsync(
+            filter.And(filter.Eq(existing => existing.Number, player.Number), sameVersion),
+            player with { Version = player.Version + 1 });
+
+        return result.MatchedCount == 1 ? PlayerSave.Saved : PlayerSave.Conflict;
+    }
 
     public Task<List<PlayerDataModel>> ListPlayersAsync() =>
         _players.Find(FilterDefinition<PlayerDataModel>.Empty).SortBy(player => player.Number).ToListAsync();

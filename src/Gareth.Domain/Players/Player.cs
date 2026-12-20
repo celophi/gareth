@@ -73,6 +73,8 @@ public sealed partial class Player
 
     public AccountNumber Number { get; }
 
+    public long Version { get; private init; }
+
     public UserId UserId => UserId.For(Number);
 
     public PlayerProfile Profile { get; private set; }
@@ -152,14 +154,18 @@ public sealed partial class Player
         ExchangeLedger exchangeLedger,
         LoginBonusCalendar loginBonusCalendar,
         MemoryGemCase memoryGemCase,
-        MissionLog missionLog)
+        MissionLog missionLog,
+        long version = 0)
     {
         lotteryBook.RestoreTutorial(tutorialLog.Has(TutorialLotteryStepId), registeredAt);
 
         return new(
             number, profile, tutorialLog, region, rank, registeredAt,
             wallet, armory, roster, partyBook, questLog, staminaBars, giftBox, lotteryBook, exchangeLedger, loginBonusCalendar,
-            memoryGemCase, missionLog);
+            memoryGemCase, missionLog)
+        {
+            Version = version,
+        };
     }
 
     public IReadOnlyList<CharacterRecord> AllCharacters() => _roster.All(Profile.Gender, RegisteredAt);

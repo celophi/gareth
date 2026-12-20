@@ -82,7 +82,10 @@ public static class QuestEndpoints
                         .Select(enemy => new QuestEnemyDefeat(enemy.EnemyId, enemy.DefeatCount ?? 0)),
                 ],
                 request.Payload.IsIgnoreExp ?? false,
-                (request.Payload.Characters ?? []).Sum(character => character?.DeadCount ?? 0)));
+                (request.Payload.Characters ?? []).Sum(character => character?.DeadCount ?? 0),
+                (request.Payload.Skills ?? []).Sum(skill => skill?.Count ?? 0),
+                (request.Payload.SpecialAttacks ?? []).Sum(specialAttack => specialAttack?.Count ?? 0),
+                request.Payload.ComboMaxCount ?? 0));
 
         return new GameResult(new QuestFinishResponseViewModel
         {

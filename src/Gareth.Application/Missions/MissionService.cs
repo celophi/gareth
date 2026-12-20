@@ -6,44 +6,19 @@ using Gareth.Domain.Providers;
 namespace Gareth.Application.Missions;
 
 internal class MissionService(
-    IPlayerService playerService,
-    IPlayerRepository playerRepository,
+    IPlayerChanges playerChanges,
     IMasterDataProvider masterDataProvider,
     TimeProvider timeProvider) : IMissionService
 {
-    public async Task<IReadOnlyList<MissionProgress>> GetsAsync(string? userId)
-    {
-        var player = await playerService.GetAsync(userId);
-        var missions = player.RefreshMissions(masterDataProvider, timeProvider.GetUtcNow());
-        await playerRepository.UpdateAsync(player);
+    public Task<IReadOnlyList<MissionProgress>> GetsAsync(string? userId) =>
+        playerChanges.ApplyAsync(userId, player => player.RefreshMissions(masterDataProvider, timeProvider.GetUtcNow()));
 
-        return missions;
-    }
+    public Task<MissionReceipt> ReceiveAsync(string? userId, IReadOnlyCollection<long> masterMissionIds) =>
+        playerChanges.ApplyAsync(userId, player => player.ReceiveMissions(masterMissionIds, masterDataProvider, timeProvider.GetUtcNow()));
 
-    public async Task<MissionReceipt> ReceiveAsync(string? userId, IReadOnlyCollection<long> masterMissionIds)
-    {
-        var player = await playerService.GetAsync(userId);
-        var receipt = player.ReceiveMissions(masterMissionIds, masterDataProvider, timeProvider.GetUtcNow());
-        await playerRepository.UpdateAsync(player);
+    public Task<BingoReceipt> ReceiveBingoSheetAsync(string? userId, long masterBingoMissionSheetId) =>
+        playerChanges.ApplyAsync(userId, player => player.ReceiveBingoSheet(masterBingoMissionSheetId, masterDataProvider, timeProvider.GetUtcNow()));
 
-        return receipt;
-    }
-
-    public async Task<BingoReceipt> ReceiveBingoSheetAsync(string? userId, long masterBingoMissionSheetId)
-    {
-        var player = await playerService.GetAsync(userId);
-        var receipt = player.ReceiveBingoSheet(masterBingoMissionSheetId, masterDataProvider, timeProvider.GetUtcNow());
-        await playerRepository.UpdateAsync(player);
-
-        return receipt;
-    }
-
-    public async Task<IReadOnlyList<MissionProgress>> TalkAtHomeAsync(string? userId)
-    {
-        var player = await playerService.GetAsync(userId);
-        var missions = player.TalkAtHome(masterDataProvider, timeProvider.GetUtcNow());
-        await playerRepository.UpdateAsync(player);
-
-        return missions;
-    }
+    public Task<IReadOnlyList<MissionProgress>> TalkAtHomeAsync(string? userId) =>
+        playerChanges.ApplyAsync(userId, player => player.TalkAtHome(masterDataProvider, timeProvider.GetUtcNow()));
 }

@@ -10,6 +10,9 @@ public static class MissionTypes
     public const int QuestChapterClearSinglePlay = 12;
     public const int QuestChapterClearTimeRank = 17;
     public const int QuestClearTimeRank = 25;
+    public const int BattleSkill = 28;
+    public const int BattleSpecialAttack = 29;
+    public const int BattleMaxCombo = 34;
     public const int CharacterCollection = 44;
     public const int MemoryGemCollection = 52;
     public const int RefineEquipment = 53;

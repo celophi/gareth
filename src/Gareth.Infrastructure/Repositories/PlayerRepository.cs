@@ -25,7 +25,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         return data is null ? null : Unmap(data);
     }
 
-    public Task UpdateAsync(Player player) => database.UpdatePlayerAsync(Map(player));
+    public async Task<bool> TryUpdateAsync(Player player) => await database.UpdatePlayerAsync(Map(player)) == PlayerSave.Saved;
 
     public async Task<IReadOnlyList<Player>> ListAsync() =>
         [.. (await database.ListPlayersAsync()).Select(Unmap)];
@@ -206,6 +206,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             CountedAt = exchange.CountedAt.ToUnixTimeSeconds(),
         })],
         RegisteredAt = player.RegisteredAt.ToUnixTimeSeconds(),
+        Version = player.Version,
     };
 
     private static List<BalanceDataModel> Map(Balances balances) => Map(balances.All);
@@ -281,7 +282,8 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         new MissionLog(
             data.Missions.Select(mission => new MissionRecord(mission.MasterMissionId, mission.Count, (MissionStatus)mission.Status)),
             data.BingoSheets.Select(sheet => new BingoSheetRecord(sheet.MasterBingoMissionSheetId, sheet.LineCount)),
-            data.MissionsSeenAt is { } seenAt ? DateTimeOffset.FromUnixTimeSeconds(seenAt) : null));
+            data.MissionsSeenAt is { } seenAt ? DateTimeOffset.FromUnixTimeSeconds(seenAt) : null),
+        data.Version);
 
     private static Armory ArmoryOf(PlayerDataModel data) => new(
         data.Equipments.Select(equipment => new EquipmentRecord(

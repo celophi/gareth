@@ -22,6 +22,7 @@ public static class DependencyInjection
         services
             .AddDomain()
             .AddTransient<IIdentityService, IdentityService>()
+            .AddTransient<IPlayerChanges, PlayerChanges>()
             .AddTransient<IPlayerService, PlayerService>()
             .AddTransient<IEquipmentService, EquipmentService>()
             .AddTransient<IMemoryGemService, MemoryGemService>()

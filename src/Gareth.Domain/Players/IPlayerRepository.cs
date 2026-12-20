@@ -8,7 +8,7 @@ public interface IPlayerRepository
 
     Task<Player?> GetByNumberAsync(AccountNumber number);
 
-    Task UpdateAsync(Player player);
+    Task<bool> TryUpdateAsync(Player player);
 
     Task<IReadOnlyList<Player>> ListAsync();
 }

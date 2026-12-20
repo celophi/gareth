@@ -57,7 +57,7 @@ public sealed partial class Player
         var missionRewards = newMissions.SelectMany(mission => masterDataProvider.QuestRewardsOf(mission.MasterRewardGroupId));
         var lucre = play.IsCleared ? masterInfo.RewardGold : 0;
         var unitExp = play.IsCleared && !play.IsIgnoreExp ? masterInfo.RewardUnitExp : 0;
-        var grownCharacters = unitExp > 0 ? GrowParty(unitExp, masterDataProvider) : [];
+        var grownCharacters = GrowParty(unitExp, masterDataProvider);
         var userExp = play.IsCleared ? masterInfo.RewardUserExp : 0;
         GainRankExp(userExp, masterDataProvider, now);
         var usedItems = _wallet.UseItems(play.UsedItems);
@@ -71,7 +71,8 @@ public sealed partial class Player
         var (episodeMemoryGems, heldEpisodeMemoryGems) = isFirstCleared && masterInfo.MasterMemoryGemId > 0
             ? KeepMemoryGems([new Balance(masterInfo.MasterMemoryGemId, 1)], masterDataProvider, now)
             : ([], []);
-        var missions = TrackMissions(play.IsCleared ? QuestClearCounts(play, masterInfo, masterDataProvider) : [], masterDataProvider, now);
+        var missions = TrackMissions(
+            [.. BattleCounts(play), .. play.IsCleared ? QuestClearCounts(play, masterInfo, masterDataProvider) : []], masterDataProvider, now);
 
         return new QuestFinishOutcome(
             this,
@@ -95,6 +96,13 @@ public sealed partial class Player
             Missions = missions,
         };
     }
+
+    private static IReadOnlyList<MissionCount> BattleCounts(QuestPlay play) =>
+    [
+        new MissionCount(MissionTypes.BattleSkill, play.SkillCount),
+        new MissionCount(MissionTypes.BattleSpecialAttack, play.SpecialAttackCount),
+        new MissionCount(MissionTypes.BattleMaxCombo, play.MaxCombo, KeepsBest: true),
+    ];
 
     private IReadOnlyList<MissionCount> QuestClearCounts(QuestPlay play, QuestChapterMasterInfo masterInfo, IMasterDataProvider masterDataProvider)
     {

@@ -84,8 +84,8 @@ Little beyond that has been tested.
 - **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. They were
   tried with the server's clock moved back to December 2022.
 - **Party power.** The party screen shows 0 power.
-- **Some missions.** Missions that count special attacks, combos, friends, multiplayer, link levels, weapon levels,
-  series effects, points earned, or evolving or limit breaking one named ally never move.
+- **Some missions.** Missions that count friends, multiplayer, link levels, weapon levels, series effects, points
+  earned, or evolving or limit breaking one named ally never move.
 - **Buying gems.** Gems can't be bought; players get them from login bonuses and quests.
 - **Security.** The server checks that each request comes from the phone its player signed up on, but it believes the
   quest results that phone reports, so players can cheat. Nothing is encrypted, and nobody has reviewed Gareth's security.

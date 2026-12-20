@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Users;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
@@ -813,7 +814,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         Saved().StarterCharacters.Should().HaveCount(3).And.OnlyContain(starter => starter.Level == 4 && starter.Exp == 50);
     }
 
-    [Fact(DisplayName = "Quest finish should give no exp when the game asks it to ignore exp")]
+    [Fact(DisplayName = "Quest finish should give no exp, and send the party unchanged, when the game asks it to ignore exp")]
     public async Task Test29()
     {
         Given("a finish that ignores exp");
@@ -822,10 +823,12 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         When("I clear the quest");
         var response = await FinishQuestAsync();
 
-        Then("I expect no unit exp and no characters in the reward");
+        Then("I expect no unit exp, and the party sent unchanged so the results screen shows its levels");
         var body = await response.ReadGameJsonAsync();
         body.GetProperty("unitExp").GetInt32().Should().Be(0);
-        body.GetProperty("reward").GetProperty("characters").GetArrayLength().Should().Be(0);
+        var character = body.GetProperty("reward").GetProperty("characters").EnumerateArray().Single();
+        character.GetProperty("level").GetInt32().Should().Be(1);
+        character.GetProperty("exp").GetInt32().Should().Be(0);
         Saved().StarterCharacters.Should().BeEmpty();
     }
 
@@ -1122,6 +1125,84 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         Saved().Gifts.Should().ContainSingle().Which.ItemId.Should().Be(4001110001);
     }
 
+    [Fact(DisplayName = "Quest finish should send the party unchanged when the quest is lost, so the results screen shows its levels")]
+    public async Task Test45()
+    {
+        Given("a lost quest");
+        _request.IsCleared = false;
+
+        When("I finish it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the party's character at its own level and exp, with no exp given");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("unitExp").GetInt32().Should().Be(0);
+        var character = body.GetProperty("reward").GetProperty("characters").EnumerateArray().Single();
+        character.GetProperty("level").GetInt32().Should().Be(1);
+        character.GetProperty("exp").GetInt32().Should().Be(0);
+    }
+
+    [Fact(DisplayName = "Quest finish should count skills and special attacks toward the battle missions, and keep a better combo")]
+    public async Task Test46()
+    {
+        Given("battle missions, a best combo of 60 so far, and a battle with 5 skills, 4 special attacks and a 120-hit combo");
+        _masterDataProviderMock.SetUpMissionList();
+        _player = _player! with { Missions = [TestMissionMasterData.Record(TestMissionMasterData.MaxComboMissionId, 60, MissionStatus.Progress)] };
+        _request.Skills = [SkillLog(3), SkillLog(2)];
+        _request.SpecialAttacks = [SkillLog(4)];
+        _request.ComboMaxCount = 120;
+
+        When("I clear it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the skill and special attack missions counted, and the combo mission cleared, shown at its goal");
+        var json = await response.ReadGameJsonAsync();
+        var missions = json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).ToList();
+        missions.Should().Contain(
+        [
+            $$"""{"masterMissionId":{{TestMissionMasterData.SkillMissionId}},"progress":5,"status":1}""",
+            $$"""{"masterMissionId":{{TestMissionMasterData.SpecialAttackMissionId}},"progress":4,"status":1}""",
+            $$"""{"masterMissionId":{{TestMissionMasterData.MaxComboMissionId}},"progress":100,"status":2}""",
+        ]);
+        Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.MaxComboMissionId && mission.Count == 120);
+    }
+
+    [Fact(DisplayName = "Quest finish should keep the best combo when a battle's combo is lower")]
+    public async Task Test47()
+    {
+        Given("a best combo of 60 so far, and a battle with a 40-hit combo");
+        _masterDataProviderMock.SetUpMissionList();
+        _player = _player! with { Missions = [TestMissionMasterData.Record(TestMissionMasterData.MaxComboMissionId, 60, MissionStatus.Progress)] };
+        _request.ComboMaxCount = 40;
+
+        When("I clear it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the combo mission not sent, and still at 60");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("missions").EnumerateArray()
+            .Select(mission => mission.GetProperty("masterMissionId").GetInt64())
+            .Should().NotContain(TestMissionMasterData.MaxComboMissionId);
+        Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.MaxComboMissionId && mission.Count == 60);
+    }
+
+    [Fact(DisplayName = "Quest finish should count a lost battle's special attacks")]
+    public async Task Test48()
+    {
+        Given("battle missions, and a lost battle with 2 special attacks");
+        _masterDataProviderMock.SetUpMissionList();
+        _request.IsCleared = false;
+        _request.SpecialAttacks = [SkillLog(2)];
+
+        When("I finish it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the special attack mission at 2");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText())
+            .Should().Contain($$"""{"masterMissionId":{{TestMissionMasterData.SpecialAttackMissionId}},"progress":2,"status":1}""");
+    }
+
     #region Helpers
 
     private void UseStoryMissions() =>
@@ -1132,6 +1213,9 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
             new(NoKnockOutMissionId, 4, 0, MissionRewardGroupId),
             new(OneKnockOutMissionId, 4, 1, MissionRewardGroupId),
         ];
+
+    private static JsonNode SkillLog(int count) =>
+        new JsonObject { ["skillId"] = 1, ["count"] = count };
 
     private static JsonNode CharacterLog(int deadCount) =>
         new JsonObject { ["characterId"] = "c00000001", ["deadCount"] = deadCount, ["damage"] = 120 };

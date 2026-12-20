@@ -6,16 +6,9 @@ using Gareth.Domain.Providers;
 namespace Gareth.Application.Inventories;
 
 internal class ItemService(
-    IPlayerService playerService,
-    IPlayerRepository playerRepository,
+    IPlayerChanges playerChanges,
     IMasterDataProvider masterDataProvider) : IItemService
 {
-    public async Task<ItemSale> SellAsync(string? userId, Balance sold)
-    {
-        var player = await playerService.GetAsync(userId);
-        var sale = player.SellItem(sold, masterDataProvider.ItemPriceOf(sold.MasterId));
-        await playerRepository.UpdateAsync(player);
-
-        return sale;
-    }
+    public Task<ItemSale> SellAsync(string? userId, Balance sold) =>
+        playerChanges.ApplyAsync(userId, player => player.SellItem(sold, masterDataProvider.ItemPriceOf(sold.MasterId)));
 }

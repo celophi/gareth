@@ -102,7 +102,12 @@ public sealed partial class Player
         var available = AvailableMissions(masterDataProvider, now);
         foreach (var mission in available)
         {
-            _missionLog.Count(mission, counts.Where(count => count.Counts(mission)).Sum(count => count.Amount));
+            var matching = counts.Where(count => count.Counts(mission)).ToList();
+            _missionLog.Count(mission, matching.Where(count => !count.KeepsBest).Sum(count => count.Amount));
+            foreach (var best in matching.Where(count => count.KeepsBest))
+            {
+                _missionLog.KeepBest(mission, best.Amount);
+            }
         }
 
         foreach (var mission in available.OrderBy(mission => mission.Type == MissionTypes.MissionClear))

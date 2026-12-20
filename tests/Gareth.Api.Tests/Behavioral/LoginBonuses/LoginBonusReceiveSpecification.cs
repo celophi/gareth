@@ -46,7 +46,7 @@ public class LoginBonusReceiveSpecification : IClassFixture<WebApplicationFactor
         _gameDatabaseProviderMock
             .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
             .Callback((PlayerDataModel saved) => _player = saved)
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync(PlayerSave.Saved);
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock

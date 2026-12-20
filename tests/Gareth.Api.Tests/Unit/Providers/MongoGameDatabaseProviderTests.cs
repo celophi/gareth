@@ -220,9 +220,64 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
             "parties", "selectedPartyId", "questChapters", "lotteries", "characterSequence", "equipments", "equipmentSequence",
             "memoryGems", "memoryGemSequence", "items", "points", "manaBoards", "questBattle", "lastPaidQuestDrops", "loginBonuses", "gems", "exchanges", "region", "extendCharacterCount",
             "extendMemoryGemCount", "extendEquipmentCount", "gifts", "starterCharacters", "rankExp", "rankLevel", "weapons", "stamina", "eventStamina", "registeredAt", "missions", "bingoSheets", "missionsSeenAt",
-            "titleIds");
+            "titleIds", "version");
         document["_id"].AsInt64.Should().Be(1);
         document["items"].AsBsonArray.Single().AsBsonDocument.Names.Should().Equal("masterId", "quantity");
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should save a player read at the stored version, and store the next version")]
+    public async Task Test13()
+    {
+        Given("a player stored at version 4");
+        await _database.InsertPlayerIfAbsentAsync(_player with { Version = 4 });
+
+        When("I save a change read at version 4");
+        var save = await _database.UpdatePlayerAsync(_player with { Name = "Changed", Version = 4 });
+
+        Then("I expect it saved at version 5");
+        save.Should().Be(PlayerSave.Saved);
+        var stored = await _database.GetPlayerByNumberAsync(1);
+        stored!.Name.Should().Be("Changed");
+        stored.Version.Should().Be(5);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should refuse a save read at an older version, and keep the stored player")]
+    public async Task Test14()
+    {
+        Given("a player stored at version 5");
+        await _database.InsertPlayerIfAbsentAsync(_player with { Version = 5 });
+
+        When("I save a change read at version 4");
+        var save = await _database.UpdatePlayerAsync(_player with { Name = "Changed", Version = 4 });
+
+        Then("I expect a conflict and the stored player unchanged");
+        save.Should().Be(PlayerSave.Conflict);
+        (await _database.GetPlayerByNumberAsync(1)).Should().BeEquivalentTo(_player with { Version = 5 });
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should save a player stored before versions, read as version 0")]
+    public async Task Test15()
+    {
+        Given("a player stored without a version field");
+        await _database.InsertPlayerIfAbsentAsync(_player);
+        await PlayersCollection().UpdateOneAsync(
+            new BsonDocument("_id", 1L),
+            new BsonDocument("$unset", new BsonDocument("version", "")),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        When("I save a change read as version 0");
+        var save = await _database.UpdatePlayerAsync(_player with { Name = "Changed" });
+
+        Then("I expect it saved at version 1");
+        save.Should().Be(PlayerSave.Saved);
+        (await _database.GetPlayerByNumberAsync(1))!.Version.Should().Be(1);
+    }
+
+    private IMongoCollection<BsonDocument> PlayersCollection()
+    {
+        var client = new MongoClient(_connectionString);
+
+        return client.GetDatabase(MongoUrl.Create(_connectionString).DatabaseName).GetCollection<BsonDocument>("players");
     }
 
     private async Task<BsonDocument> ReadSingleDocumentAsync(string collectionName)

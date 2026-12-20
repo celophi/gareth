@@ -74,7 +74,7 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         _gameDatabaseProviderMock
             .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
             .Callback((PlayerDataModel saved) => _player = saved)
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync(PlayerSave.Saved);
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock

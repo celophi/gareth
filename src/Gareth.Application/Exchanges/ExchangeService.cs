@@ -7,20 +7,16 @@ using Gareth.Domain.SharedKernel;
 namespace Gareth.Application.Exchanges;
 
 internal class ExchangeService(
-    IPlayerService playerService,
-    IPlayerRepository playerRepository,
+    IPlayerChanges playerChanges,
     IMasterDataProvider masterDataProvider,
     TimeProvider timeProvider) : IExchangeService
 {
-    public async Task<ExchangeOutcome> ExchangeAsync(string? userId, long masterExchangeItemId, int count)
-    {
-        var player = await playerService.GetAsync(userId);
-        var item = masterDataProvider.FindExchangeItem(masterExchangeItemId)
-            ?? throw new GameException(GameErrorType.ExchangeInvalid, $"No MasterExchangeItem row has id {masterExchangeItemId}.");
+    public Task<ExchangeOutcome> ExchangeAsync(string? userId, long masterExchangeItemId, int count) =>
+        playerChanges.ApplyAsync(userId, player =>
+        {
+            var item = masterDataProvider.FindExchangeItem(masterExchangeItemId)
+                ?? throw new GameException(GameErrorType.ExchangeInvalid, $"No MasterExchangeItem row has id {masterExchangeItemId}.");
 
-        var outcome = player.Exchange(item, count, masterDataProvider, timeProvider.GetUtcNow());
-        await playerRepository.UpdateAsync(player);
-
-        return outcome;
-    }
+            return player.Exchange(item, count, masterDataProvider, timeProvider.GetUtcNow());
+        });
 }

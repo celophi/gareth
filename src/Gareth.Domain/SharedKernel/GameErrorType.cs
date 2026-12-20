@@ -186,4 +186,7 @@ public enum GameErrorType
 
     [Description("The server does not have the game data for this. Data built by an older version of Gareth has to be updated.")]
     MasterDataMissing,
+
+    [Description("The player was changed by another request. Try again.")]
+    PlayerChangedConcurrently,
 }

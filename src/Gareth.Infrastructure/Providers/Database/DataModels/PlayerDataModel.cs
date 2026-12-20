@@ -82,6 +82,8 @@ internal sealed record PlayerDataModel
 
     public List<long> TitleIds { get; init; } = [];
 
+    public long Version { get; init; }
+
     private const int PlayerDefaultPartyId = 1;
 
     private const int StarterCharacterSequence = 2;

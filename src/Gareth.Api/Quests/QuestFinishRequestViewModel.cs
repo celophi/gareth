@@ -16,4 +16,7 @@ public sealed record QuestFinishRequestViewModel(
     IReadOnlyList<QuestFinishEnemyViewModel?>? Enemies,
     bool? IsIgnoreExp,
     IReadOnlyList<QuestFinishCharacterViewModel?>? Characters,
+    int? ComboMaxCount,
+    IReadOnlyList<QuestFinishSkillViewModel?>? Skills,
+    IReadOnlyList<QuestFinishSkillViewModel?>? SpecialAttacks,
     string? Hdr);
