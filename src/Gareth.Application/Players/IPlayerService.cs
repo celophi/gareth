@@ -28,6 +28,8 @@ public interface IPlayerService
 
     Task<QuestContinueOutcome> ContinueQuestAsync(string? userId);
 
+    Task CancelQuestAsync(string? userId);
+
     Task<QuestFinishOutcome> FinishQuestAsync(string? userId, QuestPlay play);
 
     Task<(UserStatus UserStatus, IReadOnlyList<Party> Parties)> SetPartiesAsync(

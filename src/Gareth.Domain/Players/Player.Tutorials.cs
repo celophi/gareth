@@ -15,7 +15,7 @@ public sealed partial class Player
     {
         var completed = _tutorialLog.Complete(masterTutorialIds);
 
-        return Grant([.. completed.SelectMany(masterDataProvider.TutorialRewardsOf)], 0, equipmentLotteryService, now);
+        return Grant([.. completed.SelectMany(masterDataProvider.TutorialRewardsOf)], 0, equipmentLotteryService, masterDataProvider, now);
     }
 
     public IReadOnlyList<Balance> ReceiveTutorialGifts() => _wallet.ReceiveItems(BattleItemTutorial.GiftFor(this));

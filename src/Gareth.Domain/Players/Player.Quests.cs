@@ -37,6 +37,8 @@ public sealed partial class Player
         return new QuestContinueOutcome(masterInfo.MaxContinueCount - battle.ContinueCount, Gems);
     }
 
+    public void CancelQuest() => _questLog.AbandonBattle();
+
     public QuestFinishOutcome FinishQuest(
         QuestPlay play, IMasterDataProvider masterDataProvider, IEquipmentLotteryService equipmentLotteryService, DateTimeOffset now)
     {
@@ -64,10 +66,11 @@ public sealed partial class Player
             [.. clearRewards, .. firstClearRewards, .. treasureChestRewards, .. dropRewards, .. missionRewards],
             lucre,
             equipmentLotteryService,
+            masterDataProvider,
             now);
-        var episodeMemoryGems = isFirstCleared && masterInfo.MasterMemoryGemId > 0
-            ? KeepMemoryGems([new Balance(masterInfo.MasterMemoryGemId, 1)], now)
-            : [];
+        var (episodeMemoryGems, heldEpisodeMemoryGems) = isFirstCleared && masterInfo.MasterMemoryGemId > 0
+            ? KeepMemoryGems([new Balance(masterInfo.MasterMemoryGemId, 1)], masterDataProvider, now)
+            : ([], []);
         var missions = TrackMissions(play.IsCleared ? QuestClearCounts(play, masterInfo, masterDataProvider) : [], masterDataProvider, now);
 
         return new QuestFinishOutcome(
@@ -82,12 +85,13 @@ public sealed partial class Player
             {
                 Items = [.. granted.Items.Concat(tutorialItems).UnionBy(usedItems, item => item.MasterId)],
                 MemoryGems = [.. granted.MemoryGems, .. episodeMemoryGems],
+                Gifts = [.. granted.Gifts, .. heldEpisodeMemoryGems],
             },
             shownDropIds,
             grownCharacters,
             [.. newMissions.Select(mission => mission.MasterQuestMissionId)])
         {
-            MasterMemoryGemId = episodeMemoryGems.Count > 0 ? masterInfo.MasterMemoryGemId : 0,
+            MasterMemoryGemId = episodeMemoryGems.Count + heldEpisodeMemoryGems.Count > 0 ? masterInfo.MasterMemoryGemId : 0,
             Missions = missions,
         };
     }

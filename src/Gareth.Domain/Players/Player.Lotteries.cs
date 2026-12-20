@@ -50,7 +50,9 @@ public sealed partial class Player
 
                 if (!isTutorial)
                 {
-                    memoryGems.AddRange(KeepMemoryGems([new Balance(reward.LotteryRewardId, 1)], now));
+                    var (kept, held) = KeepMemoryGems([new Balance(reward.LotteryRewardId, 1)], masterDataProvider, now);
+                    memoryGems.AddRange(kept);
+                    gifts.AddRange(held);
                 }
             }
 

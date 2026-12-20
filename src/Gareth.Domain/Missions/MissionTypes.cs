@@ -4,6 +4,7 @@ public static class MissionTypes
 {
     public const int LoginCount = 1;
     public const int UserRank = 2;
+    public const int TalkAtHome = 3;
     public const int QuestClear = 6;
     public const int QuestChapterClear = 11;
     public const int QuestChapterClearSinglePlay = 12;

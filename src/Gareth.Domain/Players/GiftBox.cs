@@ -79,12 +79,12 @@ public sealed class GiftBox(IEnumerable<GiftRecord> gifts, PossessionExtensions 
         return _gifts[index];
     }
 
-    public GiftRecord HoldCharacter(long masterCharacterId, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    public GiftRecord Hold(int rewardType, long itemId, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var gift = new GiftRecord(
             $"g{_gifts.Count + 1:D8}",
-            CharacterRewardType,
-            masterCharacterId,
+            rewardType,
+            itemId,
             1,
             masterDataProvider.DefineValueOf(OverPossessionReasonDefine),
             now);

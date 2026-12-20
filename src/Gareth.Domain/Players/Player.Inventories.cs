@@ -21,19 +21,29 @@ public sealed partial class Player
     }
 
     private GrantedRewards Grant(
-        IReadOnlyList<QuestRewardMasterInfo> rewards, int lucre, IEquipmentLotteryService equipmentLotteryService, DateTimeOffset now)
+        IReadOnlyList<QuestRewardMasterInfo> rewards,
+        int lucre,
+        IEquipmentLotteryService equipmentLotteryService,
+        IMasterDataProvider masterDataProvider,
+        DateTimeOffset now)
     {
         List<LotteryEquipmentRoll> rolls =
             [.. rewards.Where(reward => reward.IsLotteryEquipment).Select(reward => equipmentLotteryService.Roll(this, reward))];
 
-        return Grant([.. rewards, .. rolls.SelectMany(roll => roll.RolledRewards)], rolls, lucre, now);
+        return Grant([.. rewards, .. rolls.SelectMany(roll => roll.RolledRewards)], rolls, lucre, masterDataProvider, now);
     }
 
     private GrantedRewards Grant(
-        IReadOnlyList<QuestRewardMasterInfo> received, IReadOnlyList<LotteryEquipmentRoll> rolls, int lucre, DateTimeOffset now)
+        IReadOnlyList<QuestRewardMasterInfo> received,
+        IReadOnlyList<LotteryEquipmentRoll> rolls,
+        int lucre,
+        IMasterDataProvider masterDataProvider,
+        DateTimeOffset now)
     {
         var gems = QuantitiesOf(received, QuestRewardMasterInfo.GemRewardType).Sum(balance => balance.Quantity);
         _wallet.ReceiveGems(gems);
+        var (memoryGems, heldMemoryGems) = KeepMemoryGems(
+            QuantitiesOf(received, QuestRewardMasterInfo.MemoryGemRewardType), masterDataProvider, now);
 
         return new(
             received,
@@ -44,7 +54,8 @@ public sealed partial class Player
             gems > 0 ? Gems : null)
         {
             Weapons = KeepWeapons(QuantitiesOf(received, QuestRewardMasterInfo.WeaponRewardType).Select(weapon => weapon.MasterId), now),
-            MemoryGems = KeepMemoryGems(QuantitiesOf(received, QuestRewardMasterInfo.MemoryGemRewardType), now),
+            MemoryGems = memoryGems,
+            Gifts = heldMemoryGems,
         };
     }
 

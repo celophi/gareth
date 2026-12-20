@@ -745,6 +745,29 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         _player!.MemoryGems.Should().ContainSingle().Which.MasterMemoryGemId.Should().Be(4001010003);
     }
 
+    [Fact(DisplayName = "Lottery draw should send a drawn memory gem to the gift box when the gem box is full")]
+    public async Task Test33()
+    {
+        Given("a gem box of 1 that is full, and a draw that gives a memory gem");
+        _masterDataProviderMock
+            .Setup(a => a.DefineValueOf("MEMORY_GEM_MAX_POSSESSION_COUNT_DEFAULT"))
+            .Returns(1);
+        _player = _player! with { MemoryGems = [new MemoryGemDataModel { MemoryGemId = "m00000001", MasterMemoryGemId = 4001000001 }] };
+        _characterRewards = [new(1003, LotteryRewardMasterInfo.MemoryGemRewardType, 4001010003)];
+
+        When("I draw the lottery");
+        var response = await DrawAsync();
+
+        Then("I expect no gem in the reward and the gem as a gift");
+        var reward = (await response.ReadGameJsonAsync()).GetProperty("reward");
+        reward.GetProperty("memoryGems").GetArrayLength().Should().Be(0);
+        reward.GetProperty("gifts").EnumerateArray().Single().GetProperty("itemId").GetInt64().Should().Be(4001010003);
+
+        Then("I expect the gift saved and the gem box unchanged");
+        _player!.MemoryGems.Should().ContainSingle();
+        _player.Gifts.Should().ContainSingle(gift => gift.RewardType == 4 && gift.ItemId == 4001010003 && gift.ReceivedAt == null);
+    }
+
     [Fact(DisplayName = "Lottery draw should count every pull toward the lottery missions and send their new progress")]
     public async Task Test32()
     {

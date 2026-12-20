@@ -96,6 +96,25 @@ public sealed partial class Player
         return new MemoryGemSale(sold, lucre, _wallet.Lucre);
     }
 
-    private IReadOnlyList<MemoryGemRecord> KeepMemoryGems(IEnumerable<Balance> memoryGems, DateTimeOffset now) =>
-        [.. memoryGems.SelectMany(gem => Enumerable.Range(0, gem.Quantity).Select(_ => _memoryGemCase.Add(gem.MasterId, now)))];
+    private (IReadOnlyList<MemoryGemRecord> Kept, IReadOnlyList<GiftRecord> Held) KeepMemoryGems(
+        IEnumerable<Balance> memoryGems, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        var limit = MemoryGemLimit(masterDataProvider);
+        List<MemoryGemRecord> kept = [];
+        List<GiftRecord> held = [];
+
+        foreach (var masterMemoryGemId in memoryGems.SelectMany(gem => Enumerable.Repeat(gem.MasterId, gem.Quantity)))
+        {
+            if (MemoryGems.Count < limit)
+            {
+                kept.Add(_memoryGemCase.Add(masterMemoryGemId, now));
+            }
+            else
+            {
+                held.Add(_giftBox.Hold(QuestRewardMasterInfo.MemoryGemRewardType, masterMemoryGemId, masterDataProvider, now));
+            }
+        }
+
+        return (kept, held);
+    }
 }

@@ -1096,6 +1096,32 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
             .Should().NotContain(TestMissionMasterData.DailyQuestClearId);
     }
 
+    [Fact(DisplayName = "Quest finish should put the episode's memory gem in the gift box, still named, when the gem box is full")]
+    public async Task Test44()
+    {
+        Given("the last area of an episode with a memory gem, and a player whose gem box of 1 is full");
+        _questChapter = _questChapter with { MasterMemoryGemId = 4001110001 };
+        _masterDataProviderMock
+            .Setup(a => a.DefineValueOf("MEMORY_GEM_MAX_POSSESSION_COUNT_DEFAULT"))
+            .Returns(1);
+        _player = _player! with { MemoryGems = [new MemoryGemDataModel { MemoryGemId = "m00000001", MasterMemoryGemId = 4001000001 }] };
+
+        When("I clear it for the first time");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the gem named, no gem kept, and the gem sent as a gift");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("masterMemoryGemId").GetInt64().Should().Be(4001110001);
+        json.GetProperty("reward").GetProperty("memoryGems").GetArrayLength().Should().Be(0);
+        var gift = json.GetProperty("reward").GetProperty("gifts").EnumerateArray().Single();
+        gift.GetProperty("rewardType").GetInt32().Should().Be(QuestRewardMasterInfo.MemoryGemRewardType);
+        gift.GetProperty("itemId").GetInt64().Should().Be(4001110001);
+
+        Then("I expect the gift saved and the gem box unchanged");
+        Saved().MemoryGems.Should().ContainSingle();
+        Saved().Gifts.Should().ContainSingle().Which.ItemId.Should().Be(4001110001);
+    }
+
     #region Helpers
 
     private void UseStoryMissions() =>

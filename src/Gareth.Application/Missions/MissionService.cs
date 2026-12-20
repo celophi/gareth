@@ -37,4 +37,13 @@ internal class MissionService(
 
         return receipt;
     }
+
+    public async Task<IReadOnlyList<MissionProgress>> TalkAtHomeAsync(string? userId)
+    {
+        var player = await playerService.GetAsync(userId);
+        var missions = player.TalkAtHome(masterDataProvider, timeProvider.GetUtcNow());
+        await playerRepository.UpdateAsync(player);
+
+        return missions;
+    }
 }

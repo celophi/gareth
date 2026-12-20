@@ -60,7 +60,7 @@ They follow the game client's own names.
 | **Mission log** | Players | A player's mission records and bingo sheets, with the rules for counting progress, receiving rewards and the daily restart |
 | **Mission point** | Missions | The point that received missions pay, master point id 401020004. Enough of them raise the mission level, which pays its own reward |
 | **Bingo sheet** | Missions | A 3 × 3 card of missions. Each new line of received cells pays a line reward, and a full card pays a sheet reward and opens the next card |
-| **Title** | Players | A name plate a player can show on their profile. Some missions give one |
+| **Title** | Players | A trophy a party shows, and the trophy whose effect the party uses; the game calls them *Trophies*. Some missions give one |
 | **Party** | Players | Up to three slots, each with a main and a sub character. A player has seven parties |
 | **Lottery** | Gacha (planned) | A gacha banner. A draw picks rewards by the lottery's rate groups |
 | **Request record** | Operations | One logged client request: time, method, path, status, duration and player id |

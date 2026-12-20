@@ -18,6 +18,7 @@ public static class QuestEndpoints
 
         quest.MapPost("/start", StartAsync).WithName("QuestStart");
         quest.MapPost("/continue", ContinueAsync).WithName("QuestContinue");
+        quest.MapPost("/cancel", CancelAsync).WithName("QuestCancel");
         quest.MapPost("/finish", FinishAsync).WithName("QuestFinish");
         quest.MapPost("/supporter/gets", GetSupportersAsync).WithName("QuestSupporterGets");
 
@@ -53,6 +54,13 @@ public static class QuestEndpoints
 
         return new GameResult(new QuestContinueResponseViewModel(
             0, outcome.RemainingContinueCount, new GemStructViewModel(0, outcome.Gems)));
+    }
+
+    private static async Task<GameResult> CancelAsync(HttpRequest httpRequest, IPlayerService playerService)
+    {
+        await playerService.CancelQuestAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+
+        return new GameResult(new QuestCancelResponseViewModel(0));
     }
 
     private static async Task<GameResult> FinishAsync(

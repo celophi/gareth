@@ -88,6 +88,13 @@ internal class PlayerService(
         return outcome;
     }
 
+    public async Task CancelQuestAsync(string? userId)
+    {
+        var player = await GetAsync(userId);
+        player.CancelQuest();
+        await playerRepository.UpdateAsync(player);
+    }
+
     public async Task<QuestFinishOutcome> FinishQuestAsync(string? userId, QuestPlay play)
     {
         var player = await GetAsync(userId);

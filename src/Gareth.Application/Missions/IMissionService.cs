@@ -9,4 +9,6 @@ public interface IMissionService
     Task<MissionReceipt> ReceiveAsync(string? userId, IReadOnlyCollection<long> masterMissionIds);
 
     Task<BingoReceipt> ReceiveBingoSheetAsync(string? userId, long masterBingoMissionSheetId);
+
+    Task<IReadOnlyList<MissionProgress>> TalkAtHomeAsync(string? userId);
 }

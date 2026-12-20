@@ -61,6 +61,8 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         return Battle;
     }
 
+    public void AbandonBattle() => Battle = null;
+
     public int ContinuesUsedIn(long masterQuestChapterId) =>
         Battle is { } battle && battle.MasterQuestChapterId == masterQuestChapterId ? battle.ContinueCount : 0;
 

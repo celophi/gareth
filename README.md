@@ -59,7 +59,7 @@ These have been played on a phone, from the opening to the end of story chapter 
   strengthened with Stat Serums;
 - the Lucre Shop and the traders;
 - spirit crystals in place of missing mana board crystals;
-- the gift box, which gets the characters that don't fit in a full ally box, and buying more ally slots;
+- the gift box, which gets the characters and memory gems that don't fit in a full box, and buying more ally slots;
 - player rank, which grows with each quest won, and quest missions (clear rank, allies fainting, no revives), which
   pay their spirit crystals;
 - reviving a fallen party with spirit crystals, as many times as the quest allows;

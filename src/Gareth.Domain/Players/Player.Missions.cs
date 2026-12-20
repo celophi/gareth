@@ -16,6 +16,9 @@ public sealed partial class Player
 
     public DateTimeOffset? MissionsSeenAt => _missionLog.LastSeenAt;
 
+    public IReadOnlyList<MissionProgress> TalkAtHome(IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+        TrackMissions([new MissionCount(MissionTypes.TalkAtHome, 1)], masterDataProvider, now);
+
     public IReadOnlyList<MissionProgress> RefreshMissions(IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         TrackMissions([], masterDataProvider, now);
@@ -260,9 +263,10 @@ public sealed partial class Player
                 or QuestRewardMasterInfo.TitleRewardType or QuestRewardMasterInfo.FixedEquipmentRewardType))],
             [],
             0,
+            masterDataProvider,
             now);
 
-        return kept with { Characters = characters, Gifts = gifts, TitleIds = titleIds, Equipments = equipments };
+        return kept with { Characters = characters, Gifts = [.. gifts, .. kept.Gifts], TitleIds = titleIds, Equipments = equipments };
     }
 
     private EquipmentRecord? GrantFixedEquipment(long masterFixedEquipmentId, IMasterDataProvider masterDataProvider, DateTimeOffset now)

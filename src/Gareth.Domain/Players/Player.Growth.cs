@@ -158,7 +158,7 @@ public sealed partial class Player
         List<QuestRewardMasterInfo> items = [.. sold.SelectMany(character => SellItemsOf(character, masterDataProvider, randomProvider))];
         RemoveCharacters(sold);
 
-        return new CharacterSale(sold, Grant(items, [], lucre, now));
+        return new CharacterSale(sold, Grant(items, [], lucre, masterDataProvider, now));
     }
 
     private static IEnumerable<QuestRewardMasterInfo> SellItemsOf(
