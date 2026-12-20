@@ -7,5 +7,5 @@ public sealed record UserUpdateResponseViewModel(
     UserStatusViewModel UserStatus,
     IReadOnlyList<PartyStructViewModel> Parties,
     IReadOnlyList<object> MultiParties,
-    IReadOnlyList<object> SupportParties,
+    IReadOnlyList<SupportPartyStructViewModel> SupportParties,
     RewardStructViewModel Reward);

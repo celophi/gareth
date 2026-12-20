@@ -1,5 +1,6 @@
 using Gareth.Domain.Inventories;
 using Gareth.Domain.ManaBoards;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 
 namespace Gareth.Domain.Players;
@@ -11,7 +12,8 @@ public sealed partial class Player
         IReadOnlyCollection<long> masterManaBoardPanelIds,
         IReadOnlyList<ManaBoardPanelMasterInfo> board,
         bool useGem,
-        IMasterDataProvider masterDataProvider)
+        IMasterDataProvider masterDataProvider,
+        DateTimeOffset now)
     {
         var character = CharacterOf(characterId);
         int? gems = null;
@@ -40,7 +42,17 @@ public sealed partial class Player
             CharacterOf(characterId),
             [.. requested.SelectMany(panel => panel.Materials).Select(material => material.MasterId).Distinct().Select(Items.Of)],
             [.. locked.Select(panel => panel.MasterManaBoardPanelId)],
-            gems);
+            gems)
+        {
+            Missions = TrackMissions(
+                [
+                    new MissionCount(MissionTypes.RefineManaBoard, locked.Count),
+                    new MissionCount(
+                        MissionTypes.RefineManaBoardCharacter, locked.Count, mission => mission.ConditionA == character.MasterCharacterId),
+                ],
+                masterDataProvider,
+                now),
+        };
     }
 
     private int GemPriceOfShortage(IEnumerable<Balance> materials, IMasterDataProvider masterDataProvider) =>

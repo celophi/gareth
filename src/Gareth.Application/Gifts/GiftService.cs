@@ -5,30 +5,18 @@ using Gareth.Domain.Providers;
 namespace Gareth.Application.Gifts;
 
 internal class GiftService(
-    IPlayerService playerService,
-    IPlayerRepository playerRepository,
+    IPlayerChanges playerChanges,
     IMasterDataProvider masterDataProvider,
     TimeProvider timeProvider) : IGiftService
 {
-    public async Task<GiftReceipt> ReceiveAsync(string? userId, IReadOnlyList<string> giftIds)
-    {
-        var player = await playerService.GetAsync(userId);
-        var receipt = player.ReceiveGifts(giftIds, masterDataProvider, timeProvider.GetUtcNow());
+    public Task<GiftReceipt> ReceiveAsync(string? userId, IReadOnlyList<string> giftIds) =>
+        playerChanges.ApplyAsync(userId, player => player.ReceiveGifts(giftIds, masterDataProvider, timeProvider.GetUtcNow()), receipt => receipt.ReceivedGifts.Count > 0);
 
-        if (receipt.ReceivedGifts.Count > 0)
+    public Task<Player> ExtendAsync(string? userId, int extendsType) =>
+        playerChanges.ApplyAsync(userId, player =>
         {
-            await playerRepository.UpdateAsync(player);
-        }
+            player.ExtendPossession(extendsType, masterDataProvider);
 
-        return receipt;
-    }
-
-    public async Task<Player> ExtendAsync(string? userId, int extendsType)
-    {
-        var player = await playerService.GetAsync(userId);
-        player.ExtendPossession(extendsType, masterDataProvider);
-        await playerRepository.UpdateAsync(player);
-
-        return player;
-    }
+            return player;
+        });
 }

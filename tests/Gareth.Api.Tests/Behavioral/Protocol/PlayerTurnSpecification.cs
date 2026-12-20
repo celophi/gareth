@@ -43,11 +43,16 @@ public class PlayerTurnSpecification : IClassFixture<WebApplicationFactoryFixtur
             });
         _gameDatabaseProviderMock
             .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
-            .Returns((PlayerDataModel player) =>
+            .ReturnsAsync((PlayerDataModel player) =>
             {
-                _player = player;
+                if (player.Version != _player.Version)
+                {
+                    return PlayerSave.Conflict;
+                }
 
-                return Task.CompletedTask;
+                _player = player with { Version = player.Version + 1 };
+
+                return PlayerSave.Saved;
             });
 
         _masterDataProviderMock = webApplicationFactory.Mock<Domain.Providers.IMasterDataProvider>();

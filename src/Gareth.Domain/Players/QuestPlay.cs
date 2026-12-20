@@ -10,4 +10,7 @@ public sealed record QuestPlay(
     IReadOnlyList<Balance> UsedItems,
     IReadOnlyList<QuestEnemyDefeat> DefeatedEnemies,
     bool IsIgnoreExp = false,
-    int KnockOuts = 0);
+    int KnockOuts = 0,
+    int SkillCount = 0,
+    int SpecialAttackCount = 0,
+    int MaxCombo = 0);

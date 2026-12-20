@@ -1,5 +1,6 @@
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 
 namespace Gareth.Domain.Players;
@@ -45,7 +46,8 @@ public sealed partial class Player
         string equipmentId,
         IReadOnlyCollection<Balance> stones,
         IMasterDataProvider masterDataProvider,
-        IEquipmentSubOptionService subOptionService)
+        IEquipmentSubOptionService subOptionService,
+        DateTimeOffset now)
     {
         var (before, exp, level, lucreCost, improvements) = _armory.PriceUpgrade(equipmentId, stones, masterDataProvider);
         _wallet.Pay([.. stones], lucreCost);
@@ -55,7 +57,10 @@ public sealed partial class Player
             after,
             improved,
             [.. stones.Select(stone => stone.MasterId).Distinct().Select(Items.Of)],
-            _wallet.Lucre);
+            _wallet.Lucre)
+        {
+            Missions = TrackMissions([new MissionCount(MissionTypes.RefineEquipment, 1)], masterDataProvider, now),
+        };
     }
 
     public EquipmentReset ResetEquipment(

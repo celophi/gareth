@@ -1,4 +1,5 @@
 using Gareth.Domain.Inventories;
+using Gareth.Domain.MemoryGems;
 using Gareth.Domain.Players;
 
 namespace Gareth.Domain.Exchanges;
@@ -12,4 +13,6 @@ public sealed record ExchangeOutcome(
     int? Gems)
 {
     public IReadOnlyList<PlayerWeapon> Weapons { get; init; } = [];
+
+    public IReadOnlyList<MemoryGemRecord> MemoryGems { get; init; } = [];
 }

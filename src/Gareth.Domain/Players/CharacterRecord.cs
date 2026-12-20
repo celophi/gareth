@@ -19,5 +19,7 @@ public sealed record CharacterRecord(
 
     public bool IsLocked { get; init; }
 
+    public int LimitBreakCount { get; init; }
+
     public bool HasMasterCharacter(long masterCharacterId) => MasterCharacterId == masterCharacterId;
 }

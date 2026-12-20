@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.Common;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -9,7 +10,7 @@ public class StaminaBarsTests
     private const long ChapterId = 210010001105;
     private const long EpisodeId = 2100100011;
 
-    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new();
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new() { DefaultValueProvider = EmptyListDefaultValueProvider.Instance };
     private readonly QuestChapterMasterInfo _chapter = new(ChapterId, EpisodeId, 10, 0, 0, 0, 0, 0, 0, 0);
     private IReadOnlyList<QuestCampaignMasterInfo> _campaigns = [];
 

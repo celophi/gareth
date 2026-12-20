@@ -1,5 +1,6 @@
 using Gareth.Domain.Characters;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 
 namespace Gareth.Domain.Players;
@@ -8,7 +9,8 @@ public sealed partial class Player
 {
     public IReadOnlyCollection<CharacterProgress> StarterProgress => _roster.StarterProgress;
 
-    public CharacterRefine RefineCharacter(string characterId, IReadOnlyList<Balance> tomes, IMasterDataProvider masterDataProvider)
+    public CharacterRefine RefineCharacter(
+        string characterId, IReadOnlyList<Balance> tomes, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var character = CharacterOf(characterId);
         var exp = Roster.ExpOfTomes(characterId, tomes, masterDataProvider);
@@ -16,7 +18,16 @@ public sealed partial class Player
         _wallet.SpendItems(tomes);
         _roster.GainExp(character, exp, masterDataProvider);
 
-        return new CharacterRefine(this, CharacterOf(characterId), [.. tomes.Select(tome => tome.MasterId).Distinct().Select(Items.Of)]);
+        IReadOnlyList<MissionCount> counts =
+        [
+            .. tomes.GroupBy(tome => tome.MasterId).Select(group => new MissionCount(
+                MissionTypes.RefineCharacterWithItem, group.Sum(tome => tome.Quantity), mission => mission.ConditionA == group.Key)),
+        ];
+
+        return new CharacterRefine(this, CharacterOf(characterId), [.. tomes.Select(tome => tome.MasterId).Distinct().Select(Items.Of)])
+        {
+            Missions = TrackMissions(counts, masterDataProvider, now),
+        };
     }
 
     public CharacterRefine RefineCharacterStatus(string characterId, IReadOnlyList<Balance> serums, IMasterDataProvider masterDataProvider)
@@ -35,7 +46,7 @@ public sealed partial class Player
         List<string> characterIds =
             [.. PartyCharacters().Select(member => member.CharacterId).Where(characterId => !string.IsNullOrEmpty(characterId)).Distinct()];
 
-        foreach (var characterId in characterIds)
+        foreach (var characterId in characterIds.Where(_ => exp > 0))
         {
             _roster.GainExp(CharacterOf(characterId), exp, masterDataProvider);
         }

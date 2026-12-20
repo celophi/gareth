@@ -115,6 +115,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
                 new WeaponLevelStructViewModel(KnifeWeaponType, 0, 1),
             ],
             Parties = [.. Enumerable.Range(1, Player.PartyMaxCount).Select(PartyWithAvatar)],
+            SupportParties = [SupportPartyStructViewModel.AvatarInEverySlot],
             Lotteries =
             [
                 new LotteryStructViewModel(
@@ -318,6 +319,45 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var body = await response.ReadGameJsonAsync();
         body.GetProperty("exchanges").GetRawText().Should().Be(
             $$"""[{"masterExchangeItemId":42030001001,"count":2,"countedAt":{{Defaults.UtcNowUnixSeconds}}}]""");
+    }
+
+    [Fact(DisplayName = "User gets should return the player's memory gems, and the gem each character wears")]
+    public async Task Test22()
+    {
+        Given("a player whose avatar wears a level 2 gem");
+        _player = _player! with
+        {
+            MemoryGems =
+            [
+                new() { MemoryGemId = "m00000001", MasterMemoryGemId = 4001110001, Exp = 26, Level = 2, CharacterId = "c00000001", RegisteredAt = Defaults.UtcNowUnixSeconds },
+            ],
+            MemoryGemSequence = 1,
+        };
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect the gem, and the avatar naming it");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("memoryGems").GetRawText().Should().Be(
+            $$"""[{"memoryGemId":"m00000001","masterMemoryGemId":4001110001,"exp":26,"level":2,"limitBreakCount":0,"characterId":"c00000001","isLocked":false,"registeredAt":{{Defaults.UtcNowUnixSeconds}}}]""");
+        body.GetProperty("characters").EnumerateArray()
+            .Select(character => (character.GetProperty("characterId").GetString(), character.GetProperty("memoryGemId").GetString()))
+            .Should().Contain(("c00000001", "m00000001")).And.Contain(("c00000002", string.Empty));
+    }
+
+    [Fact(DisplayName = "User gets should return a support party with the avatar in every attribute slot, since the ally sell and limit break screens hang without one")]
+    public async Task Test23()
+    {
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect one support party with slots for attributes 1 to 9, each holding the avatar");
+        var body = await response.ReadGameJsonAsync();
+        var slots = body.GetProperty("supportParties").EnumerateArray().Should().ContainSingle().Subject.GetProperty("slots");
+        slots.EnumerateArray()
+            .Select(slot => (slot.GetProperty("attribute").GetInt32(), slot.GetProperty("characterId").GetString(), slot.GetProperty("score").GetInt64()))
+            .Should().Equal(Enumerable.Range(1, 9).Select(attribute => (attribute, (string?)"c00000001", 0L)));
     }
 
     [Theory(DisplayName = "User gets should give a candy, once, to a player who passed 1-6 on an older server without one, since 1-7 asks for it, when the player ")]

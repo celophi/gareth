@@ -73,7 +73,7 @@ public static class UserEndpoints
             UserStatusViewModel.From(playerService.StatusOf(player)),
             [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
             [],
-            [],
+            [SupportPartyStructViewModel.AvatarInEverySlot],
             RewardStructViewModel.Empty));
     }
 }

@@ -58,6 +58,20 @@ public interface IMasterDataProvider
 
     EquipmentResetMasterInfo? FindEquipmentReset(long masterEquipmentId, int rarity);
 
+    int CharacterSellPriceOf(int rarity);
+
+    IReadOnlyList<SellItemLotteryMasterInfo> SellItemLotteryOf(long masterSellItemLotteryGroupId);
+
+    MemoryGemMasterInfo? FindMemoryGem(long masterMemoryGemId);
+
+    IReadOnlyList<MemoryGemLevelMasterInfo> MemoryGemLevelsOf(int masterMemoryGemLevelGroupId);
+
+    int MemoryGemMaxLevelOf(int rarity, int limitBreakCount);
+
+    int MemoryGemSellPriceOf(int rarity);
+
+    int MemoryGemExpItemValueOf(long masterItemId);
+
     int ItemPriceOf(long masterItemId);
 
     int ManaBoardItemGemPriceOf(long masterItemId);
@@ -89,4 +103,14 @@ public interface IMasterDataProvider
     long DefineValueOf(string defineName);
 
     int WeaponTypeOf(long masterWeaponId);
+
+    IReadOnlyList<MissionMasterInfo> Missions { get; }
+
+    MissionMasterInfo? FindMission(long masterMissionId);
+
+    IReadOnlyList<MissionAchievementMasterInfo> MissionAchievements { get; }
+
+    IReadOnlyList<BingoSheetMasterInfo> BingoSheets { get; }
+
+    FixedEquipmentMasterInfo? FindFixedEquipment(long masterFixedEquipmentId);
 }

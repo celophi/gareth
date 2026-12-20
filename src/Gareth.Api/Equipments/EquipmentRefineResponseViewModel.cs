@@ -21,5 +21,5 @@ public sealed record EquipmentRefineResponseViewModel(
         [.. upgrade.Items.Select(ItemStructViewModel.From)],
         PointStructViewModel.From(upgrade.Lucre),
         NormalSuccess,
-        []);
+        [.. upgrade.Missions.Select(MissionStructViewModel.From)]);
 }

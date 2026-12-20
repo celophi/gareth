@@ -20,5 +20,11 @@ public sealed record TestQuestFinishRequestViewModel
 
     public List<JsonNode?>? Characters { get; set; }
 
+    public int? ComboMaxCount { get; set; }
+
+    public List<JsonNode?>? Skills { get; set; }
+
+    public List<JsonNode?>? SpecialAttacks { get; set; }
+
     public string? Hdr { get; set; }
 }

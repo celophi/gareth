@@ -22,4 +22,6 @@ internal sealed record CharacterDataModel
     public List<long> StrategyIds { get; init; } = [];
 
     public bool IsLocked { get; init; }
+
+    public int LimitBreakCount { get; init; }
 }

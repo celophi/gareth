@@ -16,6 +16,8 @@ public sealed partial class Player
 
     public int CharacterLimit(IMasterDataProvider masterDataProvider) => _giftBox.LimitOf(CharacterExtendsType, masterDataProvider);
 
+    public int MemoryGemLimit(IMasterDataProvider masterDataProvider) => _giftBox.LimitOf(MemoryGemExtendsType, masterDataProvider);
+
     public void ExtendPossession(int extendsType, IMasterDataProvider masterDataProvider)
     {
         var (gems, purpose) = _giftBox.PriceExtension(extendsType, masterDataProvider);
@@ -28,11 +30,22 @@ public sealed partial class Player
         List<GiftRecord> received = [];
         List<CharacterRecord> characters = [];
         List<QuestRewardMasterInfo> rewards = [];
+        var memoryGemRoom = MemoryGemLimit(masterDataProvider) - MemoryGems.Count;
 
         foreach (var giftId in giftIds.Distinct())
         {
             var gift = _giftBox.UnreceivedGift(giftId);
-            if (gift.RewardType == CharacterRewardType)
+            if (gift.RewardType == QuestRewardMasterInfo.MemoryGemRewardType)
+            {
+                if (gift.ItemCount > memoryGemRoom)
+                {
+                    continue;
+                }
+
+                memoryGemRoom -= gift.ItemCount;
+                rewards.Add(new QuestRewardMasterInfo(0, 0, gift.RewardType, gift.ItemId, gift.ItemCount));
+            }
+            else if (gift.RewardType == CharacterRewardType)
             {
                 if (AllCharacters().Count + gift.ItemCount > CharacterLimit(masterDataProvider))
                 {
@@ -51,7 +64,7 @@ public sealed partial class Player
             received.Add(_giftBox.MarkReceived(gift, now));
         }
 
-        return new GiftReceipt(received, characters, Grant(rewards, [], 0, now));
+        return new GiftReceipt(received, characters, Grant(rewards, [], 0, masterDataProvider, now));
     }
 
     private (CharacterRecord? Character, GiftRecord? Gift) GrantCharacterOrGift(
@@ -62,6 +75,6 @@ public sealed partial class Player
             return (GrantCharacter(character.MasterCharacterId, character.Rarity, character.MasterWeaponId, now), null);
         }
 
-        return (null, _giftBox.HoldCharacter(character.MasterCharacterId, masterDataProvider, now));
+        return (null, _giftBox.Hold(CharacterRewardType, character.MasterCharacterId, masterDataProvider, now));
     }
 }

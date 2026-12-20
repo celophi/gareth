@@ -90,7 +90,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         _gameDatabaseProviderMock
             .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
             .Callback((PlayerDataModel saved) => _player = saved)
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync(PlayerSave.Saved);
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock
@@ -726,6 +726,63 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         Then("I expect the gift saved and no drawn character kept");
         _player!.Gifts.Should().ContainSingle(gift => gift.ItemId == DrawnMasterCharacterId && gift.ReceivedAt == null);
         _player.Characters.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Lottery draw should keep a drawn memory gem and send it in the reward, marked new the first time")]
+    public async Task Test31()
+    {
+        Given("a draw that gives a memory gem");
+        _characterRewards = [new(1003, LotteryRewardMasterInfo.MemoryGemRewardType, 4001010003)];
+
+        When("I draw the lottery");
+        var response = await DrawAsync();
+
+        Then("I expect the gem new, sent at level 1 and kept");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("lotteryResults")[0].GetProperty("isNewGained").GetBoolean().Should().BeTrue();
+        body.GetProperty("reward").GetProperty("memoryGems").GetRawText().Should().Be(
+            $$"""[{"memoryGemId":"m00000001","masterMemoryGemId":4001010003,"exp":0,"level":1,"limitBreakCount":0,"characterId":"","isLocked":false,"registeredAt":{{Defaults.UtcNowUnixSeconds}}}]""");
+        _player!.MemoryGems.Should().ContainSingle().Which.MasterMemoryGemId.Should().Be(4001010003);
+    }
+
+    [Fact(DisplayName = "Lottery draw should send a drawn memory gem to the gift box when the gem box is full")]
+    public async Task Test33()
+    {
+        Given("a gem box of 1 that is full, and a draw that gives a memory gem");
+        _masterDataProviderMock
+            .Setup(a => a.DefineValueOf("MEMORY_GEM_MAX_POSSESSION_COUNT_DEFAULT"))
+            .Returns(1);
+        _player = _player! with { MemoryGems = [new MemoryGemDataModel { MemoryGemId = "m00000001", MasterMemoryGemId = 4001000001 }] };
+        _characterRewards = [new(1003, LotteryRewardMasterInfo.MemoryGemRewardType, 4001010003)];
+
+        When("I draw the lottery");
+        var response = await DrawAsync();
+
+        Then("I expect no gem in the reward and the gem as a gift");
+        var reward = (await response.ReadGameJsonAsync()).GetProperty("reward");
+        reward.GetProperty("memoryGems").GetArrayLength().Should().Be(0);
+        reward.GetProperty("gifts").EnumerateArray().Single().GetProperty("itemId").GetInt64().Should().Be(4001010003);
+
+        Then("I expect the gift saved and the gem box unchanged");
+        _player!.MemoryGems.Should().ContainSingle();
+        _player.Gifts.Should().ContainSingle(gift => gift.RewardType == 4 && gift.ItemId == 4001010003 && gift.ReceivedAt == null);
+    }
+
+    [Fact(DisplayName = "Lottery draw should count every pull toward the lottery missions and send their new progress")]
+    public async Task Test32()
+    {
+        Given("a mission to draw ten times");
+        _masterDataProviderMock.SetUpMissionList();
+
+        When("I draw the lottery");
+        var response = await DrawAsync();
+
+        Then("I expect the mission counted once for each result");
+        var body = await response.ReadGameJsonAsync();
+        var pulls = body.GetProperty("lotteryResults").GetArrayLength();
+        pulls.Should().BePositive();
+        body.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).Should().Contain(
+            $$"""{"masterMissionId":{{TestMissionMasterData.LotteryMissionId}},"progress":{{pulls}},"status":1}""");
     }
 
     #region Helpers

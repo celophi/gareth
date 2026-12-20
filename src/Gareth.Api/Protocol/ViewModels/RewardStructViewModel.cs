@@ -8,7 +8,7 @@ public sealed record RewardStructViewModel(
     IReadOnlyList<ItemStructViewModel> Items,
     IReadOnlyList<CharacterStructViewModel> Characters,
     IReadOnlyList<object> LinkLevels,
-    IReadOnlyList<object> MemoryGems,
+    IReadOnlyList<MemoryGemStructViewModel> MemoryGems,
     IReadOnlyList<EquipmentStructViewModel> Equipments,
     IReadOnlyList<WeaponStructViewModel> Weapons,
     IReadOnlyList<WeaponLevelStructViewModel> WeaponLevels,
@@ -41,7 +41,15 @@ public sealed record RewardStructViewModel(
         WithBalances(granted.Items, granted.Points) with
         {
             Gems = GemStructViewModel.BalanceOf(granted.Gems),
-            Equipments = [.. granted.LotteryEquipmentRolls.SelectMany(roll => roll.RolledEquipments).Select(EquipmentStructViewModel.From)],
+            MemoryGems = [.. granted.MemoryGems.Select(MemoryGemStructViewModel.From)],
+            Equipments =
+            [
+                .. granted.LotteryEquipmentRolls.SelectMany(roll => roll.RolledEquipments).Select(EquipmentStructViewModel.From),
+                .. granted.Equipments.Select(EquipmentStructViewModel.From),
+            ],
+            Characters = [.. Characters, .. granted.Characters.Select(CharacterStructViewModel.From)],
+            Gifts = [.. Gifts, .. granted.Gifts.Select(GiftStructViewModel.From)],
+            Titles = [.. Titles, .. granted.TitleIds.Select(titleId => new TitleStructViewModel(titleId))],
             Weapons = [.. granted.Weapons.Select(weapon => new WeaponStructViewModel(weapon.MasterWeaponId, weapon.RegisteredAt.ToUnixTimeSeconds()))],
             LotteryEquipmentRewards = [.. granted.LotteryEquipmentRolls
                 .Select(roll => (object)new

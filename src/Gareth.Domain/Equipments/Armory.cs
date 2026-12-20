@@ -127,6 +127,16 @@ public sealed class Armory(IEnumerable<EquipmentRecord> pieces, int sequence)
         return equipment;
     }
 
+    public EquipmentRecord AddGrown(
+        long masterEquipmentId,
+        int rarity,
+        int level,
+        int exp,
+        long masterEquipmentMainOptionId,
+        IReadOnlyList<EquipmentSubOption> subOptions,
+        DateTimeOffset at) =>
+        Replace(Add(masterEquipmentId, rarity, masterEquipmentMainOptionId, subOptions, at) with { Level = level, Exp = exp });
+
     private EquipmentRecord Replace(EquipmentRecord after)
     {
         _pieces[IndexOf(after.EquipmentId)] = after;

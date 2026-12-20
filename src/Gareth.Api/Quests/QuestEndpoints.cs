@@ -17,6 +17,8 @@ public static class QuestEndpoints
         var quest = app.MapGroup("/api/quest").WithTags("Quest");
 
         quest.MapPost("/start", StartAsync).WithName("QuestStart");
+        quest.MapPost("/continue", ContinueAsync).WithName("QuestContinue");
+        quest.MapPost("/cancel", CancelAsync).WithName("QuestCancel");
         quest.MapPost("/finish", FinishAsync).WithName("QuestFinish");
         quest.MapPost("/supporter/gets", GetSupportersAsync).WithName("QuestSupporterGets");
 
@@ -46,6 +48,21 @@ public static class QuestEndpoints
             [.. enemies.Select(enemy => WithDrops(enemy, battle.DropsOf(NumberOf(enemy, "enemyId"))))]));
     }
 
+    private static async Task<GameResult> ContinueAsync(HttpRequest httpRequest, IPlayerService playerService)
+    {
+        var outcome = await playerService.ContinueQuestAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+
+        return new GameResult(new QuestContinueResponseViewModel(
+            0, outcome.RemainingContinueCount, new GemStructViewModel(0, outcome.Gems)));
+    }
+
+    private static async Task<GameResult> CancelAsync(HttpRequest httpRequest, IPlayerService playerService)
+    {
+        await playerService.CancelQuestAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+
+        return new GameResult(new QuestCancelResponseViewModel(0));
+    }
+
     private static async Task<GameResult> FinishAsync(
         GameRequest<QuestFinishRequestViewModel> request,
         HttpRequest httpRequest,
@@ -65,7 +82,10 @@ public static class QuestEndpoints
                         .Select(enemy => new QuestEnemyDefeat(enemy.EnemyId, enemy.DefeatCount ?? 0)),
                 ],
                 request.Payload.IsIgnoreExp ?? false,
-                (request.Payload.Characters ?? []).Sum(character => character?.DeadCount ?? 0)));
+                (request.Payload.Characters ?? []).Sum(character => character?.DeadCount ?? 0),
+                (request.Payload.Skills ?? []).Sum(skill => skill?.Count ?? 0),
+                (request.Payload.SpecialAttacks ?? []).Sum(specialAttack => specialAttack?.Count ?? 0),
+                request.Payload.ComboMaxCount ?? 0));
 
         return new GameResult(new QuestFinishResponseViewModel
         {
@@ -82,10 +102,12 @@ public static class QuestEndpoints
             Reward = RewardStructViewModel.Empty.WithRewards(outcome.Granted) with
             {
                 Characters = [.. outcome.GrownCharacters.Select(character =>
-                    CharacterStructViewModel.From(character, outcome.Player.EquipmentIdsOf(character.CharacterId)))],
+                    CharacterStructViewModel.From(character, outcome.Player))],
             },
             DropRewardIds = outcome.DropRewardIds,
             ClearQuestMissionIds = outcome.NewQuestMissionIds,
+            MasterMemoryGemId = outcome.MasterMemoryGemId,
+            Missions = [.. outcome.Missions.Select(MissionStructViewModel.From)],
         });
     }
 

@@ -22,7 +22,7 @@ internal interface IGameDatabaseProvider
 
     Task<bool> InsertPlayerIfAbsentAsync(PlayerDataModel player);
 
-    Task UpdatePlayerAsync(PlayerDataModel player);
+    Task<PlayerSave> UpdatePlayerAsync(PlayerDataModel player);
 
     Task<PlayerDataModel?> GetPlayerByNumberAsync(long number);
 

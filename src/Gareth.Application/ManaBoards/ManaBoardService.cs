@@ -6,22 +6,20 @@ using Gareth.Domain.Providers;
 namespace Gareth.Application.ManaBoards;
 
 internal class ManaBoardService(
-    IPlayerService playerService,
-    IPlayerRepository playerRepository,
-    IMasterDataProvider masterDataProvider) : IManaBoardService
+    IPlayerChanges playerChanges,
+    IMasterDataProvider masterDataProvider,
+    TimeProvider timeProvider) : IManaBoardService
 {
-    public async Task<ManaBoardUnlock> UnlockAsync(
-        string? userId, string characterId, IReadOnlyCollection<long> masterManaBoardPanelIds, bool useGem)
-    {
-        var player = await playerService.GetAsync(userId);
-        var board = masterDataProvider.ManaBoardPanelsOf(player.CharacterOf(characterId).MasterCharacterId);
-        var unlock = player.UnlockManaBoardPanels(characterId, masterManaBoardPanelIds, board, useGem, masterDataProvider);
+    public Task<ManaBoardUnlock> UnlockAsync(
+        string? userId, string characterId, IReadOnlyCollection<long> masterManaBoardPanelIds, bool useGem) =>
+        playerChanges.ApplyAsync(
+            userId,
+            player =>
+            {
+                var board = masterDataProvider.ManaBoardPanelsOf(player.CharacterOf(characterId).MasterCharacterId);
 
-        if (unlock.UnlockedPanelIds.Count > 0)
-        {
-            await playerRepository.UpdateAsync(player);
-        }
-
-        return unlock;
-    }
+                return player.UnlockManaBoardPanels(
+                    characterId, masterManaBoardPanelIds, board, useGem, masterDataProvider, timeProvider.GetUtcNow());
+            },
+            unlock => unlock.UnlockedPanelIds.Count > 0);
 }

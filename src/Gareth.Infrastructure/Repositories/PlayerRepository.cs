@@ -1,5 +1,7 @@
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.MemoryGems;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
@@ -23,7 +25,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         return data is null ? null : Unmap(data);
     }
 
-    public Task UpdateAsync(Player player) => database.UpdatePlayerAsync(Map(player));
+    public async Task<bool> TryUpdateAsync(Player player) => await database.UpdatePlayerAsync(Map(player)) == PlayerSave.Saved;
 
     public async Task<IReadOnlyList<Player>> ListAsync() =>
         [.. (await database.ListPlayersAsync()).Select(Unmap)];
@@ -35,6 +37,19 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         Comment = player.Profile.Comment,
         Gender = (int)player.Profile.Gender,
         FavoriteMasterCharacterId = player.Profile.FavoriteMasterCharacterId,
+        TitleIds = [.. player.Profile.TitleIds],
+        Missions = [.. player.MissionRecords.Select(mission => new MissionDataModel
+        {
+            MasterMissionId = mission.MasterMissionId,
+            Count = mission.Count,
+            Status = (int)mission.Status,
+        })],
+        BingoSheets = [.. player.BingoSheets.Select(sheet => new BingoSheetDataModel
+        {
+            MasterBingoMissionSheetId = sheet.MasterBingoMissionSheetId,
+            LineCount = sheet.LineCount,
+        })],
+        MissionsSeenAt = player.MissionsSeenAt?.ToUnixTimeSeconds(),
         CompletedTutorialIds = [.. player.CompletedTutorialIds],
         Characters = [.. player.Characters.Select(character => new CharacterDataModel
         {
@@ -48,6 +63,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             StatusItems = Map(character.StatusItems),
             StrategyIds = [.. character.StrategyIds],
             IsLocked = character.IsLocked,
+            LimitBreakCount = character.LimitBreakCount,
         })],
         Parties = player.Parties is null ? null : [.. player.Parties.Select(party => new PartyDataModel
         {
@@ -106,6 +122,18 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             RegisteredAt = equipment.RegisteredAt.ToUnixTimeSeconds(),
         })],
         EquipmentSequence = player.EquipmentSeq,
+        MemoryGems = [.. player.MemoryGems.Select(gem => new MemoryGemDataModel
+        {
+            MemoryGemId = gem.MemoryGemId,
+            MasterMemoryGemId = gem.MasterMemoryGemId,
+            Exp = gem.Exp,
+            Level = gem.Level,
+            LimitBreakCount = gem.LimitBreakCount,
+            CharacterId = gem.CharacterId,
+            IsLocked = gem.IsLocked,
+            RegisteredAt = gem.RegisteredAt.ToUnixTimeSeconds(),
+        })],
+        MemoryGemSequence = player.MemoryGemSeq,
         Items = Map(player.Items),
         Points = Map(player.Points),
         ManaBoards = [.. player.ManaBoards.Select(board => new ManaBoardDataModel
@@ -121,6 +149,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
                 EnemyId = enemy.EnemyId,
                 MasterQuestDropIds = [.. enemy.MasterQuestDropIds],
             })],
+            ContinueCount = battle.ContinueCount,
         },
         LastPaidQuestDrops = player.LastPaidQuestDrops is not { } paid ? null : new PaidQuestDropsDataModel
         {
@@ -150,6 +179,8 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             MasterWeaponId = progress.MasterWeaponId,
             StrategyIds = [.. progress.StrategyIds],
             IsLocked = progress.IsLocked,
+            Rarity = progress.Rarity,
+            LimitBreakCount = progress.LimitBreakCount,
         })],
         Stamina = Map(player.StoredStamina),
         EventStamina = Map(player.StoredEventStamina),
@@ -175,6 +206,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             CountedAt = exchange.CountedAt.ToUnixTimeSeconds(),
         })],
         RegisteredAt = player.RegisteredAt.ToUnixTimeSeconds(),
+        Version = player.Version,
     };
 
     private static List<BalanceDataModel> Map(Balances balances) => Map(balances.All);
@@ -206,7 +238,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
 
     private static Player Unmap(PlayerDataModel data) => Player.Reconstitute(
         AccountNumber.From(data.Number),
-        new PlayerProfile(data.Name, data.Comment, (Gender)data.Gender, data.FavoriteMasterCharacterId),
+        new PlayerProfile(data.Name, data.Comment, (Gender)data.Gender, data.FavoriteMasterCharacterId) { TitleIds = data.TitleIds },
         new TutorialLog(data.CompletedTutorialIds),
         GameRegion.FromCode(data.Region) ?? GameRegion.Americas,
         new UserRank(data.RankExp, Math.Max(1, data.RankLevel)),
@@ -235,7 +267,23 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
                 loginBonus.MasterLoginBonusId,
                 loginBonus.LastReceivedLap,
                 loginBonus.LastReceivedDay,
-                DateTimeOffset.FromUnixTimeSeconds(loginBonus.LastReceivedAt)))));
+                DateTimeOffset.FromUnixTimeSeconds(loginBonus.LastReceivedAt)))),
+        new MemoryGemCase(
+            data.MemoryGems.Select(gem => new MemoryGemRecord(
+                gem.MemoryGemId,
+                gem.MasterMemoryGemId,
+                gem.Exp,
+                gem.Level,
+                gem.LimitBreakCount,
+                gem.CharacterId,
+                gem.IsLocked,
+                DateTimeOffset.FromUnixTimeSeconds(gem.RegisteredAt))),
+            data.MemoryGemSequence),
+        new MissionLog(
+            data.Missions.Select(mission => new MissionRecord(mission.MasterMissionId, mission.Count, (MissionStatus)mission.Status)),
+            data.BingoSheets.Select(sheet => new BingoSheetRecord(sheet.MasterBingoMissionSheetId, sheet.LineCount)),
+            data.MissionsSeenAt is { } seenAt ? DateTimeOffset.FromUnixTimeSeconds(seenAt) : null),
+        data.Version);
 
     private static Armory ArmoryOf(PlayerDataModel data) => new(
         data.Equipments.Select(equipment => new EquipmentRecord(
@@ -266,7 +314,8 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             chapter.TreasureChestIds)),
         data.QuestBattle is null ? null : new QuestBattle(
             data.QuestBattle.MasterQuestChapterId,
-            [.. data.QuestBattle.Enemies.Select(enemy => new QuestEnemyDrops(enemy.EnemyId, enemy.MasterQuestDropIds))]),
+            [.. data.QuestBattle.Enemies.Select(enemy => new QuestEnemyDrops(enemy.EnemyId, enemy.MasterQuestDropIds))],
+            data.QuestBattle.ContinueCount),
         data.LastPaidQuestDrops is null
             ? null
             : new PaidQuestDrops(data.LastPaidQuestDrops.MasterQuestChapterId, data.LastPaidQuestDrops.MasterQuestDropIds));
@@ -295,6 +344,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             StatusItems = [.. character.StatusItems.Select(Unmap)],
             StrategyIds = character.StrategyIds,
             IsLocked = character.IsLocked,
+            LimitBreakCount = character.LimitBreakCount,
         }),
         data.StarterCharacters.Select(starter => new CharacterProgress(
             starter.CharacterId, starter.Level, starter.Exp, [.. starter.StatusItems.Select(Unmap)])
@@ -302,6 +352,8 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             MasterWeaponId = starter.MasterWeaponId,
             StrategyIds = starter.StrategyIds,
             IsLocked = starter.IsLocked,
+            Rarity = starter.Rarity,
+            LimitBreakCount = starter.LimitBreakCount,
         }),
         data.CharacterSequence,
         data.Weapons.Select(weapon => new PlayerWeapon(weapon.MasterWeaponId, DateTimeOffset.FromUnixTimeSeconds(weapon.RegisteredAt))),

@@ -1,4 +1,5 @@
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Players;
 
@@ -40,6 +41,30 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
 
         return Battle;
     }
+
+    public QuestBattle Continue(QuestChapterMasterInfo masterInfo)
+    {
+        if (Battle is not { } battle || battle.MasterQuestChapterId != masterInfo.MasterQuestChapterId)
+        {
+            throw new GameException(GameErrorType.QuestNotInProgress, "There is no battle in progress to continue.");
+        }
+
+        if (!masterInfo.CanContinue || battle.ContinueCount >= masterInfo.MaxContinueCount)
+        {
+            throw new GameException(
+                GameErrorType.QuestContinueUnavailable,
+                $"Chapter {masterInfo.MasterQuestChapterId} allows {(masterInfo.CanContinue ? masterInfo.MaxContinueCount : 0)} continues; {battle.ContinueCount} were used.");
+        }
+
+        Battle = battle with { ContinueCount = battle.ContinueCount + 1 };
+
+        return Battle;
+    }
+
+    public void AbandonBattle() => Battle = null;
+
+    public int ContinuesUsedIn(long masterQuestChapterId) =>
+        Battle is { } battle && battle.MasterQuestChapterId == masterQuestChapterId ? battle.ContinueCount : 0;
 
     public (List<QuestDropMasterInfo> Paid, IReadOnlyList<long> Shown) SettleDrops(QuestPlay play, IMasterDataProvider masterDataProvider)
     {
@@ -85,7 +110,8 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         return opened;
     }
 
-    public List<QuestMissionMasterInfo> AchieveMissions(QuestPlay play, QuestChapterMasterInfo masterInfo, IMasterDataProvider masterDataProvider)
+    public List<QuestMissionMasterInfo> AchieveMissions(
+        QuestPlay play, int continues, QuestChapterMasterInfo masterInfo, IMasterDataProvider masterDataProvider)
     {
         var missions = masterDataProvider.QuestMissionsOf(masterInfo.MasterQuestMissionGroupId);
         if (!play.IsCleared || missions.Count == 0)
@@ -96,7 +122,7 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         var record = ChapterAt(play.MasterQuestChapterId);
         var rank = masterDataProvider.FindQuestTimeRank(masterInfo.MasterQuestTimeRankId)?.RankOf(play.ClearTime) ?? 0;
         var achieved = record.ClearedMasterQuestMissionIds
-            .Union(missions.Where(mission => IsAchieved(mission, play, rank)).Select(mission => mission.MasterQuestMissionId))
+            .Union(missions.Where(mission => IsAchieved(mission, play, continues, rank)).Select(mission => mission.MasterQuestMissionId))
             .ToHashSet();
         var tasks = missions.Where(mission => mission.MissionType != (int)QuestMissionType.Complete).ToList();
         if (tasks.Count > 0 && tasks.All(mission => achieved.Contains(mission.MasterQuestMissionId)))
@@ -134,11 +160,11 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
             .OfType<QuestDropMasterInfo>(),
     ];
 
-    private static bool IsAchieved(QuestMissionMasterInfo mission, QuestPlay play, int rank) =>
+    private static bool IsAchieved(QuestMissionMasterInfo mission, QuestPlay play, int continues, int rank) =>
         (QuestMissionType)mission.MissionType switch
         {
             QuestMissionType.ClearRank => rank >= mission.RequiredValue,
-            QuestMissionType.NotContinue => true,
+            QuestMissionType.NotContinue => continues == 0,
             QuestMissionType.DeadCharacter => play.KnockOuts <= mission.RequiredValue,
             _ => false,
         };

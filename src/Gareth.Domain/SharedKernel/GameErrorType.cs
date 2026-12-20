@@ -127,6 +127,66 @@ public enum GameErrorType
     [Description("This character cannot use this weapon.")]
     CharacterWeaponInvalid,
 
+    [Description("The player has no battle in progress.")]
+    QuestNotInProgress,
+
+    [Description("This battle cannot be continued any more.")]
+    QuestContinueUnavailable,
+
+    [Description("The character is locked. Unlock it first.")]
+    CharacterLocked,
+
+    [Description("The character is in a party. Take it out of every party first.")]
+    CharacterInParty,
+
+    [Description("This character cannot be sold or used up.")]
+    CharacterNotRemovable,
+
+    [Description("These characters cannot be used this way.")]
+    CharacterMaterialsInvalid,
+
+    [Description("This character is already at its highest limit break.")]
+    CharacterLimitBreakAtMaximum,
+
+    [Description("This character cannot be evolved now.")]
+    CharacterEvolveUnavailable,
+
+    [Description("This character cannot be awakened now.")]
+    CharacterAwakeUnavailable,
+
+    [Description("Too many characters were chosen at once.")]
+    CharacterSelectionTooLarge,
+
+    [Description("The player does not have this memory gem.")]
+    MemoryGemNotFound,
+
+    [Description("This memory gem is already at its highest level.")]
+    MemoryGemLevelAtMaximum,
+
+    [Description("A refine needs memory gem exp items, and at least one of each kind it names.")]
+    MemoryGemExpItemsInvalid,
+
+    [Description("This memory gem cannot be limit broken with these memory gems.")]
+    MemoryGemMaterialsInvalid,
+
+    [Description("This memory gem is already at its highest limit break.")]
+    MemoryGemLimitBreakAtMaximum,
+
+    [Description("The memory gem is locked. Unlock it first.")]
+    MemoryGemLocked,
+
+    [Description("A character wears this memory gem. Take it off first.")]
+    MemoryGemWorn,
+
+    [Description("Too many memory gems were chosen at once.")]
+    MemoryGemSelectionTooLarge,
+
+    [Description("This bingo sheet does not exist.")]
+    BingoSheetNotFound,
+
     [Description("The server does not have the game data for this. Data built by an older version of Gareth has to be updated.")]
     MasterDataMissing,
+
+    [Description("The player was changed by another request. Try again.")]
+    PlayerChangedConcurrently,
 }

@@ -7,66 +7,26 @@ using Gareth.Domain.Providers;
 namespace Gareth.Application.Equipments;
 
 internal class EquipmentService(
-    IPlayerService playerService,
-    IPlayerRepository playerRepository,
+    IPlayerChanges playerChanges,
     IMasterDataProvider masterDataProvider,
-    IEquipmentSubOptionService subOptionService) : IEquipmentService
+    IEquipmentSubOptionService subOptionService,
+    TimeProvider timeProvider) : IEquipmentService
 {
-    public async Task<EquipmentChange> EquipAsync(string? userId, string characterId, IReadOnlyCollection<string> equipmentIds)
-    {
-        var player = await playerService.GetAsync(userId);
-        var change = player.Equip(characterId, equipmentIds);
-        await playerRepository.UpdateAsync(player);
+    public Task<EquipmentChange> EquipAsync(string? userId, string characterId, IReadOnlyCollection<string> equipmentIds) =>
+        playerChanges.ApplyAsync(userId, player => player.Equip(characterId, equipmentIds));
 
-        return change;
-    }
+    public Task<EquipmentChange> SetWearersAsync(string? userId, IReadOnlyDictionary<string, string> characterIdsByEquipmentId) =>
+        playerChanges.ApplyAsync(userId, player => player.SetWearers(characterIdsByEquipmentId));
 
-    public async Task<EquipmentChange> SetWearersAsync(string? userId, IReadOnlyDictionary<string, string> characterIdsByEquipmentId)
-    {
-        var player = await playerService.GetAsync(userId);
-        var change = player.SetWearers(characterIdsByEquipmentId);
-        await playerRepository.UpdateAsync(player);
+    public Task<EquipmentRecord> SetLockAsync(string? userId, string equipmentId, bool isLocked) =>
+        playerChanges.ApplyAsync(userId, player => player.SetEquipmentLock(equipmentId, isLocked));
 
-        return change;
-    }
+    public Task<EquipmentUpgrade> UpgradeAsync(string? userId, string equipmentId, IReadOnlyCollection<Balance> stones) =>
+        playerChanges.ApplyAsync(userId, player => player.UpgradeEquipment(equipmentId, stones, masterDataProvider, subOptionService, timeProvider.GetUtcNow()));
 
-    public async Task<EquipmentRecord> SetLockAsync(string? userId, string equipmentId, bool isLocked)
-    {
-        var player = await playerService.GetAsync(userId);
-        var equipment = player.SetEquipmentLock(equipmentId, isLocked);
-        await playerRepository.UpdateAsync(player);
+    public Task<EquipmentSale> SellAsync(string? userId, IReadOnlyCollection<string> equipmentIds) =>
+        playerChanges.ApplyAsync(userId, player => player.SellEquipments(equipmentIds, masterDataProvider), sale => sale.Sold.Count > 0);
 
-        return equipment;
-    }
-
-    public async Task<EquipmentUpgrade> UpgradeAsync(string? userId, string equipmentId, IReadOnlyCollection<Balance> stones)
-    {
-        var player = await playerService.GetAsync(userId);
-        var upgrade = player.UpgradeEquipment(equipmentId, stones, masterDataProvider, subOptionService);
-        await playerRepository.UpdateAsync(player);
-
-        return upgrade;
-    }
-
-    public async Task<EquipmentSale> SellAsync(string? userId, IReadOnlyCollection<string> equipmentIds)
-    {
-        var player = await playerService.GetAsync(userId);
-        var sale = player.SellEquipments(equipmentIds, masterDataProvider);
-
-        if (sale.Sold.Count > 0)
-        {
-            await playerRepository.UpdateAsync(player);
-        }
-
-        return sale;
-    }
-
-    public async Task<EquipmentReset> ResetAsync(string? userId, string equipmentId)
-    {
-        var player = await playerService.GetAsync(userId);
-        var reset = player.ResetEquipment(equipmentId, masterDataProvider, subOptionService);
-        await playerRepository.UpdateAsync(player);
-
-        return reset;
-    }
+    public Task<EquipmentReset> ResetAsync(string? userId, string equipmentId) =>
+        playerChanges.ApplyAsync(userId, player => player.ResetEquipment(equipmentId, masterDataProvider, subOptionService));
 }

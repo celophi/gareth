@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Users;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
@@ -53,7 +54,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         RegisteredAt = Defaults.RegisteredAtUnixSeconds,
     };
 
-    private readonly QuestChapterMasterInfo _questChapter =
+    private QuestChapterMasterInfo _questChapter =
         new(ChapterId, EpisodeId, 10, 100, 50, 300, FirstClearRewardGroupId, ClearRewardGroupId, MissionGroupId, TimeRankId);
 
     private List<QuestMissionMasterInfo> _missions = [];
@@ -813,7 +814,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         Saved().StarterCharacters.Should().HaveCount(3).And.OnlyContain(starter => starter.Level == 4 && starter.Exp == 50);
     }
 
-    [Fact(DisplayName = "Quest finish should give no exp when the game asks it to ignore exp")]
+    [Fact(DisplayName = "Quest finish should give no exp, and send the party unchanged, when the game asks it to ignore exp")]
     public async Task Test29()
     {
         Given("a finish that ignores exp");
@@ -822,10 +823,12 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         When("I clear the quest");
         var response = await FinishQuestAsync();
 
-        Then("I expect no unit exp and no characters in the reward");
+        Then("I expect no unit exp, and the party sent unchanged so the results screen shows its levels");
         var body = await response.ReadGameJsonAsync();
         body.GetProperty("unitExp").GetInt32().Should().Be(0);
-        body.GetProperty("reward").GetProperty("characters").GetArrayLength().Should().Be(0);
+        var character = body.GetProperty("reward").GetProperty("characters").EnumerateArray().Single();
+        character.GetProperty("level").GetInt32().Should().Be(1);
+        character.GetProperty("exp").GetInt32().Should().Be(0);
         Saved().StarterCharacters.Should().BeEmpty();
     }
 
@@ -987,7 +990,7 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
     }
 
     [Theory(DisplayName = "Quest finish should judge a mission by ")]
-    [InlineData("the no-continue rule, which a clear always meets", 3, 0, 999, true)]
+    [InlineData("the no-continue rule, met when the battle was not continued", 3, 0, 999, true)]
     [InlineData("an A rank, met at the A time", 1, 3, 60, true)]
     [InlineData("a B rank, not met past the B time", 1, 2, 81, false)]
     [InlineData("a type the server does not judge", 2, 0, 1, false)]
@@ -1005,6 +1008,201 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
         (ids.Count == 1).Should().Be(isAchieved);
     }
 
+    [Fact(DisplayName = "Quest finish should not achieve the no-continue mission when the battle was continued")]
+    public async Task Test39()
+    {
+        Given("a chapter whose one mission is to clear without continuing, and a battle continued once");
+        _missions = [new(RankSMissionId, 3, 0, MissionRewardGroupId)];
+        _player = _player! with { QuestBattle = new QuestBattleDataModel { MasterQuestChapterId = ChapterId, ContinueCount = 1 } };
+
+        When("I clear the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect no mission achieved and the battle ended");
+        IdsOf((await response.ReadGameJsonAsync()).GetProperty("clearQuestMissionIds")).Should().BeEmpty();
+        Saved().QuestBattle.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Quest finish should give the episode's memory gem on the first clear of its last area, and name it for the game's modal")]
+    public async Task Test40()
+    {
+        Given("a chapter that is the last area of an episode with a memory gem");
+        _questChapter = _questChapter with { MasterMemoryGemId = 4001110001 };
+
+        When("I clear it for the first time");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the gem named, sent in the reward, and kept at level 1");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("masterMemoryGemId").GetInt64().Should().Be(4001110001);
+        json.GetProperty("reward").GetProperty("memoryGems").EnumerateArray().Single().GetRawText().Should().Be(
+            $$"""{"memoryGemId":"m00000001","masterMemoryGemId":4001110001,"exp":0,"level":1,"limitBreakCount":0,"characterId":"","isLocked":false,"registeredAt":{{Defaults.UtcNow.ToUnixTimeSeconds()}}}""");
+        Saved().MemoryGems.Should().ContainSingle().Which.MasterMemoryGemId.Should().Be(4001110001);
+    }
+
+    [Fact(DisplayName = "Quest finish should not give the episode's memory gem again when the last area was cleared before")]
+    public async Task Test41()
+    {
+        Given("the last area of an episode with a memory gem, cleared before");
+        _questChapter = _questChapter with { MasterMemoryGemId = 4001110001 };
+        _player = _player! with
+        {
+            QuestChapters = [new QuestChapterDataModel { MasterQuestChapterId = ChapterId, PlayCount = 1, ClearCount = 1, ClearTime = 5000 }],
+        };
+
+        When("I clear it again");
+        var response = await FinishQuestAsync();
+
+        Then("I expect no gem");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("masterMemoryGemId").GetInt64().Should().Be(0);
+        json.GetProperty("reward").GetProperty("memoryGems").GetArrayLength().Should().Be(0);
+        Saved().MemoryGems.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Quest finish should count the clear toward the quest clear missions and send their new progress")]
+    public async Task Test42()
+    {
+        Given("missions for clearing quests, and a training chapter");
+        _masterDataProviderMock.SetUpMissionList();
+        _questChapter = _questChapter with { EpisodeType = 2 };
+
+        When("I clear it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the daily clear and daily training missions cleared, and a bingo cell one clear further");
+        var json = await response.ReadGameJsonAsync();
+        var missions = json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).ToList();
+        missions.Should().Contain(
+        [
+            $$"""{"masterMissionId":{{TestMissionMasterData.DailyQuestClearId}},"progress":1,"status":2}""",
+            $$"""{"masterMissionId":{{TestMissionMasterData.DailyEpisodeClearId}},"progress":1,"status":2}""",
+            $$"""{"masterMissionId":{{TestMissionMasterData.FirstCellMissionId}},"progress":1,"status":1}""",
+        ]);
+        Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.DailyQuestClearId && mission.Count == 1);
+    }
+
+    [Fact(DisplayName = "Quest finish should not count a quest that was not cleared")]
+    public async Task Test43()
+    {
+        Given("missions for clearing quests");
+        _masterDataProviderMock.SetUpMissionList();
+
+        When("I finish the quest without clearing it");
+        _request.IsCleared = false;
+        var response = await FinishQuestAsync();
+
+        Then("I expect no quest clear mission sent");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("missions").EnumerateArray()
+            .Select(mission => mission.GetProperty("masterMissionId").GetInt64())
+            .Should().NotContain(TestMissionMasterData.DailyQuestClearId);
+    }
+
+    [Fact(DisplayName = "Quest finish should put the episode's memory gem in the gift box, still named, when the gem box is full")]
+    public async Task Test44()
+    {
+        Given("the last area of an episode with a memory gem, and a player whose gem box of 1 is full");
+        _questChapter = _questChapter with { MasterMemoryGemId = 4001110001 };
+        _masterDataProviderMock
+            .Setup(a => a.DefineValueOf("MEMORY_GEM_MAX_POSSESSION_COUNT_DEFAULT"))
+            .Returns(1);
+        _player = _player! with { MemoryGems = [new MemoryGemDataModel { MemoryGemId = "m00000001", MasterMemoryGemId = 4001000001 }] };
+
+        When("I clear it for the first time");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the gem named, no gem kept, and the gem sent as a gift");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("masterMemoryGemId").GetInt64().Should().Be(4001110001);
+        json.GetProperty("reward").GetProperty("memoryGems").GetArrayLength().Should().Be(0);
+        var gift = json.GetProperty("reward").GetProperty("gifts").EnumerateArray().Single();
+        gift.GetProperty("rewardType").GetInt32().Should().Be(QuestRewardMasterInfo.MemoryGemRewardType);
+        gift.GetProperty("itemId").GetInt64().Should().Be(4001110001);
+
+        Then("I expect the gift saved and the gem box unchanged");
+        Saved().MemoryGems.Should().ContainSingle();
+        Saved().Gifts.Should().ContainSingle().Which.ItemId.Should().Be(4001110001);
+    }
+
+    [Fact(DisplayName = "Quest finish should send the party unchanged when the quest is lost, so the results screen shows its levels")]
+    public async Task Test45()
+    {
+        Given("a lost quest");
+        _request.IsCleared = false;
+
+        When("I finish it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the party's character at its own level and exp, with no exp given");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("unitExp").GetInt32().Should().Be(0);
+        var character = body.GetProperty("reward").GetProperty("characters").EnumerateArray().Single();
+        character.GetProperty("level").GetInt32().Should().Be(1);
+        character.GetProperty("exp").GetInt32().Should().Be(0);
+    }
+
+    [Fact(DisplayName = "Quest finish should count skills and special attacks toward the battle missions, and keep a better combo")]
+    public async Task Test46()
+    {
+        Given("battle missions, a best combo of 60 so far, and a battle with 5 skills, 4 special attacks and a 120-hit combo");
+        _masterDataProviderMock.SetUpMissionList();
+        _player = _player! with { Missions = [TestMissionMasterData.Record(TestMissionMasterData.MaxComboMissionId, 60, MissionStatus.Progress)] };
+        _request.Skills = [SkillLog(3), SkillLog(2)];
+        _request.SpecialAttacks = [SkillLog(4)];
+        _request.ComboMaxCount = 120;
+
+        When("I clear it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the skill and special attack missions counted, and the combo mission cleared, shown at its goal");
+        var json = await response.ReadGameJsonAsync();
+        var missions = json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).ToList();
+        missions.Should().Contain(
+        [
+            $$"""{"masterMissionId":{{TestMissionMasterData.SkillMissionId}},"progress":5,"status":1}""",
+            $$"""{"masterMissionId":{{TestMissionMasterData.SpecialAttackMissionId}},"progress":4,"status":1}""",
+            $$"""{"masterMissionId":{{TestMissionMasterData.MaxComboMissionId}},"progress":100,"status":2}""",
+        ]);
+        Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.MaxComboMissionId && mission.Count == 120);
+    }
+
+    [Fact(DisplayName = "Quest finish should keep the best combo when a battle's combo is lower")]
+    public async Task Test47()
+    {
+        Given("a best combo of 60 so far, and a battle with a 40-hit combo");
+        _masterDataProviderMock.SetUpMissionList();
+        _player = _player! with { Missions = [TestMissionMasterData.Record(TestMissionMasterData.MaxComboMissionId, 60, MissionStatus.Progress)] };
+        _request.ComboMaxCount = 40;
+
+        When("I clear it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the combo mission not sent, and still at 60");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("missions").EnumerateArray()
+            .Select(mission => mission.GetProperty("masterMissionId").GetInt64())
+            .Should().NotContain(TestMissionMasterData.MaxComboMissionId);
+        Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.MaxComboMissionId && mission.Count == 60);
+    }
+
+    [Fact(DisplayName = "Quest finish should count a lost battle's special attacks")]
+    public async Task Test48()
+    {
+        Given("battle missions, and a lost battle with 2 special attacks");
+        _masterDataProviderMock.SetUpMissionList();
+        _request.IsCleared = false;
+        _request.SpecialAttacks = [SkillLog(2)];
+
+        When("I finish it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the special attack mission at 2");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText())
+            .Should().Contain($$"""{"masterMissionId":{{TestMissionMasterData.SpecialAttackMissionId}},"progress":2,"status":1}""");
+    }
+
     #region Helpers
 
     private void UseStoryMissions() =>
@@ -1015,6 +1213,9 @@ public class QuestFinishSpecification : IClassFixture<WebApplicationFactoryFixtu
             new(NoKnockOutMissionId, 4, 0, MissionRewardGroupId),
             new(OneKnockOutMissionId, 4, 1, MissionRewardGroupId),
         ];
+
+    private static JsonNode SkillLog(int count) =>
+        new JsonObject { ["skillId"] = 1, ["count"] = count };
 
     private static JsonNode CharacterLog(int deadCount) =>
         new JsonObject { ["characterId"] = "c00000001", ["deadCount"] = deadCount, ["damage"] = 120 };

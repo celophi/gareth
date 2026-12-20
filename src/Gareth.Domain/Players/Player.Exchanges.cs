@@ -18,7 +18,7 @@ public sealed partial class Player
 
         var rewards = masterDataProvider.QuestRewardsOf(item.MasterRewardGroupId);
         if (rewards.Any(reward => reward.RewardType is not (CharacterRewardType or QuestRewardMasterInfo.GemRewardType
-                or QuestRewardMasterInfo.ItemRewardType or QuestRewardMasterInfo.WeaponRewardType
+                or QuestRewardMasterInfo.ItemRewardType or QuestRewardMasterInfo.MemoryGemRewardType or QuestRewardMasterInfo.WeaponRewardType
                 or QuestRewardMasterInfo.PointRewardType)))
         {
             throw new GameException(
@@ -44,6 +44,7 @@ public sealed partial class Player
             [.. rewards.Where(reward => reward.RewardType != CharacterRewardType).Select(reward => reward with { Quantity = reward.Quantity * count })],
             [],
             0,
+            masterDataProvider,
             now);
 
         var record = _exchangeLedger.Record(item, exchanged + count, now);
@@ -51,12 +52,13 @@ public sealed partial class Player
         return new ExchangeOutcome(
             record,
             characters,
-            gifts,
+            [.. gifts, .. granted.Gifts],
             [.. granted.Items, .. spent.Where(_ => item.ConsumeType == ExchangeItemMasterInfo.ItemConsumeType)],
             [.. granted.Points, .. spent.Where(_ => item.ConsumeType == ExchangeItemMasterInfo.PointConsumeType)],
             granted.Gems ?? (item.ConsumeType == ExchangeItemMasterInfo.GemConsumeType ? Gems : null))
         {
             Weapons = granted.Weapons,
+            MemoryGems = granted.MemoryGems,
         };
     }
 

@@ -26,6 +26,10 @@ public interface IPlayerService
     Task<(Player Player, QuestChapterView QuestChapter, QuestBattle Battle)> StartQuestAsync(
         string? userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, bool isRetry, bool chargesStamina);
 
+    Task<QuestContinueOutcome> ContinueQuestAsync(string? userId);
+
+    Task CancelQuestAsync(string? userId);
+
     Task<QuestFinishOutcome> FinishQuestAsync(string? userId, QuestPlay play);
 
     Task<(UserStatus UserStatus, IReadOnlyList<Party> Parties)> SetPartiesAsync(

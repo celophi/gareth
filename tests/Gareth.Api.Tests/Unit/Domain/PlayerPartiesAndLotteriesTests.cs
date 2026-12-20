@@ -1,5 +1,7 @@
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.MemoryGems;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
 using Gareth.Domain.SharedKernel;
 
@@ -27,7 +29,7 @@ public class PlayerPartiesAndLotteriesTests
             GiftBox.Empty,
             new LotteryBook([]),
             ExchangeLedger.Empty,
-            LoginBonusCalendar.Empty);
+            LoginBonusCalendar.Empty, MemoryGemCase.Empty, MissionLog.Empty);
 
     [Fact(DisplayName = "Setting no parties should keep the parties the player already has")]
     public void Test1()

@@ -7,6 +7,8 @@ using Gareth.Application.Inventories;
 using Gareth.Application.LoginBonuses;
 using Gareth.Application.Lotteries;
 using Gareth.Application.ManaBoards;
+using Gareth.Application.MemoryGems;
+using Gareth.Application.Missions;
 using Gareth.Application.Operations;
 using Gareth.Application.Players;
 using Gareth.Domain;
@@ -20,8 +22,10 @@ public static class DependencyInjection
         services
             .AddDomain()
             .AddTransient<IIdentityService, IdentityService>()
+            .AddTransient<IPlayerChanges, PlayerChanges>()
             .AddTransient<IPlayerService, PlayerService>()
             .AddTransient<IEquipmentService, EquipmentService>()
+            .AddTransient<IMemoryGemService, MemoryGemService>()
             .AddTransient<IItemService, ItemService>()
             .AddTransient<IManaBoardService, ManaBoardService>()
             .AddTransient<ILotteryService, LotteryService>()
@@ -29,6 +33,7 @@ public static class DependencyInjection
             .AddTransient<IGiftService, GiftService>()
             .AddTransient<ICharacterService, CharacterService>()
             .AddTransient<ILoginBonusService, LoginBonusService>()
+            .AddTransient<IMissionService, MissionService>()
             .AddTransient<IAccountOverviewService, AccountOverviewService>()
             .AddTransient<IRequestLogService, RequestLogService>();
 }
