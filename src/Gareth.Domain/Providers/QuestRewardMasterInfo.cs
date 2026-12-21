@@ -14,5 +14,5 @@ public sealed record QuestRewardMasterInfo(
     public bool IsLotteryEquipment => RewardType == RewardType.LotteryEquipment;
 
     public bool IsKept => RewardType is RewardType.Gem or RewardType.Item or RewardType.MemoryGem or RewardType.LotteryEquipment
-        or RewardType.Weapon or RewardType.Point;
+        or RewardType.Weapon or RewardType.Point or RewardType.Character;
 }

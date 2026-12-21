@@ -38,6 +38,10 @@ internal class PlayerService(
         await playerRepository.GetByNumberAsync(userId.AccountNumber)
             ?? throw new GameException(GameErrorType.PlayerNotFound);
 
+    public async Task<Player> GetProfileAsync(long targetUserId) =>
+        (UserId.From(targetUserId) is { } userId ? await playerRepository.GetByNumberAsync(userId.AccountNumber) : null)
+            ?? throw new GameException(GameErrorType.ProfileNotFound, $"No player has user id {targetUserId}.");
+
     public async Task<int> GemsOfAsync(AccountNumber number) =>
         (await playerRepository.GetByNumberAsync(number))?.Gems ?? 0;
 
@@ -99,6 +103,8 @@ internal class PlayerService(
     public IReadOnlyList<PlayerWeapon> WeaponsOf(Player player) => player.Weapons;
 
     public IReadOnlyList<WeaponLevel> WeaponLevelsOf(Player player) => player.WeaponLevels(masterDataProvider);
+
+    public IReadOnlyList<LinkLevel> LinkLevelsOf(Player player) => player.LinkLevels(masterDataProvider);
 
     public IReadOnlyList<AbyssRecord> AbyssesOf(Player player) => player.AbyssRecords(masterDataProvider, timeProvider.GetUtcNow());
 

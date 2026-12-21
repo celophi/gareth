@@ -25,7 +25,9 @@ public static class ClientErrorCodes
     public const int Lottery = 17000001;
     public const int Mission = 18000001;
     public const int Exchange = 19000001;
+    public const int UserNotFound = 20000001;
     public const int GiftDoesNotExists = 21000001;
+    public const int CodeNotExists = 22000001;
     public const int Abyss = 24000001;
     public const int TitleBack = 8000001;
 
@@ -64,6 +66,8 @@ public static class ClientErrorCodes
         [GameErrorType.AbyssNoChallengeLeft] = Abyss,
         [GameErrorType.AbyssRecoveryLimit] = Abyss,
         [GameErrorType.GameDateChanged] = TitleBack,
+        [GameErrorType.ProfileNotFound] = UserNotFound,
+        [GameErrorType.SerialCodeNotFound] = CodeNotExists,
     }.ToFrozenDictionary();
 
     private static readonly FrozenSet<GameErrorType> NotGameRequests = new HashSet<GameErrorType>

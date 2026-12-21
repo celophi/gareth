@@ -19,4 +19,8 @@ public interface ICharacterService
     Task<CharacterSale> SellAsync(UserId userId, IReadOnlyCollection<string> characterIds);
 
     Task<CharacterSet> SetAsync(UserId userId, IReadOnlyList<CharacterChange> changes);
+
+    Task<LinkLevelReceipt> ReceiveLinkLevelsAsync(UserId userId, long? masterIdentityId);
+
+    Task<IReadOnlyList<LinkLevel>> ConfirmLinkLevelsAsync(UserId userId, IReadOnlyList<long> masterIdentityIds);
 }

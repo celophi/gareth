@@ -220,7 +220,7 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
             "parties", "selectedPartyId", "multiParties", "selectedMultiPartyId", "supportSlots", "questChapters", "lotteries", "characterSequence", "equipments", "equipmentSequence",
             "memoryGems", "memoryGemSequence", "items", "points", "manaBoards", "questBattle", "lastPaidQuestDrops", "loginBonuses", "gems", "exchanges", "region", "extendCharacterCount",
             "extendMemoryGemCount", "extendEquipmentCount", "gifts", "starterCharacters", "rankExp", "rankLevel", "weapons", "stamina", "eventStamina", "registeredAt", "missions", "bingoSheets", "missionsSeenAt",
-            "titleIds", "abysses", "episodeTickets", "rankings", "rankingParties", "version");
+            "titleIds", "abysses", "episodeTickets", "rankings", "rankingParties", "linkLevels", "weaponLevels", "version");
         document["_id"].AsInt64.Should().Be(1);
         document["items"].AsBsonArray.Single().AsBsonDocument.Names.Should().Equal("masterId", "quantity");
     }
@@ -340,6 +340,102 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         ranked.Rankings.Should().ContainSingle().Which.Best!.TotalScore.Should().Be(9000);
         ranked.Equipments.Should().BeEmpty();
         ranked.Items.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should move an account to a new number and keep its uuid")]
+    public async Task Test20()
+    {
+        Given("an account is stored under number 1");
+        await _database.InsertAccountAsync(_account);
+
+        When("I move it to number 7");
+        await _database.MoveAccountAsync(1, _account with { Number = 7 });
+
+        Then("I expect the uuid to find it under number 7 only");
+        (await _database.GetAccountByUuidAsync(_account.Uuid)).Should().BeEquivalentTo(_account with { Number = 7 });
+        (await _database.GetAccountByNumberAsync(1)).Should().BeNull();
+        (await _database.CountAccountsAsync()).Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should replace an account under its number with a new uuid and key")]
+    public async Task Test21()
+    {
+        Given("an account is stored under number 1");
+        await _database.InsertAccountAsync(_account);
+
+        When("I replace it with the new phone's uuid and key");
+        var transferred = _account with { Uuid = "11111111222233334444555555555555", DeviceId = "new-phone" };
+        await _database.ReplaceAccountAsync(transferred);
+
+        Then("I expect the new uuid to find it and the old one not to");
+        (await _database.GetAccountByUuidAsync(transferred.Uuid)).Should().BeEquivalentTo(transferred);
+        (await _database.GetAccountByUuidAsync(_account.Uuid)).Should().BeNull();
+        (await _database.CountAccountsAsync()).Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should add an account on replace when its number has none")]
+    public async Task Test22()
+    {
+        When("I replace an account that is not stored");
+        await _database.ReplaceAccountAsync(_account);
+
+        Then("I expect it stored");
+        (await _database.GetAccountByNumberAsync(_account.Number)).Should().BeEquivalentTo(_account);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should find a data transfer by number, code and token")]
+    public async Task Test23()
+    {
+        Given("a verified data transfer is stored");
+        var transfer = new DataTransferDataModel
+        {
+            Number = 3,
+            Code = "DCBAFEHGJKLM",
+            IssuedAt = Defaults.UtcNowUnixSeconds,
+            PasswordHash = "salt:hash",
+            FailedTries = 1,
+            Token = "token-1",
+            TransferUuid = "11111111222233334444555555555555",
+            VerifiedAt = Defaults.UtcNowUnixSeconds,
+        };
+        await _database.SaveDataTransferAsync(transfer);
+
+        When("I look it up three ways");
+        var byNumber = await _database.GetDataTransferByNumberAsync(3);
+        var byCode = await _database.GetDataTransferByCodeAsync("DCBAFEHGJKLM");
+        var byToken = await _database.GetDataTransferByTokenAsync("token-1");
+
+        Then("I expect the same transfer each time");
+        byNumber.Should().BeEquivalentTo(transfer);
+        byCode.Should().BeEquivalentTo(transfer);
+        byToken.Should().BeEquivalentTo(transfer);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should delete a data transfer by number")]
+    public async Task Test24()
+    {
+        Given("a data transfer is stored for number 3");
+        await _database.SaveDataTransferAsync(new DataTransferDataModel { Number = 3, Code = "DCBAFEHGJKLM" });
+
+        When("I delete it");
+        await _database.DeleteDataTransferAsync(3);
+
+        Then("I expect it gone");
+        (await _database.GetDataTransferByNumberAsync(3)).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should keep one data transfer per number, replacing the older code")]
+    public async Task Test25()
+    {
+        Given("a data transfer is stored for number 3");
+        await _database.SaveDataTransferAsync(new DataTransferDataModel { Number = 3, Code = "OLDCODE00000" });
+
+        When("I save a renewed code for number 3");
+        await _database.SaveDataTransferAsync(new DataTransferDataModel { Number = 3, Code = "NEWCODE00000" });
+
+        Then("I expect only the new code to be found");
+        (await _database.GetDataTransferByCodeAsync("OLDCODE00000")).Should().BeNull();
+        (await _database.GetDataTransferByNumberAsync(3))!.Code.Should().Be("NEWCODE00000");
     }
 
     private IMongoCollection<BsonDocument> PlayersCollection()

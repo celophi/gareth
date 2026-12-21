@@ -62,4 +62,8 @@ public sealed record PlayerParts
     public required EpisodeTicketBook TicketBook { get; init; }
 
     public required RankingLog RankingLog { get; init; }
+
+    public required LinkLevelBook LinkLevelBook { get; init; }
+
+    public required WeaponLevelBook WeaponLevelBook { get; init; }
 }

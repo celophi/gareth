@@ -14,12 +14,16 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public const string SettingsCollectionName = "settings";
     public const string CalendarSettingId = "calendar";
     public const string UuidIndexName = "uuid_unique";
+    public const string DataTransfersCollectionName = "transfers";
+    public const string TransferCodeIndexName = "code_unique";
+    public const string TransferTokenIndexName = "token";
 
     private readonly MongoClient _client;
     private readonly IMongoCollection<AccountDataModel> _accounts;
     private readonly IMongoCollection<PlayerDataModel> _players;
     private readonly IMongoCollection<CounterDataModel> _counters;
     private readonly IMongoCollection<CalendarDataModel> _settings;
+    private readonly IMongoCollection<DataTransferDataModel> _transfers;
 
     public MongoGameDatabaseProvider(string connectionString)
     {
@@ -33,6 +37,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         _players = database.GetCollection<PlayerDataModel>(PlayersCollectionName);
         _counters = database.GetCollection<CounterDataModel>(CountersCollectionName);
         _settings = database.GetCollection<CalendarDataModel>(SettingsCollectionName);
+        _transfers = database.GetCollection<DataTransferDataModel>(DataTransfersCollectionName);
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -42,6 +47,16 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
                 Builders<AccountDataModel>.IndexKeys.Ascending(account => account.Uuid),
                 new CreateIndexOptions { Unique = true, Name = UuidIndexName }),
             cancellationToken: cancellationToken);
+        await _transfers.Indexes.CreateManyAsync(
+            [
+                new CreateIndexModel<DataTransferDataModel>(
+                    Builders<DataTransferDataModel>.IndexKeys.Ascending(transfer => transfer.Code),
+                    new CreateIndexOptions { Unique = true, Name = TransferCodeIndexName }),
+                new CreateIndexModel<DataTransferDataModel>(
+                    Builders<DataTransferDataModel>.IndexKeys.Ascending(transfer => transfer.Token),
+                    new CreateIndexOptions { Name = TransferTokenIndexName }),
+            ],
+            cancellationToken);
     }
 
     public async Task<long> NextAccountNumberAsync()
@@ -64,6 +79,33 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         new UpdateOptions { IsUpsert = true });
 
     public Task InsertAccountAsync(AccountDataModel account) => _accounts.InsertOneAsync(account);
+
+    public async Task MoveAccountAsync(long from, AccountDataModel account)
+    {
+        await _accounts.DeleteOneAsync(existing => existing.Number == from);
+        await _accounts.InsertOneAsync(account);
+    }
+
+    public Task ReplaceAccountAsync(AccountDataModel account) => _accounts.ReplaceOneAsync(
+        existing => existing.Number == account.Number,
+        account,
+        new ReplaceOptions { IsUpsert = true });
+
+    public async Task<DataTransferDataModel?> GetDataTransferByNumberAsync(long number) =>
+        await _transfers.Find(transfer => transfer.Number == number).FirstOrDefaultAsync();
+
+    public async Task<DataTransferDataModel?> GetDataTransferByCodeAsync(string code) =>
+        await _transfers.Find(transfer => transfer.Code == code).FirstOrDefaultAsync();
+
+    public async Task<DataTransferDataModel?> GetDataTransferByTokenAsync(string token) =>
+        await _transfers.Find(transfer => transfer.Token == token).FirstOrDefaultAsync();
+
+    public Task SaveDataTransferAsync(DataTransferDataModel transfer) => _transfers.ReplaceOneAsync(
+        existing => existing.Number == transfer.Number,
+        transfer,
+        new ReplaceOptions { IsUpsert = true });
+
+    public Task DeleteDataTransferAsync(long number) => _transfers.DeleteOneAsync(transfer => transfer.Number == number);
 
     public async Task<AccountDataModel?> GetAccountByUuidAsync(string uuid) =>
         await _accounts.Find(account => account.Uuid == uuid).FirstOrDefaultAsync();

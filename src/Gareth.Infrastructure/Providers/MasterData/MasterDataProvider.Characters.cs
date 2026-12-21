@@ -43,7 +43,7 @@ internal sealed partial class MasterDataProvider
 
     public WeaponMasterInfo? FindWeapon(long masterWeaponId) => weapons.GetValueOrDefault(masterWeaponId);
 
-    public IEnumerable<int> WeaponTypes() => weapons.Values.Select(weapon => weapon.WeaponType).Distinct().Order();
+    public IEnumerable<int> WeaponTypes() => weaponLevels.Keys.Union(weapons.Values.Select(weapon => weapon.WeaponType)).Order();
 
     private const int LanceWeaponType = 8;
 

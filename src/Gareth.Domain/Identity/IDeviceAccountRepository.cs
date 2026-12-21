@@ -10,6 +10,10 @@ public interface IDeviceAccountRepository
 
     Task AddAsync(DeviceAccount account);
 
+    Task MoveAsync(AccountNumber from, DeviceAccount moved);
+
+    Task ReplaceAsync(DeviceAccount account);
+
     Task<DeviceAccount?> GetByUuidAsync(GglUuid uuid);
 
     Task<DeviceAccount?> GetByNumberAsync(AccountNumber number);

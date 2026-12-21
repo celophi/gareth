@@ -351,6 +351,7 @@ public sealed class PrepareCommandTests : IDisposable
             ["MasterMemoryGemSellPrice"] = 3,
             ["MasterQuestEpisode"] = 82,
             ["MasterQuestCampaign"] = 83,
+            ["MasterQuestBonus"] = 84,
             ["MasterStaminaProduct"] = 20,
             ["MasterStaminaItem"] = 4,
             ["MasterEquipmentReset"] = 18,
@@ -381,6 +382,8 @@ public sealed class PrepareCommandTests : IDisposable
             ["MasterEvent"] = 9,
             ["MasterEventRankingScore"] = 45,
             ["MasterEventRankingReward"] = 99,
+            ["MasterUserLinkLevel"] = 980,
+            ["MasterUserWeaponLevel"] = 1320,
         });
         check.IsComplete.Should().BeTrue(check.Describe());
         check.Files.Should().HaveCount(9985).And.OnlyHaveUniqueItems(file => file.DownloadPath);

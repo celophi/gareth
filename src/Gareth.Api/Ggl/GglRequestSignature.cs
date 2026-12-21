@@ -20,11 +20,27 @@ public static class GglRequestSignature
         var path = request.HttpContext.Features.GetRequiredFeature<PathAsSent>().Value;
         var bodyHash = Convert.ToBase64String(await SHA1.HashDataAsync(request.Body, request.HttpContext.RequestAborted));
 
+        (string Path, IReadOnlyDictionary<string, string> Parameters)[] signedForms = request.QueryString.HasValue
+            ? [(path, parameters), (path, WithQuery(parameters, request.Query)), (path + request.QueryString.Value, parameters)]
+            : [(path, parameters)];
+
         return new RequestSignature(
             parameters.GetValueOrDefault(OAuthHeader.SignatureParameter),
             parameters.GetValueOrDefault(OAuthHeader.BodyHashParameter) == bodyHash
-                ? [.. ClientSchemes.Select(scheme => ContentOf(request.Method, $"{scheme}://{request.Host.Value}{path}", parameters))]
+                ? [.. signedForms.SelectMany(form => ClientSchemes.Select(scheme =>
+                    ContentOf(request.Method, $"{scheme}://{request.Host.Value}{form.Path}", form.Parameters)))]
                 : []);
+    }
+
+    private static Dictionary<string, string> WithQuery(IReadOnlyDictionary<string, string> parameters, IQueryCollection query)
+    {
+        var signed = new Dictionary<string, string>(parameters, StringComparer.Ordinal);
+        foreach (var (key, value) in query)
+        {
+            signed[key] = value.ToString();
+        }
+
+        return signed;
     }
 
     public static byte[] ContentOf(string method, string url, IReadOnlyDictionary<string, string> parameters)

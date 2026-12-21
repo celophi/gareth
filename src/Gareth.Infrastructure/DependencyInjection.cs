@@ -30,6 +30,7 @@ public static class DependencyInjection
 
         services
             .AddTransient<IDeviceAccountRepository, DeviceAccountRepository>()
+            .AddTransient<IDataTransferRepository, DataTransferRepository>()
             .AddTransient<IPlayerRepository, PlayerRepository>()
             .AddTransient<IRequestLogRepository, RequestLogRepository>();
 

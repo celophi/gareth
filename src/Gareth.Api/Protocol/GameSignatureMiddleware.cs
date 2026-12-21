@@ -9,10 +9,15 @@ public sealed class GameSignatureMiddleware(RequestDelegate next)
     public async Task InvokeAsync(
         HttpContext context,
         IIdentityService identityService,
+        IDataTransferService dataTransferService,
         ICalendarService calendarService,
         RequestCalendar requestCalendar)
     {
-        if (context.Request.Path.StartsWithSegments("/api"))
+        if (context.GetEndpoint()?.Metadata.GetMetadata<TransfersInMetadata>() is not null)
+        {
+            await dataTransferService.EnsureVerifiedAsync(GameSender.AccountNumberOf(context.Request));
+        }
+        else if (context.Request.Path.StartsWithSegments("/api"))
         {
             await AuthenticateAsync(context, identityService, calendarService, requestCalendar);
         }

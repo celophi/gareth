@@ -39,7 +39,7 @@ They follow the game client's own names.
 | **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one for every element |
 | **Balance** | Inventories | The total a player has of one item or point. Responses to the client carry balances, not the amount that was just gained |
 | **Wallet** | Inventories | A player's gems, items and points, and the rules for spending them: it refuses what the player can't pay before taking anything |
-| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar, memory gem case, mission log, abyss log, episode ticket book, ranking log and tutorial log |
+| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar, memory gem case, mission log, abyss log, episode ticket book, ranking log, tutorial log, link level book and weapon level book |
 | **Tutorial log** | Tutorials | A player's completed tutorials. It only grows: completing tutorials adds the new ids and reports which were new |
 | **Armory** | Equipments | A player's equipment pieces and the next piece number, with the rules for locking, upgrading, resetting and selling a piece |
 | **Roster** | Characters | A player's characters (the three starters' progress and the others), the next character number, kept weapons and mana boards, with the rules for experience, serums, weapon changes and panels |
@@ -85,3 +85,12 @@ They follow the game client's own names.
 | **Ranking board** | Rankings | Every player's best run in one ranked event, highest score first, an earlier run first on a tie |
 | **Lottery** | Gacha (planned) | A gacha banner. A draw picks rewards by the lottery's rate groups |
 | **Request record** | Operations | One logged client request: time, method, path, status, duration and player id |
+| **Link level** | Characters | How close the player is to one character identity, which the game shows as *Character Bonds*. It grows as that character fights, and each level has a reward the player collects |
+| **Link level book** | Characters | A player's link levels, with the rules for gaining bond experience in battle and collecting level rewards once |
+| **Weapon level** | Characters | The player's skill with one kind of weapon, such as Sword or Staff, shown on the *Profile* screen. It gains experience when allies using that kind of weapon win a battle |
+| **Weapon level book** | Characters | A player's weapon levels, with the rule for gaining experience and levelling up |
+| **Event points** | Quests | The point an event's quests pay, spent at its *EP Trader*. A clear pays a bonus for its clear rank and for each bonus ally in the party |
+| **Bonus ally** | Quests | An ally that raises the event points an event's quest pays, at the limit break count the event names. The game shows the total on the party screen |
+| **Drop trials** | Quests | How many times each enemy drop group is rolled. A campaign can raise it, so the *Stat Serum* quests roll twice |
+| **Data transfer** | Identity | Moving a player to another phone. The old phone gets a transfer code and sets a password; the new phone enters both, and the player's device account then takes the new phone's key |
+| **Transfer code** | Identity | The 12-character code a player's data transfer is found by. It is locked after five wrong passwords, and is used up by the transfer or by deleting the user data |

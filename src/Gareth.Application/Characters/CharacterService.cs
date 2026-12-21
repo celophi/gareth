@@ -18,6 +18,12 @@ internal class CharacterService(
     public Task<CharacterGrowth> EvolveAsync(UserId userId, string characterId, IReadOnlyCollection<string> materialIds) =>
         playerChanges.ApplyAsync(userId, player => player.EvolveCharacter(characterId, materialIds, masterDataProvider, timeProvider.GetUtcNow()));
 
+    public Task<LinkLevelReceipt> ReceiveLinkLevelsAsync(UserId userId, long? masterIdentityId) =>
+        playerChanges.ApplyAsync(userId, player => player.ReceiveLinkLevels(masterIdentityId, masterDataProvider, timeProvider.GetUtcNow()));
+
+    public Task<IReadOnlyList<LinkLevel>> ConfirmLinkLevelsAsync(UserId userId, IReadOnlyList<long> masterIdentityIds) =>
+        playerChanges.ApplyAsync(userId, player => player.ConfirmLinkLevels(masterIdentityIds));
+
     public Task<CharacterGrowth> AwakeAsync(UserId userId, string characterId) =>
         playerChanges.ApplyAsync(userId, player => player.AwakeCharacter(characterId, masterDataProvider, timeProvider.GetUtcNow()));
 

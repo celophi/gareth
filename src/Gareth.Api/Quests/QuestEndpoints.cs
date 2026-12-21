@@ -5,6 +5,7 @@ using Gareth.Api.Protocol;
 using Gareth.Application.Players;
 using Gareth.Application.Rankings;
 using Gareth.Domain.Quests;
+using Gareth.Domain.SharedKernel;
 using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Quests;
@@ -23,8 +24,21 @@ public static class QuestEndpoints
         quest.MapPost("/multi/gets", () => new GameResult(new QuestMultiGetsResponseViewModel(0, []))).WithName("QuestMultiGets");
         quest.MapPost("/multi/join", () => new GameResult(new QuestMultiJoinResponseViewModel(MultiJoinNotFoundCode, null))).WithName("QuestMultiJoin");
 
+        quest.MapPost("/episodeticket/charge", RefuseTries).WithName("QuestEpisodeTicketCharge");
+        quest.MapPost("/unlock", RefuseUnlock).WithName("QuestUnlock");
+
         return quest;
     }
+
+    private static GameResult RefuseTries(GameRequest<QuestEpisodeRequestViewModel> request) =>
+        throw new GameException(
+            GameErrorType.EpisodeTriesNotForSale,
+            $"Tries for quest episode {request.Payload.MasterQuestEpisodeId} cannot be bought.");
+
+    private static GameResult RefuseUnlock(GameRequest<QuestEpisodeRequestViewModel> request) =>
+        throw new GameException(
+            GameErrorType.EpisodeUnlockUnavailable,
+            $"Quest episode {request.Payload.MasterQuestEpisodeId} cannot be unlocked with items.");
 
     private static async Task<GameResult> StartAsync(
         GameRequest<QuestStartRequestViewModel> request,
@@ -99,6 +113,12 @@ public static class QuestEndpoints
         {
             Code = 0,
             IsFirstCleared = outcome.IsFirstCleared,
+            ClearTimeRank = outcome.ClearTimeRank,
+            IsClearTimeRankUp = outcome.IsClearTimeRankUp,
+            BonusNormalEventPoint = outcome.EventPoints.RankNormal,
+            BonusHardEventPoint = outcome.EventPoints.RankHard,
+            SpecialBonusNormalEventPoint = outcome.EventPoints.CharacterNormal,
+            SpecialBonusHardEventPoint = outcome.EventPoints.CharacterHard,
             UserExp = outcome.UserExp,
             CharacterExp = outcome.UnitExp,
             UnitExp = outcome.UnitExp,
@@ -114,7 +134,11 @@ public static class QuestEndpoints
                     .. outcome.GrownCharacters.Select(CharacterStructViewModel.From),
                     .. outcome.Granted.Characters.Select(CharacterStructViewModel.From),
                 ],
+                LinkLevels = [.. outcome.Bonds.LinkLevels.Select(LinkLevelStructViewModel.From)],
+                WeaponLevels = [.. (outcome.Granted.Characters.Count > 0 ? outcome.WeaponLevels : outcome.Bonds.WeaponLevels)
+                    .Select(WeaponLevelStructViewModel.From)],
             },
+            WeaponExp = outcome.Bonds.WeaponExp,
             DropRewardIds = outcome.DropRewardIds,
             TowerClearRewardIds = outcome.TowerClearRewardIds,
             AbyssClearRewardIds = outcome.AbyssClearRewardIds,

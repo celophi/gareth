@@ -664,7 +664,7 @@ public sealed class MasterDataProviderTests : IDisposable
             new QuestMissionMasterInfo(280003101002, 1, 4, 420012000001));
         provider.QuestMissionsOf(1011).Should().ContainSingle();
         provider.QuestMissionsOf(9999).Should().BeEmpty();
-        provider.FindQuestTimeRank(280002000001).Should().Be(new QuestTimeRankMasterInfo(280002000001, 40, 60, 80));
+        provider.FindQuestTimeRank(280002000001).Should().Be(new QuestTimeRankMasterInfo(280002000001, 40, 60, 80, RankSBonusRate: 2000));
         provider.FindQuestTimeRank(1).Should().BeNull();
     }
 
@@ -1086,4 +1086,37 @@ public sealed class MasterDataProviderTests : IDisposable
         Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "data", "server", "master"));
 
     #endregion
+
+    [Fact(DisplayName = "Master data provider should give a chapter its episode's event points, and keep only the episode's character bonuses for event points")]
+    public void Test49()
+    {
+        Given("a story event episode with its event points, one chapter, and bonus rows of each target and bonus type");
+        WriteTable("MasterQuestEpisode", """[{"MasterQuestEpisodeId":200000030008,"EventType":1,"EventPointId":401020047,"HardEventPointId":401020048}]""");
+        WriteTable("MasterQuestChapter", """[{"MasterQuestChapterId":210030008117,"MasterQuestEpisodeId":200000030008}]""");
+        WriteTable("MasterQuestBonus", """[{"MasterQuestBonusId":1,"MasterQuestEpisodeId":200000030008,"TargetType":1,"BonusTargetId":600210105001,"BonusType":1,"Ratio":15000,"LimitBreakCount":0},{"MasterQuestBonusId":2,"MasterQuestEpisodeId":200000030008,"TargetType":1,"BonusTargetId":600210105001,"BonusType":2,"Ratio":15000,"LimitBreakCount":0},{"MasterQuestBonusId":3,"MasterQuestEpisodeId":200000030008,"TargetType":2,"BonusTargetId":4001000001,"BonusType":1,"Ratio":15000,"LimitBreakCount":0}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect the chapter's event points, and the normal character bonus only");
+        var chapter = provider.GetQuestChapter(210030008117);
+        chapter.EventPointId.Should().Be(401020047);
+        chapter.HardEventPointId.Should().Be(401020048);
+        provider.QuestBonusesOf(200000030008).Should().Equal(new QuestBonusMasterInfo(600210105001, 0, 15000));
+        provider.QuestBonusesOf(1).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Master data provider should list every weapon type with a level ladder in order, even one no weapon uses")]
+    public void Test50()
+    {
+        Given("a weapon of type 7 and level ladders for types 1, 6 and 7");
+        WriteTable("MasterWeapon", """[{"MasterWeaponId":3201000021,"WeaponType":7}]""");
+        WriteTable("MasterUserWeaponLevel", """[{"WeaponType":7,"Level":1,"RequiredExp":0},{"WeaponType":6,"Level":1,"RequiredExp":0},{"WeaponType":1,"Level":1,"RequiredExp":0}]""");
+
+        When("I list the weapon types");
+        var weaponTypes = CreateProvider().WeaponTypes();
+
+        Then("I expect types 1, 6 and 7 in order");
+        weaponTypes.Should().Equal(1, 6, 7);
+    }
 }

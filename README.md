@@ -81,7 +81,17 @@ These have been played on a phone: the story from the opening to the end of chap
   [old events](docs/tools.md#old-events)): the
   ranked party of three, scores (a battle that runs out of time still scores), the rankings with the players just
   above and below, reporting a player, and the rank rewards, which arrive in the gift box once the results are out;
-- quests that can only be played a few times a day or a week.
+- quests that can only be played a few times a day or a week;
+- events, played by setting the game's date back on the dashboard: story events, treasure rushes, boss rushes, gift
+  quests, challenges and the gear dungeons. Event points are paid, with the bonus for the clear rank and for the
+  event's bonus allies, and can be spent at the event's EP Trader. The co-op events' screens open, but their quests
+  need co-op play (below);
+- link levels (*Character Bonds*): each ally's bond grows as it fights, and its rewards can be collected one by one or
+  all at once;
+- weapon experience: each kind of weapon gains experience in battle, levels up, and shows on the *Profile* screen;
+- the campaign that doubles the drops of the daily *Stat Serum* quests, and the Knitwit Icons that some quests drop;
+- the account menu: *Data Transfer* moves a player to another phone with an ID and a password, and *Delete User Data*
+  starts a new game on the phone. The old player is kept on the server.
 
 Items, lucre, gems and trade points are kept, and items can be sold. The day changes at 4 am in the player's region,
 as in the game, once the game is patched by this version of Gareth.
@@ -90,19 +100,16 @@ Little beyond that has been tested.
 
 ### Unsupported
 
-- **Weapon experience.** Weapons stay at level 1.
-- **Characters that enemies drop.** Gareth leaves out any drop that gives a character.
 - **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. With the
   game's date set back, three of them appeared and were paid; the others were not seen.
-- **The rest of the events.** The ranked events were played, and the first three chapters of one story event (*Siren
-  Arc I*, including the ally its first chapter gives); no other kind of event was. The game's date applies to the
-  whole server, so every player sees the same events.
-- **More tries.** Quests with a limit can't be bought more tries.
+- **One date for everyone.** The game's date applies to the whole server, so every player sees the same events.
+- **More tries.** No quest in the game's data sells more tries, so the button does nothing.
 - **Party power.** The party screen shows 0 power.
-- **Some missions.** Missions that count friends, multiplayer, link levels, weapon levels, series effects, points
-  earned, or evolving or limit breaking one named ally never move.
+- **Some missions.** Missions that count friends, multiplayer, series effects, points earned, or evolving or limit
+  breaking one named ally never move.
 - **Friends and co-op play.** The friend lists are empty, and no co-op rooms can be found or joined. These menus
-  open and say so, without sending the player back to the title screen.
+  open and say so, without sending the player back to the title screen. Other players' profiles open only from the
+  friend list, so they can't be seen either.
 - **Boss damage in the abyss.** In testing, the game reported no damage after a lost boss stage, so a boss may start
   again at full health on the next try.
 - **Buying gems.** Gems can't be bought; players get them from login bonuses and quests.

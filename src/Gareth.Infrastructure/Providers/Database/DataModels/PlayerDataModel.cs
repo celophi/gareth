@@ -96,6 +96,10 @@ internal sealed record PlayerDataModel
 
     public List<RankingPartyDataModel> RankingParties { get; init; } = [];
 
+    public List<LinkLevelDataModel> LinkLevels { get; init; } = [];
+
+    public List<WeaponLevelDataModel> WeaponLevels { get; init; } = [];
+
     public long Version { get; init; }
 
     private const int PlayerDefaultPartyId = 1;

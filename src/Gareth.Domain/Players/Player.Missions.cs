@@ -234,6 +234,9 @@ public sealed partial class Player
             masterDataProvider.FindMemoryGem(gem.MasterMemoryGemId)?.Rarity == mission.ConditionA && gem.Level >= mission.ConditionB),
         MissionTypes.MissionClear => mission.TargetIdsA.Count(_missionLog.IsCleared),
         MissionTypes.AbyssFloor => HighestAbyssFloor(masterDataProvider),
+        MissionTypes.WeaponLevelWeaponType =>
+            WeaponLevels(masterDataProvider).FirstOrDefault(level => level.WeaponType == mission.ConditionA)?.Level ?? 0,
+        MissionTypes.LinkLevel => LinkLevels(masterDataProvider).Count(level => level.Level >= mission.ConditionA),
         _ => null,
     };
 

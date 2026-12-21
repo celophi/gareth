@@ -1,3 +1,4 @@
+using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Quests;
@@ -141,5 +142,36 @@ public partial class QuestFinishSpecification
         var character = body.GetProperty("reward").GetProperty("characters").EnumerateArray().Single();
         character.GetProperty("level").GetInt32().Should().Be(1);
         character.GetProperty("exp").GetInt32().Should().Be(0);
+    }
+
+    [Fact(DisplayName = "Quest finish should send the link and weapon levels a win raised, mark the member whose link level rose, and send the weapon exp")]
+    public async Task Test56()
+    {
+        Given("game data where the avatar's identity reaches link level 2 at 1 exp and the lance level 2 at 1 exp");
+        _masterDataProviderMock
+            .Setup(a => a.GetCharacter(It.IsAny<long>()))
+            .Returns((long masterCharacterId) => new CharacterMasterInfo(masterCharacterId, 1, 0, MasterIdentityId: 600100011101));
+        _masterDataProviderMock
+            .Setup(a => a.LinkLevelsOf(600100011101))
+            .Returns([new(600100011101, 1, 0, 0), new(600100011101, 2, 1, 0)]);
+        _masterDataProviderMock.Setup(a => a.WeaponTypeOf(It.IsAny<long>())).Returns(8);
+        _masterDataProviderMock.Setup(a => a.WeaponLevelsOf(8)).Returns([new(8, 1, 0), new(8, 2, 1)]);
+
+        When("I clear the quest with the starter party, the avatar alone");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the new link and lance levels in the reward, the avatar marked, and one weapon exp");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("reward").GetProperty("linkLevels").GetRawText().Should().Be(
+            """[{"masterIdentityId":600100011101,"exp":1,"level":2,"receivedLevel":0,"isConfirmed":false}]""");
+        body.GetProperty("reward").GetProperty("weaponLevels").GetRawText().Should().Be("""[{"weaponType":8,"exp":1,"level":2}]""");
+        body.GetProperty("weaponExp").GetInt32().Should().Be(1);
+        body.GetProperty("partyCharacters").EnumerateArray()
+            .Single(character => character.GetProperty("characterId").GetString() == "c00000001")
+            .GetProperty("isLinkLevelUp").GetBoolean().Should().BeTrue();
+
+        Then("I expect both saved");
+        Saved().LinkLevels.Should().ContainSingle().Which.Level.Should().Be(2);
+        Saved().WeaponLevels.Should().ContainSingle().Which.Level.Should().Be(2);
     }
 }

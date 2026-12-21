@@ -36,7 +36,7 @@ public class QuestDropRollTests
         var rows = rates.Select((rate, index) => new QuestDropMasterInfo(index + 1, 7, 1, rate, 0)).ToList();
 
         When("I roll");
-        var drops = QuestDropRoll.Roll(rows, _randomProviderMock.Object);
+        var drops = QuestDropRoll.Roll(rows, QuestCampaignMasterInfo.FullRatio, _randomProviderMock.Object);
 
         Then("I expect one draw over the range, and the row it falls in, or none");
         _drawRanges.Should().Equal(expectedRange);
@@ -57,7 +57,7 @@ public class QuestDropRollTests
         _draw = 9999;
 
         When("I roll");
-        var drops = QuestDropRoll.Roll(rows, _randomProviderMock.Object);
+        var drops = QuestDropRoll.Roll(rows, QuestCampaignMasterInfo.FullRatio, _randomProviderMock.Object);
 
         Then("I expect one draw for each group, and one drop from each group that has a chance");
         _drawRanges.Should().Equal(10000, 10000, 10000);
@@ -68,10 +68,41 @@ public class QuestDropRollTests
     public void Test3()
     {
         When("I roll no rows");
-        var drops = QuestDropRoll.Roll([], _randomProviderMock.Object);
+        var drops = QuestDropRoll.Roll([], 15000, _randomProviderMock.Object);
 
         Then("I expect no drops and no draw");
         drops.Should().BeEmpty();
         _drawRanges.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Quest drop roll should roll each group twice when a campaign doubles the drop trials")]
+    public void Test4()
+    {
+        Given("one group certain to drop, and a campaign trial ratio of 20000");
+        List<QuestDropMasterInfo> rows = [new(1, 7, 1, 10000, 0)];
+
+        When("I roll");
+        var drops = QuestDropRoll.Roll(rows, 20000, _randomProviderMock.Object);
+
+        Then("I expect two draws for the group and two drops");
+        _drawRanges.Should().Equal(10000, 10000);
+        drops.Select(drop => drop.MasterQuestDropId).Should().Equal(1, 1);
+    }
+
+    [Theory(DisplayName = "Quest drop roll should add a trial for part of a ratio by chance, when the chance draw ")]
+    [InlineData("falls inside the part", 4999, 2)]
+    [InlineData("falls outside the part", 5000, 1)]
+    public void Test5(string _, int draw, int expectedDrops)
+    {
+        Given("one group certain to drop, and a campaign trial ratio of 15000");
+        _draw = draw;
+        List<QuestDropMasterInfo> rows = [new(1, 7, 1, 10000, 0)];
+
+        When("I roll");
+        var drops = QuestDropRoll.Roll(rows, 15000, _randomProviderMock.Object);
+
+        Then("I expect a chance draw first, then a draw for each trial");
+        _drawRanges.Should().Equal([.. Enumerable.Repeat(10000, expectedDrops + 1)]);
+        drops.Should().HaveCount(expectedDrops);
     }
 }

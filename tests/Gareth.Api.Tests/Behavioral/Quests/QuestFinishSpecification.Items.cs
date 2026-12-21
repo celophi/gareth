@@ -51,7 +51,7 @@ public partial class QuestFinishSpecification
     [Theory(DisplayName = "Quest finish should give nothing for a treasure chest when ")]
     [InlineData("it was opened in an earlier play", CandyChestId, true, true)]
     [InlineData("the quest is not cleared", CandyChestId, false, false)]
-    [InlineData("its content is something the server does not keep yet", CharacterChestId, true, false)]
+    [InlineData("its content is something the server does not keep yet", TitleChestId, true, false)]
     [InlineData("it has no content", EmptyChestId, true, false)]
     [InlineData("it belongs to another quest", 269999L, true, false)]
     public async Task Test19(string _, long chestId, bool isCleared, bool isOpenedBefore)

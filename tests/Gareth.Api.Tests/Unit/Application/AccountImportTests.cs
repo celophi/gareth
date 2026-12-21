@@ -17,6 +17,7 @@ public class AccountImportTests
 
     private IdentityService IdentityService() => new(
         _deviceAccountRepositoryMock.Object,
+        new Mock<IDataTransferRepository>().Object,
         new Mock<IReceivedRequestProvider>().Object,
         new Mock<IGuidProvider>().Object,
         _timeProviderMock.Object);

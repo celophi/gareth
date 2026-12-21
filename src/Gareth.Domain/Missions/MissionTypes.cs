@@ -28,6 +28,8 @@ public static class MissionTypes
     public const int LimitBreakMemoryGem = 75;
     public const int MemoryGemLevel = 77;
     public const int MemoryGemRarityLevel = 78;
+    public const int WeaponLevelWeaponType = 80;
+    public const int LinkLevel = 83;
     public const int EquipmentCollection = 86;
     public const int LotteryCount = 91;
     public const int MissionClear = 94;

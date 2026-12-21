@@ -55,8 +55,7 @@ public static class LotteryEndpoints
         var reward = RewardStructViewModel.Empty.WithGranted(
             [.. outcome.GrantedCharacters.Select(CharacterStructViewModel.From)],
             [.. playerService.WeaponsOf(player).Select(WeaponStructViewModel.From)],
-            [.. playerService.WeaponLevelsOf(player).Select(level => new WeaponLevelStructViewModel(
-                level.WeaponType, level.Exp, level.Level))]) with
+            [.. playerService.WeaponLevelsOf(player).Select(WeaponLevelStructViewModel.From)]) with
         {
             Gifts = [.. outcome.Gifts.Select(GiftStructViewModel.From)],
             MemoryGems = [.. outcome.MemoryGems.Select(MemoryGemStructViewModel.From)],

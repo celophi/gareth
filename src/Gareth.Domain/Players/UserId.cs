@@ -19,6 +19,9 @@ public sealed record UserId
 
     public static UserId For(AccountNumber accountNumber) => new(accountNumber);
 
+    public static UserId? From(long value) =>
+        value > Base && value < Limit ? new UserId(AccountNumber.From(value - Base)) : null;
+
     public static UserId Parse(string? text) =>
         long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > Base && value < Limit
             ? new UserId(AccountNumber.From(value - Base))

@@ -49,6 +49,11 @@ public sealed class DeviceAccount
         DateTimeOffset registeredAt) =>
         new(number, uuid, deviceId, publicKey, registeredAt);
 
+    public DeviceAccount MovedTo(AccountNumber number) => new(number, Uuid, DeviceId, PublicKey, RegisteredAt);
+
+    public DeviceAccount TransferredTo(GglUuid uuid, string? deviceId, DevicePublicKey publicKey) =>
+        new(Number, uuid, deviceId ?? string.Empty, publicKey, RegisteredAt);
+
     public override bool Equals(object? obj) => obj is DeviceAccount other && other.Number == Number;
 
     public override int GetHashCode() => Number.GetHashCode();

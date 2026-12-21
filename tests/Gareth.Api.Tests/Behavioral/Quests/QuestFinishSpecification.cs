@@ -19,13 +19,16 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
     private const long CandyChestId = 261001;
     private const long GemChestId = 261002;
     private const long EmptyChestId = 261003;
-    private const long CharacterChestId = 261004;
-    private const long CharacterChestRewardGroupId = 704;
+    private const long TitleChestId = 261004;
+    private const long TitleChestRewardGroupId = 704;
     private const long CandyChestRewardGroupId = 701;
     private const long GemChestRewardGroupId = 702;
     private const long CandyId = 1010001;
     private const long CandyDropId = 2017002001;
     private const long CandyDropRewardGroupId = 703;
+    private const long KnitwitDropId = 2017003001;
+    private const long KnitwitDropRewardGroupId = 705;
+    private const long KnitwitIconId = 600270001001;
     private const int MissionGroupId = 1010;
     private const long TimeRankId = 280002000001;
     private const long MissionRewardGroupId = 420012000001;
@@ -119,7 +122,8 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
                 CandyChestRewardGroupId => [new(7101, CandyChestRewardGroupId, RewardType.Item, CandyId, 2)],
                 GemChestRewardGroupId => [new(7102, GemChestRewardGroupId, RewardType.Gem, 0, 100)],
                 CandyDropRewardGroupId => [new(7103, CandyDropRewardGroupId, RewardType.Item, CandyId, 1)],
-                CharacterChestRewardGroupId => [new(7104, CharacterChestRewardGroupId, RewardType.Character, 600210305001, 1)],
+                KnitwitDropRewardGroupId => [new(7105, KnitwitDropRewardGroupId, RewardType.Character, KnitwitIconId, 1)],
+                TitleChestRewardGroupId => [new(7104, TitleChestRewardGroupId, RewardType.Title, 600210305001, 1)],
                 MissionRewardGroupId => [new(411200000101, MissionRewardGroupId, RewardType.Gem, 0, 10)],
                 CompleteRewardGroupId => [new(411200000201, CompleteRewardGroupId, RewardType.Gem, 0, 30)],
                 _ => [],
@@ -137,11 +141,14 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
                 new(CandyChestId, CandyChestRewardGroupId),
                 new(GemChestId, GemChestRewardGroupId),
                 new(EmptyChestId, 0),
-                new(CharacterChestId, CharacterChestRewardGroupId),
+                new(TitleChestId, TitleChestRewardGroupId),
             ]);
         _masterDataProviderMock
             .Setup(a => a.FindQuestDrop(CandyDropId))
             .Returns(new QuestDropMasterInfo(CandyDropId, 2017002, 1, 10000, CandyDropRewardGroupId));
+        _masterDataProviderMock
+            .Setup(a => a.FindQuestDrop(KnitwitDropId))
+            .Returns(new QuestDropMasterInfo(KnitwitDropId, 2017003, 1, 10000, KnitwitDropRewardGroupId));
         _masterDataProviderMock
             .Setup(a => a.LotteryEquipmentsOf(It.IsAny<long>()))
             .Returns(() => _lotteryEquipments);

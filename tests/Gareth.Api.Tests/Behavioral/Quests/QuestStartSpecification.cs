@@ -383,6 +383,27 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
             "EventClosed", "This event is not open.", "Event 320000001001 isn't open.");
     }
 
+    [Theory(DisplayName = "Quest start should roll each drop group ")]
+    [InlineData("twice while a campaign doubling the drop trials is on", true, new[] { CandyDropId, CandyDropId })]
+    [InlineData("once when that campaign is over", false, new[] { CandyDropId })]
+    public async Task Test17(string _, bool campaignOpen, long[] expectedDropIds)
+    {
+        Given("an enemy with the candy's drop group, and a campaign with a drop trial ratio of 20000");
+        _request.Enemies = [JsonNode.Parse("""{"enemyId":5,"masterQuestDropGroupId":2017002}""")];
+        var window = campaignOpen
+            ? new ReleaseWindow(Defaults.UtcNow.UtcDateTime.AddDays(-1), Defaults.UtcNow.UtcDateTime.AddDays(1), false)
+            : new ReleaseWindow(Defaults.UtcNow.UtcDateTime.AddDays(-9), Defaults.UtcNow.UtcDateTime.AddDays(-1), false);
+        _campaigns = [new QuestCampaignMasterInfo(0, ChapterId, QuestCampaignMasterInfo.FullRatio, window, 20000)];
+
+        When("I start the quest");
+        var response = await StartQuestAsync();
+
+        Then("I expect the candy dropped once for each trial");
+        var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
+        body.Enemies.Single().GetProperty("masterQuestDropIds").EnumerateArray().Select(id => id.GetInt64())
+            .Should().Equal(expectedDropIds);
+    }
+
     #region Helpers
 
     private Task<HttpResponseMessage> StartQuestAsync() =>

@@ -11,14 +11,11 @@ internal class DeviceAccountRepository(IGameDatabaseProvider database) : IDevice
 
     public Task EnsureNumberUsedAsync(AccountNumber number) => database.SetAccountNumberFloorAsync(number.Value);
 
-    public Task AddAsync(DeviceAccount account) => database.InsertAccountAsync(new AccountDataModel
-    {
-        Number = account.Number.Value,
-        Uuid = account.Uuid.Value,
-        DeviceId = account.DeviceId,
-        DevicePublicKey = account.PublicKey.Pem,
-        RegisteredAt = account.RegisteredAt.ToUnixTimeSeconds(),
-    });
+    public Task AddAsync(DeviceAccount account) => database.InsertAccountAsync(DataModelOf(account));
+
+    public Task MoveAsync(AccountNumber from, DeviceAccount moved) => database.MoveAccountAsync(from.Value, DataModelOf(moved));
+
+    public Task ReplaceAsync(DeviceAccount account) => database.ReplaceAccountAsync(DataModelOf(account));
 
     public async Task<DeviceAccount?> GetByUuidAsync(GglUuid uuid) => MapOrNull(await database.GetAccountByUuidAsync(uuid.Value));
 
@@ -28,6 +25,15 @@ internal class DeviceAccountRepository(IGameDatabaseProvider database) : IDevice
     public async Task<IReadOnlyList<DeviceAccount>> ListAsync() => [.. (await database.ListAccountsAsync()).Select(Map)];
 
     public Task<int> CountAsync() => database.CountAccountsAsync();
+
+    private static AccountDataModel DataModelOf(DeviceAccount account) => new()
+    {
+        Number = account.Number.Value,
+        Uuid = account.Uuid.Value,
+        DeviceId = account.DeviceId,
+        DevicePublicKey = account.PublicKey.Pem,
+        RegisteredAt = account.RegisteredAt.ToUnixTimeSeconds(),
+    };
 
     private static DeviceAccount? MapOrNull(AccountDataModel? account) => account is null ? null : Map(account);
 

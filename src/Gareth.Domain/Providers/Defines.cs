@@ -2,6 +2,7 @@ namespace Gareth.Domain.Providers;
 
 public static class Defines
 {
+    public const string EventPointBonusMaxCharacters = "EP_QUEST_BONUS_MAX_CHARACTER_COUNT";
     public const string CharacterLimitBreakLucre = "CHARACTER_LIMIT_BREAK_REQUIRED_LUCRE_VALUE";
     public const string CharacterEvolveLucre = "CHARACTER_EVOLVE_REQUIRED_LUCRE_VALUE";
     public const string CharacterAwakeLucre = "CHARACTER_AWAKE_REQUIRED_LUCRE_VALUE";

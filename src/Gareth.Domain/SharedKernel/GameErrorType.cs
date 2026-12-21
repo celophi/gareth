@@ -222,4 +222,43 @@ public enum GameErrorType
 
     [Description("This player was already reported in this event.")]
     RankingReportRepeated,
+
+    [Description("No player has this user id.")]
+    ProfileNotFound,
+
+    [Description("This serial code does not exist. Gareth has no serial codes.")]
+    SerialCodeNotFound,
+
+    [Description("Tries for this quest cannot be bought. No quest in the game data sells them.")]
+    EpisodeTriesNotForSale,
+
+    [Description("This quest cannot be unlocked with items. No quest in the game data is unlocked this way.")]
+    EpisodeUnlockUnavailable,
+
+    [Description("The transfer password is empty.")]
+    TransferPasswordInvalid,
+
+    [Description("This account has no transfer code. Issue one before setting its password.")]
+    TransferCodeNotIssued,
+
+    [Description("No account has this transfer code.")]
+    TransferCodeNotFound,
+
+    [Description("This transfer code has no password yet. Set one on the old device first.")]
+    TransferPasswordMissing,
+
+    [Description("The transfer password does not match.")]
+    TransferPasswordWrong,
+
+    [Description("This transfer code is locked after too many wrong passwords. Issue a new code on the old device.")]
+    TransferLocked,
+
+    [Description("No data transfer to this player has been verified recently.")]
+    TransferNotVerified,
+
+    [Description("The transfer token does not match a verified transfer code.")]
+    TransferTokenInvalid,
+
+    [Description("The transfer was verified too long ago. Enter the code again.")]
+    TransferExpired,
 }

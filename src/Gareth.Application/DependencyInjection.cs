@@ -26,6 +26,7 @@ public static class DependencyInjection
         services
             .AddDomain()
             .AddTransient<IIdentityService, IdentityService>()
+            .AddTransient<IDataTransferService, DataTransferService>()
             .AddTransient<ICalendarService, CalendarService>()
             .AddTransient<IPlayerChanges, PlayerChanges>()
             .AddTransient<IPlayerService, PlayerService>()
