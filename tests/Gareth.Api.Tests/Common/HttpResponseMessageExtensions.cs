@@ -46,7 +46,9 @@ public static class HttpResponseMessageExtensions
         this HttpResponseMessage response, string code, string description, string? detail = null)
     {
         var content = await response.Content.ReadAsStringAsync();
-        if (Enum.TryParse<GameErrorType>(code, out var errorType) && ClientErrorCodes.CodeOf(errorType) is { } clientCode)
+        if (response.RequestMessage?.RequestUri?.AbsolutePath.StartsWith("/api/", StringComparison.Ordinal) == true
+            && Enum.TryParse<GameErrorType>(code, out var errorType)
+            && ClientErrorCodes.CodeOf(errorType) is { } clientCode)
         {
             await response.ShouldBeOkWithGameResponseAsync(new ClientErrorResponseViewModel(clientCode, code, description, detail));
 

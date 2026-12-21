@@ -5,7 +5,7 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    private EpisodeTicketBook _ticketBook = EpisodeTicketBook.Empty;
+    private readonly EpisodeTicketBook _ticketBook;
 
     public IReadOnlyList<EpisodeTicket> EpisodeTickets => _ticketBook.Tickets;
 

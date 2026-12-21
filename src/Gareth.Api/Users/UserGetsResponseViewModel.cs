@@ -63,7 +63,7 @@ public sealed record UserGetsResponseViewModel
     public static UserGetsResponseViewModel From(Player player, IPlayerService playerService, DateTimeOffset now) => new()
     {
         Tutorials = [.. player.CompletedTutorialIds.Select(id => new TutorialStructViewModel(id))],
-        Characters = [.. player.AllCharacters().Select(character => CharacterStructViewModel.From(character, player))],
+        Characters = [.. player.AllCharacters().Select(character => CharacterStructViewModel.From(player.ViewOf(character)))],
         Items = [.. player.Items.All.Select(ItemStructViewModel.From)],
         Points = [.. player.Points.All.Select(PointStructViewModel.From)],
         Equipments = [.. player.Equipments.Select(EquipmentStructViewModel.From)],

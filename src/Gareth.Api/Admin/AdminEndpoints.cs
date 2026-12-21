@@ -3,7 +3,6 @@ using Gareth.Api.Maintenance;
 using Gareth.Api.Protocol;
 using Gareth.Application.Identity;
 using Gareth.Application.Operations;
-using Gareth.Domain.Identity;
 using Gareth.Infrastructure.Providers.Signing;
 using Gareth.Shared;
 using Microsoft.Extensions.Options;

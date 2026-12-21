@@ -54,35 +54,41 @@ public static class BackupCommand
 
         public async Task<int> RunAsync(string directory, string? device, CancellationToken cancellationToken)
         {
+            var isCopying = false;
             var isSaved = false;
+            var run = new OperatorRun(output)
+            {
+                DescribeMissing = PhoneFinder.DescribeMissing,
+                IsExpected = exception => exception is OperationCanceledException or IOException or InvalidDataException or UnauthorizedAccessException,
+                WriteFailureAsync = async exception =>
+                {
+                    await output.WriteLineAsync(exception.Message);
+                    if (isCopying)
+                    {
+                        await output.WriteLineAsync("The game was NOT backed up. It is still on the phone, unchanged: don't uninstall it.");
+                    }
+                },
+            };
+
             try
             {
-                if (files.DirectoryExists(directory) && files.FilesIn(directory) is [var existing, ..])
+                var exitCode = await run.RunAsync(async () =>
                 {
-                    await output.WriteLineAsync(
-                        $"{Path.GetFullPath(directory)} already has files, such as {Path.GetFileName(existing)}. Nothing was copied, to keep them safe. Choose another folder with --output.");
-                    return ExitCodes.Failed;
-                }
+                    if (files.DirectoryExists(directory) && files.FilesIn(directory) is [var existing, ..])
+                    {
+                        await output.WriteLineAsync(
+                            $"{Path.GetFullPath(directory)} already has files, such as {Path.GetFileName(existing)}. Nothing was copied, to keep them safe. Choose another folder with --output.");
+                        return ExitCodes.Failed;
+                    }
 
-                var serial = await new PhoneFinder(processes, adb).FindAsync(device, cancellationToken);
-                await CopyAsync(new InstalledGame(files, processes, output, adb, serial), serial, directory, cancellationToken);
-                isSaved = true;
-            }
-            catch (OriginalNotFoundException exception)
-            {
-                await output.WriteLineAsync(exception.Message);
-                return ExitCodes.Failed;
-            }
-            catch (ProgramNotFoundException exception)
-            {
-                await output.WriteLineAsync(PhoneFinder.DescribeMissing(exception));
-                return ExitCodes.Failed;
-            }
-            catch (Exception exception) when (exception is PhoneCopyException or OperationCanceledException or IOException or InvalidDataException or UnauthorizedAccessException)
-            {
-                await output.WriteLineAsync(exception.Message);
-                await output.WriteLineAsync("The game was NOT backed up. It is still on the phone, unchanged: don't uninstall it.");
-                return ExitCodes.Failed;
+                    var serial = await new PhoneFinder(processes, adb).FindAsync(device, cancellationToken);
+                    isCopying = true;
+                    await CopyAsync(new InstalledGame(files, processes, output, adb, serial), serial, directory, cancellationToken);
+                    isSaved = true;
+                    return ExitCodes.Succeeded;
+                });
+
+                return exitCode == ExitCodes.Succeeded ? await CheckAsync(directory, cancellationToken) : exitCode;
             }
             finally
             {
@@ -91,8 +97,6 @@ public static class BackupCommand
                     _created.Where(files.FileExists).ToList().ForEach(files.Delete);
                 }
             }
-
-            return await CheckAsync(directory, cancellationToken);
         }
 
         private static string NameOf(string apkPath)

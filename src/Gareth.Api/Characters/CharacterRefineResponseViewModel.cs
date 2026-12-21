@@ -12,7 +12,7 @@ public sealed record CharacterRefineResponseViewModel(
 {
     public static CharacterRefineResponseViewModel From(CharacterRefine refine) => new(
         0,
-        CharacterStructViewModel.From(refine.Character, refine.Player),
+        CharacterStructViewModel.From(refine.Character),
         [.. refine.Items.Select(ItemStructViewModel.From)],
         0,
         [.. refine.Missions.Select(MissionStructViewModel.From)]);

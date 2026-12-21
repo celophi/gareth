@@ -10,6 +10,6 @@ public sealed record MemoryGemEquipResponseViewModel(
 {
     public static MemoryGemEquipResponseViewModel From(MemoryGemChange change) => new(
         0,
-        [.. change.Characters.Select(character => CharacterStructViewModel.From(character, change.Player))],
+        [.. change.Characters.Select(CharacterStructViewModel.From)],
         [.. change.MemoryGems.Select(MemoryGemStructViewModel.From)]);
 }

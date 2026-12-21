@@ -11,7 +11,7 @@ public sealed record CharacterGrowthResponseViewModel(
 {
     public static CharacterGrowthResponseViewModel From(CharacterGrowth growth) => new(
         0,
-        CharacterStructViewModel.From(growth.Character, growth.Player),
+        CharacterStructViewModel.From(growth.Character),
         PointStructViewModel.From(growth.Lucre),
         [.. growth.Missions.Select(MissionStructViewModel.From)]);
 }

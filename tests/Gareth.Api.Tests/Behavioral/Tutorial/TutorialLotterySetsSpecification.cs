@@ -1,11 +1,10 @@
-using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database.DataModels;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
-using Gareth.Infrastructure.Providers.Signing;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Tutorial;
 
@@ -24,8 +23,6 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -37,8 +34,8 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
 
     private readonly List<LotteryRewardMasterInfo> _tutorialRewards =
     [
-        new(1001, LotteryRewardMasterInfo.CharacterRewardType, PoolMasterCharacterId),
-        new(1002, LotteryRewardMasterInfo.CharacterRewardType, CompanionMasterCharacterId),
+        new(1001, (int)RewardType.Character, PoolMasterCharacterId),
+        new(1002, (int)RewardType.Character, CompanionMasterCharacterId),
         new(1003, 2, 777),
     ];
 
@@ -50,10 +47,8 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
 
     public TutorialLotterySetsSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
 
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
@@ -88,15 +83,7 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
                 _ => 9,
             });
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }

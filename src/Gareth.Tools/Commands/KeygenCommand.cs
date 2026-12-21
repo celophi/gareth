@@ -1,13 +1,13 @@
 using System.CommandLine;
 using Gareth.Tools.Keys;
 using Gareth.Tools.Providers;
+using Gareth.Tools.Settings;
 
 namespace Gareth.Tools.Commands;
 
 public static class KeygenCommand
 {
-    public const string PathInDataFolder = "keys/response-signing.pem";
-    public const string DefaultPath = $"data/server/{PathInDataFolder}";
+    public const string DefaultPath = $"{ServerFolder.ServerDataDirectory}/{ServerFolder.ResponseKeyInDataFolder}";
 
     public static Command Create(IFileSystemProvider files)
     {

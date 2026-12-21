@@ -46,6 +46,11 @@ The domain is modelled with domain-driven design, as Eric Evans describes it. Th
     any request under `/api` that its player's device didn't sign.
   - `Ggl/` has the Gree Game Library endpoints.
   - `Users/`, `Titles/` and `Maintenance/` have the game endpoints.
+  - Each feature folder has its endpoints and its own request and response view models. A view model that several
+    features send, such as `UserStatusStructViewModel`, is in `Protocol/ViewModels/` and ends in `Struct`. A request
+    view model turns itself into what the service takes, with a `To…()` method such as `ToParty()`.
+  - An endpoint gets the player's id with `httpRequest.PlayerId()`, which parses the header once per request, and
+    passes the `UserId` to the service.
   - `Admin/` serves the dashboard.
 - **Application** (`Gareth.Application`): one service per module (`PlayerService`, `EquipmentService`,
   `ManaBoardService` and so on). A service loads an aggregate, gathers what it needs, calls one method on it and
@@ -103,6 +108,7 @@ src/Gareth.Tools/               Command line tools for operators: start a server
 tests/Gareth.Testing/           Test steps and helpers shared by every test project
 tests/Gareth.Tests/             Dashboard tests (bUnit) and API client unit tests
 tests/Gareth.Api.Tests/         API behavioral and unit tests
+tests/Gareth.Domain.Tests/      Game rules, called directly
 tests/Gareth.Analyzers.Tests/   Analyzer unit tests
 tests/Gareth.Tools.Tests/       Operator tool tests
 tests/CodeCoverage.xml          Which assemblies coverage measures
@@ -189,14 +195,38 @@ dotnet test
 
 - `tests/Gareth.Api.Tests/Behavioral/` has one specification per endpoint. Each one runs the whole API in memory with
   only providers mocked, and sends real encoded game bodies, signed by `TestDevice` the way a phone signs them.
-- `tests/Gareth.Api.Tests/Unit/` covers the codecs, checked against golden bytes, the OAuth header parsing and each
-  provider. The MongoDB provider's tests start a `mongo:8.0` container with Testcontainers.
+  When endpoints share a setup, one specification covers them, split into partial files named after each endpoint,
+  such as `GiftSpecification.Receive.cs`. A specification's constructor sets up the account, the response signer and the clock that every signed request
+  needs with `MockSignedRequests()`. Any database or signer a specification doesn't mock throws when it is used, so
+  no test reaches a real one by accident.
+- `tests/Gareth.Api.Tests/Unit/` covers the codecs, checked against golden bytes, the OAuth header parsing, each
+  provider and the application services that are not endpoints. The MongoDB provider's tests start a `mongo:8.0`
+  container with Testcontainers. Without Docker they are skipped on your machine; in CI they fail instead.
+- `Unit/Protocol/WireFormatTests` keeps a snapshot, `WireFormat.txt`, of the JSON name and type of every field the
+  game sends or reads. A renamed field breaks the game, so the test fails until you update the snapshot on purpose:
+  run `GARETH_UPDATE_SNAPSHOTS=1 dotnet test`, then check the snapshot's diff.
+- `tests/Gareth.Domain.Tests/` calls the game rules in `Gareth.Domain` directly, with no web host or database, in
+  folders that mirror the domain's. Write one when a rule has a case the specifications don't reach well: a
+  boundary such as a game day's reset, a calculation, or a result more precise than the endpoint shows. Don't
+  repeat a specification: if an endpoint test already checks the same rule with the same kind of input, that is
+  enough. `TestPlayers.With(...)` builds a player from its parts.
 - `tests/Gareth.Tests/` has bUnit tests of each dashboard page and the main layout, including accessibility markup, and
   unit tests of the API client. `Host/` runs the whole dashboard in memory, with the API client stubbed.
 - `tests/Gareth.Tools.Tests/` runs the tools on small synthetic originals. A few tests also run on your own originals
   when they are in `data/originals`.
 
-A test's display name says what should happen: "`<subject> should <behavior> when <criteria>`".
+Tests that need the game's own files (`data/originals`, or the master data built from them) are skipped when the
+files are missing, as they are in CI. They carry the trait `Requires=GameData`. If you have the files, prove those
+tests ran:
+
+```bash
+GARETH_REQUIRE_GAME_DATA=1 dotnet test --filter-trait "Requires=GameData"
+```
+
+With `GARETH_REQUIRE_GAME_DATA=1`, a missing file fails the test instead of skipping it.
+
+A test's display name says what should happen: "`<subject> should <behavior> when <criteria>`". Its method is named
+`Test1`, `Test2` and so on, in order ([BSP0010](#bsp0010)).
 
 ### Coverage
 
@@ -215,7 +245,8 @@ Cobertura file with ReportGenerator into `artifacts/coverage/`:
 - `Summary.txt` and `SummaryGithub.md` hold the totals for each assembly and class.
 - `Cobertura.xml` is the merged data, for other tools.
 
-The script fails, with exit code 3, when branch coverage is below 90%. A failing test fails it first, with
+The script fails, with exit code 3, when branch coverage is below 90%, either over everything or in any one
+assembly. It prints each assembly's branch coverage, so you can see which one. A failing test fails it first, with
 the test run's exit code. The minimum is `MinimumBranchCoverage` in the script.
 
 GitHub Actions runs the script on every pull request and every push to `master`
@@ -229,7 +260,8 @@ of this README show. The script writes the same badges to `artifacts/coverage/ba
 ## Coding rules
 
 The analyzers in `src/Gareth.Analyzers` check these rules on every build. Breaking one is an error. The SDK's own
-analyzers and the style rules in `.editorconfig` also run, and any warning fails the build.
+analyzers and the style rules in `.editorconfig` also run, and any warning fails the build, including an unused
+`using` (IDE0005).
 
 ### BSP0001
 
@@ -287,6 +319,12 @@ shared type in a field, or pass it in. Implementing interfaces is fine.
 **Read settings through options classes.** Don't read `IConfiguration` by key, with its indexer, `GetSection`,
 `GetValue`, `Get`, `Bind` or `GetConnectionString`. Bind the section to an options record and take `IOptions<T>`, as
 [Settings](#settings) shows, so the setting is checked when the app starts. Tests and generated code are exempt.
+
+### BSP0010
+
+**Tests are numbered from `Test1`, with no gaps.** A class's test methods, in all its partial files, are named
+`Test1` to `TestN`, where N is how many tests it has. When you delete a test, renumber the ones after it. The
+display name, not the method name, says what the test checks.
 
 ## Versions and releases
 

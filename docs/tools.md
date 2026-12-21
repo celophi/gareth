@@ -127,7 +127,7 @@ server. That lasts until you unplug the phone.
 
 | Option | Default | |
 | --- | --- | --- |
-| `--apk` | the one in `data/client` | The patched APK |
+| `--apk` | the one in `data/client` next to the settings file | The patched APK |
 | `--device` | the connected phone | Its serial number from `adb devices`, when several are connected |
 | `--adb` | `adb` | The adb program, if it is not on your path |
 | `--replace` | | Uninstall the game that is on the phone first |
@@ -190,10 +190,10 @@ place would only crash. That is what usually happens with another version of the
 | --- | --- | --- |
 | `--server` | the address given to `start` | The address players reach your server at: `http://` or `https://`, a host and an optional port, no path. At most 34 characters, the length of the shortest address it replaces. At 33 or fewer, `patch` adds the player's region to the game's address, so daily rewards change at 4 am in that region |
 | `--apk` | the one given to `start`, or the one in `--originals` | Your original APK |
-| `--originals` | `data/originals` | The folder to look for the APK in |
-| `--response-key` | `data/server/keys/response-signing.pem` | The server's key, from `start` or `keygen`. It must be RSA-1024 |
-| `--signing-key` | `data/client/apk-signing.pem` | The key the APK is signed with. Made the first time if it is missing |
-| `--output` | `data/client/<original name>_gareth.apk` | Where to write the patched APK |
+| `--originals` | `data/originals` next to the settings file | The folder to look for the APK in |
+| `--response-key` | `keys/response-signing.pem` in the server's data folder | The server's key, from `start` or `keygen`. It must be RSA-1024 |
+| `--signing-key` | `data/client/apk-signing.pem` next to the settings file | The key the APK is signed with. Made the first time if it is missing |
+| `--output` | `data/client/<original name>_gareth.apk` next to the settings file | Where to write the patched APK |
 | `--settings` | `.env` | The settings file, which has what `start` remembers |
 
 Keep `data/client/apk-signing.pem` safe. Android only installs an update signed with the same key, so if you

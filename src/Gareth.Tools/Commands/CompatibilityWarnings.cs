@@ -35,6 +35,12 @@ public sealed class CompatibilityWarnings(TextWriter output)
         }
     }
 
+    public OperatorRun Run(Func<Exception, bool> isExpected) => new(output)
+    {
+        IsExpected = exception => isExpected(exception) || (Any && exception is not OperationCanceledException),
+        WriteFailureAsync = WriteFailureAsync,
+    };
+
     public async Task WriteFailureAsync(Exception exception)
     {
         await output.WriteLineAsync(exception.Message);

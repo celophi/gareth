@@ -28,6 +28,7 @@
   <ItemGroup>
     <Using Include="Gareth.Api.Tests.Common" />
     <Using Include="Gareth.Api.Tests.TestModels" />
+    <Using Include="Gareth.Testing" />
     <Using Include="Gareth.Testing.Steps" Static="true" />
     <Using Include="FluentAssertions" />
     <Using Include="Moq" />

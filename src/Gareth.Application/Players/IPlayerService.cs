@@ -12,35 +12,35 @@ public interface IPlayerService
 {
     Task<Player> EnrollAsync(string? xuid, AccountNumber sender);
 
-    Task<Player> GetAsync(string? userId);
+    Task<Player> GetAsync(UserId userId);
 
     Task<int> GemsOfAsync(AccountNumber number);
 
-    Task<Player> SignInAsync(string? userId);
+    Task<Player> SignInAsync(UserId userId);
 
-    Task<UserStatus> GetStatusAsync(string? userId);
+    Task<UserStatus> GetStatusAsync(UserId userId);
 
     UserStatus StatusOf(Player player);
 
-    Task<StaminaRecoveryOutcome> RecoverStaminaAsync(string? userId, StaminaRecovery recovery);
+    Task<StaminaRecoveryOutcome> RecoverStaminaAsync(UserId userId, StaminaRecovery recovery);
 
-    Task<Player> UpdateProfileAsync(string? userId, UserUpdate update);
+    Task<Player> UpdateProfileAsync(UserId userId, UserUpdate update);
 
-    Task<GrantedRewards> CompleteTutorialsAsync(string? userId, IEnumerable<long> masterTutorialIds);
+    Task<GrantedRewards> CompleteTutorialsAsync(UserId userId, IEnumerable<long> masterTutorialIds);
 
     Task<(Player Player, QuestChapterView QuestChapter, QuestBattle Battle)> StartQuestAsync(
-        string? userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, bool isRetry, bool chargesStamina);
+        UserId userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, bool isRetry, bool chargesStamina);
 
-    Task<QuestContinueOutcome> ContinueQuestAsync(string? userId);
+    Task<QuestContinueOutcome> ContinueQuestAsync(UserId userId);
 
-    Task CancelQuestAsync(string? userId);
+    Task CancelQuestAsync(UserId userId);
 
-    Task<QuestFinishOutcome> FinishQuestAsync(string? userId, QuestPlay play);
+    Task<QuestFinishOutcome> FinishQuestAsync(UserId userId, QuestPlay play);
 
     Task<(UserStatus UserStatus, IReadOnlyList<Party> Parties)> SetPartiesAsync(
-        string? userId, IReadOnlyList<Party> parties, int? selectedPartyId);
+        UserId userId, IReadOnlyList<Party> parties, int? selectedPartyId);
 
-    Task<CharacterRecord> GrantTutorialCharacterAsync(string? userId, long masterCharacterId);
+    Task<CharacterRecord> GrantTutorialCharacterAsync(UserId userId, long masterCharacterId);
 
     IReadOnlyList<PlayerWeapon> WeaponsOf(Player player);
 

@@ -77,20 +77,35 @@ if (testExitCode != 0)
     return testExitCode;
 }
 
-if (branchCoverage < MinimumBranchCoverage)
+var assemblies = cobertura.Descendants("package")
+    .Select(package => (Name: package.Attribute("name")?.Value ?? "?", Branch: PercentOf(package, "branch-rate")))
+    .OrderBy(assembly => assembly.Name, StringComparer.Ordinal)
+    .ToList();
+
+Console.WriteLine();
+foreach (var (name, branch) in assemblies)
+{
+    Console.WriteLine($"  {name,-24} {branch,5:0.0}% branch coverage");
+}
+
+var belowMinimum = assemblies.Where(assembly => assembly.Branch < MinimumBranchCoverage).ToList();
+if (branchCoverage < MinimumBranchCoverage || belowMinimum.Count > 0)
 {
     Console.Error.WriteLine(
-        $"Coverage gate failed: branch coverage is {branchCoverage:0.0}%, below the {MinimumBranchCoverage:0}% minimum.");
+        $"Coverage gate failed: every assembly needs {MinimumBranchCoverage:0}% branch coverage, and so does the whole. " +
+        $"The whole has {branchCoverage:0.0}%{string.Concat(belowMinimum.Select(assembly => $"; {assembly.Name} has {assembly.Branch:0.0}%"))}.");
     return CoverageBelowMinimumExitCode;
 }
 
-Console.WriteLine($"Coverage gate passed: branch coverage is {branchCoverage:0.0}%, at or above {MinimumBranchCoverage:0}%.");
+Console.WriteLine(
+    $"Coverage gate passed: branch coverage is {branchCoverage:0.0}%, and every assembly has at least {MinimumBranchCoverage:0}%.");
 
 return 0;
 
-static double PercentOf(XDocument cobertura, string rateAttribute)
+static double PercentOf(XContainer report, string rateAttribute)
 {
-    var rate = cobertura.Root?.Attribute(rateAttribute)?.Value
+    var element = report as XElement ?? (report as XDocument)?.Root;
+    var rate = element?.Attribute(rateAttribute)?.Value
         ?? throw new InvalidOperationException($"The merged Cobertura report has no {rateAttribute}.");
 
     return double.Parse(rate, CultureInfo.InvariantCulture) * 100;

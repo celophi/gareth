@@ -1,9 +1,11 @@
+using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Signing;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 
 namespace Gareth.Api.Tests.Common;
 
-public sealed class BehavioralTestContext<TEntryPoint>(Dictionary<string, object> commandLineArguments) : IDisposable
+public sealed class BehavioralTestContext<TEntryPoint>(Dictionary<string, object> commandLineArguments) : IMockSource, IDisposable
     where TEntryPoint : class
 {
     private readonly Dictionary<Type, Mock> _mocks = [];
@@ -15,7 +17,7 @@ public sealed class BehavioralTestContext<TEntryPoint>(Dictionary<string, object
     {
         if (_mocks.TryGetValue(typeof(T), out var existingMock))
         {
-            existingMock.ResetBehavioral();
+            existingMock.Reset();
             return (Mock<T>)existingMock;
         }
 
@@ -49,8 +51,19 @@ public sealed class BehavioralTestContext<TEntryPoint>(Dictionary<string, object
     }
 
     private ConfigurableWebApplicationFactory<TEntryPoint> ApplicationFactory =>
-        _webApplicationFactory ??= new ConfigurableWebApplicationFactory<TEntryPoint>(
-            ConfigurableWebApplicationFactoryOptions.CreateDefaultBehavioralOptions(commandLineArguments));
+        _webApplicationFactory ??= WithoutRealBoundaries(new ConfigurableWebApplicationFactory<TEntryPoint>(
+            ConfigurableWebApplicationFactoryOptions.CreateDefaultBehavioralOptions(commandLineArguments)));
+
+    private static ConfigurableWebApplicationFactory<TEntryPoint> WithoutRealBoundaries(ConfigurableWebApplicationFactory<TEntryPoint> factory)
+    {
+        factory.ConfigureTestServices(services =>
+        {
+            services.ReplaceAllWithSingleton(new Mock<IGameDatabaseProvider>(MockBehavior.Strict).Object);
+            services.ReplaceAllWithSingleton(new Mock<IResponseSigningProvider>(MockBehavior.Strict).Object);
+        });
+
+        return factory;
+    }
 
     public void Dispose()
     {

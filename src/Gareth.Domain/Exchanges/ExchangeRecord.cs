@@ -1,4 +1,3 @@
-using Gareth.Domain.Exchanges;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Exchanges;

@@ -4,7 +4,7 @@ public sealed record TestPartyRequestViewModel
 {
     public int PartyId { get; set; }
 
-    public List<TestPartySlotRequestViewModel>? Slots { get; set; }
+    public List<TestPartySlotRequestViewModel?>? Slots { get; set; }
 
     public List<long>? MasterItemIds { get; set; }
 

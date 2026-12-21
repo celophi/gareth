@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.TestHost;
 
 namespace Gareth.Api.Tests.Common;
 
-public sealed class WebApplicationFactoryFixture : IDisposable
+public sealed class WebApplicationFactoryFixture : IMockSource, IDisposable
 {
     private readonly BehavioralTestContext<Program> _context = new(CommandLineArguments());
 
@@ -12,7 +12,7 @@ public sealed class WebApplicationFactoryFixture : IDisposable
         ["ConnectionStrings:Gareth"] = "mongodb://localhost:27017/gareth-behavioral-tests",
         ["Signing:PrivateKeyPath"] = "behavioral-tests-use-a-mock.pem",
         ["Game:CatalogHash"] = string.Empty,
-        ["MasterData:Directory"] = NoGameFiles("master"),
+        ["MasterData:Directory"] = EmptyMasterData.Directory,
         ["Cdn:Directory"] = NoGameFiles("cdn"),
         ["Cdn:ApkPackDirectory"] = NoGameFiles("assetpacks"),
     };

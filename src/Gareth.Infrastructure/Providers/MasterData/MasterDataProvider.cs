@@ -2,12 +2,17 @@ using System.Globalization;
 using System.Text.Json;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
+using Gareth.Shared.MasterData;
 
 namespace Gareth.Infrastructure.Providers.MasterData;
 
 internal sealed partial class MasterDataProvider(MasterDataOptions options, GameCalendar calendar) : IMasterDataProvider
 {
     private static readonly JsonSerializerOptions SerializationOptions = new() { PropertyNameCaseInsensitive = true };
+
+    private static readonly HashSet<string> BuiltTables = [.. Tables.Select(table => $"{table.Name}.json")];
+
+    public static IReadOnlyList<MasterTableLayout> Tables => MasterTableLayouts.Version1131;
 
     private readonly Dictionary<string, long> defineValues = Load("MasterDefineValue.json", ReadDefineValues, options.Directory);
     private readonly Dictionary<string, ReleaseWindow> releases = Load("MasterRelease.json", stream => ReadReleases(stream, calendar), options.Directory);
@@ -20,6 +25,11 @@ internal sealed partial class MasterDataProvider(MasterDataOptions options, Game
         string directory)
         where TKey : notnull
     {
+        if (!BuiltTables.Contains(fileName))
+        {
+            throw new InvalidOperationException($"{fileName} is not a table the tools build. Add it to MasterTableLayouts.");
+        }
+
         var path = Path.Combine(directory, fileName);
         if (!File.Exists(path))
         {

@@ -12,7 +12,7 @@ public sealed record CharacterAwakeResponseViewModel(
 {
     public static CharacterAwakeResponseViewModel From(CharacterGrowth growth) => new(
         0,
-        CharacterStructViewModel.From(growth.Character, growth.Player),
+        CharacterStructViewModel.From(growth.Character),
         PointStructViewModel.From(growth.Lucre),
         ItemStructViewModel.From(growth.Items[0]),
         [.. growth.Missions.Select(MissionStructViewModel.From)]);

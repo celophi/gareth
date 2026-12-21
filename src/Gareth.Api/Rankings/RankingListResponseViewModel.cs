@@ -1,4 +1,4 @@
-using Gareth.Api.Quests;
+using Gareth.Api.Protocol.ViewModels;
 
 namespace Gareth.Api.Rankings;
 

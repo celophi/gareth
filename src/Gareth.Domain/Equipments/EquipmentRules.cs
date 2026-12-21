@@ -6,10 +6,6 @@ namespace Gareth.Domain.Equipments;
 
 internal sealed class EquipmentRules(IMasterDataProvider masterDataProvider)
 {
-    private const string MaxLevelDefine = "equipment.max_level_rarity_";
-
-    private const string SellExpRatioDefine = "EQUIPMENT_SELL_GAIN_EXP_RATIO";
-
     private const int RatioBase = 10_000;
 
     public IReadOnlyList<EquipmentExpItemMasterInfo> StonesByExp() =>
@@ -17,7 +13,7 @@ internal sealed class EquipmentRules(IMasterDataProvider masterDataProvider)
 
     public EquipmentLevels LevelsOf(int rarity)
     {
-        var levels = new EquipmentLevels(masterDataProvider.EquipmentLevels, masterDataProvider.DefineValueOf($"{MaxLevelDefine}{rarity}"));
+        var levels = new EquipmentLevels(masterDataProvider.EquipmentLevels, masterDataProvider.DefineValueOf($"{Defines.EquipmentMaxLevelOfRarity}{rarity}"));
 
         return levels.IsEmpty ? throw new GameException(GameErrorType.MasterDataMissing) : levels;
     }
@@ -40,7 +36,7 @@ internal sealed class EquipmentRules(IMasterDataProvider masterDataProvider)
     public IReadOnlyList<Balance> StonesFor(IReadOnlyList<EquipmentRecord> sold, IReadOnlyList<EquipmentExpItemMasterInfo> stones)
     {
         var exp = sold.Sum(equipment => (long)SellPriceOf(equipment).BaseExp + LevelsOf(equipment.Rarity).At(equipment.Level).RequiredExp);
-        var remaining = exp * masterDataProvider.DefineValueOf(SellExpRatioDefine) / RatioBase;
+        var remaining = exp * masterDataProvider.DefineValueOf(Defines.EquipmentSellExpRatio) / RatioBase;
         var received = new List<Balance>();
 
         foreach (var stone in stones)

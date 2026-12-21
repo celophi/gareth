@@ -2,7 +2,6 @@ using Gareth.Api.Parties;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Parties;
 
@@ -11,8 +10,6 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -45,24 +42,14 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
 
     public PartySetsSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
 
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -202,6 +189,20 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "PlayerNotFound",
             "No player has the supplied user id. A device enrolls its player with client/id first.");
+    }
+
+    [Fact(DisplayName = "Party sets should skip a missing party and store a missing slot as empty")]
+    public async Task Test9()
+    {
+        Given("the client sends a missing party, and party two with a missing slot");
+        _request.Parties = [null, new TestPartyRequestViewModel { PartyId = 2, Slots = [null] }];
+
+        When("I set the parties");
+        var response = await SetPartiesAsync();
+
+        Then("I expect party two with an empty slot");
+        var body = await response.ReadGameContentAsAsync<PartySetsResponseViewModel>();
+        body.UpdatedParties[1].Slots.Should().BeEquivalentTo([new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0)]);
     }
 
     #region Helpers

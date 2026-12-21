@@ -12,11 +12,11 @@ public static class BootConfig
     public static long BuildDateOf(byte[] bootConfig)
     {
         var line = Lines(bootConfig).FirstOrDefault(line => line.StartsWith(BuildDateKey + "=", StringComparison.Ordinal))
-            ?? throw new PatchException($"{ClientPatches.BootConfigEntry} has no {BuildDateKey}.");
+            ?? throw new OperatorException($"{ClientPatches.BootConfigEntry} has no {BuildDateKey}.");
 
         return long.TryParse(line.AsSpan(BuildDateKey.Length + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var buildDate)
             ? buildDate
-            : throw new PatchException($"{ClientPatches.BootConfigEntry} has a {BuildDateKey} that is not a number: {line}");
+            : throw new OperatorException($"{ClientPatches.BootConfigEntry} has a {BuildDateKey} that is not a number: {line}");
     }
 
     public static long BuildDateFor(long originalBuildDate, byte[] patchedMetadata) =>

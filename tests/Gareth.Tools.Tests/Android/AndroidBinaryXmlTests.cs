@@ -1,3 +1,4 @@
+using Gareth.Testing;
 using Gareth.Tools.Android;
 using Gareth.Tools.Patching;
 
@@ -114,13 +115,14 @@ public class AndroidBinaryXmlTests
             .And.Contain($"A: {AndroidNamespace}:name(0x01010003)=\".Main\"");
     }
 
+    [Trait(GameData.Trait, GameData.Value)]
     [Fact(DisplayName = "Android binary xml should write the real client's manifest back byte for byte when the original APK is in data/originals")]
     public void Test7()
     {
         Given("the real client's manifest, if this machine has the original APK");
         var originals = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "data", "originals"));
         var apk = Directory.Exists(originals) ? Directory.GetFiles(originals, "*.apk").FirstOrDefault() : null;
-        Assert.SkipUnless(apk is not null, $"There is no APK in {originals}.");
+        GameData.Require(apk is not null, $"There is no APK in {originals}.");
         using var stream = File.OpenRead(apk!);
         var reader = new ZipReader(stream);
         var original = reader.Read(reader.Entry(ClientPatches.ManifestEntry));

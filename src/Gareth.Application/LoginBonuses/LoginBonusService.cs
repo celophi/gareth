@@ -1,5 +1,6 @@
 using Gareth.Application.Players;
 using Gareth.Domain.LoginBonuses;
+using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
@@ -10,6 +11,6 @@ internal class LoginBonusService(
     IMasterDataProvider masterDataProvider,
     TimeProvider timeProvider) : ILoginBonusService
 {
-    public Task<LoginBonusReceipt> ReceiveAsync(string? userId, GameRegion? region) =>
+    public Task<LoginBonusReceipt> ReceiveAsync(UserId userId, GameRegion? region) =>
         playerChanges.ApplyAsync(userId, player => player.ReceiveLoginBonuses(masterDataProvider, region, timeProvider.GetUtcNow()), receipt => receipt.IsReceived);
 }

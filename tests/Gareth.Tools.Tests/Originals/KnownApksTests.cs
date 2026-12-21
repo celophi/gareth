@@ -1,3 +1,4 @@
+using Gareth.Testing;
 using Gareth.Tools.Originals;
 using Gareth.Tools.Patching;
 using Gareth.Tools.Preparing;
@@ -17,12 +18,13 @@ public class KnownApksTests
         versions.Should().BeEquivalentTo(ClientPatches.ByVersion.Keys).And.BeEquivalentTo(ServerDataSources.ByVersion.Keys);
     }
 
+    [Trait(GameData.Trait, GameData.Value)]
     [Fact(DisplayName = "Known APKs should match the real APK when it is in data/originals")]
     public async Task Test2()
     {
         Given("the real originals, if this machine has them");
         var directory = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "data", "originals"));
-        Assert.SkipUnless(Directory.Exists(directory), $"The originals are not in {directory}.");
+        GameData.Require(Directory.Exists(directory), $"The originals are not in {directory}.");
 
         When("I look for a supported APK");
         var apk = await new ApkFinder(new FileSystemProvider(), KnownApks.All)

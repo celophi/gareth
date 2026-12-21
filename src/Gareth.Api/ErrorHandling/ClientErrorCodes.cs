@@ -64,5 +64,19 @@ public static class ClientErrorCodes
         [GameErrorType.AbyssRecoveryLimit] = Abyss,
     }.ToFrozenDictionary();
 
-    public static int? CodeOf(GameErrorType errorType) => Codes.TryGetValue(errorType, out var code) ? code : null;
+    private static readonly FrozenSet<GameErrorType> NotGameRequests = new HashSet<GameErrorType>
+    {
+        GameErrorType.DevicePublicKeyMissing,
+        GameErrorType.DevicePublicKeyInvalid,
+        GameErrorType.SignatureInvalid,
+        GameErrorType.RequestExpired,
+        GameErrorType.RequestRepeated,
+        GameErrorType.RequestorMissing,
+        GameErrorType.AccountNotFound,
+        GameErrorType.XUidInvalid,
+        GameErrorType.XUidNotOwned,
+    }.ToFrozenSet();
+
+    public static int? CodeOf(GameErrorType errorType) =>
+        NotGameRequests.Contains(errorType) ? null : Codes.GetValueOrDefault(errorType, Common);
 }

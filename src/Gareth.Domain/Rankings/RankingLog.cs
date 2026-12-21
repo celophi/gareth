@@ -13,7 +13,7 @@ public sealed class RankingLog(IEnumerable<RankingRecord> records)
     public RankingRecord RecordOf(long masterEventId) =>
         _records.TryGetValue(masterEventId, out var record) ? record : RankingRecord.Fresh(masterEventId);
 
-    public RankingSubmission Submit(long masterEventId, RankingRun run)
+    internal RankingSubmission Submit(long masterEventId, RankingRun run)
     {
         var record = RecordOf(masterEventId);
         var submission = new RankingSubmission(masterEventId, record.Best, run);
@@ -22,7 +22,7 @@ public sealed class RankingLog(IEnumerable<RankingRecord> records)
         return submission;
     }
 
-    public RankingRecord Report(long masterEventId, long targetUserId, DateTimeOffset now)
+    internal RankingRecord Report(long masterEventId, long targetUserId, DateTimeOffset now)
     {
         var record = RecordOf(masterEventId);
         if (record.ReportedUserIds.Contains(targetUserId))
@@ -33,7 +33,7 @@ public sealed class RankingLog(IEnumerable<RankingRecord> records)
         return Save(record with { ReportedUserIds = [.. record.ReportedUserIds, targetUserId], LastReportedAt = now });
     }
 
-    public RankingRecord MarkRewarded(long masterEventId) => Save(RecordOf(masterEventId) with { IsRewarded = true });
+    internal RankingRecord MarkRewarded(long masterEventId) => Save(RecordOf(masterEventId) with { IsRewarded = true });
 
     private RankingRecord Save(RankingRecord record)
     {

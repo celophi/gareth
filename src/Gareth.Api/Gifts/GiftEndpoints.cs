@@ -18,11 +18,10 @@ public static class GiftEndpoints
     }
 
     private static async Task<GameResult> GetGiftsAsync(
-        GameRequest<GiftGetsRequestViewModel> request,
         HttpRequest httpRequest,
         IPlayerService playerService)
     {
-        var player = await playerService.GetAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+        var player = await playerService.GetAsync(httpRequest.PlayerId());
 
         return new GameResult(new GiftGetsResponseViewModel(0, [.. player.UnreceivedGifts.Select(GiftStructViewModel.From)]));
     }
@@ -33,18 +32,14 @@ public static class GiftEndpoints
         IGiftService giftService,
         IPlayerService playerService)
     {
-        var userId = httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault();
+        var userId = httpRequest.PlayerId();
         var receipt = await giftService.ReceiveAsync(userId, request.Payload.GiftIds ?? []);
 
         var reward = RewardStructViewModel.Empty.WithRewards(receipt.Rewards);
-        if (receipt.GrantedCharacters.Count > 0)
+        if (receipt.Rewards.Characters.Count > 0)
         {
             var player = await playerService.GetAsync(userId);
-            reward = reward.WithGranted(
-                [.. receipt.GrantedCharacters.Select(CharacterStructViewModel.From)],
-                [.. playerService.WeaponsOf(player).Select(WeaponStructViewModel.From)],
-                [.. playerService.WeaponLevelsOf(player).Select(level => new WeaponLevelStructViewModel(
-                    level.WeaponType, level.Exp, level.Level))]);
+            reward = reward.WithGrantedCharacters(receipt.Rewards.Characters, playerService.WeaponsOf(player), playerService.WeaponLevelsOf(player));
         }
 
         return new GameResult(new GiftReceiveResponseViewModel(0, [.. receipt.ReceivedGifts.Select(GiftStructViewModel.From)], reward));

@@ -11,7 +11,7 @@ public sealed record CharacterStatusRefineResponseViewModel(
 {
     public static CharacterStatusRefineResponseViewModel From(CharacterRefine refine) => new(
         0,
-        CharacterStructViewModel.From(refine.Character, refine.Player),
+        CharacterStructViewModel.From(refine.Character),
         [.. refine.Items.Select(ItemStructViewModel.From)],
         []);
 }

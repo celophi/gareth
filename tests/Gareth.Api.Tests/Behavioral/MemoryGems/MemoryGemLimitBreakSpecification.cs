@@ -1,11 +1,9 @@
-using Gareth.Api.Protocol;
 using Gareth.Api.MemoryGems;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.Database;
-using Gareth.Infrastructure.Providers.Signing;
 using static Gareth.Api.Tests.Common.TestMemoryGemMasterData;
 
 namespace Gareth.Api.Tests.Behavioral.MemoryGems;
@@ -24,8 +22,6 @@ public class MemoryGemLimitBreakSpecification : IClassFixture<WebApplicationFact
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel _player = new()
     {
@@ -54,10 +50,8 @@ public class MemoryGemLimitBreakSpecification : IClassFixture<WebApplicationFact
 
     public MemoryGemLimitBreakSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
@@ -69,15 +63,7 @@ public class MemoryGemLimitBreakSpecification : IClassFixture<WebApplicationFact
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpMemoryGems();
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }

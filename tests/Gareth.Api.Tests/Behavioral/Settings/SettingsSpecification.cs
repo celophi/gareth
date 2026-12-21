@@ -135,6 +135,26 @@ public sealed class SettingsSpecification
         calendar.ShownAt(new DateTimeOffset(2026, 12, 20, 0, 0, 0, TimeSpan.Zero)).Should().Be(new DateTimeOffset(2022, 6, 12, 0, 0, 0, TimeSpan.Zero));
     }
 
+    [Fact(DisplayName = "Server should refuse to start without master data, and say to run start")]
+    public void Test7()
+    {
+        Given("a server whose master data folder does not exist, with its master data loader kept");
+        var arguments = WebApplicationFactoryFixture.CommandLineArguments();
+        arguments["MasterData:Directory"] = Path.Combine(AppContext.BaseDirectory, "no-game-files", "no-master-data");
+        using var factory = new ConfigurableWebApplicationFactory<Program>(new ConfigurableWebApplicationFactoryOptions
+        {
+            CommandLineArguments = () => arguments,
+            HostedServiceFilter = descriptor => descriptor.ImplementationType?.Name != "MasterDataLoader",
+        });
+
+        When("the server starts");
+        var start = () => factory.Server;
+
+        Then("I expect it to stop with what to do");
+        start.Should().Throw<InvalidOperationException>()
+            .Which.Message.Should().Contain("There is no master data in").And.Contain("Run ./gareth start");
+    }
+
     private static BehavioralTestContext<Program> ContextWith(string setting, string value)
     {
         var arguments = WebApplicationFactoryFixture.CommandLineArguments();

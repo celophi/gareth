@@ -16,12 +16,11 @@ public static class LoginBonusEndpoints
     }
 
     private static async Task<GameResult> ReceiveAsync(
-        GameRequest<LoginBonusReceiveRequestViewModel> request,
         HttpRequest httpRequest,
         ILoginBonusService loginBonusService)
     {
         var receipt = await loginBonusService.ReceiveAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             httpRequest.HttpContext.Features.Get<RequestRegion>()?.Region);
 
         return new GameResult(new LoginBonusReceiveResponseViewModel(

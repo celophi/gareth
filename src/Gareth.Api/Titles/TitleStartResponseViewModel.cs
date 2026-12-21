@@ -1,9 +1,9 @@
-using Gareth.Api.Users;
+using Gareth.Api.Protocol.ViewModels;
 
 namespace Gareth.Api.Titles;
 
 public sealed record TitleStartResponseViewModel(
     int Code,
-    UserStatusViewModel UserStatus,
+    UserStatusStructViewModel UserStatus,
     IReadOnlyList<object> IgnoreMasters,
     IReadOnlyList<object> Announcements);

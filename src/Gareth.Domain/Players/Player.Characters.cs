@@ -25,10 +25,9 @@ public sealed partial class Player
                 MissionTypes.RefineCharacterWithItem, group.Sum(tome => tome.Quantity), mission => mission.ConditionA == group.Key)),
         ];
 
-        return new CharacterRefine(this, CharacterOf(characterId), [.. tomes.Select(tome => tome.MasterId).Distinct().Select(Items.Of)])
-        {
-            Missions = TrackMissions(counts, masterDataProvider, now),
-        };
+        RecordMissions(counts);
+
+        return new CharacterRefine(ViewOf(CharacterOf(characterId)), [.. tomes.Select(tome => tome.MasterId).Distinct().Select(Items.Of)]);
     }
 
     public CharacterRefine RefineCharacterStatus(string characterId, IReadOnlyList<Balance> serums, IMasterDataProvider masterDataProvider)
@@ -39,7 +38,7 @@ public sealed partial class Player
         _wallet.SpendItems(serums);
         _roster.SetStatusItems(character, statusItems);
 
-        return new CharacterRefine(this, CharacterOf(characterId), [.. serums.Select(serum => serum.MasterId).Distinct().Select(Items.Of)]);
+        return new CharacterRefine(ViewOf(CharacterOf(characterId)), [.. serums.Select(serum => serum.MasterId).Distinct().Select(Items.Of)]);
     }
 
     private IReadOnlyList<CharacterRecord> GrowParty(

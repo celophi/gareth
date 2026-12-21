@@ -29,7 +29,7 @@ public class BytePatcherTests
         var apply = () => BytePatcher.Apply(data, [Patch], "code");
 
         Then("I expect an error that shows what it found");
-        apply.Should().Throw<PatchException>().WithMessage("ret: expected aabb at 0x2 in code, found aabc. Is this the supported APK?");
+        apply.Should().Throw<OperatorException>().WithMessage("ret: expected aabb at 0x2 in code, found aabc. Is this the supported APK?");
     }
 
     [Theory(DisplayName = "Byte patcher should refuse a patch when ")]
@@ -44,6 +44,6 @@ public class BytePatcherTests
         var apply = () => BytePatcher.Apply(new byte[5], [patch], "code");
 
         Then("I expect an error that says why");
-        apply.Should().Throw<PatchException>().WithMessage(expectedMessage);
+        apply.Should().Throw<OperatorException>().WithMessage(expectedMessage);
     }
 }

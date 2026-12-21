@@ -91,11 +91,11 @@ public sealed partial class Player
         var (episodeMemoryGems, heldEpisodeMemoryGems) = isFirstCleared && masterInfo.MasterMemoryGemId > 0
             ? KeepMemoryGems([new Balance(masterInfo.MasterMemoryGemId, 1)], masterDataProvider, now)
             : ([], []);
-        var missions = TrackMissions(
-            [.. BattleCounts(play), .. play.IsCleared ? QuestClearCounts(play, masterInfo, members, masterDataProvider) : []], masterDataProvider, now);
+        RecordMissions([.. BattleCounts(play), .. play.IsCleared ? QuestClearCounts(play, masterInfo, members, masterDataProvider) : []]);
 
         return new QuestFinishOutcome(
-            this,
+            UserId,
+            StatusAt(now, masterDataProvider),
             record.ToView(masterInfo),
             isFirstCleared,
             userExp,
@@ -109,17 +109,19 @@ public sealed partial class Player
                 Gifts = [.. granted.Gifts, .. heldEpisodeMemoryGems],
             },
             shownDropIds,
-            grownCharacters,
+            [.. grownCharacters.Select(ViewOf)],
             [.. newMissions.Select(mission => mission.MasterQuestMissionId)])
         {
             MasterMemoryGemId = episodeMemoryGems.Count + heldEpisodeMemoryGems.Count > 0 ? masterInfo.MasterMemoryGemId : 0,
-            Missions = missions,
             TowerClearRewardIds = [.. rewards.TowerFloors.Select(floor => floor.Id)],
             Abyss = abyssRecord,
             AbyssClearRewardIds = [.. rewards.AbyssFloors.Select(floor => floor.Id)],
             PartyMembers = MembersFor(rankingEvent),
             Tickets = tickets,
             Ranking = ranking,
+            RankingEntrant = ranking is null ? null : RankingEntrantOf(ranking.MasterEventId),
+            Weapons = Weapons,
+            WeaponLevels = WeaponLevels(masterDataProvider),
         };
     }
 

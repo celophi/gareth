@@ -12,10 +12,10 @@ public sealed class AbyssLog(IEnumerable<AbyssRecord> records)
 
     public IReadOnlyList<AbyssRecord> Records => [.. _records.Values];
 
-    public AbyssRecord RecordOf(AbyssMasterInfo abyss, DateTimeOffset now, GameRegion region) =>
+    internal AbyssRecord RecordOf(AbyssMasterInfo abyss, DateTimeOffset now, GameRegion region) =>
         (_records.TryGetValue(abyss.MasterAbyssId, out var record) ? record : AbyssRecord.Fresh(abyss)).TicketOn(now, region);
 
-    public AbyssRecord Start(AbyssMasterInfo abyss, DateTimeOffset now, GameRegion region)
+    internal AbyssRecord Start(AbyssMasterInfo abyss, DateTimeOffset now, GameRegion region)
     {
         var record = RecordOf(abyss, now, region);
         if (record.IsChallenging)
@@ -38,10 +38,10 @@ public sealed class AbyssLog(IEnumerable<AbyssRecord> records)
         });
     }
 
-    public AbyssRecord GiveUp(AbyssMasterInfo abyss, DateTimeOffset now, GameRegion region) =>
+    internal AbyssRecord GiveUp(AbyssMasterInfo abyss, DateTimeOffset now, GameRegion region) =>
         Save(RecordOf(abyss, now, region).BackToCheckpoint());
 
-    public AbyssRecord Recover(AbyssMasterInfo abyss, int quantity, DateTimeOffset now, GameRegion region)
+    internal AbyssRecord Recover(AbyssMasterInfo abyss, int quantity, DateTimeOffset now, GameRegion region)
     {
         var record = RecordOf(abyss, now, region);
         if (quantity <= 0 || record.DailyRecoveryChallengeCount + quantity > abyss.MaxRecoveryChallengeCount)
@@ -59,7 +59,7 @@ public sealed class AbyssLog(IEnumerable<AbyssRecord> records)
         });
     }
 
-    public AbyssRecord Finish(
+    internal AbyssRecord Finish(
         AbyssMasterInfo abyss,
         QuestChapterMasterInfo chapter,
         QuestPlay play,

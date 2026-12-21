@@ -14,3 +14,4 @@ BSP0006 | Testability | Error | ProviderOnlyApiAnalyzer, [Documentation](../../C
 BSP0007 | Design | Error | SealedRecordAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0007)
 BSP0008 | Design | Error | NoInheritanceAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0008)
 BSP0009 | Design | Error | SettingsThroughOptionsAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0009)
+BSP0010 | Testing | Error | TestNumberAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0010)

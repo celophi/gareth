@@ -273,6 +273,52 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         (await _database.GetPlayerByNumberAsync(1))!.Version.Should().Be(1);
     }
 
+    [Fact(DisplayName = "Mongo game database provider should keep the fields it does not know when it saves a player")]
+    public async Task Test16()
+    {
+        Given("a player stored with a field from a later version of Gareth");
+        await _database.InsertPlayerIfAbsentAsync(_player);
+        await PlayersCollection().UpdateOneAsync(
+            new BsonDocument("_id", 1L),
+            new BsonDocument("$set", new BsonDocument("laterPart", new BsonDocument("kept", true))),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        When("I save a change");
+        var save = await _database.UpdatePlayerAsync(_player with { Name = "Changed" });
+
+        Then("I expect the change saved and the unknown field kept");
+        save.Should().Be(PlayerSave.Saved);
+        var document = await ReadSingleDocumentAsync("players");
+        document["name"].AsString.Should().Be("Changed");
+        document["laterPart"].AsBsonDocument["kept"].AsBoolean.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should list only the players with a best run in the event, with only what a ranking shows")]
+    public async Task Test17()
+    {
+        Given("a player with a best run in event 5, one with a run in another event, and one entered in event 5 with no run");
+        static RankingDataModel Ranking(long masterEventId, bool hasRun) => new()
+        {
+            MasterEventId = masterEventId,
+            Best = hasRun ? new RankingRunDataModel { TotalScore = 9000, AchievedAt = Defaults.RegisteredAtUnixSeconds } : null,
+        };
+        await _database.InsertPlayerIfAbsentAsync(_player with { RankExp = 40, RankLevel = 3, Rankings = [Ranking(4, true), Ranking(5, true)] });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 2, Rankings = [Ranking(4, true)] });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 3, Rankings = [Ranking(5, false)] });
+
+        When("I list the players ranked in event 5");
+        var players = await _database.ListRankedPlayersAsync(5);
+
+        Then("I expect the first player, with its profile, rank and that event's record only");
+        var ranked = players.Should().ContainSingle().Subject;
+        ranked.Should().Match<PlayerDataModel>(player =>
+            player.Number == 1 && player.Name == "Quilta" && player.RankExp == 40 && player.RankLevel == 3
+            && player.RegisteredAt == Defaults.RegisteredAtUnixSeconds);
+        ranked.Rankings.Should().ContainSingle().Which.Best!.TotalScore.Should().Be(9000);
+        ranked.Equipments.Should().BeEmpty();
+        ranked.Items.Should().BeEmpty();
+    }
+
     private IMongoCollection<BsonDocument> PlayersCollection()
     {
         var client = new MongoClient(_connectionString);

@@ -1,5 +1,5 @@
 using Gareth.Api.Protocol;
-using Gareth.Api.Users;
+using Gareth.Api.Protocol.ViewModels;
 using Gareth.Application.Players;
 
 namespace Gareth.Api.Titles;
@@ -14,12 +14,11 @@ public static class TitleEndpoints
     }
 
     private static async Task<GameResult> StartAsync(
-        GameRequest<TitleStartRequestViewModel> request,
         HttpRequest httpRequest,
         IPlayerService playerService)
     {
-        var status = await playerService.GetStatusAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+        var status = await playerService.GetStatusAsync(httpRequest.PlayerId());
 
-        return new GameResult(new TitleStartResponseViewModel(0, UserStatusViewModel.From(status), [], []));
+        return new GameResult(new TitleStartResponseViewModel(0, UserStatusStructViewModel.From(status), [], []));
     }
 }

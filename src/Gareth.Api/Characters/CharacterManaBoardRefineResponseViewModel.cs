@@ -12,7 +12,7 @@ public sealed record CharacterManaBoardRefineResponseViewModel(
 {
     public static CharacterManaBoardRefineResponseViewModel From(ManaBoardUnlock unlock) => new(
         0,
-        CharacterStructViewModel.From(unlock.Character, unlock.Player),
+        CharacterStructViewModel.From(unlock.Character),
         [.. unlock.Items.Select(ItemStructViewModel.From)],
         GemStructViewModel.BalanceOf(unlock.Gems).SingleOrDefault(),
         [.. unlock.Missions.Select(MissionStructViewModel.From)]);

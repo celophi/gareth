@@ -1,6 +1,5 @@
 using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
-using Gareth.Api.Quests;
 using Gareth.Application.Rankings;
 
 namespace Gareth.Api.Rankings;
@@ -24,7 +23,7 @@ public static class RankingEndpoints
         GameRequest<RankingListRequestViewModel> request, HttpRequest httpRequest, IRankingService rankingService)
     {
         var page = await rankingService.ListAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.MasterEventId ?? 0,
             request.Payload.RankOffset ?? 0,
             request.Payload.SelfOnly ?? false);
@@ -37,7 +36,7 @@ public static class RankingEndpoints
         GameRequest<EventReportRequestViewModel> request, HttpRequest httpRequest, IRankingService rankingService)
     {
         var record = await rankingService.ReportAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.MasterEventId ?? 0,
             request.Payload.TargetUserId ?? 0);
 
@@ -48,7 +47,7 @@ public static class RankingEndpoints
         GameRequest<RankingPartyGetsRequestViewModel> request, HttpRequest httpRequest, IRankingService rankingService)
     {
         var parties = await rankingService.GetPartiesAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.MasterQuestEpisodeId ?? 0);
+            httpRequest.PlayerId(), request.Payload.MasterQuestEpisodeId ?? 0);
 
         return new GameResult(new RankingPartiesResponseViewModel(0, [.. parties.Select(RankingPartyStructViewModel.From)]));
     }
@@ -57,7 +56,7 @@ public static class RankingEndpoints
         GameRequest<RankingPartySetsRequestViewModel> request, HttpRequest httpRequest, IRankingService rankingService)
     {
         var parties = await rankingService.SetPartiesAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             [.. (request.Payload.RankingParties ?? []).OfType<RankingPartyRequestViewModel>().Select(party => party.ToRankingParty())]);
 
         return new GameResult(new RankingPartiesResponseViewModel(0, [.. parties.Select(RankingPartyStructViewModel.From)]));
@@ -67,7 +66,7 @@ public static class RankingEndpoints
         GameRequest<RankingPartyRecommendRequestViewModel> request, HttpRequest httpRequest, IRankingService rankingService)
     {
         var party = await rankingService.RecommendPartyAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.MasterQuestEpisodeId ?? 0,
             request.Payload.PartyId ?? 0,
             request.Payload.AttributeType ?? 0);

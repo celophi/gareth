@@ -1,8 +1,10 @@
+using Gareth.Domain.SharedKernel;
+
 namespace Gareth.Domain.Gifts;
 
 public sealed record GiftRecord(
     string GiftId,
-    int RewardType,
+    RewardType RewardType,
     long ItemId,
     int ItemCount,
     long MasterReasonId,

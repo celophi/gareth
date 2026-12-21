@@ -7,5 +7,5 @@ public sealed record CharacterSetsResponseViewModel(int Code, IReadOnlyList<Char
 {
     public static CharacterSetsResponseViewModel From(CharacterSet set) => new(
         0,
-        [.. set.Characters.Select(character => CharacterStructViewModel.From(character, set.Player))]);
+        [.. set.Characters.Select(CharacterStructViewModel.From)]);
 }

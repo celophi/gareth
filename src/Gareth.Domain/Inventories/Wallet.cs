@@ -16,7 +16,7 @@ public sealed class Wallet(int gems, IEnumerable<Balance> items, IEnumerable<Bal
 
     public Balance Lucre => Points.Of(Balances.LucrePointId);
 
-    public int SpendGems(int cost, string purpose)
+    internal int SpendGems(int cost, string purpose)
     {
         if (cost > Gems)
         {
@@ -28,14 +28,14 @@ public sealed class Wallet(int gems, IEnumerable<Balance> items, IEnumerable<Bal
         return Gems;
     }
 
-    public int ReceiveGems(int gems)
+    internal int ReceiveGems(int gems)
     {
         Gems = (int)Math.Min((long)Gems + gems, GemLimit);
 
         return Gems;
     }
 
-    public void SpendItems(IEnumerable<Balance> items, string? details = null)
+    internal void SpendItems(IEnumerable<Balance> items, string? details = null)
     {
         if (!Items.TrySpend(items))
         {
@@ -43,7 +43,7 @@ public sealed class Wallet(int gems, IEnumerable<Balance> items, IEnumerable<Bal
         }
     }
 
-    public Balance SpendPoint(Balance point, string? details = null)
+    internal Balance SpendPoint(Balance point, string? details = null)
     {
         if (!Points.TrySpend([point]))
         {
@@ -55,7 +55,7 @@ public sealed class Wallet(int gems, IEnumerable<Balance> items, IEnumerable<Bal
         return Points.Of(point.MasterId);
     }
 
-    public void Pay(IReadOnlyCollection<Balance> items, int lucre)
+    internal void Pay(IReadOnlyCollection<Balance> items, int lucre)
     {
         if (!Items.Covers(items))
         {
@@ -71,9 +71,9 @@ public sealed class Wallet(int gems, IEnumerable<Balance> items, IEnumerable<Bal
         _ = Points.TrySpend([new Balance(Balances.LucrePointId, lucre)]);
     }
 
-    public IReadOnlyList<Balance> ReceiveItems(IEnumerable<Balance> items) => Items.Receive(items);
+    internal IReadOnlyList<Balance> ReceiveItems(IEnumerable<Balance> items) => Items.Receive(items);
 
-    public IReadOnlyList<Balance> ReceivePoints(IEnumerable<Balance> points) => Points.Receive(points);
+    internal IReadOnlyList<Balance> ReceivePoints(IEnumerable<Balance> points) => Points.Receive(points);
 
-    public IReadOnlyList<Balance> UseItems(IEnumerable<Balance> items) => Items.Use(items);
+    internal IReadOnlyList<Balance> UseItems(IEnumerable<Balance> items) => Items.Use(items);
 }

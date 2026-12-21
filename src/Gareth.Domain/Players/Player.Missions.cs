@@ -1,6 +1,4 @@
-using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
-using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
@@ -17,6 +15,22 @@ public sealed partial class Player
     public IReadOnlyList<BingoSheetRecord> BingoSheets => _missionLog.Sheets;
 
     public DateTimeOffset? MissionsSeenAt => _missionLog.LastSeenAt;
+
+    public bool HasMissionsToSettle => _missionsDue;
+
+    public IReadOnlyList<MissionProgress> SettleMissions(IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        if (!_missionsDue)
+        {
+            return [];
+        }
+
+        IReadOnlyList<MissionCount> counts = [.. _missionCounts];
+        _missionCounts.Clear();
+        _missionsDue = false;
+
+        return TrackMissions(counts, masterDataProvider, now);
+    }
 
     public IReadOnlyList<MissionProgress> TalkAtHome(IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
         TrackMissions([new MissionCount(MissionTypes.TalkAtHome, 1)], masterDataProvider, now);
@@ -92,6 +106,12 @@ public sealed partial class Player
             missionRewards,
             sheetRewards,
             lines > drawn ? [new BingoSheetRecord(sheet.MasterBingoMissionSheetId, lines)] : []);
+    }
+
+    private void RecordMissions(params IEnumerable<MissionCount> counts)
+    {
+        _missionCounts.AddRange(counts);
+        _missionsDue = true;
     }
 
     private IReadOnlyList<MissionProgress> TrackMissions(IReadOnlyList<MissionCount> counts, IMasterDataProvider masterDataProvider, DateTimeOffset now)
@@ -240,49 +260,8 @@ public sealed partial class Player
     }
 
     private GrantedRewards GrantMissionRewards(
-        IReadOnlyList<QuestRewardMasterInfo> rewards, IMasterDataProvider masterDataProvider, DateTimeOffset now)
-    {
-        List<CharacterRecord> characters = [];
-        List<GiftRecord> gifts = [];
-        List<long> titleIds = [];
-        List<EquipmentRecord> equipments = [];
-
-        foreach (var reward in rewards)
-        {
-            switch (reward.RewardType)
-            {
-                case QuestRewardMasterInfo.CharacterRewardType:
-                    var character = masterDataProvider.GetCharacter(reward.RewardItemId);
-                    foreach (var (granted, gift) in Enumerable.Range(0, reward.Quantity)
-                        .Select(_ => GrantCharacterOrGift(character, masterDataProvider, now)).ToList())
-                    {
-                        characters.AddRange(granted is null ? [] : [granted]);
-                        gifts.AddRange(gift is null ? [] : [gift]);
-                    }
-
-                    break;
-                case QuestRewardMasterInfo.TitleRewardType:
-                    AddTitle(reward.RewardItemId);
-                    titleIds.Add(reward.RewardItemId);
-                    break;
-                case QuestRewardMasterInfo.FixedEquipmentRewardType:
-                    equipments.AddRange(Enumerable.Range(0, reward.Quantity)
-                        .Select(_ => GrantFixedEquipment(reward.RewardItemId, masterDataProvider, now))
-                        .OfType<EquipmentRecord>());
-                    break;
-            }
-        }
-
-        var kept = Grant(
-            [.. rewards.Where(reward => reward.RewardType is not (QuestRewardMasterInfo.CharacterRewardType
-                or QuestRewardMasterInfo.TitleRewardType or QuestRewardMasterInfo.FixedEquipmentRewardType))],
-            [],
-            0,
-            masterDataProvider,
-            now);
-
-        return kept with { Characters = characters, Gifts = [.. gifts, .. kept.Gifts], TitleIds = titleIds, Equipments = equipments };
-    }
+        IReadOnlyList<QuestRewardMasterInfo> rewards, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+        Grant([.. rewards.Select(reward => reward.Reward)], 0, masterDataProvider, now);
 
     private void AddTitle(long masterTitleId) =>
         Profile = Profile.TitleIds.Contains(masterTitleId) ? Profile : Profile with { TitleIds = [.. Profile.TitleIds, masterTitleId] };

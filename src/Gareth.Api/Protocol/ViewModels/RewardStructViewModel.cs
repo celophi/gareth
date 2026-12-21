@@ -1,6 +1,6 @@
+using Gareth.Domain.Characters;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
-using Gareth.Domain.Providers;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
@@ -29,6 +29,15 @@ public sealed record RewardStructViewModel(
         IReadOnlyList<WeaponStructViewModel> weapons,
         IReadOnlyList<WeaponLevelStructViewModel> weaponLevels) =>
         this with { Characters = characters, Weapons = weapons, WeaponLevels = weaponLevels };
+
+    public RewardStructViewModel WithGrantedCharacters(
+        IReadOnlyList<CharacterRecord> characters, IReadOnlyList<PlayerWeapon> weapons, IReadOnlyList<WeaponLevel> weaponLevels) =>
+        characters.Count == 0
+            ? this
+            : WithGranted(
+                [.. characters.Select(CharacterStructViewModel.From)],
+                [.. weapons.Select(WeaponStructViewModel.From)],
+                [.. weaponLevels.Select(level => new WeaponLevelStructViewModel(level.WeaponType, level.Exp, level.Level))]);
 
     public RewardStructViewModel WithBalances(IReadOnlyList<Balance> items, IReadOnlyList<Balance> points) =>
         this with

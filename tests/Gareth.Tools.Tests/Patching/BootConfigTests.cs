@@ -26,7 +26,7 @@ public class BootConfigTests
         var read = () => BootConfig.BuildDateOf(Encoding.UTF8.GetBytes(content));
 
         Then("I expect a patch error that says what is wrong");
-        read.Should().Throw<PatchException>().WithMessage($"*{expectedMessage}*");
+        read.Should().Throw<OperatorException>().WithMessage($"*{expectedMessage}*");
     }
 
     [Fact(DisplayName = "Boot config should change only the build date line when it sets the build date")]

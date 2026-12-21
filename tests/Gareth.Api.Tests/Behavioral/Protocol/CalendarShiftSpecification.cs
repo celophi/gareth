@@ -1,8 +1,7 @@
 using System.Globalization;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Protocol;
 
@@ -24,20 +23,12 @@ public sealed class CalendarShiftSpecification : IDisposable
         arguments["Calendar:ShiftWeeks"] = ShiftWeeks.ToString(CultureInfo.InvariantCulture);
         _context = new BehavioralTestContext<Program>(arguments);
 
-        var database = _context.Mock<IGameDatabaseProvider>();
-        database.Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>())).ReturnsAsync(() => TestDevice.Account);
-        database.Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
+        _context.MockSignedRequests().Database.Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => new PlayerDataModel { Number = Defaults.AccountNumber, RegisteredAt = Defaults.RegisteredAtUnixSeconds });
 
         _context.Mock<IMasterDataProvider>()
             .Setup(a => a.FindAbyss(AbyssId))
             .Returns(new AbyssMasterInfo(AbyssId, 200000041010, 100, 10, 2, 5, 2, ReleaseWindow.Always));
-        _context.Mock<IResponseSigningProvider>()
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
-        _context.Mock<TimeProvider>()
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = _context.CreateClient();
     }

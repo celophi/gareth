@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Quests;
@@ -108,5 +109,5 @@ public partial class QuestFinishSpecification
     private void SetUpFloorReward(long pointId) =>
         _masterDataProviderMock
             .Setup(a => a.QuestRewardsOf(FloorRewardGroupId))
-            .Returns([new QuestRewardMasterInfo(7201, FloorRewardGroupId, QuestRewardMasterInfo.PointRewardType, pointId, 10)]);
+            .Returns([new QuestRewardMasterInfo(7201, FloorRewardGroupId, RewardType.Point, pointId, 10)]);
 }

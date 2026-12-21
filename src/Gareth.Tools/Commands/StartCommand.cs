@@ -11,11 +11,13 @@ namespace Gareth.Tools.Commands;
 
 public static class StartCommand
 {
-    private const int DefaultPort = 8900;
-    private const int DefaultDashboardPort = 5107;
+    internal const int DefaultPort = 8900;
+    internal const int DefaultDashboardPort = 5107;
     private const int AdminKeyLength = 48;
     private const int MaxShiftWeeks = 5200;
     private const string Today = "today";
+    private const string MissingDocker =
+        "Docker was not found. Install it from https://docs.docker.com/get-started/get-docker/, start it, and try again.";
 
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(90);
     private static readonly TimeSpan AddressTimeout = TimeSpan.FromSeconds(5);
@@ -91,14 +93,15 @@ public static class StartCommand
         TextWriter output,
         string settingsPath)
     {
-        private readonly string _folder = Path.GetDirectoryName(Path.GetFullPath(settingsPath))!;
+        private readonly ServerFolder _server = ServerFolder.Of(settingsPath);
+        private readonly string _folder = ServerFolder.Of(settingsPath).Root;
 
         public async Task<int> RunAsync(
             string? address, string? apk, string? deviceData, int? port, string? gameDate, CancellationToken cancellationToken)
         {
-            try
+            return await new OperatorRun(output) { DescribeMissing = _ => MissingDocker }.RunAsync(async () =>
             {
-                var compose = Path.Combine(_folder, "compose.yaml");
+                var compose = _server.Compose;
                 if (!files.FileExists(compose))
                 {
                     await output.WriteLineAsync($"There is no compose.yaml in {_folder}. Run this in the folder that has it.");
@@ -106,11 +109,11 @@ public static class StartCommand
                 }
 
                 var settings = await ServerSettings.LoadAsync(files, settingsPath, cancellationToken);
-                var server = ServerAddress.Parse(address ?? settings[ServerSettings.Address] ?? throw new PatchException(
+                var server = ServerAddress.Parse(address ?? settings[ServerSettings.Address] ?? throw new OperatorException(
                     "Say where phones will reach this server with --address: http://192.168.1.20:8900 for your own network, or http://203.0.113.7:8900 for the internet, with your own address."));
                 var localPort = PortFor(server, port, address is null ? settings[ServerSettings.Port] : null);
                 var shiftWeeks = gameDate is null ? RememberedWeeks(settings[ServerSettings.CalendarShiftWeeks]) : WeeksBackTo(gameDate);
-                var dataFolder = Path.GetFullPath(settings[ServerSettings.Data] ?? Path.Combine("data", "server"), _folder);
+                var dataFolder = _server.ServerData(settings);
 
                 if (await BuildDataAsync(settings, dataFolder, apk, deviceData, cancellationToken) is not { } catalogHash)
                 {
@@ -128,17 +131,7 @@ public static class StartCommand
                 await settings.SaveAsync(cancellationToken);
 
                 return await StartAsync(compose, server, localPort, settings[ServerSettings.DashboardPort], shiftWeeks, cancellationToken);
-            }
-            catch (PatchException exception)
-            {
-                await output.WriteLineAsync(exception.Message);
-                return ExitCodes.Failed;
-            }
-            catch (ProgramNotFoundException)
-            {
-                await output.WriteLineAsync("Docker was not found. Install it from https://docs.docker.com/get-started/get-docker/, start it, and try again.");
-                return ExitCodes.Failed;
-            }
+            });
         }
 
         private int WeeksBackTo(string gameDate)
@@ -150,14 +143,14 @@ public static class StartCommand
 
             if (!DateOnly.TryParseExact(gameDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
             {
-                throw new PatchException($"--game-date must be a date such as 2022-06-12, or {Today}, not {gameDate}.");
+                throw new OperatorException($"--game-date must be a date such as 2022-06-12, or {Today}, not {gameDate}.");
             }
 
             var days = TodayDate().DayNumber - date.DayNumber;
             var weeks = (int)Math.Round(days / 7.0, MidpointRounding.AwayFromZero);
             return weeks is >= 0 and <= MaxShiftWeeks
                 ? weeks
-                : throw new PatchException($"--game-date must be a date from the last hundred years and not in the future, not {gameDate}.");
+                : throw new OperatorException($"--game-date must be a date from the last hundred years and not in the future, not {gameDate}.");
         }
 
         private static int RememberedWeeks(string? remembered) =>
@@ -176,7 +169,7 @@ public static class StartCommand
         private async Task<string?> BuildDataAsync(
             ServerSettings settings, string dataFolder, string? apk, string? deviceData, CancellationToken cancellationToken)
         {
-            var key = Path.GetFullPath(KeygenCommand.PathInDataFolder, dataFolder);
+            var key = Path.GetFullPath(ServerFolder.ResponseKeyInDataFolder, dataFolder);
             if (!files.FileExists(key))
             {
                 await KeygenCommand.RunAsync(files, key, force: false, TextWriter.Null, cancellationToken);
@@ -207,7 +200,7 @@ public static class StartCommand
                 output,
                 apk ?? settings[ServerSettings.Apk],
                 deviceData,
-                Path.GetFullPath(VerifyCommand.DefaultDirectory, _folder),
+                _server.Originals,
                 dataFolder,
                 cancellationToken);
             return exitCode == ExitCodes.Succeeded ? await ReadMarkerAsync(marker, cancellationToken) : null;
@@ -224,7 +217,7 @@ public static class StartCommand
             }
 
             await output.WriteLineAsync("This version of Gareth needs more of the game's data than was built before. Reading it from your APK.");
-            var originals = Path.GetFullPath(VerifyCommand.DefaultDirectory, _folder);
+            var originals = _server.Originals;
             var exitCode = await PrepareCommand.UpdateMasterDataAsync(
                 files,
                 knownApks,

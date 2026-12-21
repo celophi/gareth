@@ -90,10 +90,11 @@ Little beyond that has been tested.
 
 - **Weapon experience.** Weapons stay at level 1.
 - **Characters that enemies drop.** Gareth leaves out any drop that gives a character.
-- **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. They were
-  tried with the server's clock moved back to December 2022, but not yet with `start --game-date`.
-- **The rest of the events.** The ranked events were played; no other kind of event was. The game's date applies to
-  the whole server, so every player sees the same events.
+- **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. With
+  `start --game-date` set to November 2022 one appeared and was paid, but only that one was seen.
+- **The rest of the events.** The ranked events were played, and the first three chapters of one story event (*Siren
+  Arc I*, including the ally its first chapter gives); no other kind of event was. The game's date applies to the
+  whole server, so every player sees the same events.
 - **More tries.** Quests with a limit can't be bought more tries.
 - **Party power.** The party screen shows 0 power.
 - **Some missions.** Missions that count friends, multiplayer, link levels, weapon levels, series effects, points

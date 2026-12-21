@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.LoginBonuses;
 
@@ -19,8 +19,6 @@ public class LoginBonusReceiveSpecification : IClassFixture<WebApplicationFactor
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -36,10 +34,8 @@ public class LoginBonusReceiveSpecification : IClassFixture<WebApplicationFactor
 
     public LoginBonusReceiveSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
@@ -72,23 +68,15 @@ public class LoginBonusReceiveSpecification : IClassFixture<WebApplicationFactor
             {
                 FirstDayGroupId =>
                 [
-                    new(415100000601, groupId, QuestRewardMasterInfo.ItemRewardType, TicketId, 1),
-                    new(415100000602, groupId, QuestRewardMasterInfo.GemRewardType, 0, 2700),
+                    new(415100000601, groupId, RewardType.Item, TicketId, 1),
+                    new(415100000602, groupId, RewardType.Gem, 0, 2700),
                 ],
-                SecondDayGroupId => [new(415100000701, groupId, QuestRewardMasterInfo.GemRewardType, 0, 100)],
-                EverydayFirstDayGroupId => [new(415000000101, groupId, QuestRewardMasterInfo.PointRewardType, LucrePointId, 5000)],
+                SecondDayGroupId => [new(415100000701, groupId, RewardType.Gem, 0, 100)],
+                EverydayFirstDayGroupId => [new(415000000101, groupId, RewardType.Point, LucrePointId, 5000)],
                 _ => [],
             });
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }

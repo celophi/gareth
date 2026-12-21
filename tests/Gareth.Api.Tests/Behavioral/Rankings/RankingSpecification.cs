@@ -1,13 +1,11 @@
-using System.Text.Json;
-using Gareth.Domain.Characters;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Rankings;
 
-public class RankingSpecification : IClassFixture<WebApplicationFactoryFixture>
+public partial class RankingSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
     private const long EventId = 320000001001;
     private const long EpisodeId = 200000032001;
@@ -18,8 +16,6 @@ public class RankingSpecification : IClassFixture<WebApplicationFactoryFixture>
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel _player = new()
     {
@@ -39,15 +35,13 @@ public class RankingSpecification : IClassFixture<WebApplicationFactoryFixture>
 
     public RankingSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
         _gameDatabaseProviderMock
-            .Setup(a => a.ListPlayersAsync())
+            .Setup(a => a.ListRankedPlayersAsync(It.IsAny<long>()))
             .ReturnsAsync(() => [_player, .. _others]);
 
         var rankingEvent = new EventMasterInfo(EventId, EpisodeId, EventMasterInfo.RankingType, false, ReleaseWindow.Always, ReleaseWindow.Never);
@@ -59,15 +53,7 @@ public class RankingSpecification : IClassFixture<WebApplicationFactoryFixture>
             .Setup(a => a.GetCharacter(It.IsAny<long>()))
             .Returns((long masterCharacterId) => new CharacterMasterInfo(masterCharacterId, 5, 0));
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -113,111 +99,6 @@ public class RankingSpecification : IClassFixture<WebApplicationFactoryFixture>
         {
             scores[0].GetProperty("rank").GetInt32().Should().Be(2);
         }
-    }
-
-    [Fact(DisplayName = "Event report should keep the reported player and send the report record")]
-    public async Task Test3()
-    {
-        Given("a player who reports player 1000002");
-        _request.TargetUserId = 1000002;
-
-        When("I report them");
-        var response = await PostAsync("/api/quest/event/report");
-
-        Then("I expect the report sent back and saved");
-        (await response.ReadGameJsonAsync()).GetProperty("eventReport").GetRawText().Should().Be(
-            $$"""{"masterEventId":{{EventId}},"reportUserIds":[1000002],"lastReportedAt":{{Defaults.UtcNowUnixSeconds}}}""");
-        _gameDatabaseProviderMock.Verify(
-            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Rankings.Single().ReportedUserIds.Single() == 1000002)),
-            Times.Once());
-    }
-
-    [Fact(DisplayName = "Event report should refuse a second report of the same player")]
-    public async Task Test4()
-    {
-        Given("a player who already reported player 1000002");
-        _player = _player with { Rankings = [new RankingDataModel { MasterEventId = EventId, ReportedUserIds = [1000002] }] };
-        _request.TargetUserId = 1000002;
-
-        When("I report them again");
-        var response = await PostAsync("/api/quest/event/report");
-
-        Then("I expect the report refused");
-        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
-            "RankingReportRepeated", "This player was already reported in this event.", $"Player 1000002 was already reported in event {EventId}.");
-    }
-
-    [Fact(DisplayName = "Ranking party gets should send the episode's seven parties, three slots each, the first selected")]
-    public async Task Test5()
-    {
-        When("I get the ranking parties");
-        var response = await PostAsync("/api/party/ranking/gets");
-
-        Then("I expect seven parties with three slots, the avatar leading the first");
-        var parties = (await response.ReadGameJsonAsync()).GetProperty("rankingParties").EnumerateArray().ToList();
-        parties.Should().HaveCount(7);
-        parties.Should().OnlyContain(party => party.GetProperty("slots").GetArrayLength() == 3);
-        parties.Select(party => party.GetProperty("isSelected").GetBoolean()).Should().Equal(true, false, false, false, false, false, false);
-        parties[0].GetProperty("slots")[0].GetProperty("mainCharacterId").GetString().Should().Be("c00000001");
-    }
-
-    [Fact(DisplayName = "Ranking party gets should refuse an episode that has no ranked event")]
-    public async Task Test6()
-    {
-        Given("an episode outside any ranked event");
-        _request.MasterQuestEpisodeId = OtherEpisodeId;
-
-        When("I get its ranking parties");
-        var response = await PostAsync("/api/party/ranking/gets");
-
-        Then("I expect no such parties");
-        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
-            "PartyNotFound", "This party does not exist.", $"Episode {OtherEpisodeId} has no ranking parties.");
-    }
-
-    [Fact(DisplayName = "Ranking party sets should save the party, select it, and drop subs for a half-party event")]
-    public async Task Test7()
-    {
-        Given("party 2 with a sub, selected");
-        _request.RankingParties =
-        [
-            new TestRankingPartyRequestViewModel
-            {
-                MasterQuestEpisodeId = EpisodeId,
-                PartyId = 2,
-                Slots = [new TestPartySlotRequestViewModel { MainCharacterId = "c00000001", SubCharacterId = "c00000002" }, null],
-                IsSelected = true,
-            },
-            null,
-        ];
-
-        When("I save it");
-        var response = await PostAsync("/api/party/ranking/sets");
-
-        Then("I expect party 2 selected, with its sub dropped, and saved");
-        var parties = (await response.ReadGameJsonAsync()).GetProperty("rankingParties").EnumerateArray().ToList();
-        parties.Single(party => party.GetProperty("isSelected").GetBoolean()).GetProperty("partyId").GetInt32().Should().Be(2);
-        parties[1].GetProperty("slots")[0].GetProperty("subCharacterId").GetString().Should().BeEmpty();
-        _gameDatabaseProviderMock.Verify(
-            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.RankingParties.Single(party => party.IsSelected).PartyId == 2)),
-            Times.Once());
-    }
-
-    [Fact(DisplayName = "Ranking party recommend should fill the party with the player's characters")]
-    public async Task Test8()
-    {
-        Given("party 1");
-        _request.PartyId = 1;
-
-        When("I ask for a recommended party");
-        var response = await PostAsync("/api/party/ranking/recommend");
-
-        Then("I expect party 1 of the episode, with three mains and no subs, since the event is a half party");
-        var party = (await response.ReadGameJsonAsync()).GetProperty("rankingParty");
-        party.GetProperty("masterQuestEpisodeId").GetInt64().Should().Be(EpisodeId);
-        party.GetProperty("partyId").GetInt32().Should().Be(1);
-        party.GetProperty("slots").EnumerateArray().Select(slot => slot.GetProperty("subCharacterId").GetString()).Should().Equal("", "", "");
-        party.GetProperty("slots")[0].GetProperty("mainCharacterId").GetString().Should().NotBeEmpty();
     }
 
     #region Helpers

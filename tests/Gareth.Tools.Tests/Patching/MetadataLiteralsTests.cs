@@ -31,7 +31,7 @@ public class MetadataLiteralsTests
         var apply = () => MetadataLiterals.Apply(metadata, [new LiteralPatch("api", "https://old.example/", "http://new.example//", "API.")]);
 
         Then("I expect an error that says why");
-        apply.Should().Throw<PatchException>().WithMessage(expectedMessage);
+        apply.Should().Throw<OperatorException>().WithMessage(expectedMessage);
     }
 
     [Fact(DisplayName = "Metadata literals should refuse a replacement when it is not the literal's length")]
@@ -44,7 +44,7 @@ public class MetadataLiteralsTests
         var apply = () => MetadataLiterals.Apply(metadata, [new LiteralPatch("api", "https://old.example/", "http://new/", "API.")]);
 
         Then("I expect an error");
-        apply.Should().Throw<PatchException>().WithMessage("api: the replacement must be as long as the original.");
+        apply.Should().Throw<OperatorException>().WithMessage("api: the replacement must be as long as the original.");
     }
 
     [Theory(DisplayName = "Metadata literals should refuse data when it ")]
@@ -63,7 +63,7 @@ public class MetadataLiteralsTests
         var find = () => MetadataLiterals.StringLiteralData(metadata);
 
         Then("I expect an error");
-        find.Should().Throw<PatchException>();
+        find.Should().Throw<OperatorException>();
     }
 
     private static byte[] Metadata(string literals)

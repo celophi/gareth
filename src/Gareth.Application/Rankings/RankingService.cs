@@ -14,7 +14,7 @@ internal class RankingService(
     IMasterDataProvider masterDataProvider,
     TimeProvider timeProvider) : IRankingService
 {
-    public async Task<RankingPage> ListAsync(string? userId, long masterEventId, int rankOffset, bool selfOnly)
+    public async Task<RankingPage> ListAsync(UserId userId, long masterEventId, int rankOffset, bool selfOnly)
     {
         var player = await GetAsync(userId);
         var board = RankingBoard.Of(await EntrantsAsync(masterEventId, player, player.RankingEntrantOf(masterEventId)));
@@ -25,34 +25,29 @@ internal class RankingService(
         return new RankingPage(entries, player.RankingRecordOf(masterEventId));
     }
 
-    public Task<RankingRecord> ReportAsync(string? userId, long masterEventId, long targetUserId) =>
+    public Task<RankingRecord> ReportAsync(UserId userId, long masterEventId, long targetUserId) =>
         playerChanges.ApplyAsync(userId, player => player.ReportRanking(masterEventId, targetUserId, masterDataProvider, timeProvider.GetUtcNow()));
 
-    public async Task<RankingStanding?> StandingAfterAsync(Player player, RankingSubmission? submission)
+    public async Task<RankingStanding?> StandingAfterAsync(UserId userId, RankingEntrant? own, RankingSubmission? submission)
     {
         if (submission is null)
         {
             return null;
         }
 
-        var after = RankingBoard.Of(await EntrantsAsync(submission.MasterEventId, player, player.RankingEntrantOf(submission.MasterEventId)));
-        var before = submission.BestBefore is { } bestBefore
-            ? RankingBoard.Of(await EntrantsAsync(
-                submission.MasterEventId,
-                player,
-                player.RankingEntrantOf(submission.MasterEventId)! with { Run = bestBefore }))
-            : null;
-        var userId = player.UserId.Value;
+        var others = await OthersAsync(submission.MasterEventId, userId);
+        var after = RankingBoard.Of(With(others, own));
+        var before = submission.BestBefore is { } bestBefore ? RankingBoard.Of(With(others, own! with { Run = bestBefore })) : null;
 
         return new RankingStanding(
             submission.IsHighScoreUpdated,
-            after.RankOf(userId),
-            before?.RankOf(userId) ?? 0,
-            after.EntryOf(userId),
-            after.Around(userId));
+            after.RankOf(userId.Value),
+            before?.RankOf(userId.Value) ?? 0,
+            after.EntryOf(userId.Value),
+            after.Around(userId.Value));
     }
 
-    public async Task<IReadOnlyList<GiftRecord>> PayRewardsAsync(string? userId)
+    public async Task<IReadOnlyList<GiftRecord>> PayRewardsAsync(UserId userId)
     {
         var now = timeProvider.GetUtcNow();
         var player = await GetAsync(userId);
@@ -80,25 +75,25 @@ internal class RankingService(
             ]);
     }
 
-    public async Task<IReadOnlyList<RankingParty>> GetPartiesAsync(string? userId, long masterQuestEpisodeId) =>
+    public async Task<IReadOnlyList<RankingParty>> GetPartiesAsync(UserId userId, long masterQuestEpisodeId) =>
         (await GetAsync(userId)).RankingPartiesOf(masterQuestEpisodeId, masterDataProvider);
 
-    public Task<IReadOnlyList<RankingParty>> SetPartiesAsync(string? userId, IReadOnlyList<RankingParty> parties) =>
+    public Task<IReadOnlyList<RankingParty>> SetPartiesAsync(UserId userId, IReadOnlyList<RankingParty> parties) =>
         playerChanges.ApplyAsync(userId, player => player.SetRankingParties(parties, masterDataProvider));
 
-    public Task<RankingParty> RecommendPartyAsync(string? userId, long masterQuestEpisodeId, int partyId, int attributeType) =>
+    public Task<RankingParty> RecommendPartyAsync(UserId userId, long masterQuestEpisodeId, int partyId, int attributeType) =>
         playerChanges.ApplyAsync(userId, player => player.RecommendRankingParty(masterQuestEpisodeId, partyId, attributeType, masterDataProvider));
 
     private async Task<IReadOnlyList<RankingEntrant>> EntrantsAsync(long masterEventId, Player self, RankingEntrant? own) =>
-        [
-            .. (await playerRepository.ListAsync())
-                .Where(other => other.Number != self.Number)
-                .Select(other => other.RankingEntrantOf(masterEventId))
-                .OfType<RankingEntrant>(),
-            .. own is null ? [] : new[] { own },
-        ];
+        With(await OthersAsync(masterEventId, self.UserId), own);
 
-    private async Task<Player> GetAsync(string? userId) =>
-        await playerRepository.GetByNumberAsync(UserId.Parse(userId).AccountNumber)
+    private async Task<IReadOnlyList<RankingEntrant>> OthersAsync(long masterEventId, UserId self) =>
+        [.. (await playerRepository.ListRankingEntrantsAsync(masterEventId)).Where(other => other.UserId != self.Value)];
+
+    private static IReadOnlyList<RankingEntrant> With(IReadOnlyList<RankingEntrant> others, RankingEntrant? own) =>
+        own is null ? others : [.. others, own];
+
+    private async Task<Player> GetAsync(UserId userId) =>
+        await playerRepository.GetByNumberAsync(userId.AccountNumber)
             ?? throw new GameException(GameErrorType.PlayerNotFound);
 }

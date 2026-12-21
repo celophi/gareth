@@ -9,18 +9,18 @@ public static class BytePatcher
             var stock = patch.Stock;
             if (stock.Length != patch.Length)
             {
-                throw new PatchException($"{patch.Name}: the stock and patched bytes differ in length.");
+                throw new OperatorException($"{patch.Name}: the stock and patched bytes differ in length.");
             }
 
             if (patch.Offset < 0 || patch.Offset + stock.Length > data.Length)
             {
-                throw new PatchException($"{patch.Name}: offset 0x{patch.Offset:x} is outside {entryName}.");
+                throw new OperatorException($"{patch.Name}: offset 0x{patch.Offset:x} is outside {entryName}.");
             }
 
             var current = data.AsSpan(patch.Offset, stock.Length);
             if (!current.SequenceEqual(stock))
             {
-                throw new PatchException(
+                throw new OperatorException(
                     $"{patch.Name}: expected {patch.StockHex} at 0x{patch.Offset:x} in {entryName}, found {Convert.ToHexStringLower(current)}. Is this the supported APK?");
             }
 

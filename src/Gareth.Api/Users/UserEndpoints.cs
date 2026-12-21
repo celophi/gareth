@@ -38,23 +38,22 @@ public static class UserEndpoints
         IGiftService giftService,
         IPlayerService playerService)
     {
-        var player = await giftService.ExtendAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.UserExtendsType);
+        var player = await giftService.ExtendAsync(httpRequest.PlayerId(), request.Payload.UserExtendsType);
 
         return new GameResult(new UserExtendsResponseViewModel(
             0,
-            UserStatusViewModel.From(playerService.StatusOf(player)),
+            UserStatusStructViewModel.From(playerService.StatusOf(player)),
             GemStructViewModel.BalanceOf(player.Gems).Single()));
     }
 
     private static async Task<GameResult> GetUserAsync(
-        GameRequest<UserGetsRequestViewModel> request,
         HttpRequest httpRequest,
         IPlayerService playerService,
         IRankingService rankingService,
         TimeProvider timeProvider)
     {
-        await rankingService.PayRewardsAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
-        var player = await playerService.SignInAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+        await rankingService.PayRewardsAsync(httpRequest.PlayerId());
+        var player = await playerService.SignInAsync(httpRequest.PlayerId());
 
         return new GameResult(UserGetsResponseViewModel.From(player, playerService, timeProvider.GetUtcNow()));
     }
@@ -65,7 +64,7 @@ public static class UserEndpoints
         IPlayerService playerService)
     {
         var player = await playerService.UpdateProfileAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             new UserUpdate(
                 request.Payload.Name,
                 request.Payload.Comment,
@@ -74,7 +73,7 @@ public static class UserEndpoints
 
         return new GameResult(new UserUpdateResponseViewModel(
             0,
-            UserStatusViewModel.From(playerService.StatusOf(player)),
+            UserStatusStructViewModel.From(playerService.StatusOf(player)),
             [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
             [.. player.MultiPartiesOrStarter().Select(MultiPartyStructViewModel.From)],
             [SupportPartyStructViewModel.From(player.SupportSlotsOrStarter())],

@@ -12,10 +12,16 @@ public sealed class ProcessProvider : IProcessProvider
         using var process = Start(program, arguments);
         var output = new StringBuilder();
         var gate = new Lock();
-        await Task.WhenAll(ReadAsync(process.StandardOutput), ReadAsync(process.StandardError));
-        await process.WaitForExitAsync(cancellationToken);
-
-        return new ProcessResult(process.ExitCode, output.ToString());
+        try
+        {
+            await Task.WhenAll(ReadAsync(process.StandardOutput), ReadAsync(process.StandardError));
+            await process.WaitForExitAsync(cancellationToken);
+            return new ProcessResult(process.ExitCode, output.ToString());
+        }
+        finally
+        {
+            Stop(process);
+        }
 
         async Task ReadAsync(StreamReader reader)
         {
@@ -43,10 +49,15 @@ public sealed class ProcessProvider : IProcessProvider
         }
         finally
         {
-            if (!process.HasExited)
-            {
-                process.Kill();
-            }
+            Stop(process);
+        }
+    }
+
+    private static void Stop(Process process)
+    {
+        if (!process.HasExited)
+        {
+            process.Kill(entireProcessTree: true);
         }
     }
 

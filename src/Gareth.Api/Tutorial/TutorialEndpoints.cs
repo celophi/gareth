@@ -23,7 +23,7 @@ public static class TutorialEndpoints
     {
         var received = request.Payload.Tutorials ?? [];
         var rewards = await playerService.CompleteTutorialsAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             received.Select(tutorial => tutorial.MasterTutorialId));
 
         return new GameResult(new TutorialSetsResponseViewModel(
@@ -38,8 +38,8 @@ public static class TutorialEndpoints
         IPlayerService playerService)
     {
         var granted = await playerService.GrantTutorialCharacterAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.MasterCharacterId);
-        var player = await playerService.GetAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+            httpRequest.PlayerId(), request.Payload.MasterCharacterId);
+        var player = await playerService.GetAsync(httpRequest.PlayerId());
 
         var reward = RewardStructViewModel.Empty.WithGranted(
             [CharacterStructViewModel.From(granted)],

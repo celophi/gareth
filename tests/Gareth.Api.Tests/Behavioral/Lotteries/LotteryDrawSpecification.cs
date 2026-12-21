@@ -1,11 +1,10 @@
-using Gareth.Api.Protocol;
 using Gareth.Api.Lotteries;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Lotteries;
 
@@ -38,8 +37,6 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
     private readonly Mock<IRandomProvider> _randomProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -58,7 +55,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
 
     private List<LotteryRewardMasterInfo> _characterRewards =
     [
-        new(1001, LotteryRewardMasterInfo.CharacterRewardType, DrawnMasterCharacterId),
+        new(1001, (int)RewardType.Character, DrawnMasterCharacterId),
     ];
 
     private readonly List<LotteryRewardMasterInfo> _itemRewards =
@@ -80,10 +77,8 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
 
     public LotteryDrawSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
 
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
@@ -111,7 +106,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
             .Returns((long groupId) => groupId switch
             {
                 CharacterRewardGroupId => _characterRewards,
-                GuaranteedRewardGroupId => [new LotteryRewardMasterInfo(3001, LotteryRewardMasterInfo.CharacterRewardType, GuaranteedMasterCharacterId)],
+                GuaranteedRewardGroupId => [new LotteryRewardMasterInfo(3001, (int)RewardType.Character, GuaranteedMasterCharacterId)],
                 _ => _itemRewards,
             });
         _masterDataProviderMock
@@ -132,15 +127,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
             .Setup(a => a.NextInt(It.IsAny<int>()))
             .Returns(() => _rolls.Count > 0 ? _rolls.Dequeue() : 0);
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -156,7 +143,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         {
             Code = 0,
             Lottery = new LotteryStructViewModel(LotteryId, 1, 1, Defaults.UtcNowGameTime, 1, 0, 0, Defaults.UtcNowGameTime),
-            LotteryResults = [new LotteryResultStructViewModel(DrawnMasterCharacterId, LotteryRewardMasterInfo.CharacterRewardType, true)],
+            LotteryResults = [new LotteryResultStructViewModel(DrawnMasterCharacterId, (int)RewardType.Character, true)],
             Reward = RewardStructViewModel.Empty.WithGranted(
                 [new CharacterStructViewModel("c00000003", DrawnMasterCharacterId, 4, 0, 1, 0, DrawnWeaponId, 0, [], [], "", [], [], false, Defaults.UtcNowGameTime)],
                 [
@@ -216,14 +203,14 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
     public async Task Test3()
     {
         Given("the lottery's only character is the companion");
-        _characterRewards = [new(1002, LotteryRewardMasterInfo.CharacterRewardType, CompanionMasterCharacterId)];
+        _characterRewards = [new(1002, (int)RewardType.Character, CompanionMasterCharacterId)];
 
         When("I draw the lottery");
         var response = await DrawAsync();
 
         Then("I expect a result that is not new and a new copy of the companion with its own id");
         var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
-        body.LotteryResults.Should().Equal(new LotteryResultStructViewModel(CompanionMasterCharacterId, LotteryRewardMasterInfo.CharacterRewardType, false));
+        body.LotteryResults.Should().Equal(new LotteryResultStructViewModel(CompanionMasterCharacterId, (int)RewardType.Character, false));
         body.Reward.Characters.Should().ContainSingle()
             .Which.Should().Match<CharacterStructViewModel>(character =>
                 character.MasterCharacterId == CompanionMasterCharacterId && character.CharacterId == "c00000003");
@@ -294,8 +281,8 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         Then("I expect the first result new, the second not, and two copies with their own ids in draw order");
         var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
         body.LotteryResults.Should().Equal(
-            new LotteryResultStructViewModel(DrawnMasterCharacterId, LotteryRewardMasterInfo.CharacterRewardType, true),
-            new LotteryResultStructViewModel(DrawnMasterCharacterId, LotteryRewardMasterInfo.CharacterRewardType, false));
+            new LotteryResultStructViewModel(DrawnMasterCharacterId, (int)RewardType.Character, true),
+            new LotteryResultStructViewModel(DrawnMasterCharacterId, (int)RewardType.Character, false));
         body.Reward.Characters.Select(character => (character.CharacterId, character.MasterCharacterId)).Should().Equal(
             ("c00000003", DrawnMasterCharacterId),
             ("c00000004", DrawnMasterCharacterId));
@@ -425,7 +412,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         await response.ShouldBeOkWithGameResponseAsync(new
         {
             Lottery = new LotteryStructViewModel(Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtGameTime, 0, 0, 0, Defaults.RegisteredAtGameTime),
-            LotteryResults = new[] { new LotteryResultStructViewModel(DrawnMasterCharacterId, LotteryRewardMasterInfo.CharacterRewardType, true) },
+            LotteryResults = new[] { new LotteryResultStructViewModel(DrawnMasterCharacterId, (int)RewardType.Character, true) },
             Reward = new { Characters = Array.Empty<CharacterStructViewModel>() },
         });
 
@@ -733,7 +720,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
     public async Task Test31()
     {
         Given("a draw that gives a memory gem");
-        _characterRewards = [new(1003, LotteryRewardMasterInfo.MemoryGemRewardType, 4001010003)];
+        _characterRewards = [new(1003, (int)RewardType.MemoryGem, 4001010003)];
 
         When("I draw the lottery");
         var response = await DrawAsync();
@@ -754,7 +741,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
             .Setup(a => a.DefineValueOf("MEMORY_GEM_MAX_POSSESSION_COUNT_DEFAULT"))
             .Returns(1);
         _player = _player! with { MemoryGems = [new MemoryGemDataModel { MemoryGemId = "m00000001", MasterMemoryGemId = 4001000001 }] };
-        _characterRewards = [new(1003, LotteryRewardMasterInfo.MemoryGemRewardType, 4001010003)];
+        _characterRewards = [new(1003, (int)RewardType.MemoryGem, 4001010003)];
 
         When("I draw the lottery");
         var response = await DrawAsync();

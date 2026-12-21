@@ -16,7 +16,7 @@ public sealed partial class Player
             .Select(weaponType => new WeaponLevel(weaponType, 0, 1))];
 
     public CharacterSet SetCharacters(IReadOnlyList<CharacterChange> changes, IMasterDataProvider masterDataProvider) =>
-        new(this, [.. _roster.SetCharacters(changes, Profile.Gender, RegisteredAt, masterDataProvider).Select(CharacterOf)]);
+        new([.. _roster.SetCharacters(changes, Profile.Gender, RegisteredAt, masterDataProvider).Select(CharacterOf).Select(ViewOf)]);
 
     private IReadOnlyList<PlayerWeapon> KeepWeapons(IEnumerable<long> masterWeaponIds, DateTimeOffset now) =>
         _roster.KeepWeapons(masterWeaponIds, now, Profile.Gender, RegisteredAt);

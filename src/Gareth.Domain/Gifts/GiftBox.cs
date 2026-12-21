@@ -1,4 +1,3 @@
-using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
@@ -9,9 +8,6 @@ public sealed class GiftBox(IEnumerable<GiftRecord> gifts, PossessionExtensions 
     public const int CharacterExtendsType = 1;
     public const int MemoryGemExtendsType = 2;
     public const int EquipmentExtendsType = 3;
-    public const int CharacterRewardType = 3;
-
-    private const string OverPossessionReasonDefine = "GIFT_OVER_POSSESSION_REASON_ID";
 
     private static readonly Dictionary<int, (string Name, string Prefix)> PossessionKinds = new()
     {
@@ -30,7 +26,7 @@ public sealed class GiftBox(IEnumerable<GiftRecord> gifts, PossessionExtensions 
 
     public IReadOnlyList<GiftRecord> Unreceived => [.. _gifts.Where(gift => !gift.IsReceived)];
 
-    public int LimitOf(int extendsType, IMasterDataProvider masterDataProvider)
+    internal int LimitOf(int extendsType, IMasterDataProvider masterDataProvider)
     {
         var prefix = PossessionKinds[extendsType].Prefix;
         var start = (int)masterDataProvider.DefineValueOf($"{prefix}_MAX_POSSESSION_COUNT_DEFAULT");
@@ -44,7 +40,7 @@ public sealed class GiftBox(IEnumerable<GiftRecord> gifts, PossessionExtensions 
         return start == 0 ? int.MaxValue : start + (extensions * (int)masterDataProvider.DefineValueOf($"{prefix}_EXTEND_POSSESSION_COUNT"));
     }
 
-    public (int Gems, string Purpose) PriceExtension(int extendsType, IMasterDataProvider masterDataProvider)
+    internal (int Gems, string Purpose) PriceExtension(int extendsType, IMasterDataProvider masterDataProvider)
     {
         if (!PossessionKinds.TryGetValue(extendsType, out var kind))
         {
@@ -60,7 +56,7 @@ public sealed class GiftBox(IEnumerable<GiftRecord> gifts, PossessionExtensions 
                 GameErrorType.PossessionExtendLimitReached, $"The {kind.Name} box holds {limit}, which is the most it can hold.");
     }
 
-    public void Extend(int extendsType) =>
+    internal void Extend(int extendsType) =>
         Extensions = extendsType switch
         {
             CharacterExtendsType => Extensions with { Characters = Extensions.Characters + 1 },
@@ -68,11 +64,11 @@ public sealed class GiftBox(IEnumerable<GiftRecord> gifts, PossessionExtensions 
             _ => Extensions with { Equipments = Extensions.Equipments + 1 },
         };
 
-    public GiftRecord UnreceivedGift(string giftId) =>
+    internal GiftRecord UnreceivedGift(string giftId) =>
         _gifts.FirstOrDefault(gift => gift.GiftId == giftId && !gift.IsReceived)
             ?? throw new GameException(GameErrorType.GiftNotFound, $"The player has no gift {giftId} to receive.");
 
-    public GiftRecord MarkReceived(GiftRecord gift, DateTimeOffset now)
+    internal GiftRecord MarkReceived(GiftRecord gift, DateTimeOffset now)
     {
         var index = _gifts.IndexOf(gift);
         _gifts[index] = gift with { ReceivedAt = now };
@@ -80,10 +76,10 @@ public sealed class GiftBox(IEnumerable<GiftRecord> gifts, PossessionExtensions 
         return _gifts[index];
     }
 
-    public GiftRecord Hold(int rewardType, long itemId, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
-        Send(rewardType, itemId, 1, masterDataProvider.DefineValueOf(OverPossessionReasonDefine), now);
+    internal GiftRecord Hold(RewardType rewardType, long itemId, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+        Send(rewardType, itemId, 1, masterDataProvider.DefineValueOf(Defines.GiftOverPossessionReason), now);
 
-    public GiftRecord Send(int rewardType, long itemId, int itemCount, long masterReasonId, DateTimeOffset now)
+    internal GiftRecord Send(RewardType rewardType, long itemId, int itemCount, long masterReasonId, DateTimeOffset now)
     {
         var gift = new GiftRecord($"g{_gifts.Count + 1:D8}", rewardType, itemId, itemCount, masterReasonId, now);
         _gifts.Add(gift);

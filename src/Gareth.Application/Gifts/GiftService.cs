@@ -10,10 +10,10 @@ internal class GiftService(
     IMasterDataProvider masterDataProvider,
     TimeProvider timeProvider) : IGiftService
 {
-    public Task<GiftReceipt> ReceiveAsync(string? userId, IReadOnlyList<string> giftIds) =>
+    public Task<GiftReceipt> ReceiveAsync(UserId userId, IReadOnlyList<string> giftIds) =>
         playerChanges.ApplyAsync(userId, player => player.ReceiveGifts(giftIds, masterDataProvider, timeProvider.GetUtcNow()), receipt => receipt.ReceivedGifts.Count > 0);
 
-    public Task<Player> ExtendAsync(string? userId, int extendsType) =>
+    public Task<Player> ExtendAsync(UserId userId, int extendsType) =>
         playerChanges.ApplyAsync(userId, player =>
         {
             player.ExtendPossession(extendsType, masterDataProvider);

@@ -7,17 +7,17 @@ namespace Gareth.Application.Rankings;
 
 public interface IRankingService
 {
-    Task<RankingPage> ListAsync(string? userId, long masterEventId, int rankOffset, bool selfOnly);
+    Task<RankingPage> ListAsync(UserId userId, long masterEventId, int rankOffset, bool selfOnly);
 
-    Task<RankingRecord> ReportAsync(string? userId, long masterEventId, long targetUserId);
+    Task<RankingRecord> ReportAsync(UserId userId, long masterEventId, long targetUserId);
 
-    Task<RankingStanding?> StandingAfterAsync(Player player, RankingSubmission? submission);
+    Task<RankingStanding?> StandingAfterAsync(UserId userId, RankingEntrant? own, RankingSubmission? submission);
 
-    Task<IReadOnlyList<GiftRecord>> PayRewardsAsync(string? userId);
+    Task<IReadOnlyList<GiftRecord>> PayRewardsAsync(UserId userId);
 
-    Task<IReadOnlyList<RankingParty>> GetPartiesAsync(string? userId, long masterQuestEpisodeId);
+    Task<IReadOnlyList<RankingParty>> GetPartiesAsync(UserId userId, long masterQuestEpisodeId);
 
-    Task<IReadOnlyList<RankingParty>> SetPartiesAsync(string? userId, IReadOnlyList<RankingParty> parties);
+    Task<IReadOnlyList<RankingParty>> SetPartiesAsync(UserId userId, IReadOnlyList<RankingParty> parties);
 
-    Task<RankingParty> RecommendPartyAsync(string? userId, long masterQuestEpisodeId, int partyId, int attributeType);
+    Task<RankingParty> RecommendPartyAsync(UserId userId, long masterQuestEpisodeId, int partyId, int attributeType);
 }

@@ -1,4 +1,4 @@
-using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Quests;
@@ -60,7 +60,7 @@ public partial class QuestFinishSpecification
         json.GetProperty("masterMemoryGemId").GetInt64().Should().Be(4001110001);
         json.GetProperty("reward").GetProperty("memoryGems").GetArrayLength().Should().Be(0);
         var gift = json.GetProperty("reward").GetProperty("gifts").EnumerateArray().Single();
-        gift.GetProperty("rewardType").GetInt32().Should().Be(QuestRewardMasterInfo.MemoryGemRewardType);
+        gift.GetProperty("rewardType").GetInt32().Should().Be((int)RewardType.MemoryGem);
         gift.GetProperty("itemId").GetInt64().Should().Be(4001110001);
 
         Then("I expect the gift saved and the gem box unchanged");

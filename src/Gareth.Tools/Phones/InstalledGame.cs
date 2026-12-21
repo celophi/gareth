@@ -23,7 +23,7 @@ public sealed class InstalledGame(IFileSystemProvider files, IProcessProvider pr
             .Select(line => line[PackagePrefix.Length..])
             .ToList();
 
-        return paths.Count > 0 ? paths : throw new PhoneCopyException($"The phone {serial} does not have the game.");
+        return paths.Count > 0 ? paths : throw new OperatorException($"The phone {serial} does not have the game.");
     }
 
     public async Task<long> CountDataFilesAsync(CancellationToken cancellationToken)
@@ -31,7 +31,7 @@ public sealed class InstalledGame(IFileSystemProvider files, IProcessProvider pr
         var result = await ShellAsync($"find {DataParent}/{KnownApks.Package} -type f 2>/dev/null | wc -l", cancellationToken);
         return ReadNumber(result) is var count and > 0
             ? count
-            : throw new PhoneCopyException($"The phone {serial} has the game, but none of its downloaded data, so there is no complete game to back up.");
+            : throw new OperatorException($"The phone {serial} has the game, but none of its downloaded data, so there is no complete game to back up.");
     }
 
     public async Task CopyApkAsync(string path, string destination, CancellationToken cancellationToken)
@@ -50,7 +50,7 @@ public sealed class InstalledGame(IFileSystemProvider files, IProcessProvider pr
 
         if (copied != expected)
         {
-            throw new PhoneCopyException($"Only {Format(copied)} of the APK's {Format(expected)} bytes arrived. Check the cable.");
+            throw new OperatorException($"Only {Format(copied)} of the APK's {Format(expected)} bytes arrived. Check the cable.");
         }
     }
 
@@ -81,7 +81,7 @@ public sealed class InstalledGame(IFileSystemProvider files, IProcessProvider pr
 
         if (copied != expected)
         {
-            throw new PhoneCopyException(
+            throw new OperatorException(
                 $"The phone has {Format(expected)} files, but {Format(copied)} arrived. Check the cable, and close the game in case it was changing them.");
         }
     }
@@ -120,12 +120,12 @@ public sealed class InstalledGame(IFileSystemProvider files, IProcessProvider pr
             var result = await processes.StreamAsync(adb, ["-s", serial, "exec-out", command], readAsync, cancellationToken);
             if (!result.Succeeded)
             {
-                throw new PhoneCopyException($"The phone stopped sending: {result.Output.Trim()}");
+                throw new OperatorException($"The phone stopped sending: {result.Output.Trim()}");
             }
         }
         catch (EndOfStreamException)
         {
-            throw new PhoneCopyException("The phone stopped sending in the middle of a file. Check the cable.");
+            throw new OperatorException("The phone stopped sending in the middle of a file. Check the cable.");
         }
     }
 }

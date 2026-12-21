@@ -11,13 +11,13 @@ public sealed class EpisodeTicketBook(IEnumerable<EpisodeTicket> tickets)
 
     public IReadOnlyList<EpisodeTicket> Tickets => [.. _tickets.Values.OrderBy(ticket => ticket.MasterQuestEpisodeId)];
 
-    public EpisodeTicket TicketOf(long masterQuestEpisodeId) =>
+    internal EpisodeTicket TicketOf(long masterQuestEpisodeId) =>
         _tickets.TryGetValue(masterQuestEpisodeId, out var ticket) ? ticket : EpisodeTicket.Fresh(masterQuestEpisodeId);
 
-    public IReadOnlyList<EpisodeTicket> TicketsFor(EpisodePlayLimitMasterInfo? limit) =>
+    internal IReadOnlyList<EpisodeTicket> TicketsFor(EpisodePlayLimitMasterInfo? limit) =>
         limit is { IsUnlimited: false } ? [TicketOf(limit.MasterQuestEpisodeId)] : [];
 
-    public void EnsureLeft(EpisodePlayLimitMasterInfo? limit, DateTimeOffset now, GameRegion region)
+    internal void EnsureLeft(EpisodePlayLimitMasterInfo? limit, DateTimeOffset now, GameRegion region)
     {
         if (limit is { IsUnlimited: false } && TicketOf(limit.MasterQuestEpisodeId).RemainingIn(limit, now, region) <= 0)
         {
@@ -27,7 +27,7 @@ public sealed class EpisodeTicketBook(IEnumerable<EpisodeTicket> tickets)
         }
     }
 
-    public IReadOnlyList<EpisodeTicket> Consume(EpisodePlayLimitMasterInfo? limit, DateTimeOffset now, GameRegion region)
+    internal IReadOnlyList<EpisodeTicket> Consume(EpisodePlayLimitMasterInfo? limit, DateTimeOffset now, GameRegion region)
     {
         if (limit is not { IsUnlimited: false })
         {

@@ -42,50 +42,38 @@ public sealed partial class Player
     private readonly LoginBonusCalendar _loginBonusCalendar;
     private readonly MemoryGemCase _memoryGemCase;
     private readonly MissionLog _missionLog;
+    private readonly List<MissionCount> _missionCounts = [];
+    private bool _missionsDue;
 
-    private Player(
-        AccountNumber number,
-        PlayerProfile profile,
-        TutorialLog tutorialLog,
-        GameRegion region,
-        UserRank rank,
-        DateTimeOffset registeredAt,
-        Wallet wallet,
-        Armory armory,
-        Roster roster,
-        PartyBook partyBook,
-        QuestLog questLog,
-        StaminaBars staminaBars,
-        GiftBox giftBox,
-        LotteryBook lotteryBook,
-        ExchangeLedger exchangeLedger,
-        LoginBonusCalendar loginBonusCalendar,
-        MemoryGemCase memoryGemCase,
-        MissionLog missionLog)
+    private Player(PlayerParts parts)
     {
-        Number = number;
-        Profile = profile;
-        _tutorialLog = tutorialLog;
-        Region = region;
-        Rank = rank;
-        RegisteredAt = registeredAt;
-        _wallet = wallet;
-        _armory = armory;
-        _roster = roster;
-        _partyBook = partyBook;
-        _questLog = questLog;
-        _staminaBars = staminaBars;
-        _giftBox = giftBox;
-        _lotteryBook = lotteryBook;
-        _exchangeLedger = exchangeLedger;
-        _loginBonusCalendar = loginBonusCalendar;
-        _memoryGemCase = memoryGemCase;
-        _missionLog = missionLog;
+        Number = parts.Number;
+        Version = parts.Version;
+        RegisteredAt = parts.RegisteredAt;
+        Profile = parts.Profile;
+        Region = parts.Region;
+        Rank = parts.Rank;
+        _tutorialLog = parts.TutorialLog;
+        _wallet = parts.Wallet;
+        _armory = parts.Armory;
+        _roster = parts.Roster;
+        _partyBook = parts.PartyBook;
+        _questLog = parts.QuestLog;
+        _staminaBars = parts.StaminaBars;
+        _giftBox = parts.GiftBox;
+        _lotteryBook = parts.LotteryBook;
+        _exchangeLedger = parts.ExchangeLedger;
+        _loginBonusCalendar = parts.LoginBonusCalendar;
+        _memoryGemCase = parts.MemoryGemCase;
+        _missionLog = parts.MissionLog;
+        _abyssLog = parts.AbyssLog;
+        _ticketBook = parts.TicketBook;
+        _rankingLog = parts.RankingLog;
     }
 
     public AccountNumber Number { get; }
 
-    public long Version { get; private init; }
+    public long Version { get; }
 
     public UserId UserId => UserId.For(Number);
 
@@ -128,67 +116,40 @@ public sealed partial class Player
     public DateTimeOffset RegisteredAt { get; }
 
     public static Player Enroll(AccountNumber number, DateTimeOffset enrolledAt) =>
-        new(
-            number,
-            PlayerProfile.Unnamed,
-            TutorialLog.Empty,
-            GameRegion.Americas,
-            UserRank.Starting,
-            enrolledAt,
-            Wallet.Empty,
-            Armory.Empty,
-            Roster.Empty,
-            PartyBook.Starter,
-            QuestLog.Empty,
-            StaminaBars.Full,
-            GiftBox.Empty,
-            LotteryBook.StartingAt(enrolledAt),
-            ExchangeLedger.Empty,
-            LoginBonusCalendar.Empty,
-            MemoryGemCase.Empty,
-            MissionLog.Empty);
-
-    public static Player Reconstitute(
-        AccountNumber number,
-        PlayerProfile profile,
-        TutorialLog tutorialLog,
-        GameRegion region,
-        UserRank rank,
-        DateTimeOffset registeredAt,
-        Wallet wallet,
-        Armory armory,
-        Roster roster,
-        PartyBook partyBook,
-        QuestLog questLog,
-        StaminaBars staminaBars,
-        GiftBox giftBox,
-        LotteryBook lotteryBook,
-        ExchangeLedger exchangeLedger,
-        LoginBonusCalendar loginBonusCalendar,
-        MemoryGemCase memoryGemCase,
-        MissionLog missionLog,
-        long version = 0,
-        AbyssLog? abyssLog = null,
-        EpisodeTicketBook? ticketBook = null,
-        RankingLog? rankingLog = null)
-    {
-        lotteryBook.RestoreTutorial(tutorialLog.Has(TutorialLotteryStepId), registeredAt);
-
-        return new(
-            number, profile, tutorialLog, region, rank, registeredAt,
-            wallet, armory, roster, partyBook, questLog, staminaBars, giftBox, lotteryBook, exchangeLedger, loginBonusCalendar,
-            memoryGemCase, missionLog)
+        new(new PlayerParts
         {
-            Version = version,
-            _abyssLog = abyssLog ?? AbyssLog.Empty,
-            _ticketBook = ticketBook ?? EpisodeTicketBook.Empty,
-            _rankingLog = rankingLog ?? RankingLog.Empty,
-        };
-    }
+            Number = number,
+            Version = 0,
+            RegisteredAt = enrolledAt,
+            Profile = PlayerProfile.Unnamed,
+            Region = GameRegion.Americas,
+            Rank = UserRank.Starting,
+            TutorialLog = TutorialLog.Empty,
+            Wallet = Wallet.Empty,
+            Armory = Armory.Empty,
+            Roster = Roster.Empty,
+            PartyBook = PartyBook.Starter,
+            QuestLog = QuestLog.Empty,
+            StaminaBars = StaminaBars.Full,
+            GiftBox = GiftBox.Empty,
+            LotteryBook = LotteryBook.StartingAt(enrolledAt),
+            ExchangeLedger = ExchangeLedger.Empty,
+            LoginBonusCalendar = LoginBonusCalendar.Empty,
+            MemoryGemCase = MemoryGemCase.Empty,
+            MissionLog = MissionLog.Empty,
+            AbyssLog = AbyssLog.Empty,
+            TicketBook = EpisodeTicketBook.Empty,
+            RankingLog = RankingLog.Empty,
+        });
+
+    public static Player Reconstitute(PlayerParts parts) => new(parts);
 
     public IReadOnlyList<CharacterRecord> AllCharacters() => _roster.All(Profile.Gender, RegisteredAt);
 
     public CharacterRecord CharacterOf(string characterId) => _roster.Of(characterId, Profile.Gender, RegisteredAt);
+
+    public CharacterView ViewOf(CharacterRecord character) =>
+        new(character, EquipmentIdsOf(character.CharacterId), MemoryGemIdOf(character.CharacterId));
 
     public bool HasCharacter(long masterCharacterId) => AllCharacters().Any(c => c.HasMasterCharacter(masterCharacterId));
 

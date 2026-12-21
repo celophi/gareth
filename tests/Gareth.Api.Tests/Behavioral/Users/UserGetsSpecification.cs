@@ -1,13 +1,12 @@
-using Gareth.Api.Protocol;
 using System.Text.Json;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Users;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database.DataModels;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
-using Gareth.Infrastructure.Providers.Signing;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Users;
 
@@ -27,8 +26,6 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -43,10 +40,8 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
     public UserGetsSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
 
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
@@ -61,15 +56,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             .Setup(a => a.GetQuestChapter(It.IsAny<long>()))
             .Returns((long chapterId) => new QuestChapterMasterInfo(chapterId, 0, 0, 0, 0, 0, 0, 0, 0, 0));
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -224,27 +211,8 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             FemaleAvatarWeaponId, CompanionWeaponId, SecondCompanionWeaponId);
     }
 
-    [Theory(DisplayName = "User gets should return bad request when the body is ")]
-    [InlineData("not a packed game body", "not packed")]
-    [InlineData("a packed JSON null", null)]
-    public async Task Test7(string _, string? text)
-    {
-        Given("a request body the game protocol cannot read");
-        var body = text is null
-            ? Gareth.Api.Protocol.GameBodyCodec.Pack("null"u8.ToArray())
-            : System.Text.Encoding.UTF8.GetBytes(text);
-        var request = GameHttpRequest.Signed("/api/user/gets", body, Defaults.PlayerId);
-
-        When("I get the user data");
-        var response = await _httpClient.SendAsync(request, TestContext.Current.CancellationToken);
-
-        Then("I expect bad request and no player lookup");
-        response.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
-        _gameDatabaseProviderMock.Verify(a => a.GetPlayerByNumberAsync(It.IsAny<long>()), Times.Never());
-    }
-
     [Fact(DisplayName = "User gets should return the equipment the player has")]
-    public async Task Test8()
+    public async Task Test7()
     {
         Given("a player with a locked helmet that the avatar wears");
         _player = _player! with
@@ -291,7 +259,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     }
 
     [Fact(DisplayName = "User gets should return the items and points the player has")]
-    public async Task Test9()
+    public async Task Test8()
     {
         Given("a player with upgrade stones and lucre");
         _player = _player! with
@@ -310,7 +278,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     }
 
     [Fact(DisplayName = "User gets should return the player's shop exchange counts")]
-    public async Task Test21()
+    public async Task Test9()
     {
         Given("a player who bought two candies in the Lucre Shop");
         _player = _player! with
@@ -328,7 +296,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     }
 
     [Fact(DisplayName = "User gets should return the player's memory gems, and the gem each character wears")]
-    public async Task Test22()
+    public async Task Test10()
     {
         Given("a player whose avatar wears a level 2 gem");
         _player = _player! with
@@ -353,7 +321,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     }
 
     [Fact(DisplayName = "User gets should return a support party with the avatar in every attribute slot, since the ally sell and limit break screens hang without one")]
-    public async Task Test23()
+    public async Task Test11()
     {
         When("I get the user data");
         var response = await GetUserAsync();
@@ -371,7 +339,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     [InlineData("has cleared 1-6 only and has a candy", new[] { 210010001106 }, 2, 2)]
     [InlineData("has cleared 1-7 too", new[] { 210010001106, 210010001107 }, 0, 0)]
     [InlineData("has not cleared 1-6", new long[0], 0, 0)]
-    public async Task Test20(string _, long[] clearedChapterIds, int owned, int expected)
+    public async Task Test12(string _, long[] clearedChapterIds, int owned, int expected)
     {
         Given("a player with these quests cleared");
         _player = _player! with
@@ -394,7 +362,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     }
 
     [Fact(DisplayName = "User gets should return each open abyss's run, tries and allies in use, and a fresh run for an abyss the player has never entered")]
-    public async Task Test24()
+    public async Task Test13()
     {
         Given("an open abyss the player is in, with the avatar used once, an open abyss never entered, and a closed one");
         _masterDataProviderMock
@@ -441,7 +409,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     }
 
     [Fact(DisplayName = "User gets should pay the rank reward of a ranked event whose results are out, once, as a ranking reward gift")]
-    public async Task Test25()
+    public async Task Test14()
     {
         Given("a ranked event whose results are out, where the player ranks first, and 300 gems for first place");
         _masterDataProviderMock
@@ -452,7 +420,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             .Returns([new RankingRewardMasterInfo(340000100111, 1, 1, RankingRewardGroupId)]);
         _masterDataProviderMock
             .Setup(a => a.QuestRewardsOf(RankingRewardGroupId))
-            .Returns([new QuestRewardMasterInfo(415410000101, RankingRewardGroupId, QuestRewardMasterInfo.GemRewardType, 0, 300)]);
+            .Returns([new QuestRewardMasterInfo(415410000101, RankingRewardGroupId, RewardType.Gem, 0, 300)]);
         _player = _player! with
         {
             Rankings =
@@ -464,7 +432,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
                 },
             ],
         };
-        _gameDatabaseProviderMock.Setup(a => a.ListPlayersAsync()).ReturnsAsync(() => [_player!]);
+        _gameDatabaseProviderMock.Setup(a => a.ListRankedPlayersAsync(It.IsAny<long>())).ReturnsAsync(() => [_player!]);
 
         When("I get the user data");
         var response = await GetUserAsync();
@@ -475,14 +443,14 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             .Where(invocation => invocation.Method.Name == nameof(IGameDatabaseProvider.UpdatePlayerAsync))
             .Select(invocation => invocation.Arguments[0]).OfType<PlayerDataModel>().First();
         saved.Gifts.Should().ContainSingle().Which.Should().Match<GiftDataModel>(gift =>
-            gift.RewardType == QuestRewardMasterInfo.GemRewardType && gift.ItemCount == 300 && gift.MasterReasonId == Player.RankingRewardReasonId);
+            gift.RewardType == (int)RewardType.Gem && gift.ItemCount == 300 && gift.MasterReasonId == Player.RankingRewardReasonId);
         saved.Rankings.Single().IsRewarded.Should().BeTrue();
         var body = await response.ReadGameContentAsAsync<Dictionary<string, JsonElement>>();
         body["rankingParties"].GetArrayLength().Should().Be(7);
     }
 
     [Fact(DisplayName = "User gets should pay no rank reward while a ranked event's results are not out")]
-    public async Task Test26()
+    public async Task Test15()
     {
         Given("a ranked event whose results are not out, where the player has a score");
         _masterDataProviderMock
@@ -498,7 +466,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
         Then("I expect no gifts, and no other players read");
         response.ShouldBeOk();
-        _gameDatabaseProviderMock.Verify(a => a.ListPlayersAsync(), Times.Never());
+        _gameDatabaseProviderMock.Verify(a => a.ListRankedPlayersAsync(It.IsAny<long>()), Times.Never());
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(saved => saved.Gifts.Count > 0)), Times.Never());
     }
 

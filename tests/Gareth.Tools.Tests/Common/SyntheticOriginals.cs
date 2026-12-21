@@ -1,6 +1,6 @@
+using Gareth.Shared.MasterData;
 using System.Text;
 using Gareth.Tools.Catalogs;
-using Gareth.Tools.MasterData;
 using Gareth.Tools.Patching;
 using Gareth.Tools.Preparing;
 

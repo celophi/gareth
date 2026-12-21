@@ -1,4 +1,3 @@
-using Gareth.Tools.Originals;
 using Gareth.Tools.Providers;
 
 namespace Gareth.Tools.Phones;
@@ -20,12 +19,12 @@ public sealed class PhoneFinder(IProcessProvider processes, string adb)
 
         return devices switch
         {
-            [] when requested is not null => throw new OriginalNotFoundException($"The phone {requested} is not connected. Run {adb} devices to see which are."),
-            [] => throw new OriginalNotFoundException("No phone is connected. Turn on USB debugging in its developer options, plug it in, and try again."),
-            [(_, "unauthorized")] => throw new OriginalNotFoundException("The phone has not allowed this computer yet. Unlock it, accept the USB debugging question, and try again."),
+            [] when requested is not null => throw new OperatorException($"The phone {requested} is not connected. Run {adb} devices to see which are."),
+            [] => throw new OperatorException("No phone is connected. Turn on USB debugging in its developer options, plug it in, and try again."),
+            [(_, "unauthorized")] => throw new OperatorException("The phone has not allowed this computer yet. Unlock it, accept the USB debugging question, and try again."),
             [(var serial, "device")] => serial,
-            [var (serial, state)] => throw new OriginalNotFoundException($"The phone {serial} is not ready: {state}. Plug it in again, and try again."),
-            _ => throw new OriginalNotFoundException($"Several phones are connected: {string.Join(", ", devices.Select(found => found.Serial))}. Choose one with --device."),
+            [var (serial, state)] => throw new OperatorException($"The phone {serial} is not ready: {state}. Plug it in again, and try again."),
+            _ => throw new OperatorException($"Several phones are connected: {string.Join(", ", devices.Select(found => found.Serial))}. Choose one with --device."),
         };
     }
 }

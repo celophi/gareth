@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The game rules, called directly: what a rule decides, case by case, without HTTP or a database. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <!-- Keep test output in bin/ instead of a TestResults folder wherever dotnet test was run. -->
+    <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --results-directory "$(MSBuildProjectDirectory)/bin/TestResults"</TestingPlatformCommandLineArguments>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Pinned to 7.x: FluentAssertions 8+ requires a paid license for commercial use. -->
+    <PackageReference Include="FluentAssertions" Version="[7.2.2,8.0.0)" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <PackageReference Include="Moq" Version="4.21.0" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gareth.Domain\Gareth.Domain.csproj" />
+    <ProjectReference Include="..\Gareth.Testing\Gareth.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Gareth.Domain.Tests.Common" />
+    <Using Include="Gareth.Testing" />
+    <Using Include="Gareth.Testing.Steps" Static="true" />
+    <Using Include="FluentAssertions" />
+    <Using Include="Moq" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

@@ -1,3 +1,4 @@
+using Gareth.Shared.MasterData;
 using System.Buffers.Binary;
 using System.Text;
 using System.Text.Encodings.Web;

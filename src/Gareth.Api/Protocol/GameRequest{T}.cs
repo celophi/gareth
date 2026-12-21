@@ -14,7 +14,7 @@ public sealed record GameRequest<T>(T Payload)
         {
             var payload = context.RequestServices.GetRequiredService<GameJsonSerializer>().Deserialize<T>(GameBodyCodec.Unpack(body.ToArray()));
 
-            return payload is null ? null : new GameRequest<T>(payload);
+            return payload is null || GamePayloadCheck.HasNullElement(payload) ? null : new GameRequest<T>(payload);
         }
         catch (Exception exception) when (exception is InvalidDataException or JsonException)
         {

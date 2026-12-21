@@ -47,11 +47,11 @@ public static class DependencyInjection
         services.AddSingleton<IMasterDataProvider>(provider =>
         {
             var options = provider.GetRequiredService<IOptions<MasterDataOptions>>().Value;
-            var environment = provider.GetRequiredService<IHostEnvironment>();
-            return new MasterDataProvider(
-                options with { Directory = ContentPaths.Resolve(environment, options.Directory) },
-                provider.GetRequiredService<GameCalendar>());
+            var directory = ContentPaths.Resolve(provider.GetRequiredService<IHostEnvironment>(), options.Directory);
+            MasterDataCheck.Ensure(directory, MasterDataProvider.Tables);
+            return new MasterDataProvider(options with { Directory = directory }, provider.GetRequiredService<GameCalendar>());
         });
+        services.AddHostedService<MasterDataLoader>();
 
         services.AddSingleton<IRequestLogProvider>(_ => new InMemoryRequestLogProvider(RequestLogCapacity));
 

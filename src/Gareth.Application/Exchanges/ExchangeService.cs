@@ -1,5 +1,6 @@
 using Gareth.Application.Players;
 using Gareth.Domain.Exchanges;
+using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
@@ -10,7 +11,7 @@ internal class ExchangeService(
     IMasterDataProvider masterDataProvider,
     TimeProvider timeProvider) : IExchangeService
 {
-    public Task<ExchangeOutcome> ExchangeAsync(string? userId, long masterExchangeItemId, int count) =>
+    public Task<ExchangeOutcome> ExchangeAsync(UserId userId, long masterExchangeItemId, int count) =>
         playerChanges.ApplyAsync(userId, player =>
         {
             var item = masterDataProvider.FindExchangeItem(masterExchangeItemId)

@@ -14,7 +14,7 @@ public static class DeployCommand
     {
         var apkOption = new Option<string?>("--apk")
         {
-            Description = $"The patched APK to install. By default, the one in {PatchCommand.DefaultOutputDirectory}.",
+            Description = $"The patched APK to install. By default, the one in {ServerFolder.ClientDirectory} next to the settings file.",
         };
         var deviceOption = PhoneOptions.CreateDevice();
         var adbOption = PhoneOptions.CreateAdb();
@@ -51,11 +51,10 @@ public static class DeployCommand
 
         public async Task<int> RunAsync(string? apk, string? device, bool replace, string settingsPath, CancellationToken cancellationToken)
         {
-            try
+            return await new OperatorRun(output) { DescribeMissing = PhoneFinder.DescribeMissing }.RunAsync(async () =>
             {
                 var settings = await ServerSettings.LoadAsync(files, settingsPath, cancellationToken);
-                var folder = Path.GetDirectoryName(Path.GetFullPath(settingsPath))!;
-                var apkPath = FindApk(apk, Path.GetFullPath(PatchCommand.DefaultOutputDirectory, folder));
+                var apkPath = FindApk(apk, ServerFolder.Of(settingsPath).Client);
                 var serial = await new PhoneFinder(processes, adb).FindAsync(device, cancellationToken);
 
                 if (!await InstallAsync(serial, apkPath, replace, cancellationToken))
@@ -65,24 +64,14 @@ public static class DeployCommand
 
                 await ConnectAsync(serial, settings, cancellationToken);
                 return ExitCodes.Succeeded;
-            }
-            catch (Exception exception) when (exception is OriginalNotFoundException or PatchException)
-            {
-                await output.WriteLineAsync(exception.Message);
-                return ExitCodes.Failed;
-            }
-            catch (ProgramNotFoundException exception)
-            {
-                await output.WriteLineAsync(PhoneFinder.DescribeMissing(exception));
-                return ExitCodes.Failed;
-            }
+            });
         }
 
         private string FindApk(string? apk, string folder)
         {
             if (apk is not null)
             {
-                return files.FileExists(apk) ? apk : throw new OriginalNotFoundException($"There is no file {Path.GetFullPath(apk)}.");
+                return files.FileExists(apk) ? apk : throw new OperatorException($"There is no file {Path.GetFullPath(apk)}.");
             }
 
             var patched = files.DirectoryExists(folder)
@@ -91,8 +80,8 @@ public static class DeployCommand
             return patched switch
             {
                 [var only] => only,
-                [] => throw new OriginalNotFoundException($"There is no patched APK in {Path.GetFullPath(folder)}. Make one with patch."),
-                _ => throw new OriginalNotFoundException($"There are several patched APKs in {Path.GetFullPath(folder)}. Choose one with --apk."),
+                [] => throw new OperatorException($"There is no patched APK in {Path.GetFullPath(folder)}. Make one with patch."),
+                _ => throw new OperatorException($"There are several patched APKs in {Path.GetFullPath(folder)}. Choose one with --apk."),
             };
         }
 

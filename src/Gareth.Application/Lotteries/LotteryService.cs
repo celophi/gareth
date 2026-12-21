@@ -12,7 +12,7 @@ internal class LotteryService(
     IRandomProvider randomProvider,
     TimeProvider timeProvider) : ILotteryService
 {
-    public Task<LotteryDrawOutcome> DrawAsync(string? userId, long masterLotteryId) =>
+    public Task<LotteryDrawOutcome> DrawAsync(UserId userId, long masterLotteryId) =>
         playerChanges.ApplyAsync(
             userId,
             player =>
@@ -24,7 +24,7 @@ internal class LotteryService(
             },
             outcome => outcome.IsRecorded);
 
-    public Task<GrantedRewards> ClosePointsAsync(string? userId) =>
+    public Task<GrantedRewards> ClosePointsAsync(UserId userId) =>
         playerChanges.ApplyAsync(
             userId, player => player.CloseLotteryPoints(masterDataProvider, timeProvider.GetUtcNow()), closed => closed.Items.Count > 0);
 }

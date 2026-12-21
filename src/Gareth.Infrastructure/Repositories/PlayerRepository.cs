@@ -1,4 +1,5 @@
 using Gareth.Domain.Players;
+using Gareth.Domain.Rankings;
 using Gareth.Domain.SharedKernel;
 using Gareth.Domain.Tutorials;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -27,6 +28,21 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
 
     public async Task<IReadOnlyList<Player>> ListAsync() =>
         [.. (await database.ListPlayersAsync()).Select(Unmap)];
+
+    public async Task<IReadOnlyList<RankingEntrant>> ListRankingEntrantsAsync(long masterEventId) =>
+        [
+            .. (await database.ListRankedPlayersAsync(masterEventId))
+                .Select(data => RankingLogMapping.RankingLogOf(data).RecordOf(masterEventId).Best is { } run
+                    ? new RankingEntrant(
+                        UserId.For(AccountNumber.From(data.Number)).Value,
+                        data.Name,
+                        new UserRank(data.RankExp, Math.Max(1, data.RankLevel)),
+                        data.FavoriteMasterCharacterId,
+                        UnixTime.From(data.RegisteredAt),
+                        run)
+                    : null)
+                .OfType<RankingEntrant>(),
+        ];
 
     private static PlayerDataModel Map(Player player) => new PlayerDataModel
     {
@@ -59,27 +75,29 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         .WithEpisodeTicketBook(player)
         .WithRankingLog(player);
 
-    private static Player Unmap(PlayerDataModel data) => Player.Reconstitute(
-        AccountNumber.From(data.Number),
-        new PlayerProfile(data.Name, data.Comment, (Gender)data.Gender, data.FavoriteMasterCharacterId) { TitleIds = data.TitleIds },
-        new TutorialLog(data.CompletedTutorialIds),
-        GameRegion.FromCode(data.Region) ?? GameRegion.Americas,
-        new UserRank(data.RankExp, Math.Max(1, data.RankLevel)),
-        UnixTime.From(data.RegisteredAt),
-        WalletMapping.WalletOf(data),
-        ArmoryMapping.ArmoryOf(data),
-        RosterMapping.RosterOf(data),
-        PartyBookMapping.PartyBookOf(data),
-        QuestLogMapping.QuestLogOf(data),
-        StaminaBarsMapping.StaminaBarsOf(data),
-        GiftBoxMapping.GiftBoxOf(data),
-        LotteryBookMapping.LotteryBookOf(data),
-        ExchangeLedgerMapping.ExchangeLedgerOf(data),
-        LoginBonusCalendarMapping.LoginBonusCalendarOf(data),
-        MemoryGemCaseMapping.MemoryGemCaseOf(data),
-        MissionLogMapping.MissionLogOf(data),
-        data.Version,
-        AbyssLogMapping.AbyssLogOf(data),
-        EpisodeTicketBookMapping.EpisodeTicketBookOf(data),
-        RankingLogMapping.RankingLogOf(data));
+    private static Player Unmap(PlayerDataModel data) => Player.Reconstitute(new PlayerParts
+    {
+        Number = AccountNumber.From(data.Number),
+        Version = data.Version,
+        RegisteredAt = UnixTime.From(data.RegisteredAt),
+        Profile = new PlayerProfile(data.Name, data.Comment, (Gender)data.Gender, data.FavoriteMasterCharacterId) { TitleIds = data.TitleIds },
+        Region = GameRegion.FromCode(data.Region) ?? GameRegion.Americas,
+        Rank = new UserRank(data.RankExp, Math.Max(1, data.RankLevel)),
+        TutorialLog = new TutorialLog(data.CompletedTutorialIds),
+        Wallet = WalletMapping.WalletOf(data),
+        Armory = ArmoryMapping.ArmoryOf(data),
+        Roster = RosterMapping.RosterOf(data),
+        PartyBook = PartyBookMapping.PartyBookOf(data),
+        QuestLog = QuestLogMapping.QuestLogOf(data),
+        StaminaBars = StaminaBarsMapping.StaminaBarsOf(data),
+        GiftBox = GiftBoxMapping.GiftBoxOf(data),
+        LotteryBook = LotteryBookMapping.LotteryBookOf(data),
+        ExchangeLedger = ExchangeLedgerMapping.ExchangeLedgerOf(data),
+        LoginBonusCalendar = LoginBonusCalendarMapping.LoginBonusCalendarOf(data),
+        MemoryGemCase = MemoryGemCaseMapping.MemoryGemCaseOf(data),
+        MissionLog = MissionLogMapping.MissionLogOf(data),
+        AbyssLog = AbyssLogMapping.AbyssLogOf(data),
+        TicketBook = EpisodeTicketBookMapping.EpisodeTicketBookOf(data),
+        RankingLog = RankingLogMapping.RankingLogOf(data),
+    });
 }

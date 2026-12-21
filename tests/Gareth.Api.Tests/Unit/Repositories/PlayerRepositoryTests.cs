@@ -1,3 +1,4 @@
+using Gareth.Domain.Players;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -10,6 +11,12 @@ public class PlayerRepositoryTests
     private const long Number = 7;
     private const long RegisteredAt = 1734000000;
     private const long LaterAt = 1734100000;
+
+    private static readonly string[] NotStoredForStarters =
+    [
+        "PlayerDataModel.StarterCharacters[0].MasterCharacterId",
+        "PlayerDataModel.StarterCharacters[0].RegisteredAt",
+    ];
 
     private readonly Mock<IGameDatabaseProvider> _databaseMock = new();
 
@@ -34,7 +41,71 @@ public class PlayerRepositoryTests
         saved.Should().BeEquivalentTo(stored, options => options.WithStrictOrdering());
     }
 
+    [Theory(DisplayName = "Player repository should give a player stored before lottery records existed the tutorial lottery, ")]
+    [InlineData("still open when the tutorial lottery step is not done", false, 0)]
+    [InlineData("already confirmed when the tutorial lottery step is done", true, 1)]
+    public async Task Test2(string _, bool stepDone, int drawCount)
+    {
+        Given("a stored player without lotteries");
+        _databaseMock.Setup(database => database.GetPlayerByNumberAsync(Number)).ReturnsAsync(new PlayerDataModel
+        {
+            Number = Number,
+            RegisteredAt = RegisteredAt,
+            CompletedTutorialIds = stepDone ? [14001000001, Player.TutorialLotteryStepId] : [14001000001],
+        });
+        var repository = new PlayerRepository(_databaseMock.Object);
+
+        When("I load the player");
+        var player = await repository.GetByNumberAsync(AccountNumber.From(Number));
+
+        Then("I expect the tutorial lottery, open or confirmed");
+        player!.LotteryOf(Player.TutorialLotteryId)!.DrawCount.Should().Be(drawCount);
+        player.HasConfirmedTutorialLottery.Should().Be(stepDone);
+    }
+
     #region Helpers
+
+    [Fact(DisplayName = "Player repository's round trip should start from a stored player with a value in every field, so a new field cannot be left out of it")]
+    public void Test3()
+    {
+        Given("the stored player the round trip loads and saves");
+        var stored = StoredPlayer();
+
+        When("I look for fields still at their default, in it and in everything it holds");
+        var unset = UnsetFieldsOf(stored, nameof(PlayerDataModel)).Except(NotStoredForStarters).ToList();
+
+        Then("I expect none, so the round trip checks every field");
+        string.Join(", ", unset).Should().BeEmpty("a field left at its default would round-trip even if the repository dropped it");
+    }
+
+    private static IEnumerable<string> UnsetFieldsOf(object value, string path)
+    {
+        foreach (var property in value.GetType().GetProperties().Where(property => property.GetIndexParameters().Length == 0))
+        {
+            var field = property.GetValue(value);
+            var fieldPath = $"{path}.{property.Name}";
+            var nested = field is System.Collections.IEnumerable items and not string ? items.Cast<object>().FirstOrDefault() : field;
+            if (IsDefault(field) || nested is null)
+            {
+                yield return fieldPath;
+            }
+            else if (nested.GetType().Name.EndsWith("DataModel", StringComparison.Ordinal))
+            {
+                foreach (var unset in UnsetFieldsOf(nested, field == nested ? fieldPath : $"{fieldPath}[0]"))
+                {
+                    yield return unset;
+                }
+            }
+        }
+    }
+
+    private static bool IsDefault(object? field) => field switch
+    {
+        null or false or "" => true,
+        string or bool => false,
+        IConvertible number => Convert.ToDecimal(number, System.Globalization.CultureInfo.InvariantCulture) == 0,
+        _ => false,
+    };
 
     private static PlayerDataModel StoredPlayer() => new()
     {
@@ -78,12 +149,12 @@ public class PlayerRepositoryTests
                 CharacterId = "c00000001",
                 Level = 5,
                 Exp = 80,
-                StatusItems = [],
+                StatusItems = [new BalanceDataModel { MasterId = 1120001, Quantity = 2 }],
                 MasterWeaponId = 3201000001,
                 StrategyIds = [3],
-                IsLocked = false,
+                IsLocked = true,
                 Rarity = 3,
-                LimitBreakCount = 0,
+                LimitBreakCount = 1,
             },
         ],
         Weapons = [new WeaponDataModel { MasterWeaponId = 3201000052, RegisteredAt = LaterAt }],
@@ -102,7 +173,7 @@ public class PlayerRepositoryTests
                 [
                     new EquipmentSubOptionDataModel
                     {
-                        MasterEquipmentSubOptionId = 3005010101, Value = 7, ValueUpCount = 1, IsDefault = true, IsHighStatus = false,
+                        MasterEquipmentSubOptionId = 3005010101, Value = 7, ValueUpCount = 1, IsDefault = true, IsHighStatus = true,
                     },
                 ],
                 CharacterId = "c00000004",
@@ -130,9 +201,9 @@ public class PlayerRepositoryTests
             {
                 PartyId = 2,
                 Slots = [new MultiPartySlotDataModel { CharacterId = "c00000004", Score = 5 }],
-                MasterItemIds = [],
-                MasterUserTitleId = 0,
-                MasterUserTitleIdForEfficacy = 0,
+                MasterItemIds = [1050002],
+                MasterUserTitleId = 100001,
+                MasterUserTitleIdForEfficacy = 100002,
                 Score = 5,
             },
         ],
@@ -161,7 +232,10 @@ public class PlayerRepositoryTests
         {
             Quantity = 18, LastUpdatedAt = LaterAt, RecoveryCountByGem = 1, RecoveryCountByItem = 2, LastRecoveredAt = LaterAt,
         },
-        EventStamina = new StaminaDataModel { Quantity = 20, LastUpdatedAt = LaterAt },
+        EventStamina = new StaminaDataModel
+        {
+            Quantity = 20, LastUpdatedAt = LaterAt, RecoveryCountByGem = 3, RecoveryCountByItem = 4, LastRecoveredAt = LaterAt,
+        },
         Gifts =
         [
             new GiftDataModel
@@ -263,6 +337,8 @@ public class PlayerRepositoryTests
                         {
                             MainCharacter = new RankingUnitDataModel { MasterId = 600210305001, Rarity = 5, Level = 100 },
                             MainMemoryGem = new RankingUnitDataModel { MasterId = 700000001, Rarity = 4, Level = 2 },
+                            SubCharacter = new RankingUnitDataModel { MasterId = 600210305002, Rarity = 4, Level = 80 },
+                            SubMemoryGem = new RankingUnitDataModel { MasterId = 700000002, Rarity = 3, Level = 1 },
                         },
                     ],
                     AchievedAt = LaterAt,
@@ -281,7 +357,7 @@ public class PlayerRepositoryTests
                 PartyId = 2,
                 Slots =
                 [
-                    new PartySlotDataModel { MainCharacterId = "c00000004", MainScore = 12 },
+                    new PartySlotDataModel { MainCharacterId = "c00000004", SubCharacterId = "c00000001", MainScore = 12, SubScore = 7 },
                     new PartySlotDataModel(),
                     new PartySlotDataModel(),
                 ],

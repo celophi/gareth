@@ -16,13 +16,7 @@ public sealed record RankingPartyRequestViewModel(
     public RankingParty ToRankingParty() => new(
         MasterQuestEpisodeId,
         PartyId,
-        [
-            .. (Slots ?? []).Select(slot => new PartySlot(
-                slot?.MainCharacterId ?? string.Empty,
-                slot?.SubCharacterId ?? string.Empty,
-                slot?.MainScore ?? 0,
-                slot?.SubScore ?? 0)),
-        ],
+        [.. (Slots ?? []).Select(PartySlotRequestViewModel.ToPartySlot)],
         MasterItemIds ?? [],
         MasterUserTitleId ?? 0,
         MasterUserTitleIdForEfficacy ?? 0,

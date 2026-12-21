@@ -23,7 +23,7 @@ public static class LotteryEndpoints
         IPlayerService playerService,
         TimeProvider timeProvider)
     {
-        var player = await playerService.GetAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+        var player = await playerService.GetAsync(httpRequest.PlayerId());
         var now = timeProvider.GetUtcNow();
 
         return new GameResult(new LotteryGetsResponseViewModel(
@@ -33,11 +33,10 @@ public static class LotteryEndpoints
     }
 
     private static async Task<GameResult> ClosePointsAsync(
-        GameRequest<LotteryPointCloseRequestViewModel> request,
         HttpRequest httpRequest,
         ILotteryService lotteryService)
     {
-        var closed = await lotteryService.ClosePointsAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+        var closed = await lotteryService.ClosePointsAsync(httpRequest.PlayerId());
 
         return new GameResult(new LotteryPointCloseResponseViewModel(0, RewardStructViewModel.Empty.WithRewards(closed)));
     }
@@ -49,7 +48,7 @@ public static class LotteryEndpoints
         IPlayerService playerService,
         TimeProvider timeProvider)
     {
-        var userId = httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault();
+        var userId = httpRequest.PlayerId();
         var outcome = await lotteryService.DrawAsync(userId, request.Payload.MasterLotteryId);
         var player = await playerService.GetAsync(userId);
 

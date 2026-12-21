@@ -17,7 +17,7 @@ public sealed record GiftStructViewModel(
 {
     public static GiftStructViewModel From(GiftRecord gift) => new(
         gift.GiftId,
-        gift.RewardType,
+        (int)gift.RewardType,
         gift.ItemId,
         gift.ItemCount,
         0,

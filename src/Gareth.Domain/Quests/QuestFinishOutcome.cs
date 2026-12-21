@@ -8,7 +8,8 @@ using Gareth.Domain.Rankings;
 namespace Gareth.Domain.Quests;
 
 public sealed record QuestFinishOutcome(
-    Player Player,
+    UserId UserId,
+    UserStatus Status,
     QuestChapterView QuestChapter,
     bool IsFirstCleared,
     int UserExp,
@@ -17,12 +18,14 @@ public sealed record QuestFinishOutcome(
     IReadOnlyList<QuestRewardMasterInfo> ClearRewards,
     GrantedRewards Granted,
     IReadOnlyList<long> DropRewardIds,
-    IReadOnlyList<CharacterRecord> GrownCharacters,
-    IReadOnlyList<long> NewQuestMissionIds)
+    IReadOnlyList<CharacterView> GrownCharacters,
+    IReadOnlyList<long> NewQuestMissionIds) : IReportsMissions<QuestFinishOutcome>
 {
     public long MasterMemoryGemId { get; init; }
 
     public IReadOnlyList<MissionProgress> Missions { get; init; } = [];
+
+    public QuestFinishOutcome WithMissions(IReadOnlyList<MissionProgress> missions) => this with { Missions = missions };
 
     public IReadOnlyList<long> TowerClearRewardIds { get; init; } = [];
 
@@ -35,4 +38,10 @@ public sealed record QuestFinishOutcome(
     public IReadOnlyList<EpisodeTicket> Tickets { get; init; } = [];
 
     public RankingSubmission? Ranking { get; init; }
+
+    public RankingEntrant? RankingEntrant { get; init; }
+
+    public IReadOnlyList<PlayerWeapon> Weapons { get; init; } = [];
+
+    public IReadOnlyList<WeaponLevel> WeaponLevels { get; init; } = [];
 }

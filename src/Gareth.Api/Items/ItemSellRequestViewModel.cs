@@ -1,3 +1,5 @@
+using Gareth.Api.Protocol.ViewModels;
+
 namespace Gareth.Api.Items;
 
-public sealed record ItemSellRequestViewModel(ItemSellItemRequestViewModel? Item);
+public sealed record ItemSellRequestViewModel(ItemStructViewModel? Item);

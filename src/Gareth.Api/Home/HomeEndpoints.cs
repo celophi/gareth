@@ -1,6 +1,5 @@
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
-using Gareth.Api.Users;
 using Gareth.Application.Missions;
 using Gareth.Application.Players;
 
@@ -19,15 +18,14 @@ public static class HomeEndpoints
     }
 
     private static async Task<GameResult> UpdateHomeAsync(
-        GameRequest<HomeUpdateRequestViewModel> request,
         HttpRequest httpRequest,
         IPlayerService playerService)
     {
-        var player = await playerService.GetAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+        var player = await playerService.GetAsync(httpRequest.PlayerId());
 
         return new GameResult(new HomeUpdateResponseViewModel(
             0,
-            UserStatusViewModel.From(playerService.StatusOf(player)),
+            UserStatusStructViewModel.From(playerService.StatusOf(player)),
             [.. player.UnreceivedGifts.Select(GiftStructViewModel.From)],
             [],
             0));
@@ -35,7 +33,7 @@ public static class HomeEndpoints
 
     private static async Task<GameResult> TalkAsync(HttpRequest httpRequest, IMissionService missionService)
     {
-        var missions = await missionService.TalkAtHomeAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+        var missions = await missionService.TalkAtHomeAsync(httpRequest.PlayerId());
 
         return new GameResult(new HomeTalkResponseViewModel(0, [.. missions.Select(MissionStructViewModel.From)]));
     }

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Quests;
@@ -82,7 +83,7 @@ public partial class QuestFinishSpecification
             .Setup(a => a.EventOfEpisode(EpisodeId))
             .Returns(new EventMasterInfo(RankingEventId, EpisodeId, EventMasterInfo.RankingType, false, ReleaseWindow.Always, ReleaseWindow.Never));
         _gameDatabaseProviderMock
-            .Setup(a => a.ListPlayersAsync())
+            .Setup(a => a.ListRankedPlayersAsync(It.IsAny<long>()))
             .ReturnsAsync(() =>
             [
                 _player!,

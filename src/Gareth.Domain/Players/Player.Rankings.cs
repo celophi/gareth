@@ -12,7 +12,7 @@ public sealed partial class Player
 {
     public const long RankingRewardReasonId = 430000540000;
 
-    private RankingLog _rankingLog = RankingLog.Empty;
+    private readonly RankingLog _rankingLog;
 
     public IReadOnlyList<RankingRecord> RankingRecords => _rankingLog.Records;
 

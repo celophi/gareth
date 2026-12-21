@@ -1,7 +1,6 @@
 using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Application.MemoryGems;
-using Gareth.Domain.Inventories;
 
 namespace Gareth.Api.MemoryGems;
 
@@ -26,7 +25,7 @@ public static class MemoryGemEndpoints
         IMemoryGemService memoryGemService)
     {
         var memoryGem = await memoryGemService.SetLockAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.MemoryGemId ?? string.Empty,
             request.Payload.IsLocked ?? false);
 
@@ -39,7 +38,7 @@ public static class MemoryGemEndpoints
         IMemoryGemService memoryGemService)
     {
         var change = await memoryGemService.EquipAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             [.. (request.Payload.Characters ?? [])
                 .Select(character => (character.CharacterId ?? string.Empty, character.MemoryGemId ?? string.Empty))],
             [.. (request.Payload.MemoryGems ?? [])
@@ -54,9 +53,9 @@ public static class MemoryGemEndpoints
         IMemoryGemService memoryGemService)
     {
         var refine = await memoryGemService.RefineAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.MemoryGemId ?? string.Empty,
-            [.. (request.Payload.Items ?? []).Select(item => new Balance(item.MasterItemId, item.Quantity))]);
+            ItemStructViewModel.BalancesOf(request.Payload.Items));
 
         return new GameResult(MemoryGemRefineResponseViewModel.From(refine));
     }
@@ -67,7 +66,7 @@ public static class MemoryGemEndpoints
         IMemoryGemService memoryGemService)
     {
         var limitBreak = await memoryGemService.LimitBreakAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.MemoryGemId ?? string.Empty,
             request.Payload.MemoryGemIds ?? []);
 
@@ -80,7 +79,7 @@ public static class MemoryGemEndpoints
         IMemoryGemService memoryGemService)
     {
         var sale = await memoryGemService.SellAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.MemoryGemIds ?? []);
+            httpRequest.PlayerId(), request.Payload.MemoryGemIds ?? []);
 
         return new GameResult(new MemoryGemSellResponseViewModel(
             0, RewardStructViewModel.Empty.WithBalances([], [sale.LucreTotal])));

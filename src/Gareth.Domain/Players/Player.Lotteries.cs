@@ -5,7 +5,6 @@ using Gareth.Domain.Lotteries;
 using Gareth.Domain.MemoryGems;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
-using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Players;
 
@@ -41,9 +40,9 @@ public sealed partial class Player
 
                 if (!isTutorial)
                 {
-                    var (granted, gift) = GrantCharacterOrGift(character, masterDataProvider, now);
-                    grantedCharacters.AddRange(granted is null ? [] : [granted]);
-                    gifts.AddRange(gift is null ? [] : [gift]);
+                    var (kept, held) = KeepCharacters([new Balance(character.MasterCharacterId, 1)], masterDataProvider, now);
+                    grantedCharacters.AddRange(kept);
+                    gifts.AddRange(held);
                 }
             }
             else if (reward.IsMemoryGem)
@@ -63,6 +62,8 @@ public sealed partial class Player
 
         var tradePoints = ReceiveTradePoints(masterDataProvider.FindLotteryPointItem(lottery.MasterLotteryShopId), priced.Point);
 
+        RecordMissions(new MissionCount(MissionTypes.LotteryCount, isTutorial ? 0 : results.Count));
+
         return new LotteryDrawOutcome(
             _lotteryBook.RecordDraw(lottery.MasterLotteryId, now, step, priced.Point, Region),
             results,
@@ -73,8 +74,6 @@ public sealed partial class Player
             gifts)
         {
             MemoryGems = memoryGems,
-            Missions = TrackMissions(
-                [new MissionCount(MissionTypes.LotteryCount, isTutorial ? 0 : results.Count)], masterDataProvider, now),
         };
     }
 
