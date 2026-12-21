@@ -7,6 +7,7 @@ namespace Gareth.Tools.Tests.Commands;
 public sealed class StartCommandTests : IDisposable
 {
     private const string Address = "http://203.0.113.7:9000";
+    private const string Shifted = """{"weeksBack":235,"gameDate":"2022-06-13","events":[]}""";
 
     private readonly TemporaryDirectory _directory = new();
     private readonly StubProcessProvider _docker = new(_ => new ProcessResult(0, string.Empty));
@@ -271,45 +272,39 @@ public sealed class StartCommandTests : IDisposable
         (await SettingsAsync()).Should().Equal(before);
     }
 
-    [Fact(DisplayName = "Start should shift the game's calendar to the nearest whole week before the game date, remember it, and say the date the game shows")]
+    [Fact(DisplayName = "Start should ask the server to show the game date, and say the date the game shows")]
     public async Task Test14()
     {
-        When("I start with a game date in June 2022, on a Monday in December 2026");
-        var (exitCode, output) = await StartAsync("--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", "2022-06-12");
+        Given("a server that shows the game 235 weeks back when asked");
+        var web = new StubWebProvider(_ => true, _ => new WebReply(200, Shifted));
 
-        Then("I expect 235 weeks back, which shows Monday 13 June 2022, remembered for the next start");
+        When("I start with a game date in June 2022");
+        var (exitCode, output) = await StartAsync(_docker, web, "--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", "2022-06-12");
+
+        Then("I expect the date put to the server with the admin key, and the date the game shows");
         exitCode.Should().Be(0, output);
-        output.Should().Contain("  Game date   2022-06-13 (235 weeks back; start with --game-date today to end it)");
-        (await SettingsAsync()).Should().Contain("GARETH_CALENDAR_SHIFT_WEEKS=235");
-    }
-
-    [Fact(DisplayName = "Start should keep the game date when started again without the option")]
-    public async Task Test17()
-    {
-        Given("a server shifted to 2022");
-        await StartAsync("--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", "2022-06-12");
-
-        When("I start again without the option");
-        var (exitCode, output) = await StartAsync();
-
-        Then("I expect the same game date");
-        exitCode.Should().Be(0, output);
-        output.Should().Contain("  Game date   2022-06-13");
+        var adminKey = (await SettingsAsync()).Single(line => line.StartsWith("GARETH_ADMIN_KEY=", StringComparison.Ordinal))["GARETH_ADMIN_KEY=".Length..];
+        web.Sent.Should().ContainSingle().Which.Should().Match<SentWebRequest>(sent =>
+            sent.Method == HttpMethod.Put
+            && sent.Url == "http://127.0.0.1:9000/admin/calendar"
+            && sent.Headers["X-Admin-Key"] == adminKey
+            && sent.Json == """{"gameDate":"2022-06-12"}""");
+        output.Should().Contain("  Game date   2022-06-13 (235 weeks back; change it on the dashboard's Game date page)");
     }
 
     [Fact(DisplayName = "Start should go back to the real date when the game date is today")]
     public async Task Test15()
     {
-        Given("a server shifted to 2022");
-        await StartAsync("--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", "2022-06-12");
+        Given("a server that shows the game today's date when asked");
+        var web = new StubWebProvider(_ => true);
 
         When("I start with the game date today");
-        var (exitCode, output) = await StartAsync("--game-date", "today");
+        var (exitCode, output) = await StartAsync(_docker, web, "--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", "today");
 
-        Then("I expect no shift, and no game date shown");
+        Then("I expect today put to the server, and no game date shown");
         exitCode.Should().Be(0, output);
+        web.Sent.Should().ContainSingle().Which.Json.Should().Be("""{"gameDate":"today"}""");
         output.Should().NotContain("Game date");
-        (await SettingsAsync()).Should().Contain("GARETH_CALENDAR_SHIFT_WEEKS=");
     }
 
     [Theory(DisplayName = "Start should fail and say why when the game date is ")]
@@ -318,13 +313,65 @@ public sealed class StartCommandTests : IDisposable
     [InlineData("over a hundred years ago", "1900-01-01", "--game-date must be a date from the last hundred years and not in the future, not 1900-01-01.")]
     public async Task Test16(string _, string gameDate, string expected)
     {
-        When("I start with that game date");
-        var (exitCode, output) = await StartAsync("--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", gameDate);
+        Given("a server");
+        var web = new StubWebProvider(_ => true);
 
-        Then("I expect a failure that says what to give, and Docker not asked");
+        When("I start with that game date");
+        var (exitCode, output) = await StartAsync(_docker, web, "--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", gameDate);
+
+        Then("I expect a failure that says what to give, with neither Docker nor the server asked");
         exitCode.Should().NotBe(0);
         output.Should().Contain(expected);
         _docker.Commands.Should().BeEmpty();
+        web.Sent.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Start should say the game date the server keeps when started without the option")]
+    public async Task Test17()
+    {
+        Given("a server that keeps a game date 235 weeks back");
+        var web = new StubWebProvider(_ => true, _ => new WebReply(200, Shifted));
+
+        When("I start without the option");
+        var (exitCode, output) = await StartAsync(_docker, web, "--address", Address, "--apk", _apk, "--device-data", _deviceData);
+
+        Then("I expect the date asked for, not changed, and shown");
+        exitCode.Should().Be(0, output);
+        web.Sent.Should().ContainSingle().Which.Method.Should().Be(HttpMethod.Get);
+        output.Should().Contain("  Game date   2022-06-13");
+    }
+
+    [Theory(DisplayName = "Start should fail and give the server's reason when it does not take the game date, when it answers ")]
+    [InlineData("with a detail", 400, """{"title":"Out of range","detail":"No such date."}""", "No such date.")]
+    [InlineData("with only a title", 400, """{"title":"Out of range"}""", "Out of range")]
+    [InlineData("with something that is not a problem", 500, "oops", "it answered 500.")]
+    [InlineData("with a problem without a title", 400, """{"status":400}""", "it answered 400.")]
+    [InlineData("not at all", 0, "Connection refused", "Connection refused")]
+    public async Task Test18(string _, int statusCode, string body, string expectedReason)
+    {
+        Given("a server that does not take the game date");
+        var web = new StubWebProvider(_ => true, _ => new WebReply(statusCode, body));
+
+        When("I start with a game date");
+        var (exitCode, output) = await StartAsync(_docker, web, "--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", "2022-06-12");
+
+        Then("I expect a failure with the reason, and no game date shown");
+        exitCode.Should().NotBe(0);
+        output.Should().Contain($"The server did not take the game date 2022-06-12: {expectedReason}").And.NotContain("  Game date");
+    }
+
+    [Fact(DisplayName = "Start should succeed without saying a game date when the server cannot say it")]
+    public async Task Test19()
+    {
+        Given("a server that fails to say its game date");
+        var web = new StubWebProvider(_ => true, _ => new WebReply(500, string.Empty));
+
+        When("I start without the option");
+        var (exitCode, output) = await StartAsync(_docker, web, "--address", Address, "--apk", _apk, "--device-data", _deviceData);
+
+        Then("I expect it to succeed and say nothing of the game date");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("The server is running.").And.NotContain("Game date");
     }
 
     public void Dispose() => _directory.Dispose();

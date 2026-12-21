@@ -1,15 +1,17 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Api.Protocol;
 
-public sealed class GameJsonSerializer(GameCalendar calendar)
+public sealed class GameJsonSerializer
 {
-    private readonly JsonSerializerOptions options = GameJson.For(calendar);
+    private readonly ConcurrentDictionary<GameCalendar, JsonSerializerOptions> options = new();
 
-    public GameCalendar Calendar => calendar;
+    public byte[] Serialize(object payload, GameCalendar calendar) =>
+        JsonSerializer.SerializeToUtf8Bytes(payload, payload.GetType(), OptionsFor(calendar));
 
-    public byte[] Serialize(object payload) => JsonSerializer.SerializeToUtf8Bytes(payload, payload.GetType(), options);
+    public T? Deserialize<T>(byte[] json, GameCalendar calendar) => JsonSerializer.Deserialize<T>(json, OptionsFor(calendar));
 
-    public T? Deserialize<T>(byte[] json) => JsonSerializer.Deserialize<T>(json, options);
+    private JsonSerializerOptions OptionsFor(GameCalendar calendar) => options.GetOrAdd(calendar, GameJson.For);
 }

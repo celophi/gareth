@@ -29,4 +29,8 @@ internal interface IGameDatabaseProvider
     Task<List<PlayerDataModel>> ListPlayersAsync();
 
     Task<List<PlayerDataModel>> ListRankedPlayersAsync(long masterEventId);
+
+    Task<CalendarDataModel?> GetCalendarAsync();
+
+    Task SaveCalendarAsync(CalendarDataModel calendar);
 }

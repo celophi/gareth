@@ -5,6 +5,8 @@ namespace Gareth.Infrastructure.Providers.MasterData;
 
 internal sealed partial class MasterDataProvider
 {
+    private const int EventEpisodeType = 4;
+
     private readonly Dictionary<long, EventRow> events = Load(
         "MasterEvent.json",
         stream => JsonSerializer.Deserialize<List<EventRow>>(stream, SerializationOptions)!.ToDictionary(row => row.MasterEventId),
@@ -29,6 +31,13 @@ internal sealed partial class MasterDataProvider
                 row => new EpisodePlayLimitMasterInfo(row.MasterQuestEpisodeId, row.DefaultPlayCount, (PlayCountReset)row.PlayCountResetType)),
         options.Directory);
 
+    private readonly Dictionary<long, string> eventEpisodeReleases = Load(
+        "MasterQuestEpisode.json",
+        stream => JsonSerializer.Deserialize<List<EpisodeReleaseRow>>(stream, SerializationOptions)!
+            .Where(row => row.EpisodeType == EventEpisodeType && row.ReleaseLabel is not null)
+            .ToDictionary(row => row.MasterQuestEpisodeId, row => row.ReleaseLabel!),
+        options.Directory);
+
     public IReadOnlyList<EventMasterInfo> Events() => [.. events.Values.Select(EventOf)];
 
     public EventMasterInfo? FindEvent(long masterEventId) => events.TryGetValue(masterEventId, out var row) ? EventOf(row) : null;
@@ -40,6 +49,21 @@ internal sealed partial class MasterDataProvider
         rankingRewards.TryGetValue(masterEventId, out var rewards) ? rewards : [];
 
     public EpisodePlayLimitMasterInfo? FindPlayLimit(long masterQuestEpisodeId) => playLimits.GetValueOrDefault(masterQuestEpisodeId);
+
+    public IReadOnlyList<EventScheduleMasterInfo> EventSchedule() =>
+        [.. eventEpisodeReleases
+            .GroupBy(episode => episode.Value)
+            .Select(label => (EpisodeId: label.Min(episode => episode.Key), Label: label.Key, Release: ReleaseOf(label.Key)))
+            .Where(episode => episode.Release.OpenAt is { } open && open != DateTime.MaxValue)
+            .Select(episode => new EventScheduleMasterInfo(
+                episode.EpisodeId,
+                episode.Label,
+                ShownAt(episode.Release.OpenAt!.Value),
+                episode.Release.CloseAt is { } close ? ShownAt(close) : null))
+            .OrderBy(episode => episode.OpenAt)
+            .ThenBy(episode => episode.MasterQuestEpisodeId)];
+
+    private DateTimeOffset ShownAt(DateTime actual) => calendar.ShownAt(new DateTimeOffset(actual, TimeSpan.Zero));
 
     private EventMasterInfo EventOf(EventRow row) => new(
         row.MasterEventId,
@@ -75,6 +99,15 @@ internal sealed partial class MasterDataProvider
         public int MinRank { get; init; }
 
         public long MasterRewardGroupId { get; init; }
+    }
+
+    private sealed record EpisodeReleaseRow
+    {
+        public long MasterQuestEpisodeId { get; init; }
+
+        public int EpisodeType { get; init; }
+
+        public string? ReleaseLabel { get; init; }
     }
 
     private sealed record PlayLimitRow

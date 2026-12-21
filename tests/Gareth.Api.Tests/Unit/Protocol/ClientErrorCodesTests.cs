@@ -8,6 +8,7 @@ public class ClientErrorCodesTests
     [Theory(DisplayName = "Client error codes should give ")]
     [InlineData("the nearest client code to a refusal the client has one for", GameErrorType.GemsInsufficient, ClientErrorCodes.GemIsNotEnough)]
     [InlineData("the client's generic code to a refusal it has none for", GameErrorType.PlayerNotFound, ClientErrorCodes.Common)]
+    [InlineData("the client's title screen code when the game's date has changed", GameErrorType.GameDateChanged, ClientErrorCodes.TitleBack)]
     public void Test1(string _, GameErrorType errorType, int expected)
     {
         When("I look up the code");

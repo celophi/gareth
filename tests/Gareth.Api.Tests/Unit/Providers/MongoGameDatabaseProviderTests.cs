@@ -255,6 +255,29 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         (await _database.GetPlayerByNumberAsync(1)).Should().BeEquivalentTo(_player with { Version = 5 });
     }
 
+    [Fact(DisplayName = "Mongo game database provider should keep no game date until one is saved")]
+    public async Task Test18()
+    {
+        When("I read the game date of a new database");
+        var calendar = await _database.GetCalendarAsync();
+
+        Then("I expect none");
+        calendar.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should keep only the last game date saved")]
+    public async Task Test19()
+    {
+        Given("a game date saved");
+        await _database.SaveCalendarAsync(new CalendarDataModel { ShiftWeeks = 10, EarlierShiftWeeks = [0] });
+
+        When("I save another");
+        await _database.SaveCalendarAsync(new CalendarDataModel { ShiftWeeks = 235, EarlierShiftWeeks = [10, 0] });
+
+        Then("I expect the last one read back, under the calendar setting");
+        (await _database.GetCalendarAsync()).Should().BeEquivalentTo(new CalendarDataModel { Id = "calendar", ShiftWeeks = 235, EarlierShiftWeeks = [10, 0] });
+    }
+
     [Fact(DisplayName = "Mongo game database provider should save a player stored before versions, read as version 0")]
     public async Task Test15()
     {

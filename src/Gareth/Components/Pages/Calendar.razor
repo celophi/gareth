@@ -1,0 +1,163 @@
+@page "/calendar"
+@rendermode InteractiveServer
+@inject IGarethApiClient Api
+@inject TimeProvider Clock
+
+<PageTitle>Game date · Gareth</PageTitle>
+
+<h1>Game date</h1>
+
+@if (loadError is not null)
+{
+    <p class="notice notice-error" role="alert">@loadError</p>
+}
+else if (calendar is null)
+{
+    <p role="status">Loading the game date…</p>
+}
+else
+{
+    <dl class="facts">
+        <div class="fact-wide">
+            <dt>The game shows</dt>
+            <dd>@calendar.GameDate.ToString("dddd d MMMM yyyy", Culture)</dd>
+        </div>
+        <div class="fact-wide">
+            <dt>Weeks back</dt>
+            <dd>@if (calendar.WeeksBack == 0)
+                {
+                    <span class="badge badge-ok">None: today's date</span>
+                }
+                else
+                {
+                    <span class="badge badge-warning">@calendar.WeeksBack weeks</span>
+                }</dd>
+        </div>
+    </dl>
+
+    <section class="panel" aria-labelledby="change-heading">
+        <h2 id="change-heading">Change it</h2>
+        <form class="date-form" @onsubmit="SetDateAsync" @onsubmit:preventDefault>
+            <label for="game-date">Show the game this date</label>
+            <input id="game-date" type="date" @bind="chosenDate" max="@Today.ToString(DateFormat, Culture)" required />
+            <button class="button" type="submit" disabled="@busy">Set date</button>
+            @if (calendar.WeeksBack > 0)
+            {
+                <button class="button" type="button" disabled="@busy" @onclick="BackToTodayAsync">Back to today</button>
+            }
+        </form>
+        <p class="hint">The date is rounded to whole weeks back, so the weekday stays right. Players in the game are sent to the title screen at their next step, and come back on the new date. A battle already under way finishes first.</p>
+        @if (changeError is not null)
+        {
+            <p class="notice notice-error" role="alert">@changeError</p>
+        }
+        @if (changed is not null)
+        {
+            <p class="notice notice-ok" role="status">@changed</p>
+        }
+    </section>
+
+    <h2 id="events-heading">Events</h2>
+    <div class="table-scroll" role="region" aria-labelledby="events-heading" tabindex="0">
+        <table>
+            <caption>Every event with dates in the game's data. Open sets the date so it is on.</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Event</th>
+                    <th scope="col">Opens</th>
+                    <th scope="col">Closes</th>
+                    <th scope="col">Now</th>
+                    <th scope="col"><span class="visually-hidden">Action</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var scheduled in calendar.Events)
+                {
+                    <tr>
+                        <td><span title="@scheduled.ReleaseLabel">@scheduled.Name</span></td>
+                        <td><time datetime="@scheduled.OpenAt.ToString("O")">@scheduled.OpenAt.UtcDateTime.ToString(DateFormat, Culture)</time></td>
+                        <td>@if (scheduled.CloseAt is { } close)
+                            {
+                                <time datetime="@close.ToString("O")">@close.UtcDateTime.ToString(DateFormat, Culture)</time>
+                            }
+                            else
+                            {
+                                <span>Never</span>
+                            }</td>
+                        <td>@if (scheduled.IsOpen)
+                            {
+                                <span class="badge badge-ok">Open</span>
+                            }</td>
+                        <td>@if (!scheduled.IsOpen && scheduled.CanOpen)
+                            {
+                                <button class="button button-small" type="button" aria-label="@($"Open {scheduled.Name}")" disabled="@busy" @onclick="() => OpenEventAsync(scheduled)">Open</button>
+                            }
+                            else if (!scheduled.IsOpen)
+                            {
+                                <span class="muted" title="It lasts less than a week, and no whole number of weeks back lands in it today.">Not today</span>
+                            }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private const string DateFormat = "yyyy-MM-dd";
+    private static readonly System.Globalization.CultureInfo Culture = System.Globalization.CultureInfo.InvariantCulture;
+
+    private GameCalendarStatus? calendar;
+    private DateOnly? chosenDate;
+    private string? loadError;
+    private string? changeError;
+    private string? changed;
+    private bool busy;
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            calendar = await Api.GetCalendarAsync();
+            chosenDate = calendar.GameDate;
+        }
+        catch (HttpRequestException)
+        {
+            loadError = "Could not load the game date. Is the API running, and is the admin key right?";
+        }
+    }
+
+    private Task SetDateAsync() =>
+        chosenDate is { } date ? ChangeAsync(() => Api.ChangeGameDateAsync(date.ToString(DateFormat, Culture))) : Task.CompletedTask;
+
+    private Task BackToTodayAsync() => ChangeAsync(() => Api.ChangeGameDateAsync(GameDateChange.Today));
+
+    private Task OpenEventAsync(ScheduledEventSummary scheduled) =>
+        ChangeAsync(() => Api.OpenEventAsync(scheduled.MasterQuestEpisodeId), scheduled.Name);
+
+    private async Task ChangeAsync(Func<Task<GameCalendarStatus>> change, string? opened = null)
+    {
+        busy = true;
+        changeError = null;
+        changed = null;
+        try
+        {
+            calendar = await change();
+            chosenDate = calendar.GameDate;
+            var date = calendar.GameDate.ToString(DateFormat, Culture);
+            changed = opened is null ? $"The game now shows {date}." : $"The game now shows {date}, and {opened} is open.";
+        }
+        catch (HttpRequestException exception)
+        {
+            changeError = exception.StatusCode == System.Net.HttpStatusCode.BadRequest
+                ? exception.Message
+                : "Could not change the game date. Is the API running?";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

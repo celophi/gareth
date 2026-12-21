@@ -8,7 +8,7 @@ public static class TitleEndpoints
 {
     public static IEndpointRouteBuilder MapTitleEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/title/start", StartAsync).WithTags("Title").WithName("TitleStart");
+        app.MapPost("/api/title/start", StartAsync).WithTags("Title").WithName("TitleStart").WithMetadata(new SignsInMetadata());
 
         return app;
     }

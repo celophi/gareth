@@ -11,7 +11,7 @@ public static class RankingEndpoints
         var ranking = app.MapGroup("/api").WithTags("Ranking");
 
         ranking.MapPost("/quest/event/ranking/list", ListAsync).WithName("QuestEventRankingList");
-        ranking.MapPost("/quest/event/report", ReportAsync).WithName("QuestEventReport");
+        ranking.MapPost("/quest/event/report", ReportAsync).WithName("QuestEventReport").WithMetadata(new FinishesBattleMetadata());
         ranking.MapPost("/party/ranking/gets", GetPartiesAsync).WithName("PartyRankingGets");
         ranking.MapPost("/party/ranking/sets", SetPartiesAsync).WithName("PartyRankingSets");
         ranking.MapPost("/party/ranking/recommend", RecommendPartyAsync).WithName("PartyRankingRecommend");

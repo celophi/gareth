@@ -27,6 +27,7 @@ public static class ClientErrorCodes
     public const int Exchange = 19000001;
     public const int GiftDoesNotExists = 21000001;
     public const int Abyss = 24000001;
+    public const int TitleBack = 8000001;
 
     private static readonly FrozenDictionary<GameErrorType, int> Codes = new Dictionary<GameErrorType, int>
     {
@@ -62,6 +63,7 @@ public static class ClientErrorCodes
         [GameErrorType.AbyssNotFound] = Abyss,
         [GameErrorType.AbyssNoChallengeLeft] = Abyss,
         [GameErrorType.AbyssRecoveryLimit] = Abyss,
+        [GameErrorType.GameDateChanged] = TitleBack,
     }.ToFrozenDictionary();
 
     private static readonly FrozenSet<GameErrorType> NotGameRequests = new HashSet<GameErrorType>

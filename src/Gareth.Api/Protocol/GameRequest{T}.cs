@@ -12,7 +12,9 @@ public sealed record GameRequest<T>(T Payload)
 
         try
         {
-            var payload = context.RequestServices.GetRequiredService<GameJsonSerializer>().Deserialize<T>(GameBodyCodec.Unpack(body.ToArray()));
+            var payload = context.RequestServices.GetRequiredService<GameJsonSerializer>().Deserialize<T>(
+                GameBodyCodec.Unpack(body.ToArray()),
+                context.RequestServices.GetRequiredService<RequestCalendar>().Calendar);
 
             return payload is null || GamePayloadCheck.HasNullElement(payload) ? null : new GameRequest<T>(payload);
         }

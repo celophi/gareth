@@ -11,7 +11,7 @@ public static class AbyssEndpoints
         var abyss = app.MapGroup("/api/abyss").WithTags("Abyss");
 
         abyss.MapPost("/start", StartAsync).WithName("AbyssStart");
-        abyss.MapPost("/giveup", GiveUpAsync).WithName("AbyssGiveup");
+        abyss.MapPost("/giveup", GiveUpAsync).WithName("AbyssGiveup").WithMetadata(new FinishesBattleMetadata());
         abyss.MapPost("/recovery", RecoverAsync).WithName("AbyssRecovery");
 
         return abyss;

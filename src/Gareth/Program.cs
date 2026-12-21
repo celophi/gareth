@@ -10,6 +10,7 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddOptions<ApiOptions>().BindConfiguration(ApiOptions.Section).ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<ApiOptions>, ApiOptionsValidator>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddHttpClient<IGarethApiClient, GarethApiClient>((provider, client) =>
 {

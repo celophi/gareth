@@ -1,6 +1,8 @@
 using System.CommandLine;
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text.Json;
+using Gareth.Shared;
 using Gareth.Tools.Originals;
 using Gareth.Tools.Patching;
 using Gareth.Tools.Preparing;
@@ -15,12 +17,13 @@ public static class StartCommand
     internal const int DefaultDashboardPort = 5107;
     private const int AdminKeyLength = 48;
     private const int MaxShiftWeeks = 5200;
-    private const string Today = "today";
+    private const int DaysInWeek = 7;
     private const string MissingDocker =
         "Docker was not found. Install it from https://docs.docker.com/get-started/get-docker/, start it, and try again.";
 
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(90);
     private static readonly TimeSpan AddressTimeout = TimeSpan.FromSeconds(5);
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public static Command Create(
         IFileSystemProvider files,
@@ -49,7 +52,7 @@ public static class StartCommand
         var gameDateOption = new Option<string?>("--game-date")
         {
             Description = "The date the game shows, such as 2022-06-12, to play an event of that time again. Rounded to a whole number of weeks back, "
-                + "so the weekday stays right. Remembered; give today to go back to the real date.",
+                + "so the weekday stays right. The server keeps it; give today to go back to the real date. The dashboard can change it too.",
         };
         var settingsOption = SettingsOption.Create();
 
@@ -112,7 +115,7 @@ public static class StartCommand
                 var server = ServerAddress.Parse(address ?? settings[ServerSettings.Address] ?? throw new OperatorException(
                     "Say where phones will reach this server with --address: http://192.168.1.20:8900 for your own network, or http://203.0.113.7:8900 for the internet, with your own address."));
                 var localPort = PortFor(server, port, address is null ? settings[ServerSettings.Port] : null);
-                var shiftWeeks = gameDate is null ? RememberedWeeks(settings[ServerSettings.CalendarShiftWeeks]) : WeeksBackTo(gameDate);
+                CheckGameDate(gameDate);
                 var dataFolder = _server.ServerData(settings);
 
                 if (await BuildDataAsync(settings, dataFolder, apk, deviceData, cancellationToken) is not { } catalogHash)
@@ -124,37 +127,31 @@ public static class StartCommand
                 settings[ServerSettings.Port] = localPort.ToString(CultureInfo.InvariantCulture);
                 settings[ServerSettings.CatalogHash] = catalogHash;
                 settings[ServerSettings.AdminKey] ??= RandomNumberGenerator.GetHexString(AdminKeyLength, lowercase: true);
-                if (gameDate is not null)
-                {
-                    settings[ServerSettings.CalendarShiftWeeks] = shiftWeeks == 0 ? null : shiftWeeks.ToString(CultureInfo.InvariantCulture);
-                }
                 await settings.SaveAsync(cancellationToken);
 
-                return await StartAsync(compose, server, localPort, settings[ServerSettings.DashboardPort], shiftWeeks, cancellationToken);
+                return await StartAsync(compose, server, localPort, settings, gameDate, cancellationToken);
             });
         }
 
-        private int WeeksBackTo(string gameDate)
+        private void CheckGameDate(string? gameDate)
         {
-            if (string.Equals(gameDate, Today, StringComparison.OrdinalIgnoreCase))
+            if (gameDate is null || string.Equals(gameDate, GameDateChange.Today, StringComparison.OrdinalIgnoreCase))
             {
-                return 0;
+                return;
             }
 
-            if (!DateOnly.TryParseExact(gameDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            if (!DateOnly.TryParseExact(gameDate, GameDateChange.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
             {
-                throw new OperatorException($"--game-date must be a date such as 2022-06-12, or {Today}, not {gameDate}.");
+                throw new OperatorException($"--game-date must be a date such as 2022-06-12, or {GameDateChange.Today}, not {gameDate}.");
             }
 
             var days = TodayDate().DayNumber - date.DayNumber;
-            var weeks = (int)Math.Round(days / 7.0, MidpointRounding.AwayFromZero);
-            return weeks is >= 0 and <= MaxShiftWeeks
-                ? weeks
-                : throw new OperatorException($"--game-date must be a date from the last hundred years and not in the future, not {gameDate}.");
+            var weeks = (int)Math.Round(days / (double)DaysInWeek, MidpointRounding.AwayFromZero);
+            if (weeks is < 0 or > MaxShiftWeeks)
+            {
+                throw new OperatorException($"--game-date must be a date from the last hundred years and not in the future, not {gameDate}.");
+            }
         }
-
-        private static int RememberedWeeks(string? remembered) =>
-            int.TryParse(remembered, NumberStyles.None, CultureInfo.InvariantCulture, out var weeks) ? weeks : 0;
 
         private DateOnly TodayDate() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
 
@@ -239,7 +236,7 @@ public static class StartCommand
             (await files.ReadAllTextAsync(marker, cancellationToken)).Trim();
 
         private async Task<int> StartAsync(
-            string compose, ServerAddress server, int port, string? dashboardPort, int shiftWeeks, CancellationToken cancellationToken)
+            string compose, ServerAddress server, int port, ServerSettings settings, string? gameDate, CancellationToken cancellationToken)
         {
             var isFromSource = files.FileExists(Path.Combine(_folder, "Dockerfile"));
             await output.WriteLineAsync(isFromSource
@@ -259,22 +256,58 @@ public static class StartCommand
                 return ExitCodes.Failed;
             }
 
-            await WriteResultAsync(server, port, dashboardPort, shiftWeeks, cancellationToken);
-            return ExitCodes.Succeeded;
+            var calendar = await GameCalendarAsync(port, settings[ServerSettings.AdminKey]!, gameDate, cancellationToken);
+            await WriteResultAsync(server, port, settings[ServerSettings.DashboardPort], calendar, cancellationToken);
+            return calendar is null && gameDate is not null ? ExitCodes.Failed : ExitCodes.Succeeded;
+        }
+
+        private async Task<GameCalendarStatus?> GameCalendarAsync(int port, string adminKey, string? gameDate, CancellationToken cancellationToken)
+        {
+            var url = $"http://127.0.0.1:{port}/admin/calendar";
+            var headers = new Dictionary<string, string> { [AdminHeaders.ApiKey] = adminKey };
+            var reply = gameDate is null
+                ? await web.SendAsync(HttpMethod.Get, url, headers, null, cancellationToken)
+                : await web.SendAsync(HttpMethod.Put, url, headers, JsonSerializer.Serialize(new GameDateChange(gameDate), JsonOptions), cancellationToken);
+
+            if (reply.Succeeded)
+            {
+                return JsonSerializer.Deserialize<GameCalendarStatus>(reply.Body, JsonOptions);
+            }
+
+            if (gameDate is not null)
+            {
+                await output.WriteLineAsync($"The server did not take the game date {gameDate}: {ReasonOf(reply)}");
+            }
+
+            return null;
+        }
+
+        private static string ReasonOf(WebReply reply)
+        {
+            try
+            {
+                using var problem = JsonDocument.Parse(reply.Body);
+                return problem.RootElement.TryGetProperty("detail", out var detail) && detail.GetString() is { Length: > 0 } text
+                    ? text
+                    : problem.RootElement.GetProperty("title").GetString() ?? reply.Body;
+            }
+            catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException)
+            {
+                return reply.StatusCode == 0 ? reply.Body : $"it answered {reply.StatusCode}.";
+            }
         }
 
         private async Task WriteResultAsync(
-            ServerAddress server, int port, string? dashboardPort, int shiftWeeks, CancellationToken cancellationToken)
+            ServerAddress server, int port, string? dashboardPort, GameCalendarStatus? calendar, CancellationToken cancellationToken)
         {
             await output.WriteLineAsync();
             await output.WriteLineAsync("The server is running.");
             await output.WriteLineAsync($"  For phones  {server.BaseUrl}");
             await output.WriteLineAsync($"  Dashboard   http://localhost:{dashboardPort ?? DefaultDashboardPort.ToString(CultureInfo.InvariantCulture)} (only on this computer)");
-            if (shiftWeeks > 0)
+            if (calendar is { WeeksBack: > 0 })
             {
-                var shown = TodayDate().AddDays(-7 * shiftWeeks);
                 await output.WriteLineAsync(
-                    $"  Game date   {shown.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} ({shiftWeeks} weeks back; start with --game-date {Today} to end it)");
+                    $"  Game date   {calendar.GameDate.ToString(GameDateChange.DateFormat, CultureInfo.InvariantCulture)} ({calendar.WeeksBack} weeks back; change it on the dashboard's Game date page)");
             }
 
             if (!server.IsThePhoneItself && !await web.AnswersWithinAsync($"{server.BaseUrl}/maintenance", AddressTimeout, cancellationToken))

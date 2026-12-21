@@ -34,6 +34,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddSingleton<PlayerTurns>();
 builder.Services.AddSingleton<GameJsonSerializer>();
+builder.Services.AddScoped<RequestCalendar>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GameExceptionHandler>();

@@ -16,9 +16,9 @@ public static class QuestEndpoints
         var quest = app.MapGroup("/api/quest").WithTags("Quest");
 
         quest.MapPost("/start", StartAsync).WithName("QuestStart");
-        quest.MapPost("/continue", ContinueAsync).WithName("QuestContinue");
-        quest.MapPost("/cancel", CancelAsync).WithName("QuestCancel");
-        quest.MapPost("/finish", FinishAsync).WithName("QuestFinish");
+        quest.MapPost("/continue", ContinueAsync).WithName("QuestContinue").WithMetadata(new FinishesBattleMetadata());
+        quest.MapPost("/cancel", CancelAsync).WithName("QuestCancel").WithMetadata(new FinishesBattleMetadata());
+        quest.MapPost("/finish", FinishAsync).WithName("QuestFinish").WithMetadata(new FinishesBattleMetadata());
         quest.MapPost("/supporter/gets", GetSupportersAsync).WithName("QuestSupporterGets");
         quest.MapPost("/multi/gets", () => new GameResult(new QuestMultiGetsResponseViewModel(0, []))).WithName("QuestMultiGets");
         quest.MapPost("/multi/join", () => new GameResult(new QuestMultiJoinResponseViewModel(MultiJoinNotFoundCode, null))).WithName("QuestMultiJoin");

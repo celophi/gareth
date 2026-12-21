@@ -2,7 +2,6 @@ using Gareth.Domain.Identity;
 using Gareth.Domain.Operations;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
-using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Calendars;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.MasterData;
@@ -27,11 +26,7 @@ public static class DependencyInjection
         services
             .AddSettings<DatabaseOptions, DatabaseOptionsValidator>(DatabaseOptions.Section)
             .AddSettings<MasterDataOptions, MasterDataOptionsValidator>(MasterDataOptions.Section)
-            .AddSettings<SigningOptions, SigningOptionsValidator>(SigningOptions.Section)
-            .AddSettings<CalendarOptions, CalendarOptionsValidator>(CalendarOptions.Section);
-
-        services.AddSingleton(provider =>
-            GameCalendar.WeeksBack(provider.GetRequiredService<IOptions<CalendarOptions>>().Value.ShiftWeeks));
+            .AddSettings<SigningOptions, SigningOptionsValidator>(SigningOptions.Section);
 
         services
             .AddTransient<IDeviceAccountRepository, DeviceAccountRepository>()
@@ -44,13 +39,19 @@ public static class DependencyInjection
 
         services.AddSingleton<IReceivedRequestProvider, InMemoryReceivedRequestProvider>();
         services.AddSingleton<IRandomProvider, RandomProvider>();
-        services.AddSingleton<IMasterDataProvider>(provider =>
+        services.AddSingleton(provider =>
         {
             var options = provider.GetRequiredService<IOptions<MasterDataOptions>>().Value;
-            var directory = ContentPaths.Resolve(provider.GetRequiredService<IHostEnvironment>(), options.Directory);
-            MasterDataCheck.Ensure(directory, MasterDataProvider.Tables);
-            return new MasterDataProvider(options with { Directory = directory }, provider.GetRequiredService<GameCalendar>());
+            return new MasterDataCache(options with
+            {
+                Directory = ContentPaths.Resolve(provider.GetRequiredService<IHostEnvironment>(), options.Directory),
+            });
         });
+        services.AddSingleton<ServerCalendarProvider>();
+        services.AddSingleton<IServerCalendarProvider>(provider => provider.GetRequiredService<ServerCalendarProvider>());
+        services.AddHostedService<ServerCalendarLoader>();
+        services.AddTransient(provider => provider.GetRequiredService<MasterDataCache>()
+            .For(provider.GetRequiredService<IServerCalendarProvider>().Calendar.Current));
         services.AddHostedService<MasterDataLoader>();
 
         services.AddSingleton<IRequestLogProvider>(_ => new InMemoryRequestLogProvider(RequestLogCapacity));

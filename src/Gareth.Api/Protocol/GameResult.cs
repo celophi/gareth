@@ -15,15 +15,16 @@ public sealed class GameResult(object payload) : IResult
         var timeProvider = services.GetRequiredService<TimeProvider>();
         var signer = services.GetRequiredService<IResponseSigningProvider>();
         var serializer = services.GetRequiredService<GameJsonSerializer>();
+        var calendar = services.GetRequiredService<RequestCalendar>().Calendar;
 
-        var wire = GameBodyCodec.Pack(serializer.Serialize(Payload));
+        var wire = GameBodyCodec.Pack(serializer.Serialize(Payload, calendar));
 
         var response = httpContext.Response;
         response.StatusCode = StatusCodes.Status200OK;
         response.ContentType = GameHeaders.ContentType;
         response.ContentLength = wire.Length;
         response.Headers[GameHeaders.Signature] = signer.Sign(wire);
-        response.Headers[GameHeaders.ServerTimestamp] = serializer.Calendar.ShownAt(timeProvider.GetUtcNow()).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        response.Headers[GameHeaders.ServerTimestamp] = calendar.ShownAt(timeProvider.GetUtcNow()).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
         response.Headers[GameHeaders.ServerHash] = options.ServerHash;
 
         if (!string.IsNullOrEmpty(options.CatalogHash))

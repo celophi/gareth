@@ -15,7 +15,6 @@ the ones marked with a star. After you change one yourself, run `start` again.
 | `GARETH_DASHBOARD_PORT` | `5107` | The dashboard's port. Only this computer can reach it |
 | `GARETH_DATABASE_PORT` | `27017` | MongoDB's port. Only this computer can reach it |
 | `GARETH_CHARGE_STAMINA` | `true` | Whether quests cost stamina. Set it to `false` to let players play without waiting for stamina |
-| `GARETH_CALENDAR_SHIFT_WEEKS` * | `0` | How many weeks back the game's date is, to play old events again. `start --game-date` sets it (see [old events](tools.md#old-events)) |
 
 The compose file passes them on as the settings below. To change another setting, add it to the service's
 `environment`, with `__` in place of `:`. For example, `Maintenance__Enabled: 1`.
@@ -32,7 +31,6 @@ The compose file passes them on as the settings below. To change another setting
 | `Ggl:AppId` | Api | `x_app_id` returned with the x_uid |
 | `Ggl:PlaceholderKeyword` | Api | The one word in the name filter list the game downloads, chosen so it never matches a real name. With an empty list the game refuses every name |
 | `Gameplay:ChargeStamina` | Api | Whether quests cost stamina (default `true`). With `false` the bar still shows, but nothing is taken from it |
-| `Calendar:ShiftWeeks` | Api | How many weeks back the game's date is (default `0`, at most 5200). The game's clock, the times it is sent, and the event and campaign dates all move by it; stored times do not |
 | `Admin:ApiKey` | Api | Key the admin endpoints require in `X-Admin-Key`. Empty refuses every admin call |
 | `Api:BaseUrl`, `Api:AdminKey` | Dashboard | Where the API is, and the admin key to send |
 

@@ -1,4 +1,5 @@
 using Gareth.Application.Abysses;
+using Gareth.Application.Calendars;
 using Gareth.Application.Characters;
 using Gareth.Application.Equipments;
 using Gareth.Application.Exchanges;
@@ -25,6 +26,7 @@ public static class DependencyInjection
         services
             .AddDomain()
             .AddTransient<IIdentityService, IdentityService>()
+            .AddTransient<ICalendarService, CalendarService>()
             .AddTransient<IPlayerChanges, PlayerChanges>()
             .AddTransient<IPlayerService, PlayerService>()
             .AddTransient<IEquipmentService, EquipmentService>()

@@ -167,6 +167,10 @@ jobs:
       - name: Download MongoDB
         run: .github/scripts/pull-mongodb.sh
 
+      # CI has no copy of the game, and the server refuses to start without its data: give it every table, empty.
+      - name: Write empty game data
+        run: dotnet run .github/scripts/empty-master-data.cs data/server/master
+
       - name: Build and start the server
         env:
           GARETH_ADMIN_KEY: ci-admin-key

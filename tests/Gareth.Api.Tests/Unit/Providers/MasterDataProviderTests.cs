@@ -1046,6 +1046,40 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.MemoryGemLevelsOf(1).Should().HaveCount(60);
     }
 
+    [Fact(DisplayName = "Master data provider should list each event with dates once, at the times the game shows, whatever the calendar")]
+    public void Test48()
+    {
+        Given("two episodes of one story event, a ranked event, an event with no opening time, one with no release, one with no label, and a story episode");
+        WriteTable("MasterQuestEpisode", """
+            [
+              {"ReleaseLabel":"release.event_scenario_1","MasterQuestEpisodeId":200000040002,"EpisodeType":4},
+              {"ReleaseLabel":"release.event_scenario_1","MasterQuestEpisodeId":200000040001,"EpisodeType":4},
+              {"ReleaseLabel":"release.event_ranking_202205_1","MasterQuestEpisodeId":200000032001,"EpisodeType":4},
+              {"ReleaseLabel":"release.event_never","MasterQuestEpisodeId":200000049001,"EpisodeType":4},
+              {"ReleaseLabel":"release.event_unknown","MasterQuestEpisodeId":200000049002,"EpisodeType":4},
+              {"ReleaseLabel":"","MasterQuestEpisodeId":200000049003,"EpisodeType":4},
+              {"ReleaseLabel":"release.initial","MasterQuestEpisodeId":200000010001,"EpisodeType":1}
+            ]
+            """);
+        WriteTable("MasterRelease", """
+            [
+              {"ReleaseLabel":"release.event_scenario_1","OpenAt":"2022/05/20 6:00:00","CloseAt":"2022/06/03 5:59:59","IsLocal":false},
+              {"ReleaseLabel":"release.event_ranking_202205_1","OpenAt":"2022/05/01 6:00:00","CloseAt":"","IsLocal":false},
+              {"ReleaseLabel":"release.event_never","OpenAt":"","CloseAt":"","IsLocal":false},
+              {"ReleaseLabel":"release.initial","OpenAt":"2021/11/24 6:00:00","CloseAt":"","IsLocal":false}
+            ]
+            """);
+
+        When("I list the events of a provider 236 weeks back");
+        var schedule = new MasterDataProvider(new MasterDataOptions { Directory = _directory }, GameCalendar.WeeksBack(236)).EventSchedule();
+
+        Then("I expect the ranked event then the story event under its first episode, at their own dates");
+        schedule.Should().Equal(
+            new EventScheduleMasterInfo(200000032001, "release.event_ranking_202205_1", new DateTimeOffset(2022, 5, 1, 6, 0, 0, TimeSpan.Zero), null),
+            new EventScheduleMasterInfo(
+                200000040001, "release.event_scenario_1", new DateTimeOffset(2022, 5, 20, 6, 0, 0, TimeSpan.Zero), new DateTimeOffset(2022, 6, 3, 5, 59, 59, TimeSpan.Zero)));
+    }
+
     private void WriteTable(string table, string json) => File.WriteAllText(Path.Combine(_directory, $"{table}.json"), json);
 
     private static string RepositoryMasterDirectory() =>

@@ -18,7 +18,7 @@ and some that are there are incomplete or broken. Expect rough edges, and don't 
 The project includes:
 
 - **a game server**, which answers the client and hosts the game's assets;
-- **a dashboard**, which shows the server's status, accounts and recent requests;
+- **a dashboard**, which shows the server's status, accounts and recent requests, and sets the date the game shows;
 - **command line tools**, which prepare the server's data and patch the client, using your own copy of the game.
 
 > Gareth is a fan project. It is not affiliated with or endorsed by Square Enix or Wright Flyer Studios. It does not
@@ -76,7 +76,8 @@ These have been played on a phone: the story from the opening to the end of chap
 - Twillwool Tower, with the Spell Shards paid every 10 floors;
 - the Gingham Riftspire (the abyss): two tries a day and more bought with spirit crystals, two uses of each ally a run,
   retreating, going on from the stage where a lost try ended, and the checkpoint every 10 floors with its Miasma Skein.;
-- ranked events, played again by setting the game's date back (see [old events](docs/tools.md#old-events)): the
+- ranked events, played again by setting the game's date back on the dashboard, without a restart (see
+  [old events](docs/tools.md#old-events)): the
   ranked party of three, scores (a battle that runs out of time still scores), the rankings with the players just
   above and below, reporting a player, and the rank rewards, which arrive in the gift box once the results are out;
 - quests that can only be played a few times a day or a week.
@@ -90,8 +91,8 @@ Little beyond that has been tested.
 
 - **Weapon experience.** Weapons stay at level 1.
 - **Characters that enemies drop.** Gareth leaves out any drop that gives a character.
-- **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. With
-  `start --game-date` set to November 2022 one appeared and was paid, but only that one was seen.
+- **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. With the
+  game's date set back, three of them appeared and were paid; the others were not seen.
 - **The rest of the events.** The ranked events were played, and the first three chapters of one story event (*Siren
   Arc I*, including the ally its first chapter gives); no other kind of event was. The game's date applies to the
   whole server, so every player sees the same events.

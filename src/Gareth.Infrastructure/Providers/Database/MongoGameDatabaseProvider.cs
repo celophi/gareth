@@ -11,12 +11,15 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public const string PlayersCollectionName = "players";
     public const string CountersCollectionName = "counters";
     public const string AccountNumberCounterId = "accountNumber";
+    public const string SettingsCollectionName = "settings";
+    public const string CalendarSettingId = "calendar";
     public const string UuidIndexName = "uuid_unique";
 
     private readonly MongoClient _client;
     private readonly IMongoCollection<AccountDataModel> _accounts;
     private readonly IMongoCollection<PlayerDataModel> _players;
     private readonly IMongoCollection<CounterDataModel> _counters;
+    private readonly IMongoCollection<CalendarDataModel> _settings;
 
     public MongoGameDatabaseProvider(string connectionString)
     {
@@ -29,6 +32,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         _accounts = database.GetCollection<AccountDataModel>(AccountsCollectionName);
         _players = database.GetCollection<PlayerDataModel>(PlayersCollectionName);
         _counters = database.GetCollection<CounterDataModel>(CountersCollectionName);
+        _settings = database.GetCollection<CalendarDataModel>(SettingsCollectionName);
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -126,6 +130,14 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
             .SortBy(player => player.Number)
             .ToListAsync();
     }
+
+    public async Task<CalendarDataModel?> GetCalendarAsync() =>
+        await _settings.Find(calendar => calendar.Id == CalendarSettingId).FirstOrDefaultAsync();
+
+    public Task SaveCalendarAsync(CalendarDataModel calendar) => _settings.ReplaceOneAsync(
+        stored => stored.Id == CalendarSettingId,
+        calendar with { Id = CalendarSettingId },
+        new ReplaceOptions { IsUpsert = true });
 
     public void Dispose() => _client.Dispose();
 }
