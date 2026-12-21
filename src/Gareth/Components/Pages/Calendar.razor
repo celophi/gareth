@@ -17,12 +17,12 @@ else if (calendar is null)
 }
 else
 {
-    <dl class="facts">
-        <div class="fact-wide">
+    <dl class="facts tiles">
+        <div class="tile-date">
             <dt>The game shows</dt>
             <dd>@calendar.GameDate.ToString("dddd d MMMM yyyy", Culture)</dd>
         </div>
-        <div class="fact-wide">
+        <div class="tile-weeks">
             <dt>Weeks back</dt>
             <dd>@if (calendar.WeeksBack == 0)
                 {
@@ -40,7 +40,7 @@ else
         <form class="date-form" @onsubmit="SetDateAsync" @onsubmit:preventDefault>
             <label for="game-date">Show the game this date</label>
             <input id="game-date" type="date" @bind="chosenDate" max="@Today.ToString(DateFormat, Culture)" required />
-            <button class="button" type="submit" disabled="@busy">Set date</button>
+            <button class="button button-primary" type="submit" disabled="@busy">Set date</button>
             @if (calendar.WeeksBack > 0)
             {
                 <button class="button" type="button" disabled="@busy" @onclick="BackToTodayAsync">Back to today</button>

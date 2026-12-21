@@ -210,8 +210,8 @@ The server is running.
   Dashboard   http://localhost:5107 (only on this computer)
 ```
 
-Open the dashboard to see the server's status, the accounts and the requests phones make, and to set the date the game
-shows (see [old events](tools.md#old-events)). If `start` warns that the
+Open the dashboard to see the server's status and traffic, the accounts and the requests phones make, and to set the
+date the game shows (see [old events](tools.md#old-events)). If `start` warns that the
 address does not answer, allow the port through your computer's firewall.
 
 `start` remembers your choices in a file named `.env`, so from now on `./gareth start` is enough. The server
