@@ -82,8 +82,10 @@ not.
 It remembers the address, the APK and the port, so `start` without options starts the same server again. Name an APK or
 a backup again to rebuild the data. Lines you add to `.env` yourself are kept.
 
-A newer version of Gareth can need master data tables that an older one did not build. `start` then reads the tables from
-your APK again and leaves the rest of the data as it is. It needs the APK for this, but not the device data backup.
+A newer version of Gareth can need master data tables, or columns of a table, that an older one did not build. `start`
+records the tables and columns it built in `data/server/master/layouts.txt`. When they differ from what this version
+needs, it reads the tables from your APK again and leaves the rest of the data as it is. It needs the APK for this, but
+not the device data backup.
 
 | Option | Default | |
 | --- | --- | --- |

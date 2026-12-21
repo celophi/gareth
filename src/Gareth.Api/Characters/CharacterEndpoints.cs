@@ -1,10 +1,10 @@
-using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Protocol;
 using Gareth.Application.Characters;
 using Gareth.Application.Equipments;
 using Gareth.Application.ManaBoards;
+using Gareth.Domain.Characters;
 using Gareth.Domain.Inventories;
-using Gareth.Domain.Players;
 
 namespace Gareth.Api.Characters;
 

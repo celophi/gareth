@@ -1,6 +1,6 @@
 using Gareth.Api.Protocol;
 using Gareth.Application.Players;
-using Gareth.Domain.Players;
+using Gareth.Domain.Staminas;
 
 namespace Gareth.Api.Staminas;
 

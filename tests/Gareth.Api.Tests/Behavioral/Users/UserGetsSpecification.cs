@@ -1,10 +1,11 @@
 using System.Text.Json;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Users;
+using Gareth.Domain.Characters;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
+using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Users;
@@ -111,11 +112,12 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             ],
             WeaponLevels =
             [
-                new WeaponLevelStructViewModel(LanceWeaponType, 0, 1),
                 new WeaponLevelStructViewModel(KnifeWeaponType, 0, 1),
+                new WeaponLevelStructViewModel(LanceWeaponType, 0, 1),
             ],
             Parties = [.. Enumerable.Range(1, Player.PartyMaxCount).Select(PartyWithAvatar)],
-            SupportParties = [SupportPartyStructViewModel.AvatarInEverySlot],
+            MultiParties = ExpectedViewModels.StarterMultiParties(),
+            SupportParties = [ExpectedViewModels.StarterSupportParty()],
             Lotteries =
             [
                 new LotteryStructViewModel(
@@ -385,6 +387,53 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         _gameDatabaseProviderMock.Verify(
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Items.Single().Quantity == 1)),
             Times.Exactly(expected == owned ? 0 : 1));
+    }
+
+    [Fact(DisplayName = "User gets should return each open abyss's run, tries and allies in use, and a fresh run for an abyss the player has never entered")]
+    public async Task Test24()
+    {
+        Given("an open abyss the player is in, with the avatar used once, an open abyss never entered, and a closed one");
+        _masterDataProviderMock
+            .Setup(a => a.Abysses())
+            .Returns(
+            [
+                new AbyssMasterInfo(900100000002, 200000041010, 100, 10, 2, 5, 2, ReleaseWindow.Always),
+                new AbyssMasterInfo(900100000003, 200000041011, 100, 10, 2, 5, 2, ReleaseWindow.Always),
+                new AbyssMasterInfo(900100000001, 200000041001, 30, 3, 2, 5, 2, ReleaseWindow.Never),
+            ]);
+        _player = _player! with
+        {
+            Abysses =
+            [
+                new()
+                {
+                    MasterAbyssId = 900100000002,
+                    IsChallenging = true,
+                    IsSectionStarted = true,
+                    QuestStage = 2,
+                    CursorMasterQuestChapterId = 210041010102,
+                    MaxMasterQuestChapterId = 210041010102,
+                    StartedAt = Defaults.UtcNowUnixSeconds,
+                    ChallengeCount = 1,
+                    LastChallengedAt = Defaults.UtcNowUnixSeconds,
+                    Characters = [new() { CharacterId = "c00000001", MasterCharacterId = 600210101001, UseCount = 1 }],
+                },
+            ],
+        };
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect both open abysses, the entered one as stored, and the avatar in use there");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("abysses").GetRawText().Should().Be(
+            $$"""[{"masterAbyssId":900100000002,"isChallenging":true,"isSectionStarted":true,"clearedSectionQuestNumber":0,"bossDamage":0,"questStage":2,"maxMasterQuestChapterId":210041010102,"cursorMasterQuestChapterId":210041010102,"abyssStartedAt":{{Defaults.UtcNowUnixSeconds}}},"""
+            + """{"masterAbyssId":900100000003,"isChallenging":false,"isSectionStarted":false,"clearedSectionQuestNumber":0,"bossDamage":0,"questStage":1,"maxMasterQuestChapterId":0,"cursorMasterQuestChapterId":0,"abyssStartedAt":0}]""");
+        body.GetProperty("abyssTickets").GetRawText().Should().Be(
+            $$"""[{"masterAbyssId":900100000002,"challengeCount":1,"recoveryChallengeCount":0,"dailyRecoveryChallengeCount":0,"lastChallengedAt":{{Defaults.UtcNowUnixSeconds}},"lastRecoveredAt":0},"""
+            + """{"masterAbyssId":900100000003,"challengeCount":0,"recoveryChallengeCount":0,"dailyRecoveryChallengeCount":0,"lastChallengedAt":0,"lastRecoveredAt":0}]""");
+        body.GetProperty("abyssCharacters").GetRawText().Should().Be(
+            """[{"characterId":"c00000001","masterAbyssId":900100000002,"masterCharacterId":600210101001,"useCount":1}]""");
     }
 
     #region Helpers

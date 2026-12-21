@@ -1,6 +1,5 @@
 using Gareth.Application.Players;
 using Gareth.Domain.Exchanges;
-using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 

@@ -1,8 +1,19 @@
+using Gareth.Domain.Abysses;
+using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
+using Gareth.Domain.Exchanges;
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.LoginBonuses;
+using Gareth.Domain.Lotteries;
+using Gareth.Domain.ManaBoards;
 using Gareth.Domain.MemoryGems;
 using Gareth.Domain.Missions;
+using Gareth.Domain.Parties;
+using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
+using Gareth.Domain.Staminas;
+using Gareth.Domain.Tutorials;
 
 namespace Gareth.Domain.Players;
 
@@ -155,7 +166,8 @@ public sealed partial class Player
         LoginBonusCalendar loginBonusCalendar,
         MemoryGemCase memoryGemCase,
         MissionLog missionLog,
-        long version = 0)
+        long version = 0,
+        AbyssLog? abyssLog = null)
     {
         lotteryBook.RestoreTutorial(tutorialLog.Has(TutorialLotteryStepId), registeredAt);
 
@@ -165,6 +177,7 @@ public sealed partial class Player
             memoryGemCase, missionLog)
         {
             Version = version,
+            _abyssLog = abyssLog ?? AbyssLog.Empty,
         };
     }
 

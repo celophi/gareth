@@ -1,3 +1,5 @@
+using Gareth.Domain.Characters;
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Lotteries;
 using Gareth.Domain.MemoryGems;

@@ -1,9 +1,9 @@
 using Gareth.Api.Equipments;
 using Gareth.Api.Protocol.ViewModels;
-using Gareth.Domain.Players;
+using Gareth.Domain.Characters;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
+using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Signing;
 using static Gareth.Api.Tests.Common.TestEquipmentMasterData;
 

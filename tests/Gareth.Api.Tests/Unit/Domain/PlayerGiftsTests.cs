@@ -1,4 +1,5 @@
 using Gareth.Api.Tests.Common;
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;

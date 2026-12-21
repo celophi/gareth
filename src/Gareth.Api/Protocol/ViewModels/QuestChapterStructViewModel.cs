@@ -1,4 +1,4 @@
-using Gareth.Domain.Players;
+using Gareth.Domain.Quests;
 
 namespace Gareth.Api.Protocol.ViewModels;
 

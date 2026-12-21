@@ -1,5 +1,10 @@
+using Gareth.Domain.Abysses;
+using Gareth.Domain.Characters;
+using Gareth.Domain.Parties;
 using Gareth.Domain.Players;
+using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
+using Gareth.Domain.Staminas;
 
 namespace Gareth.Application.Players;
 
@@ -40,6 +45,8 @@ public interface IPlayerService
     IReadOnlyList<PlayerWeapon> WeaponsOf(Player player);
 
     IReadOnlyList<WeaponLevel> WeaponLevelsOf(Player player);
+
+    IReadOnlyList<AbyssRecord> AbyssesOf(Player player);
 
     IReadOnlyList<QuestChapterView> QuestChaptersOf(Player player);
 }

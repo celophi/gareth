@@ -1,12 +1,9 @@
-using Gareth.Domain.Players;
+using Gareth.Domain.Parties;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
 public sealed record SupportPartyStructViewModel(IReadOnlyList<SupportPartySlotStructViewModel> Slots)
 {
-    private const int FirstAttribute = 1;
-    private const int AttributeCount = 9;
-
-    public static SupportPartyStructViewModel AvatarInEverySlot { get; } = new(
-        [.. Enumerable.Range(FirstAttribute, AttributeCount).Select(attribute => new SupportPartySlotStructViewModel(attribute, StarterRoster.AvatarCharacterId, 0))]);
+    public static SupportPartyStructViewModel From(IReadOnlyList<SupportPartySlot> slots) =>
+        new([.. slots.Select(slot => new SupportPartySlotStructViewModel(slot.Attribute, slot.CharacterId, slot.Score))]);
 }

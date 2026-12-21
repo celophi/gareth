@@ -16,6 +16,7 @@ public static class UserEndpoints
         user.MapPost("/gets", GetUserAsync).WithName("UserGets");
         user.MapPost("/update", UpdateUserAsync).WithName("UserUpdate");
         user.MapPost("/extends", ExtendAsync).WithName("UserExtends");
+        user.MapPost("/bridge", () => new GameResult(new UserBridgeResponseViewModel(0, string.Empty, []))).WithName("UserBridge");
 
         return app;
     }
@@ -72,8 +73,8 @@ public static class UserEndpoints
             0,
             UserStatusViewModel.From(playerService.StatusOf(player)),
             [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
-            [],
-            [SupportPartyStructViewModel.AvatarInEverySlot],
+            [.. player.MultiPartiesOrStarter().Select(MultiPartyStructViewModel.From)],
+            [SupportPartyStructViewModel.From(player.SupportSlotsOrStarter())],
             RewardStructViewModel.Empty));
     }
 }

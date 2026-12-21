@@ -1,6 +1,7 @@
+using Gareth.Domain.Characters;
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.MemoryGems;
-using Gareth.Domain.Players;
 
 namespace Gareth.Domain.Exchanges;
 

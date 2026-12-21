@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;

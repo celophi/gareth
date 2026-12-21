@@ -18,10 +18,10 @@ They follow the game client's own names.
 | **Player profile** | Players | A player's name, comment, gender and favourite master character |
 | **User status** | Players | The client's summary of a player: profile, user rank, stamina, event stamina, selected party and registration time |
 | **User rank** | Players | The player's level and experience |
-| **Weapon** | Players | What a character fights with. Each character has a default weapon and may change to an owned custom weapon of the same type and identity; weapons taken off stay owned |
-| **Stamina** | Players | The resource that quests cost. It comes back over time up to a cap set by the player's rank (20 at rank 1); event quests use a separate event stamina |
-| **Quest campaign** | Players | A period of the game's data in which quests of an episode or chapter cost less stamina, for example half |
-| **Tutorial** | Players | One tutorial step, by master tutorial id. A player's completed tutorials only grow: new ids are merged in, never replacing the list |
+| **Weapon** | Characters | What a character fights with. Each character has a default weapon and may change to an owned custom weapon of the same type and identity; weapons taken off stay owned |
+| **Stamina** | Staminas | The resource that quests cost. It comes back over time up to a cap set by the player's rank (20 at rank 1); event quests use a separate event stamina |
+| **Quest campaign** | Quests | A period of the game's data in which quests of an episode or chapter cost less stamina, for example half |
+| **Tutorial** | Tutorials | One tutorial step, by master tutorial id. A player's completed tutorials only grow: new ids are merged in, never replacing the list |
 | **Master data** | Master data (planned) | The game's static tables (characters, quests, lotteries and so on), shipped with the client. The server must agree with them |
 | **Equipment** | Equipments | One piece of gear a player owns, with its own rarity, level, main option and sub-options. At most one character wears it |
 | **Main option** | Equipments | The stat a piece always gives, which the game shows as *Main Stat* |
@@ -34,33 +34,44 @@ They follow the game client's own names.
 | **Point** | Inventories | A currency a player holds an amount of, by master point id |
 | **Lucre** | Inventories | The point that quests and sales pay, and that upgrades cost, master point id 401010001 |
 | **Battle item** | Inventories | An item a party takes into a fight, such as a candy. The client reports how many were used when the quest ends |
-| **Treasure chest** | Players | A chest on a quest's map. Each one pays its content once, after a clear, and the player's quest record remembers it |
+| **Treasure chest** | Quests | A chest on a quest's map. Each one pays its content once, after a clear, and the player's quest record remembers it |
 | **Mana board** | ManaBoards | A character's board of stat panels, seven chains of 14. Unlocking a panel costs crystals of the character's element and raises one stat for good |
 | **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one for every element |
 | **Balance** | Inventories | The total a player has of one item or point. Responses to the client carry balances, not the amount that was just gained |
 | **Wallet** | Inventories | A player's gems, items and points, and the rules for spending them: it refuses what the player can't pay before taking anything |
-| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar, memory gem case, mission log and tutorial log |
-| **Tutorial log** | Players | A player's completed tutorials. It only grows: completing tutorials adds the new ids and reports which were new |
+| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar, memory gem case, mission log, abyss log and tutorial log |
+| **Tutorial log** | Tutorials | A player's completed tutorials. It only grows: completing tutorials adds the new ids and reports which were new |
 | **Armory** | Equipments | A player's equipment pieces and the next piece number, with the rules for locking, upgrading, resetting and selling a piece |
-| **Roster** | Players | A player's characters (the three starters' progress and the others), the next character number, kept weapons and mana boards, with the rules for experience, serums, weapon changes and panels |
-| **Party book** | Players | A player's seven parties and the selected one |
-| **Quest log** | Players | A player's quest records, the battle in progress and the drops last paid, with the rules for drops, treasure chests and missions |
-| **Stamina bars** | Players | A player's normal and event stamina, with the rules for regeneration, charging a quest, refills and the rank-up refill |
-| **Gift box** | Players | A player's gifts and box extensions, with the rules for receiving gifts, extending a box and holding a character when the box is full |
-| **Lottery book** | Players | A player's record of each lottery: draws, the current step and points |
-| **Exchange ledger** | Players | A player's record of each shop exchange, with the limits and when they reset |
-| **Login bonus calendar** | Players | A player's record of each login bonus, with the rule for which day comes next, once per game day |
-| **Revive** | Players | Spend spirit crystals to stand a fallen party up again, as many times as the quest allows. The game calls it a continue |
+| **Roster** | Characters | A player's characters (the three starters' progress and the others), the next character number, kept weapons and mana boards, with the rules for experience, serums, weapon changes and panels |
+| **Party book** | Parties | A player's seven parties, five co-op parties and support party, the selected party and co-op party, and the rule for recommending a party |
+| **Quest log** | Quests | A player's quest records, the battle in progress and the drops last paid, with the rules for drops, treasure chests and missions |
+| **Stamina bars** | Staminas | A player's normal and event stamina, with the rules for regeneration, charging a quest, refills and the rank-up refill |
+| **Gift box** | Gifts | A player's gifts and box extensions, with the rules for receiving gifts, extending a box and holding a character when the box is full |
+| **Lottery book** | Lotteries | A player's record of each lottery: draws, the current step and points |
+| **Exchange ledger** | Exchanges | A player's record of each shop exchange, with the limits and when they reset |
+| **Login bonus calendar** | LoginBonuses | A player's record of each login bonus, with the rule for which day comes next, once per game day |
+| **Revive** | Quests | Spend spirit crystals to stand a fallen party up again, as many times as the quest allows. The game calls it a continue |
 | **Memory gem** | MemoryGems | A gem a character wears for stats and a passive skill. Each story episode gives one, and gems are levelled with gem exp items, limit broken with copies and sold |
-| **Memory gem case** | Players | A player's memory gems and the next gem number, with the rules for locking, equipping, levelling, limit breaking and selling them |
+| **Memory gem case** | MemoryGems | A player's memory gems and the next gem number, with the rules for locking, equipping, levelling, limit breaking and selling them |
 | **Limit break** | Characters | Use copies or material characters to raise a character's level cap |
 | **Evolve** | Characters | Use characters of the same rarity to raise a character one star |
 | **Awaken** | Characters | Spend Awaken Orbs and lucre to raise a fully grown ★5 character to ★6 |
 | **Mission** | Missions | A goal such as "clear 3 quests" that pays rewards and mission points once received. Daily missions start again each game day; some open only when an earlier one in their chain is received |
-| **Mission log** | Players | A player's mission records and bingo sheets, with the rules for counting progress, receiving rewards and the daily restart |
+| **Mission log** | Missions | A player's mission records and bingo sheets, with the rules for counting progress, receiving rewards and the daily restart |
 | **Mission point** | Missions | The point that received missions pay, master point id 401020004. Enough of them raise the mission level, which pays its own reward |
 | **Bingo sheet** | Missions | A 3 × 3 card of missions. Each new line of received cells pays a line reward, and a full card pays a sheet reward and opens the next card |
 | **Title** | Players | A trophy a party shows, and the trophy whose effect the party uses; the game calls them *Trophies*. Some missions give one |
-| **Party** | Players | Up to three slots, each with a main and a sub character. A player has seven parties |
+| **Party** | Parties | Up to three slots, each with a main and a sub character. A player has seven parties |
+| **Co-op party** | Parties | A party for co-op play: three slots, one character each. A player has five |
+| **Support party** | Parties | The character a player lends to others for each element: one slot per attribute |
+| **Recommended party** | Parties | A party filled with the player's strongest characters of one element, or of any element: highest rarity, then level, then limit breaks, and one copy of each character |
+| **Tower** | Quests | Twillwool Tower: an episode whose chapters are floors, two to a card. The first clear of every tenth floor pays a floor reward |
+| **Floor reward** | Quests | What a tower or abyss pays the first time a card that reaches a reward floor is cleared |
+| **Abyss** | Abysses | The Gingham Riftspire: a tower climbed with tries. Each character can be used a limited number of times between checkpoints |
+| **Abyss log** | Abysses | A player's record of each abyss: where the player is, the last checkpoint, tries used and bought today, and how often each character was used since the checkpoint |
+| **Try** | Abysses | One go at an abyss, from *Enter* until a floor is lost or the player retreats. A lost floor keeps the player's place, so the next try goes on from there. A player gets a set number of tries each game day and can buy more with spirit crystals, up to a daily limit. The client calls them challenges and tickets |
+| **Checkpoint** | Abysses | The last floor of a section, every tenth floor. Clearing it pays its floor reward and clears the use counts, and the try goes on into the next section. Retreating goes back to the last checkpoint |
+| **Section** | Abysses | Ten floors of an abyss, ending at a checkpoint. The client shows one section at a time |
+| **Quest stage** | Abysses | The stage of a floor a try has reached, counted from 1. A lost try keeps it, so the next try goes on from there |
 | **Lottery** | Gacha (planned) | A gacha banner. A draw picks rewards by the lottery's rate groups |
 | **Request record** | Operations | One logged client request: time, method, path, status, duration and player id |

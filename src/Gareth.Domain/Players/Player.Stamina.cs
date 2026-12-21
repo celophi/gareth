@@ -1,5 +1,6 @@
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Providers;
+using Gareth.Domain.Staminas;
 
 namespace Gareth.Domain.Players;
 
@@ -15,7 +16,7 @@ public sealed partial class Player
         _staminaBars.StatusOf(false, Rank.Level, Region, masterDataProvider, now),
         _staminaBars.StatusOf(true, Rank.Level, Region, masterDataProvider, now),
         SelectedPartyId,
-        StarterPartyId,
+        SelectedMultiPartyId,
         RegisteredAt,
         Extensions);
 

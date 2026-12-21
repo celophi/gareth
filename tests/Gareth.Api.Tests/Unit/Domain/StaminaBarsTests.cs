@@ -1,7 +1,7 @@
 using Gareth.Api.Tests.Common;
-using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
+using Gareth.Domain.Staminas;
 
 namespace Gareth.Api.Tests.Unit.Domain;
 

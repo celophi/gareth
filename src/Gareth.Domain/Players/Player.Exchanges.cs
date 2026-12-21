@@ -1,4 +1,6 @@
+using Gareth.Domain.Characters;
 using Gareth.Domain.Exchanges;
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;

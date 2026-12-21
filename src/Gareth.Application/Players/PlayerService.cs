@@ -1,8 +1,13 @@
+using Gareth.Domain.Abysses;
+using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Identity;
+using Gareth.Domain.Parties;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
+using Gareth.Domain.Staminas;
 
 namespace Gareth.Application.Players;
 
@@ -94,6 +99,8 @@ internal class PlayerService(
     public IReadOnlyList<PlayerWeapon> WeaponsOf(Player player) => player.Weapons;
 
     public IReadOnlyList<WeaponLevel> WeaponLevelsOf(Player player) => player.WeaponLevels(masterDataProvider);
+
+    public IReadOnlyList<AbyssRecord> AbyssesOf(Player player) => player.AbyssRecords(masterDataProvider, timeProvider.GetUtcNow());
 
     public IReadOnlyList<QuestChapterView> QuestChaptersOf(Player player) =>
         [.. player.QuestChapters.Select(record => record.ToView(masterDataProvider.GetQuestChapter(record.MasterQuestChapterId)))];

@@ -189,4 +189,16 @@ public enum GameErrorType
 
     [Description("The player was changed by another request. Try again.")]
     PlayerChangedConcurrently,
+
+    [Description("This party does not exist.")]
+    PartyNotFound,
+
+    [Description("This abyss does not exist or is not open.")]
+    AbyssNotFound,
+
+    [Description("No tries are left for this abyss today.")]
+    AbyssNoChallengeLeft,
+
+    [Description("No more tries can be bought for this abyss today.")]
+    AbyssRecoveryLimit,
 }

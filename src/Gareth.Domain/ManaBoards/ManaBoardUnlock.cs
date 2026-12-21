@@ -1,3 +1,4 @@
+using Gareth.Domain.Characters;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Players;

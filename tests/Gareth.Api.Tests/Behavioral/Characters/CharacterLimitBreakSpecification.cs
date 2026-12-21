@@ -1,4 +1,3 @@
-using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;

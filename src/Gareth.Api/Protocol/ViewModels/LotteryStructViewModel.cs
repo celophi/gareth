@@ -1,4 +1,4 @@
-using Gareth.Domain.Players;
+using Gareth.Domain.Lotteries;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Api.Protocol.ViewModels;

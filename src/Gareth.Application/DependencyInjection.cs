@@ -1,3 +1,4 @@
+using Gareth.Application.Abysses;
 using Gareth.Application.Characters;
 using Gareth.Application.Equipments;
 using Gareth.Application.Exchanges;
@@ -10,6 +11,7 @@ using Gareth.Application.ManaBoards;
 using Gareth.Application.MemoryGems;
 using Gareth.Application.Missions;
 using Gareth.Application.Operations;
+using Gareth.Application.Parties;
 using Gareth.Application.Players;
 using Gareth.Domain;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +36,8 @@ public static class DependencyInjection
             .AddTransient<ICharacterService, CharacterService>()
             .AddTransient<ILoginBonusService, LoginBonusService>()
             .AddTransient<IMissionService, MissionService>()
+            .AddTransient<IPartyService, PartyService>()
+            .AddTransient<IAbyssService, AbyssService>()
             .AddTransient<IAccountOverviewService, AccountOverviewService>()
             .AddTransient<IRequestLogService, RequestLogService>();
 }

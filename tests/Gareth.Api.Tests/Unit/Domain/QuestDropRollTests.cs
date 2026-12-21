@@ -1,5 +1,5 @@
-using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Domain.Quests;
 
 namespace Gareth.Api.Tests.Unit.Domain;
 

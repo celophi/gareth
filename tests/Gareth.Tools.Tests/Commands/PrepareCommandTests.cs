@@ -43,7 +43,7 @@ public sealed class PrepareCommandTests : IDisposable
         (await ReadAsync("assetpacks", "bbbb", "other.bundle")).Should().Equal(apk[SyntheticOriginals.OtherBundleEntry]);
 
         Then("I expect the table as JSON");
-        FilesIn("master").Should().BeEquivalentTo(["MasterThing.json"]);
+        FilesIn("master").Should().BeEquivalentTo(["MasterThing.json", "layouts.txt"]);
         var json = JsonElement.Parse(await ReadAsync("master", "MasterThing.json"));
         JsonElement.DeepEquals(json, JsonElement.Parse("""[{"Label":"one","Id":1},{"Label":"two","Id":2}]""")).Should().BeTrue(json.ToString());
 
@@ -188,7 +188,7 @@ public sealed class PrepareCommandTests : IDisposable
         output.Should().Contain("WARNING: game.apk is not the APK Gareth is built for, the Google Play release of 9.9.9 (1).")
             .And.Contain("Carrying on anyway. This is not supported");
         FilesIn("assetpacks").Should().HaveCount(2);
-        FilesIn("master").Should().HaveCount(1);
+        FilesIn("master").Should().BeEquivalentTo(["MasterThing.json", "layouts.txt"]);
         FilesIn("cdn").Should().HaveCount(2);
     }
 
@@ -372,6 +372,10 @@ public sealed class PrepareCommandTests : IDisposable
             ["MasterQuestMission"] = 48,
             ["MasterQuestTimeRank"] = 22,
             ["MasterWeapon"] = 104,
+            ["MasterRewardTowerClear"] = 20,
+            ["MasterAbyss"] = 1,
+            ["MasterRewardAbyssClear"] = 10,
+            ["MasterAbyssProduct"] = 5,
         });
         check.IsComplete.Should().BeTrue(check.Describe());
         check.Files.Should().HaveCount(9985).And.OnlyHaveUniqueItems(file => file.DownloadPath);

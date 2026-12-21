@@ -1,3 +1,4 @@
+using System.Text;
 using Gareth.Tools.Android;
 using Gareth.Tools.MasterData;
 using Gareth.Tools.Patching;
@@ -11,6 +12,7 @@ public sealed class ServerDataBuilder(IFileSystemProvider files, string outputDi
     public const string AssetPackFolder = "assetpacks";
     public const string MasterDataFolder = "master";
     public const string CdnFolder = "cdn";
+    public const string LayoutsFile = "layouts.txt";
     private const string AssetPackPrefix = "assets/assetpack/";
     private const string CdnPlatformFolder = "Android";
 
@@ -38,6 +40,8 @@ public sealed class ServerDataBuilder(IFileSystemProvider files, string outputDi
             var table = new MasterTable(MasterDataCipher.Decrypt(bundle.ReadTextAsset(layout.AssetPath), password));
             Write(RelativePathOf(layout), stream => rowCounts[layout.Name] = table.WriteJson(layout, stream));
         }
+
+        Write(Path.Combine(MasterDataFolder, LayoutsFile), stream => stream.Write(Encoding.UTF8.GetBytes(LayoutsOf(source))));
 
         return rowCounts;
     }
@@ -68,6 +72,20 @@ public sealed class ServerDataBuilder(IFileSystemProvider files, string outputDi
             .ToDictionary(entry => entry.Name[AssetPackPrefix.Length..]);
 
     public static string PathOf(string dataFolder, MasterTableLayout table) => Path.Combine(dataFolder, RelativePathOf(table));
+
+    public static async Task<bool> HasMasterDataAsync(
+        IFileSystemProvider files, string dataFolder, ServerDataSource source, CancellationToken cancellationToken)
+    {
+        var layouts = Path.Combine(dataFolder, MasterDataFolder, LayoutsFile);
+
+        return source.MasterTables.All(table => files.FileExists(PathOf(dataFolder, table)))
+            && files.FileExists(layouts)
+            && await files.ReadAllTextAsync(layouts, cancellationToken) == LayoutsOf(source);
+    }
+
+    public static string LayoutsOf(ServerDataSource source) =>
+        string.Concat(source.MasterTables.Select(table =>
+            $"{table.Name}: {string.Join(", ", table.Columns.Select(column => $"{column.Name} {column.Type} {column.Slot}"))}\n"));
 
     private static string RelativePathOf(MasterTableLayout table) => Path.Combine(MasterDataFolder, $"{table.Name}.json");
 

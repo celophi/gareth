@@ -20,6 +20,12 @@ internal sealed record PlayerDataModel
 
     public int SelectedPartyId { get; init; } = PlayerDefaultPartyId;
 
+    public List<MultiPartyDataModel>? MultiParties { get; init; }
+
+    public int SelectedMultiPartyId { get; init; } = PlayerDefaultPartyId;
+
+    public List<SupportPartySlotDataModel>? SupportSlots { get; init; }
+
     public List<QuestChapterDataModel> QuestChapters { get; init; } = [];
 
     public List<LotteryDataModel> Lotteries { get; init; } = [];
@@ -81,6 +87,8 @@ internal sealed record PlayerDataModel
     public long? MissionsSeenAt { get; init; }
 
     public List<long> TitleIds { get; init; } = [];
+
+    public List<AbyssDataModel> Abysses { get; init; } = [];
 
     public long Version { get; init; }
 

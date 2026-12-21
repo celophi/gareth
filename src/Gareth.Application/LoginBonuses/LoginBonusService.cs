@@ -1,5 +1,5 @@
 using Gareth.Application.Players;
-using Gareth.Domain.Players;
+using Gareth.Domain.LoginBonuses;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
