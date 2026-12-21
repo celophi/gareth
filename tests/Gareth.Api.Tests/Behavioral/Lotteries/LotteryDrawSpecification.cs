@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.Lotteries;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Players;
@@ -154,15 +155,15 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         await response.ShouldBeOkWithGameResponseAsync(new LotteryDrawResponseViewModel
         {
             Code = 0,
-            Lottery = new LotteryStructViewModel(LotteryId, 1, 1, Defaults.UtcNowUnixSeconds, 1, 0, 0, Defaults.UtcNowUnixSeconds),
+            Lottery = new LotteryStructViewModel(LotteryId, 1, 1, Defaults.UtcNowGameTime, 1, 0, 0, Defaults.UtcNowGameTime),
             LotteryResults = [new LotteryResultStructViewModel(DrawnMasterCharacterId, LotteryRewardMasterInfo.CharacterRewardType, true)],
             Reward = RewardStructViewModel.Empty.WithGranted(
-                [new CharacterStructViewModel("c00000003", DrawnMasterCharacterId, 4, 0, 1, 0, DrawnWeaponId, 0, [], [], "", [], [], false, Defaults.UtcNowUnixSeconds)],
+                [new CharacterStructViewModel("c00000003", DrawnMasterCharacterId, 4, 0, 1, 0, DrawnWeaponId, 0, [], [], "", [], [], false, Defaults.UtcNowGameTime)],
                 [
-                    new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtUnixSeconds),
-                    new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
-                    new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
-                    new WeaponStructViewModel(DrawnWeaponId, Defaults.UtcNowUnixSeconds),
+                    new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtGameTime),
+                    new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtGameTime),
+                    new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtGameTime),
+                    new WeaponStructViewModel(DrawnWeaponId, Defaults.UtcNowGameTime),
                 ],
                 [
                     new WeaponLevelStructViewModel(8, 0, 1),
@@ -423,7 +424,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         Then("I expect a new character result that is not granted, and the tutorial lottery still undrawn");
         await response.ShouldBeOkWithGameResponseAsync(new
         {
-            Lottery = new LotteryStructViewModel(Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtUnixSeconds, 0, 0, 0, Defaults.RegisteredAtUnixSeconds),
+            Lottery = new LotteryStructViewModel(Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtGameTime, 0, 0, 0, Defaults.RegisteredAtGameTime),
             LotteryResults = new[] { new LotteryResultStructViewModel(DrawnMasterCharacterId, LotteryRewardMasterInfo.CharacterRewardType, true) },
             Reward = new { Characters = Array.Empty<CharacterStructViewModel>() },
         });
@@ -447,7 +448,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         Then("I expect four draws in all and one today");
         var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
         body.Lottery.Should().BeEquivalentTo(
-            new LotteryStructViewModel(LotteryId, 4, 1, Defaults.UtcNowUnixSeconds, 4, 0, 0, Defaults.RegisteredAtUnixSeconds));
+            new LotteryStructViewModel(LotteryId, 4, 1, Defaults.UtcNowGameTime, 4, 0, 0, Defaults.RegisteredAtGameTime));
     }
 
     [Fact(DisplayName = "Lottery draw should return bad request when no player has the user id")]
@@ -579,7 +580,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
         body.Gems.Should().Equal(new GemStructViewModel(0, 3000 - HalfPrice));
         body.LotteryResults.Should().HaveCount(10);
-        body.Lottery.Should().Be(new LotteryStructViewModel(LotteryId, 1, 1, Defaults.UtcNowUnixSeconds, 1, 1, 10, Defaults.UtcNowUnixSeconds));
+        body.Lottery.Should().Be(new LotteryStructViewModel(LotteryId, 1, 1, Defaults.UtcNowGameTime, 1, 1, 10, Defaults.UtcNowGameTime));
 
         Then("I expect the step and the points saved");
         _player!.Lotteries.Should().ContainSingle(lottery => lottery.MasterLotteryId == LotteryId && lottery.Step == 1 && lottery.Point == 10);

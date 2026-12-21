@@ -348,6 +348,7 @@ downloads a small file, the server can be reached.
 | `start` says that it needs more of the game's data, and then stops | It could not find your APK. Put it in `data/originals` and run `./gareth start` again. Your players are not changed |
 | The game stops at a black screen after a quest | The server's data may be from an older version of Gareth, which had no equipment. Run `./gareth start` again. If it still happens, open an issue and name the quest |
 | The game asks for an item at story battle 1-7 and shows "No items to display" | Restart the game. Players who got this far on an older version of Gareth are given the item they need when they log in |
+| The game shows "[S1-" and a number, then "You will be returned to the title screen" | The server refused something the game asked for, such as a quest with no tries left today or an event that has ended. `docker compose logs server` names it in a line that ends `rejected: <reason>` |
 | The game shows `ServerError` and returns to the title screen | It asked for something that is [not supported yet](../README.md#unsupported), such as buying spirit crystals |
 
 Still stuck? [Open an issue](https://github.com/celophi/gareth/issues) with what you did and what you saw. Don't attach

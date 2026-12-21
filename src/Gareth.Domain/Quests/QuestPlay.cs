@@ -1,4 +1,5 @@
 using Gareth.Domain.Inventories;
+using Gareth.Domain.Rankings;
 
 namespace Gareth.Domain.Quests;
 
@@ -15,4 +16,7 @@ public sealed record QuestPlay(
     int SpecialAttackCount = 0,
     int MaxCombo = 0,
     int BossDamage = 0,
-    int QuestStage = 0);
+    int QuestStage = 0)
+{
+    public RankingScore? RankingScore { get; init; }
+}

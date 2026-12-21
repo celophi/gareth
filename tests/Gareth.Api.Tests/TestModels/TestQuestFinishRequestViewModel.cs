@@ -28,5 +28,7 @@ public sealed record TestQuestFinishRequestViewModel
 
     public List<JsonNode?>? SpecialAttacks { get; set; }
 
+    public JsonNode? RankingScoreDetail { get; set; }
+
     public string? Hdr { get; set; }
 }

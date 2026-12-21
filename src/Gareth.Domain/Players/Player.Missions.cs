@@ -213,8 +213,18 @@ public sealed partial class Player
         MissionTypes.MemoryGemRarityLevel => _memoryGemCase.Gems.Count(gem =>
             masterDataProvider.FindMemoryGem(gem.MasterMemoryGemId)?.Rarity == mission.ConditionA && gem.Level >= mission.ConditionB),
         MissionTypes.MissionClear => mission.TargetIdsA.Count(_missionLog.IsCleared),
+        MissionTypes.AbyssFloor => HighestAbyssFloor(masterDataProvider),
         _ => null,
     };
+
+    private int HighestAbyssFloor(IMasterDataProvider masterDataProvider) =>
+        _questLog.Chapters
+            .Where(record => record.ClearCount > 0)
+            .Select(record => masterDataProvider.GetQuestChapter(record.MasterQuestChapterId))
+            .Where(chapter => masterDataProvider.AbyssOfEpisode(chapter.MasterQuestEpisodeId) is not null)
+            .Select(chapter => chapter.ChapterNum)
+            .DefaultIfEmpty(0)
+            .Max();
 
     private int BestTimeRankOf(long masterQuestChapterId, IMasterDataProvider masterDataProvider)
     {
@@ -252,9 +262,7 @@ public sealed partial class Player
 
                     break;
                 case QuestRewardMasterInfo.TitleRewardType:
-                    Profile = Profile.TitleIds.Contains(reward.RewardItemId)
-                        ? Profile
-                        : Profile with { TitleIds = [.. Profile.TitleIds, reward.RewardItemId] };
+                    AddTitle(reward.RewardItemId);
                     titleIds.Add(reward.RewardItemId);
                     break;
                 case QuestRewardMasterInfo.FixedEquipmentRewardType:
@@ -275,6 +283,9 @@ public sealed partial class Player
 
         return kept with { Characters = characters, Gifts = [.. gifts, .. kept.Gifts], TitleIds = titleIds, Equipments = equipments };
     }
+
+    private void AddTitle(long masterTitleId) =>
+        Profile = Profile.TitleIds.Contains(masterTitleId) ? Profile : Profile with { TitleIds = [.. Profile.TitleIds, masterTitleId] };
 
     private EquipmentRecord? GrantFixedEquipment(long masterFixedEquipmentId, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {

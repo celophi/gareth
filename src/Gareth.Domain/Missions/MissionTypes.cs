@@ -33,4 +33,5 @@ public static class MissionTypes
     public const int MissionClear = 94;
     public const int QuestEpisodeTypeClear = 95;
     public const int QuestClearMemoryGem = 96;
+    public const int AbyssFloor = 104;
 }

@@ -236,6 +236,62 @@ public class PlayerRepositoryTests
                 Characters = [new AbyssCharacterDataModel { CharacterId = "c00000004", MasterCharacterId = 600210305001, UseCount = 2 }],
             },
         ],
+        EpisodeTickets =
+        [
+            new EpisodeTicketDataModel { MasterQuestEpisodeId = 200000031003, ConsumedCount = 2, LastConsumedAt = LaterAt },
+            new EpisodeTicketDataModel { MasterQuestEpisodeId = 200000031004 },
+        ],
+        Rankings =
+        [
+            new RankingDataModel
+            {
+                MasterEventId = 320000001001,
+                Best = new RankingRunDataModel
+                {
+                    MasterQuestEpisodeId = 200000032001,
+                    MasterQuestChapterId = 210032001101,
+                    TotalScore = 23214,
+                    ScorePoint = 18000,
+                    ClearBonusPoint = 2000,
+                    TimeBonusPoint = 3214,
+                    EnemyTotalDamage = 90000,
+                    CharacterTotalDamage = 1200,
+                    ClearTime = 95,
+                    Party =
+                    [
+                        new RankingSlotDataModel
+                        {
+                            MainCharacter = new RankingUnitDataModel { MasterId = 600210305001, Rarity = 5, Level = 100 },
+                            MainMemoryGem = new RankingUnitDataModel { MasterId = 700000001, Rarity = 4, Level = 2 },
+                        },
+                    ],
+                    AchievedAt = LaterAt,
+                },
+                ReportedUserIds = [1000002],
+                LastReportedAt = LaterAt,
+                IsRewarded = true,
+            },
+            new RankingDataModel { MasterEventId = 320000002001 },
+        ],
+        RankingParties =
+        [
+            new RankingPartyDataModel
+            {
+                MasterQuestEpisodeId = 200000032001,
+                PartyId = 2,
+                Slots =
+                [
+                    new PartySlotDataModel { MainCharacterId = "c00000004", MainScore = 12 },
+                    new PartySlotDataModel(),
+                    new PartySlotDataModel(),
+                ],
+                MasterItemIds = [1050001],
+                MasterUserTitleId = 100000001,
+                MasterUserTitleIdForEfficacy = 100000001,
+                IsSelected = true,
+                Score = 12,
+            },
+        ],
     };
 
     #endregion

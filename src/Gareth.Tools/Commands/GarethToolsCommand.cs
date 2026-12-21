@@ -19,7 +19,7 @@ public static class GarethToolsCommand
         new("Run a Gareth server and play on it: back up the game, start the server, patch the game for it, and deploy the game to a phone.")
         {
             BackupCommand.Create(files, knownApks, dataSources, processes),
-            StartCommand.Create(files, knownApks, dataSources, processes, web),
+            StartCommand.Create(files, knownApks, dataSources, processes, web, timeProvider),
             PatchCommand.Create(files, knownApks, patchSets, timeProvider),
             DeployCommand.Create(files, processes),
             VerifyCommand.Create(files, knownApks, dataSources),

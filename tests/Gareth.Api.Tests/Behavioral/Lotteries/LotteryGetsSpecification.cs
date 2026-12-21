@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.Lotteries;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Players;
@@ -64,7 +65,7 @@ public class LotteryGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         Then("I expect only the tutorial lottery, never drawn");
         await response.ShouldBeOkWithGameResponseAsync(new LotteryGetsResponseViewModel(
             0,
-            [new LotteryStructViewModel(Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtUnixSeconds, 0, 0, 0, Defaults.RegisteredAtUnixSeconds)],
+            [new LotteryStructViewModel(Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtGameTime, 0, 0, 0, Defaults.RegisteredAtGameTime)],
             []));
     }
 
@@ -103,7 +104,7 @@ public class LotteryGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         Then("I expect the stored lottery with a daily count only for today");
         var body = await response.ReadGameContentAsAsync<LotteryGetsResponseViewModel>();
         body.Lotteries.Should().ContainEquivalentOf(new LotteryStructViewModel(
-            LotteryId, 5, expectedDailyCount, lastDrawAt, 5, 0, 0, Defaults.RegisteredAtUnixSeconds));
+            LotteryId, 5, expectedDailyCount, GameTime.Of(DateTimeOffset.FromUnixTimeSeconds(lastDrawAt)), 5, 0, 0, Defaults.RegisteredAtGameTime));
         body.Lotteries.Should().HaveCount(2);
     }
 

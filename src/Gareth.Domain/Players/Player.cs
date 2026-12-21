@@ -11,6 +11,7 @@ using Gareth.Domain.MemoryGems;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Parties;
 using Gareth.Domain.Quests;
+using Gareth.Domain.Rankings;
 using Gareth.Domain.SharedKernel;
 using Gareth.Domain.Staminas;
 using Gareth.Domain.Tutorials;
@@ -167,7 +168,9 @@ public sealed partial class Player
         MemoryGemCase memoryGemCase,
         MissionLog missionLog,
         long version = 0,
-        AbyssLog? abyssLog = null)
+        AbyssLog? abyssLog = null,
+        EpisodeTicketBook? ticketBook = null,
+        RankingLog? rankingLog = null)
     {
         lotteryBook.RestoreTutorial(tutorialLog.Has(TutorialLotteryStepId), registeredAt);
 
@@ -178,6 +181,8 @@ public sealed partial class Player
         {
             Version = version,
             _abyssLog = abyssLog ?? AbyssLog.Empty,
+            _ticketBook = ticketBook ?? EpisodeTicketBook.Empty,
+            _rankingLog = rankingLog ?? RankingLog.Empty,
         };
     }
 

@@ -2,6 +2,7 @@ using Gareth.Domain.Characters;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
+using Gareth.Domain.Quests;
 
 namespace Gareth.Domain.Players;
 
@@ -41,10 +42,11 @@ public sealed partial class Player
         return new CharacterRefine(this, CharacterOf(characterId), [.. serums.Select(serum => serum.MasterId).Distinct().Select(Items.Of)]);
     }
 
-    private IReadOnlyList<CharacterRecord> GrowParty(int exp, IMasterDataProvider masterDataProvider)
+    private IReadOnlyList<CharacterRecord> GrowParty(
+        IReadOnlyList<QuestPartyMember> members, int exp, IMasterDataProvider masterDataProvider)
     {
         List<string> characterIds =
-            [.. PartyCharacters().Select(member => member.CharacterId).Where(characterId => !string.IsNullOrEmpty(characterId)).Distinct()];
+            [.. members.Select(member => member.CharacterId).Where(characterId => !string.IsNullOrEmpty(characterId)).Distinct()];
 
         foreach (var characterId in characterIds.Where(_ => exp > 0))
         {

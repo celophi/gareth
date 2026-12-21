@@ -1,3 +1,4 @@
+using Gareth.Domain.SharedKernel;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.MasterData;
 
@@ -597,7 +598,7 @@ public sealed class MasterDataProviderTests : IDisposable
         Assert.SkipUnless(Directory.Exists(directory), $"The extracted master data is not at {directory}.");
 
         When("I create the provider over it");
-        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory });
+        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory }, GameCalendar.Today);
 
         Then("I expect chapter 210010002101 with its rewards and a lottery equipment reward");
         provider.GetQuestChapter(210010002101).Should()
@@ -833,9 +834,63 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.AbyssRecoveryPriceOf(1).Should().Be(0);
     }
 
+    [Fact(DisplayName = "Master data provider should read the events with their release and result windows, the rank rewards best rank first, and the episodes with a play limit")]
+    public void Test46()
+    {
+        Given("an event table, a rank reward table and an episode table with one limited and one unlimited episode");
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.event","OpenAt":"2022/05/20 6:00:00","CloseAt":"2022/06/03 5:59:59","IsLocal":false},{"ReleaseLabel":"release.result","OpenAt":"2022/06/06 6:00:00","CloseAt":"","IsLocal":false}]""");
+        WriteTable("MasterEvent", """[{"ReleaseLabel":"release.event","MasterEventId":320000001001,"MasterQuestEpisodeId":200000032001,"EventType":3,"IsFullParty":false,"ResultReleaseLabel":"release.result"},{"MasterEventId":330000001001,"MasterQuestEpisodeId":200000033001,"EventType":1,"IsFullParty":true}]""");
+        WriteTable("MasterEventRankingReward", """[{"MasterEventRankingRewardId":340000100112,"MasterEventId":320000001001,"MaxRank":2,"MinRank":3,"MasterRewardGroupId":420054100002},{"MasterEventRankingRewardId":340000100111,"MasterEventId":320000001001,"MaxRank":1,"MinRank":1,"MasterRewardGroupId":420054100001}]""");
+        WriteTable("MasterQuestEpisode", """[{"MasterQuestEpisodeId":200000031003,"DefaultPlayCount":3,"PlayCountResetType":1},{"MasterQuestEpisodeId":200000031004,"DefaultPlayCount":0,"PlayCountResetType":0}]""");
+        var provider = CreateProvider();
+
+        When("I read the events, the rewards and the play limits");
+        var ranked = provider.FindEvent(320000001001);
+        var byEpisode = provider.EventOfEpisode(200000033001);
+
+        Then("I expect both events, the ranked one with its windows, and an unknown event or episode missing");
+        provider.Events().Should().HaveCount(2);
+        ranked.Should().Be(new EventMasterInfo(
+            320000001001,
+            200000032001,
+            EventMasterInfo.RankingType,
+            false,
+            new ReleaseWindow(new DateTime(2022, 5, 20, 6, 0, 0, DateTimeKind.Unspecified), new DateTime(2022, 6, 3, 5, 59, 59, DateTimeKind.Unspecified), false),
+            new ReleaseWindow(new DateTime(2022, 6, 6, 6, 0, 0, DateTimeKind.Unspecified), null, false)));
+        ranked!.IsRanking.Should().BeTrue();
+        byEpisode!.IsRanking.Should().BeFalse();
+        provider.FindEvent(1).Should().BeNull();
+        provider.EventOfEpisode(1).Should().BeNull();
+
+        Then("I expect the rewards best rank first, and none for another event");
+        provider.RankingRewardsOf(320000001001).Select(reward => reward.MasterEventRankingRewardId).Should().Equal(340000100111, 340000100112);
+        provider.RankingRewardsOf(1).Should().BeEmpty();
+
+        Then("I expect a limit only for the limited episode");
+        provider.FindPlayLimit(200000031003).Should().Be(new EpisodePlayLimitMasterInfo(200000031003, 3, PlayCountReset.Daily));
+        provider.FindPlayLimit(200000031004).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Master data provider should move every release window forward by the calendar shift, so a past event opens again")]
+    public void Test47()
+    {
+        Given("an event window in May 2022 and a calendar 236 weeks back");
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.event","OpenAt":"2022/05/20 6:00:00","CloseAt":"2022/06/03 5:59:59","IsLocal":false}]""");
+        WriteTable("MasterEvent", """[{"ReleaseLabel":"release.event","MasterEventId":320000001001,"MasterQuestEpisodeId":200000032001,"EventType":3}]""");
+
+        When("I read the event");
+        var window = new MasterDataProvider(new MasterDataOptions { Directory = _directory }, GameCalendar.WeeksBack(236))
+            .FindEvent(320000001001)!.Release;
+
+        Then("I expect the window 236 weeks later, open on the shifted date");
+        window.OpenAt.Should().Be(new DateTime(2022, 5, 20, 6, 0, 0, DateTimeKind.Unspecified).AddDays(7 * 236));
+        window.IsOpenAt(new DateTimeOffset(2026, 12, 20, 0, 0, 0, TimeSpan.Zero), GameRegion.Americas).Should().BeFalse();
+        window.IsOpenAt(new DateTimeOffset(2026, 11, 30, 0, 0, 0, TimeSpan.Zero), GameRegion.Americas).Should().BeTrue();
+    }
+
     #region Helpers
 
-    private MasterDataProvider CreateProvider() => new(new MasterDataOptions { Directory = _directory });
+    private MasterDataProvider CreateProvider() => new(new MasterDataOptions { Directory = _directory }, GameCalendar.Today);
 
     [Fact(DisplayName = "Master data provider should give an episode's memory gem to the Normal chapter of its highest memory gem area only")]
     public void Test36()
@@ -899,7 +954,7 @@ public sealed class MasterDataProviderTests : IDisposable
         Assert.SkipUnless(File.Exists(Path.Combine(directory, "MasterMemoryGem.json")), $"The memory gem tables are not in {directory}.");
 
         When("I create the provider over it");
-        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory });
+        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory }, GameCalendar.Today);
 
         Then("I expect 1-9 to give the first episode's gem, and 1-8 none");
         provider.GetQuestChapter(210010001109).MasterMemoryGemId.Should().Be(4001110001);

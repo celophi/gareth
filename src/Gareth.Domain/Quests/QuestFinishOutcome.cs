@@ -3,6 +3,7 @@ using Gareth.Domain.Characters;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Domain.Rankings;
 
 namespace Gareth.Domain.Quests;
 
@@ -28,4 +29,10 @@ public sealed record QuestFinishOutcome(
     public AbyssRecord? Abyss { get; init; }
 
     public IReadOnlyList<long> AbyssClearRewardIds { get; init; } = [];
+
+    public IReadOnlyList<QuestPartyMember> PartyMembers { get; init; } = [];
+
+    public IReadOnlyList<EpisodeTicket> Tickets { get; init; } = [];
+
+    public RankingSubmission? Ranking { get; init; }
 }

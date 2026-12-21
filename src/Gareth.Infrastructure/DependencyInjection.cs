@@ -2,6 +2,8 @@ using Gareth.Domain.Identity;
 using Gareth.Domain.Operations;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
+using Gareth.Infrastructure.Calendars;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Random;
@@ -25,7 +27,11 @@ public static class DependencyInjection
         services
             .AddSettings<DatabaseOptions, DatabaseOptionsValidator>(DatabaseOptions.Section)
             .AddSettings<MasterDataOptions, MasterDataOptionsValidator>(MasterDataOptions.Section)
-            .AddSettings<SigningOptions, SigningOptionsValidator>(SigningOptions.Section);
+            .AddSettings<SigningOptions, SigningOptionsValidator>(SigningOptions.Section)
+            .AddSettings<CalendarOptions, CalendarOptionsValidator>(CalendarOptions.Section);
+
+        services.AddSingleton(provider =>
+            GameCalendar.WeeksBack(provider.GetRequiredService<IOptions<CalendarOptions>>().Value.ShiftWeeks));
 
         services
             .AddTransient<IDeviceAccountRepository, DeviceAccountRepository>()
@@ -42,7 +48,9 @@ public static class DependencyInjection
         {
             var options = provider.GetRequiredService<IOptions<MasterDataOptions>>().Value;
             var environment = provider.GetRequiredService<IHostEnvironment>();
-            return new MasterDataProvider(options with { Directory = ContentPaths.Resolve(environment, options.Directory) });
+            return new MasterDataProvider(
+                options with { Directory = ContentPaths.Resolve(environment, options.Directory) },
+                provider.GetRequiredService<GameCalendar>());
         });
 
         services.AddSingleton<IRequestLogProvider>(_ => new InMemoryRequestLogProvider(RequestLogCapacity));

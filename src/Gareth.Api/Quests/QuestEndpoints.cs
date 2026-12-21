@@ -4,6 +4,7 @@ using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
 using Gareth.Api.Users;
 using Gareth.Application.Players;
+using Gareth.Application.Rankings;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
 using Gareth.Domain.Quests;
@@ -46,7 +47,7 @@ public static class QuestEndpoints
             0,
             QuestChapterStructViewModel.From(chapter),
             UserStatusViewModel.From(playerService.StatusOf(player)),
-            [],
+            [.. playerService.TicketsOf(player, chapter.MasterQuestEpisodeId).Select(QuestEpisodeTicketStructViewModel.From)],
             [],
             [.. enemies.Select(enemy => WithDrops(enemy, battle.DropsOf(NumberOf(enemy, "enemyId"))))]));
     }
@@ -69,7 +70,8 @@ public static class QuestEndpoints
     private static async Task<GameResult> FinishAsync(
         GameRequest<QuestFinishRequestViewModel> request,
         HttpRequest httpRequest,
-        IPlayerService playerService)
+        IPlayerService playerService,
+        IRankingService rankingService)
     {
         var outcome = await playerService.FinishQuestAsync(
             httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
@@ -90,7 +92,11 @@ public static class QuestEndpoints
                 (request.Payload.SpecialAttacks ?? []).Sum(specialAttack => specialAttack?.Count ?? 0),
                 request.Payload.ComboMaxCount ?? 0,
                 (request.Payload.Enemies ?? []).Sum(enemy => enemy?.Damage ?? 0),
-                request.Payload.QuestStage ?? 0));
+                request.Payload.QuestStage ?? 0)
+            {
+                RankingScore = request.Payload.RankingScoreDetail?.ToRankingScore(),
+            });
+        var standing = await rankingService.StandingAfterAsync(outcome.Player, outcome.Ranking);
 
         return new GameResult(new QuestFinishResponseViewModel
         {
@@ -101,7 +107,7 @@ public static class QuestEndpoints
             UnitExp = outcome.UnitExp,
             Lucre = outcome.Lucre,
             ClearRewardIds = [.. outcome.ClearRewards.Select(reward => reward.MasterRewardId)],
-            PartyCharacters = [.. outcome.Player.PartyCharacters().Select(QuestPartyCharacterStructViewModel.From)],
+            PartyCharacters = [.. outcome.PartyMembers.Select(QuestPartyCharacterStructViewModel.From)],
             UserStatus = UserStatusViewModel.From(playerService.StatusOf(outcome.Player)),
             QuestChapter = QuestChapterStructViewModel.From(outcome.QuestChapter),
             Reward = RewardStructViewModel.Empty.WithRewards(outcome.Granted) with
@@ -116,6 +122,8 @@ public static class QuestEndpoints
             ClearQuestMissionIds = outcome.NewQuestMissionIds,
             MasterMemoryGemId = outcome.MasterMemoryGemId,
             Missions = [.. outcome.Missions.Select(MissionStructViewModel.From)],
+            Ranking = QuestFinishRankingStructViewModel.From(standing),
+            Tickets = [.. outcome.Tickets.Select(QuestEpisodeTicketStructViewModel.From)],
         });
     }
 

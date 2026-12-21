@@ -485,6 +485,8 @@ public static class MasterTableLayouts
             new("EpisodeType", WholeNumber, 3),
             new("MasterMemoryGemId", LongNumber, 10),
             new("StaminaType", WholeNumber, 14),
+            new("DefaultPlayCount", WholeNumber, 15),
+            new("PlayCountResetType", WholeNumber, 16),
         ]),
         new("MasterQuestCampaign",
         [
@@ -713,6 +715,34 @@ public static class MasterTableLayouts
             new("MasterAbyssProductId", LongNumber, 1),
             new("SortOrder", WholeNumber, 2),
             new("Price", WholeNumber, 3),
+        ]),
+        new("MasterEvent",
+        [
+            new("ReleaseLabel", Text, 0),
+            new("MasterEventId", LongNumber, 1),
+            new("MasterQuestEpisodeId", LongNumber, 2),
+            new("EventType", WholeNumber, 3),
+            new("IsFullParty", Flag, 4),
+            new("ResultReleaseLabel", Text, 24),
+        ]),
+        new("MasterEventRankingScore",
+        [
+            new("ReleaseLabel", Text, 0),
+            new("MasterEventRankingScoreId", LongNumber, 1),
+            new("MasterQuestEpisodeId", LongNumber, 2),
+            new("MasterQuestChapterId", LongNumber, 3),
+            new("ClearBonus", WholeNumber, 4),
+            new("TimeBonus", WholeNumber, 5),
+            new("MaxTime", WholeNumber, 6),
+        ]),
+        new("MasterEventRankingReward",
+        [
+            new("ReleaseLabel", Text, 0),
+            new("MasterEventRankingRewardId", LongNumber, 1),
+            new("MasterEventId", LongNumber, 2),
+            new("MaxRank", WholeNumber, 3),
+            new("MinRank", WholeNumber, 4),
+            new("MasterRewardGroupId", LongNumber, 5),
         ]),
     ];
 }

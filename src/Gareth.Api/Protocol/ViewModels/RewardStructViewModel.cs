@@ -50,7 +50,7 @@ public sealed record RewardStructViewModel(
             Characters = [.. Characters, .. granted.Characters.Select(CharacterStructViewModel.From)],
             Gifts = [.. Gifts, .. granted.Gifts.Select(GiftStructViewModel.From)],
             Titles = [.. Titles, .. granted.TitleIds.Select(titleId => new TitleStructViewModel(titleId))],
-            Weapons = [.. granted.Weapons.Select(weapon => new WeaponStructViewModel(weapon.MasterWeaponId, weapon.RegisteredAt.ToUnixTimeSeconds()))],
+            Weapons = [.. granted.Weapons.Select(WeaponStructViewModel.From)],
             LotteryEquipmentRewards = [.. granted.LotteryEquipmentRolls
                 .Select(roll => (object)new
                 {

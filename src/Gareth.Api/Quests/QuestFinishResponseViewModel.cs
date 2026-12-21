@@ -61,5 +61,5 @@ public sealed record QuestFinishResponseViewModel
 
     public RewardStructViewModel Reward { get; init; } = RewardStructViewModel.Empty;
 
-    public IReadOnlyList<object> Tickets { get; init; } = [];
+    public IReadOnlyList<QuestEpisodeTicketStructViewModel> Tickets { get; init; } = [];
 }

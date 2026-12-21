@@ -93,7 +93,25 @@ not the device data backup.
 | `--apk` | the last one, or the one in `data/originals` | Your APK |
 | `--device-data` | the one in `data/originals` | Your device data backup |
 | `--port` | the port in an `http://` address, or 8900 | The port the server uses on this computer. Set it when a router or proxy passes another port on to it |
+| `--game-date` | the last one, or today | The date the game shows, such as `2022-05-22`, to play an event of that time again. See [old events](#old-events) |
 | `--settings` | `.env` | The settings file. `compose.yaml` and `data` must be in the same folder |
+
+### Old events
+
+The game's events ran on fixed dates in 2022 and 2023, so on today's date none of them is open. `--game-date` sets the
+date the game shows. Gareth rounds it to a whole number of weeks back from today, so the weekday and the daily and
+weekly resets stay right, and prints the date the game will show. The game's clock then moves on normally from there.
+
+```sh
+./gareth start --game-date 2022-05-22
+```
+
+This shows the first ranked event, *Bravers Arise I* (open from 20 May 2022 until 31 May 2022). Its rank rewards arrive
+in the gift box once its results are out, so start again with a date after it ends, such as `2022-06-05`, to see
+them. `--game-date today` goes back to the real date.
+
+Everything the server stores keeps the real time, so the date can be changed back and forth. The date applies to every
+player on the server.
 
 ## `deploy`
 

@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.Equipments;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Characters;
@@ -131,7 +132,7 @@ public class EquipmentRefineSpecification : IClassFixture<WebApplicationFactoryF
                 [subOption],
                 StarterRoster.AvatarCharacterId,
                 true,
-                Defaults.RegisteredAtUnixSeconds,
+                Defaults.RegisteredAtGameTime,
                 0),
             [subOption],
             [new ItemStructViewModel(SmallStoneId, 100)],

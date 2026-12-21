@@ -49,4 +49,8 @@ public interface IPlayerService
     IReadOnlyList<AbyssRecord> AbyssesOf(Player player);
 
     IReadOnlyList<QuestChapterView> QuestChaptersOf(Player player);
+
+    IReadOnlyList<EpisodeTicket> TicketsOf(Player player, long masterQuestEpisodeId);
+
+    IReadOnlyList<RankingParty> RankingPartiesOf(Player player);
 }

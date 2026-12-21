@@ -7,14 +7,14 @@ public sealed record AbyssTicketStructViewModel(
     int ChallengeCount,
     int RecoveryChallengeCount,
     int DailyRecoveryChallengeCount,
-    long LastChallengedAt,
-    long LastRecoveredAt)
+    GameTime LastChallengedAt,
+    GameTime LastRecoveredAt)
 {
     public static AbyssTicketStructViewModel From(AbyssRecord abyss) => new(
         abyss.MasterAbyssId,
         abyss.ChallengeCount,
         abyss.RecoveryChallengeCount,
         abyss.DailyRecoveryChallengeCount,
-        abyss.LastChallengedAt?.ToUnixTimeSeconds() ?? 0,
-        abyss.LastRecoveredAt?.ToUnixTimeSeconds() ?? 0);
+        GameTime.Of(abyss.LastChallengedAt),
+        GameTime.Of(abyss.LastRecoveredAt));
 }

@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Players;
@@ -110,12 +111,12 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
         await response.ShouldBeOkWithGameResponseAsync(new Gareth.Api.Tutorial.TutorialLotterySetsResponseViewModel(
             0,
             RewardStructViewModel.Empty.WithGranted(
-                [new CharacterStructViewModel("c00000003", PoolMasterCharacterId, 4, 0, 1, 0, PoolWeaponId, 0, [], [], "", [], [], false, Defaults.UtcNowUnixSeconds)],
+                [new CharacterStructViewModel("c00000003", PoolMasterCharacterId, 4, 0, 1, 0, PoolWeaponId, 0, [], [], "", [], [], false, Defaults.UtcNowGameTime)],
                 [
-                    new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtUnixSeconds),
-                    new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
-                    new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
-                    new WeaponStructViewModel(PoolWeaponId, Defaults.UtcNowUnixSeconds),
+                    new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtGameTime),
+                    new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtGameTime),
+                    new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtGameTime),
+                    new WeaponStructViewModel(PoolWeaponId, Defaults.UtcNowGameTime),
                 ],
                 [
                     new WeaponLevelStructViewModel(8, 0, 1),

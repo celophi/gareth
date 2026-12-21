@@ -102,6 +102,11 @@ internal class PlayerService(
 
     public IReadOnlyList<AbyssRecord> AbyssesOf(Player player) => player.AbyssRecords(masterDataProvider, timeProvider.GetUtcNow());
 
+    public IReadOnlyList<EpisodeTicket> TicketsOf(Player player, long masterQuestEpisodeId) =>
+        player.TicketsFor(masterQuestEpisodeId, masterDataProvider);
+
+    public IReadOnlyList<RankingParty> RankingPartiesOf(Player player) => player.RankingParties(masterDataProvider, timeProvider.GetUtcNow());
+
     public IReadOnlyList<QuestChapterView> QuestChaptersOf(Player player) =>
         [.. player.QuestChapters.Select(record => record.ToView(masterDataProvider.GetQuestChapter(record.MasterQuestChapterId)))];
 

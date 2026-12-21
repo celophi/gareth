@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Domain.Players;
 using Gareth.Domain.Staminas;
 
@@ -16,7 +17,7 @@ public sealed record UserStatusViewModel(
     int ExtendCharacterCount,
     int ExtendMemoryGemCount,
     int ExtendEquipmentCount,
-    long RegisteredAt)
+    GameTime RegisteredAt)
 {
     public static UserStatusViewModel From(UserStatus status) => new(
         status.Profile.Name,
@@ -31,5 +32,5 @@ public sealed record UserStatusViewModel(
         status.Extensions?.Characters ?? 0,
         status.Extensions?.MemoryGems ?? 0,
         status.Extensions?.Equipments ?? 0,
-        status.RegisteredAt.ToUnixTimeSeconds());
+        GameTime.Of(status.RegisteredAt));
 }

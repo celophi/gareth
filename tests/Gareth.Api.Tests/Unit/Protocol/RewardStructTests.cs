@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using System.Text.Json;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Characters;
@@ -72,6 +73,6 @@ public class RewardStructTests
         var reward = RewardStructViewModel.Empty.WithRewards(granted);
 
         Then("I expect the lance");
-        reward.Weapons.Should().Equal(new WeaponStructViewModel(3201000052, 1671000000));
+        reward.Weapons.Should().Equal(new WeaponStructViewModel(3201000052, GameTime.Of(DateTimeOffset.FromUnixTimeSeconds(1671000000))));
     }
 }

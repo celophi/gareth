@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.Abysses;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Providers;
@@ -140,7 +141,7 @@ public class AbyssSpecification : IClassFixture<WebApplicationFactoryFixture>
         Then("I expect the run over at floor 10 and no allies in use");
         await response.ShouldBeOkWithGameResponseAsync(new AbyssGiveupResponseViewModel(
             0,
-            new AbyssStructViewModel(AbyssId, false, false, 1, 0, 1, Floor12Id, Floor10Id, (int)Defaults.UtcNowUnixSeconds),
+            new AbyssStructViewModel(AbyssId, false, false, 1, 0, 1, Floor12Id, Floor10Id, Defaults.UtcNowGameTime),
             []));
     }
 
@@ -156,7 +157,7 @@ public class AbyssSpecification : IClassFixture<WebApplicationFactoryFixture>
         Then("I expect one try bought for 100 gems");
         await response.ShouldBeOkWithGameResponseAsync(new AbyssRecoveryResponseViewModel(
             0,
-            new AbyssTicketStructViewModel(AbyssId, 2, 1, 1, Defaults.UtcNowUnixSeconds, Defaults.UtcNowUnixSeconds),
+            new AbyssTicketStructViewModel(AbyssId, 2, 1, 1, Defaults.UtcNowGameTime, Defaults.UtcNowGameTime),
             new GemStructViewModel(0, 900)));
     }
 

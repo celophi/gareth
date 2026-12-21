@@ -2,6 +2,7 @@ using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
 using Gareth.Application.Gifts;
 using Gareth.Application.Players;
+using Gareth.Application.Rankings;
 using Gareth.Domain.Players;
 
 namespace Gareth.Api.Users;
@@ -49,8 +50,10 @@ public static class UserEndpoints
         GameRequest<UserGetsRequestViewModel> request,
         HttpRequest httpRequest,
         IPlayerService playerService,
+        IRankingService rankingService,
         TimeProvider timeProvider)
     {
+        await rankingService.PayRewardsAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
         var player = await playerService.SignInAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
 
         return new GameResult(UserGetsResponseViewModel.From(player, playerService, timeProvider.GetUtcNow()));

@@ -11,6 +11,6 @@ public sealed record QuestStartResponseViewModel(
     int Code,
     QuestChapterStructViewModel QuestChapter,
     UserStatusViewModel UserStatus,
-    IReadOnlyList<object> Tickets,
+    IReadOnlyList<QuestEpisodeTicketStructViewModel> Tickets,
     IReadOnlyList<object> Items,
     IReadOnlyList<JsonNode> Enemies);

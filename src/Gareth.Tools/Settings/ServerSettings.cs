@@ -12,6 +12,7 @@ public sealed class ServerSettings
     public const string Data = "GARETH_DATA";
     public const string Apk = "GARETH_APK";
     public const string DashboardPort = "GARETH_DASHBOARD_PORT";
+    public const string CalendarShiftWeeks = "GARETH_CALENDAR_SHIFT_WEEKS";
 
     private readonly IFileSystemProvider _files;
     private readonly string _path;

@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Gareth.Api.Protocol.ViewModels;
@@ -110,8 +111,8 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
             new QuestChapterStructViewModel(ChapterId, EpisodeId, [], [], 0, 0, 0, 0),
             ExpectedViewModels.StarterUserStatus() with
             {
-                Stamina = new StaminaViewModel(10, 20, Defaults.UtcNowUnixSeconds, 0, 0, 0),
-                EventStamina = new StaminaViewModel(30, 30, Defaults.UtcNowUnixSeconds, 0, 0, 0),
+                Stamina = new StaminaViewModel(10, 20, Defaults.UtcNowGameTime, 0, 0, GameTime.None),
+                EventStamina = new StaminaViewModel(30, 30, Defaults.UtcNowGameTime, 0, 0, GameTime.None),
             },
             [],
             [],
@@ -278,7 +279,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         Then("I expect 0 left, with the minute toward the next point kept");
         response.ShouldBeOk();
         var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
-        body.UserStatus.Stamina.Should().Be(new StaminaViewModel(0, 20, spentAt.AddMinutes(40).ToUnixTimeSeconds(), 0, 0, 0));
+        body.UserStatus.Stamina.Should().Be(new StaminaViewModel(0, 20, GameTime.Of(spentAt.AddMinutes(40)), 0, 0, GameTime.None));
         _gameDatabaseProviderMock.Verify(
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
                 player.Stamina!.Quantity == 0 && player.Stamina.LastUpdatedAt == spentAt.AddMinutes(40).ToUnixTimeSeconds())),
@@ -335,6 +336,64 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         var status = (await response.ReadGameContentAsAsync<QuestStartResponse>()).UserStatus;
         status.Stamina.Quantity.Should().Be(normalLeft);
         status.EventStamina.Quantity.Should().Be(eventLeft);
+    }
+
+    [Fact(DisplayName = "Quest start should send the quest's tries when the quest has a daily limit")]
+    public async Task Test24()
+    {
+        Given("a quest with three tries a day, one used today");
+        _masterDataProviderMock
+            .Setup(a => a.FindPlayLimit(EpisodeId))
+            .Returns(new EpisodePlayLimitMasterInfo(EpisodeId, 3, PlayCountReset.Daily));
+        _player = _player! with
+        {
+            EpisodeTickets = [new EpisodeTicketDataModel { MasterQuestEpisodeId = EpisodeId, ConsumedCount = 1, LastConsumedAt = Defaults.UtcNowUnixSeconds }],
+        };
+
+        When("I start the quest");
+        var response = await StartQuestAsync();
+
+        Then("I expect the ticket with one try used");
+        var tickets = (await response.ReadGameContentAsAsync<QuestStartResponse>()).Tickets;
+        tickets.Should().ContainSingle().Which.GetRawText().Should().Be(
+            $$$"""{"masterQuestEpisodeId":{{{EpisodeId}}},"consumedTicketCount":1,"chargedTicketCount":0,"chargedCount":0,"lastConsumedAt":{{{Defaults.UtcNowUnixSeconds}}},"lastChargedAt":0}""");
+    }
+
+    [Fact(DisplayName = "Quest start should refuse a quest whose tries are used up until it resets, with the game's error code")]
+    public async Task Test25()
+    {
+        Given("a quest with three tries a day, all used today");
+        _masterDataProviderMock
+            .Setup(a => a.FindPlayLimit(EpisodeId))
+            .Returns(new EpisodePlayLimitMasterInfo(EpisodeId, 3, PlayCountReset.Daily));
+        _player = _player! with
+        {
+            EpisodeTickets = [new EpisodeTicketDataModel { MasterQuestEpisodeId = EpisodeId, ConsumedCount = 3, LastConsumedAt = Defaults.UtcNowUnixSeconds }],
+        };
+
+        When("I start the quest");
+        var response = await StartQuestAsync();
+
+        Then("I expect no tries left, and nothing saved");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "EpisodeNoTriesLeft", "No tries are left for this quest until it resets.", $"No tries are left for episode {EpisodeId} until it resets.");
+        _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "Quest start should refuse a quest of an event that is not open")]
+    public async Task Test26()
+    {
+        Given("the quest's event has closed");
+        _masterDataProviderMock
+            .Setup(a => a.EventOfEpisode(EpisodeId))
+            .Returns(new EventMasterInfo(320000001001, EpisodeId, 1, true, ReleaseWindow.Never, ReleaseWindow.Never));
+
+        When("I start the quest");
+        var response = await StartQuestAsync();
+
+        Then("I expect the event closed");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "EventClosed", "This event is not open.", "Event 320000001001 isn't open.");
     }
 
     #region Helpers

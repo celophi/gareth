@@ -1,0 +1,14 @@
+namespace Gareth.Domain.Providers;
+
+public partial interface IMasterDataProvider
+{
+    IReadOnlyList<EventMasterInfo> Events();
+
+    EventMasterInfo? FindEvent(long masterEventId);
+
+    EventMasterInfo? EventOfEpisode(long masterQuestEpisodeId);
+
+    IReadOnlyList<RankingRewardMasterInfo> RankingRewardsOf(long masterEventId);
+
+    EpisodePlayLimitMasterInfo? FindPlayLimit(long masterQuestEpisodeId);
+}

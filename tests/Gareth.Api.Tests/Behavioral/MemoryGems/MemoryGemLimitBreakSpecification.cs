@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.MemoryGems;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Characters;
@@ -90,7 +91,7 @@ public class MemoryGemLimitBreakSpecification : IClassFixture<WebApplicationFact
         Then("I expect two limit breaks, the level kept, 10,000 lucre left, and both materials gone");
         await response.ShouldBeOkWithGameResponseAsync(new MemoryGemLimitBreakResponseViewModel(
             0,
-            new MemoryGemStructViewModel(TargetId, EpisodeGemId, 70, 3, 2, string.Empty, false, Defaults.RegisteredAtUnixSeconds),
+            new MemoryGemStructViewModel(TargetId, EpisodeGemId, 70, 3, 2, string.Empty, false, Defaults.RegisteredAtGameTime),
             new PointStructViewModel(LucreId, 10_000),
             []));
         _player.MemoryGems.Select(gem => gem.MemoryGemId).Should().NotContain([CopyId, MaterialId]).And.HaveCount(5);

@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Staminas;
 using Gareth.Api.Users;
@@ -101,8 +102,8 @@ public class StaminaRecoverySpecification : IClassFixture<WebApplicationFactoryF
             0,
             ExpectedViewModels.StarterUserStatus() with
             {
-                Stamina = new StaminaViewModel(183, MaxStamina, Defaults.UtcNowUnixSeconds, 1, 0, Defaults.UtcNowUnixSeconds),
-                EventStamina = new StaminaViewModel(3, MaxEventStamina, Defaults.UtcNowUnixSeconds, 0, 0, 0),
+                Stamina = new StaminaViewModel(183, MaxStamina, Defaults.UtcNowGameTime, 1, 0, Defaults.UtcNowGameTime),
+                EventStamina = new StaminaViewModel(3, MaxEventStamina, Defaults.UtcNowGameTime, 0, 0, GameTime.None),
             },
             new GemStructViewModel(0, 70),
             []));
@@ -150,7 +151,7 @@ public class StaminaRecoverySpecification : IClassFixture<WebApplicationFactoryF
 
         Then("I expect 23 event stamina, two item refills counted, three potions left and the gems untouched");
         var body = await response.ReadGameContentAsAsync<StaminaRecoveryResponseViewModel>();
-        body.UpdatedUserStatus.EventStamina.Should().Be(new StaminaViewModel(23, MaxEventStamina, Defaults.UtcNowUnixSeconds, 0, 2, Defaults.UtcNowUnixSeconds));
+        body.UpdatedUserStatus.EventStamina.Should().Be(new StaminaViewModel(23, MaxEventStamina, Defaults.UtcNowGameTime, 0, 2, Defaults.UtcNowGameTime));
         body.UpdatedUserStatus.Stamina.Quantity.Should().Be(3);
         body.UpdatedItems.Should().Equal(new ItemStructViewModel(SmallEventPotionId, 3));
         body.UpdatedGem.Should().Be(new GemStructViewModel(0, 100));

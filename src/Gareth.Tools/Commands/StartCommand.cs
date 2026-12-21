@@ -14,6 +14,8 @@ public static class StartCommand
     private const int DefaultPort = 8900;
     private const int DefaultDashboardPort = 5107;
     private const int AdminKeyLength = 48;
+    private const int MaxShiftWeeks = 5200;
+    private const string Today = "today";
 
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(90);
     private static readonly TimeSpan AddressTimeout = TimeSpan.FromSeconds(5);
@@ -23,7 +25,8 @@ public static class StartCommand
         IReadOnlyList<KnownApk> knownApks,
         IReadOnlyDictionary<string, ServerDataSource> sources,
         IProcessProvider processes,
-        IWebProvider web)
+        IWebProvider web,
+        TimeProvider timeProvider)
     {
         var addressOption = new Option<string?>("--address")
         {
@@ -41,6 +44,11 @@ public static class StartCommand
         {
             Description = $"The port the server uses on this computer. By default, the one in an http:// address, or {DefaultPort}.",
         };
+        var gameDateOption = new Option<string?>("--game-date")
+        {
+            Description = "The date the game shows, such as 2022-06-12, to play an event of that time again. Rounded to a whole number of weeks back, "
+                + "so the weekday stays right. Remembered; give today to go back to the real date.",
+        };
         var settingsOption = SettingsOption.Create();
 
         var command = new Command("start", "Build the server's data if it is not built yet, and start the server.")
@@ -49,16 +57,25 @@ public static class StartCommand
             apkOption,
             deviceDataOption,
             portOption,
+            gameDateOption,
             settingsOption,
         };
 
         command.SetAction((parseResult, cancellationToken) => new StartRun(
-                files, knownApks, sources, processes, web, parseResult.InvocationConfiguration.Output, parseResult.GetRequiredValue(settingsOption))
+                files,
+                knownApks,
+                sources,
+                processes,
+                web,
+                timeProvider,
+                parseResult.InvocationConfiguration.Output,
+                parseResult.GetRequiredValue(settingsOption))
             .RunAsync(
                 parseResult.GetValue(addressOption),
                 parseResult.GetValue(apkOption),
                 parseResult.GetValue(deviceDataOption),
                 parseResult.GetValue(portOption),
+                parseResult.GetValue(gameDateOption),
                 cancellationToken));
 
         return command;
@@ -70,12 +87,14 @@ public static class StartCommand
         IReadOnlyDictionary<string, ServerDataSource> sources,
         IProcessProvider processes,
         IWebProvider web,
+        TimeProvider timeProvider,
         TextWriter output,
         string settingsPath)
     {
         private readonly string _folder = Path.GetDirectoryName(Path.GetFullPath(settingsPath))!;
 
-        public async Task<int> RunAsync(string? address, string? apk, string? deviceData, int? port, CancellationToken cancellationToken)
+        public async Task<int> RunAsync(
+            string? address, string? apk, string? deviceData, int? port, string? gameDate, CancellationToken cancellationToken)
         {
             try
             {
@@ -90,6 +109,7 @@ public static class StartCommand
                 var server = ServerAddress.Parse(address ?? settings[ServerSettings.Address] ?? throw new PatchException(
                     "Say where phones will reach this server with --address: http://192.168.1.20:8900 for your own network, or http://203.0.113.7:8900 for the internet, with your own address."));
                 var localPort = PortFor(server, port, address is null ? settings[ServerSettings.Port] : null);
+                var shiftWeeks = gameDate is null ? RememberedWeeks(settings[ServerSettings.CalendarShiftWeeks]) : WeeksBackTo(gameDate);
                 var dataFolder = Path.GetFullPath(settings[ServerSettings.Data] ?? Path.Combine("data", "server"), _folder);
 
                 if (await BuildDataAsync(settings, dataFolder, apk, deviceData, cancellationToken) is not { } catalogHash)
@@ -101,9 +121,13 @@ public static class StartCommand
                 settings[ServerSettings.Port] = localPort.ToString(CultureInfo.InvariantCulture);
                 settings[ServerSettings.CatalogHash] = catalogHash;
                 settings[ServerSettings.AdminKey] ??= RandomNumberGenerator.GetHexString(AdminKeyLength, lowercase: true);
+                if (gameDate is not null)
+                {
+                    settings[ServerSettings.CalendarShiftWeeks] = shiftWeeks == 0 ? null : shiftWeeks.ToString(CultureInfo.InvariantCulture);
+                }
                 await settings.SaveAsync(cancellationToken);
 
-                return await StartAsync(compose, server, localPort, settings[ServerSettings.DashboardPort], cancellationToken);
+                return await StartAsync(compose, server, localPort, settings[ServerSettings.DashboardPort], shiftWeeks, cancellationToken);
             }
             catch (PatchException exception)
             {
@@ -116,6 +140,30 @@ public static class StartCommand
                 return ExitCodes.Failed;
             }
         }
+
+        private int WeeksBackTo(string gameDate)
+        {
+            if (string.Equals(gameDate, Today, StringComparison.OrdinalIgnoreCase))
+            {
+                return 0;
+            }
+
+            if (!DateOnly.TryParseExact(gameDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            {
+                throw new PatchException($"--game-date must be a date such as 2022-06-12, or {Today}, not {gameDate}.");
+            }
+
+            var days = TodayDate().DayNumber - date.DayNumber;
+            var weeks = (int)Math.Round(days / 7.0, MidpointRounding.AwayFromZero);
+            return weeks is >= 0 and <= MaxShiftWeeks
+                ? weeks
+                : throw new PatchException($"--game-date must be a date from the last hundred years and not in the future, not {gameDate}.");
+        }
+
+        private static int RememberedWeeks(string? remembered) =>
+            int.TryParse(remembered, NumberStyles.None, CultureInfo.InvariantCulture, out var weeks) ? weeks : 0;
+
+        private DateOnly TodayDate() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
 
         private static int PortFor(ServerAddress server, int? requested, string? remembered)
         {
@@ -198,7 +246,7 @@ public static class StartCommand
             (await files.ReadAllTextAsync(marker, cancellationToken)).Trim();
 
         private async Task<int> StartAsync(
-            string compose, ServerAddress server, int port, string? dashboardPort, CancellationToken cancellationToken)
+            string compose, ServerAddress server, int port, string? dashboardPort, int shiftWeeks, CancellationToken cancellationToken)
         {
             var isFromSource = files.FileExists(Path.Combine(_folder, "Dockerfile"));
             await output.WriteLineAsync(isFromSource
@@ -218,16 +266,23 @@ public static class StartCommand
                 return ExitCodes.Failed;
             }
 
-            await WriteResultAsync(server, port, dashboardPort, cancellationToken);
+            await WriteResultAsync(server, port, dashboardPort, shiftWeeks, cancellationToken);
             return ExitCodes.Succeeded;
         }
 
-        private async Task WriteResultAsync(ServerAddress server, int port, string? dashboardPort, CancellationToken cancellationToken)
+        private async Task WriteResultAsync(
+            ServerAddress server, int port, string? dashboardPort, int shiftWeeks, CancellationToken cancellationToken)
         {
             await output.WriteLineAsync();
             await output.WriteLineAsync("The server is running.");
             await output.WriteLineAsync($"  For phones  {server.BaseUrl}");
             await output.WriteLineAsync($"  Dashboard   http://localhost:{dashboardPort ?? DefaultDashboardPort.ToString(CultureInfo.InvariantCulture)} (only on this computer)");
+            if (shiftWeeks > 0)
+            {
+                var shown = TodayDate().AddDays(-7 * shiftWeeks);
+                await output.WriteLineAsync(
+                    $"  Game date   {shown.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} ({shiftWeeks} weeks back; start with --game-date {Today} to end it)");
+            }
 
             if (!server.IsThePhoneItself && !await web.AnswersWithinAsync($"{server.BaseUrl}/maintenance", AddressTimeout, cancellationToken))
             {

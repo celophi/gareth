@@ -90,6 +90,12 @@ internal sealed record PlayerDataModel
 
     public List<AbyssDataModel> Abysses { get; init; } = [];
 
+    public List<EpisodeTicketDataModel> EpisodeTickets { get; init; } = [];
+
+    public List<RankingDataModel> Rankings { get; init; } = [];
+
+    public List<RankingPartyDataModel> RankingParties { get; init; } = [];
+
     public long Version { get; init; }
 
     private const int PlayerDefaultPartyId = 1;

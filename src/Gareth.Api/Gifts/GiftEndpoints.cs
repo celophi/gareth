@@ -42,8 +42,7 @@ public static class GiftEndpoints
             var player = await playerService.GetAsync(userId);
             reward = reward.WithGranted(
                 [.. receipt.GrantedCharacters.Select(CharacterStructViewModel.From)],
-                [.. playerService.WeaponsOf(player).Select(weapon => new WeaponStructViewModel(
-                    weapon.MasterWeaponId, weapon.RegisteredAt.ToUnixTimeSeconds()))],
+                [.. playerService.WeaponsOf(player).Select(WeaponStructViewModel.From)],
                 [.. playerService.WeaponLevelsOf(player).Select(level => new WeaponLevelStructViewModel(
                     level.WeaponType, level.Exp, level.Level))]);
         }

@@ -1,3 +1,5 @@
+using Gareth.Api.Protocol;
+
 namespace Gareth.Api.Tests;
 
 public static class Defaults
@@ -7,6 +9,8 @@ public static class Defaults
     public static readonly DateTimeOffset RegisteredAt = new(2026, 12, 1, 8, 0, 0, TimeSpan.Zero);
     public const long UtcNowUnixSeconds = 1797154200;
     public const long RegisteredAtUnixSeconds = 1796112000;
+    public static readonly GameTime UtcNowGameTime = GameTime.Of(UtcNow);
+    public static readonly GameTime RegisteredAtGameTime = GameTime.Of(RegisteredAt);
     public const string Uuid = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
     public const long AccountNumber = 1;
     public const string XUid = "1000000000000001";

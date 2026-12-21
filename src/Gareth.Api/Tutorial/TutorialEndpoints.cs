@@ -43,8 +43,7 @@ public static class TutorialEndpoints
 
         var reward = RewardStructViewModel.Empty.WithGranted(
             [CharacterStructViewModel.From(granted)],
-            [.. playerService.WeaponsOf(player).Select(weapon => new WeaponStructViewModel(
-                weapon.MasterWeaponId, weapon.RegisteredAt.ToUnixTimeSeconds()))],
+            [.. playerService.WeaponsOf(player).Select(WeaponStructViewModel.From)],
             [.. playerService.WeaponLevelsOf(player).Select(level => new WeaponLevelStructViewModel(
                 level.WeaponType, level.Exp, level.Level))]);
 

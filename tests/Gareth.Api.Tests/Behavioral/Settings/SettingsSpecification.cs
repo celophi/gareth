@@ -3,6 +3,7 @@ using Gareth.Api.Ggl;
 using Gareth.Api.Maintenance;
 using Gareth.Api.Protocol;
 using Gareth.Api.Quests;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.MasterData;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,8 @@ public sealed class SettingsSpecification
     [InlineData("the server hash is empty", "Game:ServerHash", "")]
     [InlineData("the catalog hash is not a hash", "Game:CatalogHash", "not-a-catalog-hash")]
     [InlineData("the app id is empty", "Ggl:AppId", "")]
+    [InlineData("the calendar shift is negative", "Calendar:ShiftWeeks", "-1")]
+    [InlineData("the calendar shift is over a hundred years", "Calendar:ShiftWeeks", "5201")]
     public void Test1(string _, string setting, string value)
     {
         Given("the setting has a value it can't use");
@@ -102,6 +105,7 @@ public sealed class SettingsSpecification
         {
             ChargeStamina = true,
         });
+        services.GetRequiredService<GameCalendar>().Should().Be(GameCalendar.Today);
     }
 
     [Fact(DisplayName = "Server should read Gameplay:ChargeStamina when an operator turns stamina off")]
@@ -115,6 +119,20 @@ public sealed class SettingsSpecification
 
         Then("I expect stamina charging to be off");
         options.ChargeStamina.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Server should shift the game's calendar back by Calendar:ShiftWeeks")]
+    public void Test6()
+    {
+        Given("the setting Calendar:ShiftWeeks is 236");
+        using var context = ContextWith("Calendar:ShiftWeeks", "236");
+
+        When("the server starts");
+        var calendar = context.Server.Services.GetRequiredService<GameCalendar>();
+
+        Then("I expect the calendar 236 weeks back");
+        calendar.Shift.Should().Be(TimeSpan.FromDays(7 * 236));
+        calendar.ShownAt(new DateTimeOffset(2026, 12, 20, 0, 0, 0, TimeSpan.Zero)).Should().Be(new DateTimeOffset(2022, 6, 12, 0, 0, 0, TimeSpan.Zero));
     }
 
     private static BehavioralTestContext<Program> ContextWith(string setting, string value)

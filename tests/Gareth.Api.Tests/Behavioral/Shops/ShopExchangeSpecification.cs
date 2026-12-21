@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Shops;
 using Gareth.Domain.Providers;
@@ -118,7 +119,7 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         await response.ShouldBeOkWithGameResponseAsync(new ShopExchangeResponseViewModel(
             0,
             RewardStructViewModel.Empty.WithBalances([new(CandyId, 1)], [new(LucreId, PlayerLucre - CandyPrice)]),
-            new ExchangeStructViewModel(LucreShopItemId, 1, Defaults.UtcNowUnixSeconds)));
+            new ExchangeStructViewModel(LucreShopItemId, 1, Defaults.UtcNowGameTime)));
 
         Then("I expect the player saved with the candy, the lucre and the exchange");
         _player.Items.Should().ContainSingle(item => item.MasterId == CandyId && item.Quantity == 1);
@@ -282,7 +283,7 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         Then("I expect the lance among the weapons sent and kept, bought now");
         response.ShouldBeOk();
         var body = await response.ReadGameContentAsAsync<ShopExchangeResponseViewModel>();
-        body.Reward.Weapons.Should().Contain(new WeaponStructViewModel(ShopLanceId, Defaults.UtcNow.ToUnixTimeSeconds()));
+        body.Reward.Weapons.Should().Contain(new WeaponStructViewModel(ShopLanceId, GameTime.Of(Defaults.UtcNow)));
         _player.Weapons.Should().ContainSingle(weapon => weapon.MasterWeaponId == ShopLanceId && weapon.RegisteredAt == Defaults.UtcNow.ToUnixTimeSeconds());
     }
 
@@ -315,7 +316,7 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         Then("I expect a new level 1 gem, sent and kept");
         response.ShouldBeOk();
         var body = await response.ReadGameContentAsAsync<ShopExchangeResponseViewModel>();
-        var expected = new MemoryGemStructViewModel("m00000001", TradedMasterMemoryGemId, 0, 1, 0, string.Empty, false, Defaults.UtcNow.ToUnixTimeSeconds());
+        var expected = new MemoryGemStructViewModel("m00000001", TradedMasterMemoryGemId, 0, 1, 0, string.Empty, false, GameTime.Of(Defaults.UtcNow));
         body.Reward.MemoryGems.Should().Equal(expected);
         _player.MemoryGems.Should().ContainSingle().Which.MasterMemoryGemId.Should().Be(TradedMasterMemoryGemId);
         _player.MemoryGemSequence.Should().Be(1);

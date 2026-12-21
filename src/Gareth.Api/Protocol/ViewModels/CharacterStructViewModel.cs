@@ -18,7 +18,7 @@ public sealed record CharacterStructViewModel(
     IReadOnlyList<string> EquipmentIds,
     IReadOnlyList<ItemStructViewModel> StatusItems,
     bool IsLocked,
-    long RegisteredAt)
+    GameTime RegisteredAt)
 {
     public static CharacterStructViewModel From(CharacterRecord character) => From(character, [], string.Empty);
 
@@ -40,5 +40,5 @@ public sealed record CharacterStructViewModel(
         equipmentIds,
         [.. character.StatusItems.Select(ItemStructViewModel.From)],
         character.IsLocked,
-        character.RegisteredAt.ToUnixTimeSeconds());
+        GameTime.Of(character.RegisteredAt));
 }

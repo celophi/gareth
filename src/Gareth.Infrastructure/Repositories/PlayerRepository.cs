@@ -55,7 +55,9 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         .WithLoginBonusCalendar(player)
         .WithMemoryGemCase(player)
         .WithMissionLog(player)
-        .WithAbyssLog(player);
+        .WithAbyssLog(player)
+        .WithEpisodeTicketBook(player)
+        .WithRankingLog(player);
 
     private static Player Unmap(PlayerDataModel data) => Player.Reconstitute(
         AccountNumber.From(data.Number),
@@ -77,5 +79,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         MemoryGemCaseMapping.MemoryGemCaseOf(data),
         MissionLogMapping.MissionLogOf(data),
         data.Version,
-        AbyssLogMapping.AbyssLogOf(data));
+        AbyssLogMapping.AbyssLogOf(data),
+        EpisodeTicketBookMapping.EpisodeTicketBookOf(data),
+        RankingLogMapping.RankingLogOf(data));
 }

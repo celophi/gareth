@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.MemoryGems;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Providers;
@@ -80,7 +81,7 @@ public class MemoryGemSetsSpecification : IClassFixture<WebApplicationFactoryFix
 
         Then("I expect it locked");
         await response.ShouldBeOkWithGameResponseAsync(new MemoryGemSetsResponseViewModel(
-            0, new MemoryGemStructViewModel("m00000001", EpisodeGemId, 0, 1, 0, string.Empty, true, Defaults.RegisteredAtUnixSeconds)));
+            0, new MemoryGemStructViewModel("m00000001", EpisodeGemId, 0, 1, 0, string.Empty, true, Defaults.RegisteredAtGameTime)));
         _player.MemoryGems[0].IsLocked.Should().BeTrue();
     }
 

@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.MemoryGems;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Characters;
@@ -86,7 +87,7 @@ public class MemoryGemEquipSpecification : IClassFixture<WebApplicationFactoryFi
         body.Characters.Should().ContainSingle().Which.MemoryGemId.Should().Be("m00000001");
         body.Characters[0].CharacterId.Should().Be(Avatar);
         body.MemoryGems.Should().Equal(
-            new MemoryGemStructViewModel("m00000001", EpisodeGemId, 0, 1, 0, Avatar, false, Defaults.RegisteredAtUnixSeconds));
+            new MemoryGemStructViewModel("m00000001", EpisodeGemId, 0, 1, 0, Avatar, false, Defaults.RegisteredAtGameTime));
         _player.MemoryGems[0].CharacterId.Should().Be(Avatar);
     }
 

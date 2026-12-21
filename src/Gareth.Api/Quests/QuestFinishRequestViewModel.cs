@@ -19,4 +19,5 @@ public sealed record QuestFinishRequestViewModel(
     IReadOnlyList<QuestFinishSkillViewModel?>? Skills,
     IReadOnlyList<QuestFinishSkillViewModel?>? SpecialAttacks,
     int? QuestStage,
+    RankingScoreDetailViewModel? RankingScoreDetail,
     string? Hdr);

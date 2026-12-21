@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Domain.Staminas;
 
 namespace Gareth.Api.Users;
@@ -5,17 +6,17 @@ namespace Gareth.Api.Users;
 public sealed record StaminaViewModel(
     int Quantity,
     int MaxQuantity,
-    long LastUpdatedTime,
+    GameTime LastUpdatedTime,
     int RecoveryCountByGem,
     int RecoveryCountByItem,
-    long LastStaminaRecoveredAt)
+    GameTime LastStaminaRecoveredAt)
 {
     public static StaminaViewModel From(Stamina stamina) =>
         new(
             stamina.Quantity,
             stamina.MaxQuantity,
-            stamina.LastUpdatedAt.ToUnixTimeSeconds(),
+            GameTime.Of(stamina.LastUpdatedAt),
             stamina.RecoveryCountByGem,
             stamina.RecoveryCountByItem,
-            stamina.LastRecoveredAt?.ToUnixTimeSeconds() ?? 0);
+            GameTime.Of(stamina.LastRecoveredAt));
 }

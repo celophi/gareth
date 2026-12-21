@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Gareth.Api.Protocol;
 using Gareth.Domain.SharedKernel;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +10,8 @@ namespace Gareth.Api.ErrorHandling;
 internal sealed class GameExceptionHandler(IProblemDetailsService problemDetailsService, ILogger<GameExceptionHandler> logger)
     : IExceptionHandler
 {
+    private const string GameApiPath = "/api";
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         if (exception is not GameException gameException)
@@ -17,6 +20,15 @@ internal sealed class GameExceptionHandler(IProblemDetailsService problemDetails
         }
 
         logger.LogWarning("{Path} rejected: {ErrorType}", httpContext.Request.Path, gameException.ErrorType);
+
+        if (httpContext.Request.Path.StartsWithSegments(GameApiPath) && ClientErrorCodes.CodeOf(gameException.ErrorType) is { } code)
+        {
+            await new GameResult(new ClientErrorResponseViewModel(
+                code, gameException.ErrorType.ToString(), gameException.ErrorType.GetDescription(), gameException.Details))
+                .ExecuteAsync(httpContext);
+
+            return true;
+        }
 
         httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
 

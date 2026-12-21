@@ -11,13 +11,7 @@ internal static class PartyBookMapping
         Parties = player.Parties is null ? null : [.. player.Parties.Select(party => new PartyDataModel
         {
             PartyId = party.PartyId,
-            Slots = [.. party.Slots.Select(slot => new PartySlotDataModel
-            {
-                MainCharacterId = slot.MainCharacterId,
-                SubCharacterId = slot.SubCharacterId,
-                MainScore = slot.MainScore,
-                SubScore = slot.SubScore,
-            })],
+            Slots = [.. party.Slots.Select(SlotDataOf)],
             MasterItemIds = [.. party.MasterItemIds],
             MasterUserTitleId = party.MasterUserTitleId,
             MasterUserTitleIdForEfficacy = party.MasterUserTitleIdForEfficacy,
@@ -40,16 +34,23 @@ internal static class PartyBookMapping
             CharacterId = slot.CharacterId,
             Score = slot.Score,
         })],
+        RankingParties = [.. player.StoredRankingParties.Select(party => new RankingPartyDataModel
+        {
+            MasterQuestEpisodeId = party.MasterQuestEpisodeId,
+            PartyId = party.PartyId,
+            Slots = [.. party.Slots.Select(SlotDataOf)],
+            MasterItemIds = [.. party.MasterItemIds],
+            MasterUserTitleId = party.MasterUserTitleId,
+            MasterUserTitleIdForEfficacy = party.MasterUserTitleIdForEfficacy,
+            IsSelected = party.IsSelected,
+            Score = party.Score,
+        })],
     };
 
     public static PartyBook PartyBookOf(PlayerDataModel data) => new(
         data.Parties is null ? null : [.. data.Parties.Select(party => new Party(
             party.PartyId,
-            party.Slots.Select(slot => new PartySlot(
-                slot.MainCharacterId,
-                slot.SubCharacterId,
-                slot.MainScore,
-                slot.SubScore)).ToList(),
+            party.Slots.Select(SlotOf).ToList(),
             party.MasterItemIds,
             party.MasterUserTitleId,
             party.MasterUserTitleIdForEfficacy,
@@ -63,5 +64,24 @@ internal static class PartyBookMapping
             party.MasterUserTitleIdForEfficacy,
             party.Score))],
         data.SelectedMultiPartyId,
-        data.SupportSlots is null ? null : [.. data.SupportSlots.Select(slot => new SupportPartySlot(slot.Attribute, slot.CharacterId, slot.Score))]);
+        data.SupportSlots is null ? null : [.. data.SupportSlots.Select(slot => new SupportPartySlot(slot.Attribute, slot.CharacterId, slot.Score))],
+        [.. data.RankingParties.Select(party => new RankingParty(
+            party.MasterQuestEpisodeId,
+            party.PartyId,
+            [.. party.Slots.Select(SlotOf)],
+            party.MasterItemIds,
+            party.MasterUserTitleId,
+            party.MasterUserTitleIdForEfficacy,
+            party.IsSelected,
+            party.Score))]);
+
+    private static PartySlotDataModel SlotDataOf(PartySlot slot) => new()
+    {
+        MainCharacterId = slot.MainCharacterId,
+        SubCharacterId = slot.SubCharacterId,
+        MainScore = slot.MainScore,
+        SubScore = slot.SubScore,
+    };
+
+    private static PartySlot SlotOf(PartySlotDataModel slot) => new(slot.MainCharacterId, slot.SubCharacterId, slot.MainScore, slot.SubScore);
 }

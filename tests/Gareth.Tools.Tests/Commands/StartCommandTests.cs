@@ -271,6 +271,62 @@ public sealed class StartCommandTests : IDisposable
         (await SettingsAsync()).Should().Equal(before);
     }
 
+    [Fact(DisplayName = "Start should shift the game's calendar to the nearest whole week before the game date, remember it, and say the date the game shows")]
+    public async Task Test14()
+    {
+        When("I start with a game date in June 2022, on a Monday in December 2026");
+        var (exitCode, output) = await StartAsync("--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", "2022-06-12");
+
+        Then("I expect 235 weeks back, which shows Monday 13 June 2022, remembered for the next start");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("  Game date   2022-06-13 (235 weeks back; start with --game-date today to end it)");
+        (await SettingsAsync()).Should().Contain("GARETH_CALENDAR_SHIFT_WEEKS=235");
+    }
+
+    [Fact(DisplayName = "Start should keep the game date when started again without the option")]
+    public async Task Test17()
+    {
+        Given("a server shifted to 2022");
+        await StartAsync("--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", "2022-06-12");
+
+        When("I start again without the option");
+        var (exitCode, output) = await StartAsync();
+
+        Then("I expect the same game date");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("  Game date   2022-06-13");
+    }
+
+    [Fact(DisplayName = "Start should go back to the real date when the game date is today")]
+    public async Task Test15()
+    {
+        Given("a server shifted to 2022");
+        await StartAsync("--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", "2022-06-12");
+
+        When("I start with the game date today");
+        var (exitCode, output) = await StartAsync("--game-date", "today");
+
+        Then("I expect no shift, and no game date shown");
+        exitCode.Should().Be(0, output);
+        output.Should().NotContain("Game date");
+        (await SettingsAsync()).Should().Contain("GARETH_CALENDAR_SHIFT_WEEKS=");
+    }
+
+    [Theory(DisplayName = "Start should fail and say why when the game date is ")]
+    [InlineData("not a date", "12/06/2022", "--game-date must be a date such as 2022-06-12, or today, not 12/06/2022.")]
+    [InlineData("in the future", "2027-01-01", "--game-date must be a date from the last hundred years and not in the future, not 2027-01-01.")]
+    [InlineData("over a hundred years ago", "1900-01-01", "--game-date must be a date from the last hundred years and not in the future, not 1900-01-01.")]
+    public async Task Test16(string _, string gameDate, string expected)
+    {
+        When("I start with that game date");
+        var (exitCode, output) = await StartAsync("--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", gameDate);
+
+        Then("I expect a failure that says what to give, and Docker not asked");
+        exitCode.Should().NotBe(0);
+        output.Should().Contain(expected);
+        _docker.Commands.Should().BeEmpty();
+    }
+
     public void Dispose() => _directory.Dispose();
 
     private string DataFile(params string[] path) => Path.Combine([_directory.Path, "data", "server", .. path]);

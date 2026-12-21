@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.Equipments;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Characters;
@@ -124,7 +125,7 @@ public class EquipmentResetSpecification : IClassFixture<WebApplicationFactoryFi
                 ],
                 StarterRoster.AvatarCharacterId,
                 true,
-                Defaults.RegisteredAtUnixSeconds,
+                Defaults.RegisteredAtGameTime,
                 0),
             new ItemStructViewModel(HammerId, 1),
             new PointStructViewModel(LucreId, 50_000),

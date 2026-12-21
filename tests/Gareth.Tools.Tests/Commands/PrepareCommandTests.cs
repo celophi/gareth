@@ -376,6 +376,9 @@ public sealed class PrepareCommandTests : IDisposable
             ["MasterAbyss"] = 1,
             ["MasterRewardAbyssClear"] = 10,
             ["MasterAbyssProduct"] = 5,
+            ["MasterEvent"] = 9,
+            ["MasterEventRankingScore"] = 45,
+            ["MasterEventRankingReward"] = 99,
         });
         check.IsComplete.Should().BeTrue(check.Describe());
         check.Files.Should().HaveCount(9985).And.OnlyHaveUniqueItems(file => file.DownloadPath);

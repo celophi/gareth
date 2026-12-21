@@ -10,7 +10,7 @@ public sealed record MemoryGemStructViewModel(
     int LimitBreakCount,
     string CharacterId,
     bool IsLocked,
-    long RegisteredAt)
+    GameTime RegisteredAt)
 {
     public static MemoryGemStructViewModel From(MemoryGemRecord memoryGem) => new(
         memoryGem.MemoryGemId,
@@ -20,5 +20,5 @@ public sealed record MemoryGemStructViewModel(
         memoryGem.LimitBreakCount,
         memoryGem.CharacterId,
         memoryGem.IsLocked,
-        memoryGem.RegisteredAt.ToUnixTimeSeconds());
+        GameTime.Of(memoryGem.RegisteredAt));
 }

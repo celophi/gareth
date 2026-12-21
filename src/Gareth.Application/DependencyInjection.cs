@@ -13,6 +13,7 @@ using Gareth.Application.Missions;
 using Gareth.Application.Operations;
 using Gareth.Application.Parties;
 using Gareth.Application.Players;
+using Gareth.Application.Rankings;
 using Gareth.Domain;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -38,6 +39,7 @@ public static class DependencyInjection
             .AddTransient<IMissionService, MissionService>()
             .AddTransient<IPartyService, PartyService>()
             .AddTransient<IAbyssService, AbyssService>()
+            .AddTransient<IRankingService, RankingService>()
             .AddTransient<IAccountOverviewService, AccountOverviewService>()
             .AddTransient<IRequestLogService, RequestLogService>();
 }

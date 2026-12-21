@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using System.Text.Json;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Users;
@@ -18,6 +19,9 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     private const long FemaleAvatarWeaponId = 3201000050;
     private const int LanceWeaponType = 8;
     private const int KnifeWeaponType = 7;
+    private const long RankingEventId = 320000001001;
+    private const long RankingEpisodeId = 200000032001;
+    private const long RankingRewardGroupId = 420054100001;
 
     private readonly HttpClient _httpClient;
 
@@ -106,9 +110,9 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             ],
             Weapons =
             [
-                new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtUnixSeconds),
-                new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
-                new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
+                new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtGameTime),
+                new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtGameTime),
+                new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtGameTime),
             ],
             WeaponLevels =
             [
@@ -121,7 +125,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             Lotteries =
             [
                 new LotteryStructViewModel(
-                    Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtUnixSeconds, 0, 0, 0, Defaults.RegisteredAtUnixSeconds),
+                    Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtGameTime, 0, 0, 0, Defaults.RegisteredAtGameTime),
             ],
         });
     }
@@ -278,7 +282,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             [new EquipmentSubOptionStructViewModel(3006010101, 26, 1, true, true)],
             "c00000001",
             true,
-            Defaults.RegisteredAtUnixSeconds,
+            Defaults.RegisteredAtGameTime,
             0));
 
         Then("I expect the avatar, and nobody else, to wear it");
@@ -436,6 +440,68 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             """[{"characterId":"c00000001","masterAbyssId":900100000002,"masterCharacterId":600210101001,"useCount":1}]""");
     }
 
+    [Fact(DisplayName = "User gets should pay the rank reward of a ranked event whose results are out, once, as a ranking reward gift")]
+    public async Task Test25()
+    {
+        Given("a ranked event whose results are out, where the player ranks first, and 300 gems for first place");
+        _masterDataProviderMock
+            .Setup(a => a.Events())
+            .Returns([new EventMasterInfo(RankingEventId, RankingEpisodeId, EventMasterInfo.RankingType, true, ReleaseWindow.Always, ReleaseWindow.Always)]);
+        _masterDataProviderMock
+            .Setup(a => a.RankingRewardsOf(RankingEventId))
+            .Returns([new RankingRewardMasterInfo(340000100111, 1, 1, RankingRewardGroupId)]);
+        _masterDataProviderMock
+            .Setup(a => a.QuestRewardsOf(RankingRewardGroupId))
+            .Returns([new QuestRewardMasterInfo(415410000101, RankingRewardGroupId, QuestRewardMasterInfo.GemRewardType, 0, 300)]);
+        _player = _player! with
+        {
+            Rankings =
+            [
+                new RankingDataModel
+                {
+                    MasterEventId = RankingEventId,
+                    Best = new RankingRunDataModel { MasterQuestEpisodeId = RankingEpisodeId, TotalScore = 9000, AchievedAt = Defaults.RegisteredAtUnixSeconds },
+                },
+            ],
+        };
+        _gameDatabaseProviderMock.Setup(a => a.ListPlayersAsync()).ReturnsAsync(() => [_player!]);
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect the gems held as a ranking reward, the reward settled, and the event's seven ranking parties sent");
+        response.ShouldBeOk();
+        var saved = _gameDatabaseProviderMock.Invocations
+            .Where(invocation => invocation.Method.Name == nameof(IGameDatabaseProvider.UpdatePlayerAsync))
+            .Select(invocation => invocation.Arguments[0]).OfType<PlayerDataModel>().First();
+        saved.Gifts.Should().ContainSingle().Which.Should().Match<GiftDataModel>(gift =>
+            gift.RewardType == QuestRewardMasterInfo.GemRewardType && gift.ItemCount == 300 && gift.MasterReasonId == Player.RankingRewardReasonId);
+        saved.Rankings.Single().IsRewarded.Should().BeTrue();
+        var body = await response.ReadGameContentAsAsync<Dictionary<string, JsonElement>>();
+        body["rankingParties"].GetArrayLength().Should().Be(7);
+    }
+
+    [Fact(DisplayName = "User gets should pay no rank reward while a ranked event's results are not out")]
+    public async Task Test26()
+    {
+        Given("a ranked event whose results are not out, where the player has a score");
+        _masterDataProviderMock
+            .Setup(a => a.Events())
+            .Returns([new EventMasterInfo(RankingEventId, RankingEpisodeId, EventMasterInfo.RankingType, true, ReleaseWindow.Always, ReleaseWindow.Never)]);
+        _player = _player! with
+        {
+            Rankings = [new RankingDataModel { MasterEventId = RankingEventId, Best = new RankingRunDataModel { TotalScore = 9000 } }],
+        };
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect no gifts, and no other players read");
+        response.ShouldBeOk();
+        _gameDatabaseProviderMock.Verify(a => a.ListPlayersAsync(), Times.Never());
+        _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(saved => saved.Gifts.Count > 0)), Times.Never());
+    }
+
     #region Helpers
 
     private Task<HttpResponseMessage> GetUserAsync() =>
@@ -457,7 +523,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             [],
             [],
             false,
-            Defaults.RegisteredAtUnixSeconds);
+            Defaults.RegisteredAtGameTime);
 
     private static PartyStructViewModel PartyWithAvatar(int partyId) =>
         new(

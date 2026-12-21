@@ -201,4 +201,16 @@ public enum GameErrorType
 
     [Description("No more tries can be bought for this abyss today.")]
     AbyssRecoveryLimit,
+
+    [Description("No tries are left for this quest until it resets.")]
+    EpisodeNoTriesLeft,
+
+    [Description("This event does not exist.")]
+    EventNotFound,
+
+    [Description("This event is not open.")]
+    EventClosed,
+
+    [Description("This player was already reported in this event.")]
+    RankingReportRepeated,
 }

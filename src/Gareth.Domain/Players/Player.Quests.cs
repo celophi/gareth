@@ -3,6 +3,7 @@ using Gareth.Domain.Inventories;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 using Gareth.Domain.Quests;
+using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Players;
 
@@ -21,9 +22,16 @@ public sealed partial class Player
         bool chargesStamina,
         DateTimeOffset now)
     {
+        var chapter = masterDataProvider.GetQuestChapter(masterQuestChapterId);
+        if (!isRetry)
+        {
+            EnsureEventOpen(chapter.MasterQuestEpisodeId, masterDataProvider, now);
+            _ticketBook.EnsureLeft(masterDataProvider.FindPlayLimit(chapter.MasterQuestEpisodeId), now, Region);
+        }
+
         if (chargesStamina && !isRetry)
         {
-            ChargeStamina(masterDataProvider.GetQuestChapter(masterQuestChapterId), masterDataProvider, now);
+            ChargeStamina(chapter, masterDataProvider, now);
         }
 
         return _questLog.BeginBattle(masterQuestChapterId, enemies, masterDataProvider, randomProvider);
@@ -66,9 +74,15 @@ public sealed partial class Player
             now,
             Region);
         var abyssRecord = abyss is null ? null : _abyssLog.Finish(abyss, masterInfo, play, PartyCharacters(), now, Region);
+        var rankingEvent = RankingEventOf(masterInfo.MasterQuestEpisodeId, masterDataProvider);
+        var members = MembersFor(rankingEvent);
+        var ranking = SubmitRanking(rankingEvent, masterInfo, play, masterDataProvider, now);
+        var tickets = play.IsCleared
+            ? _ticketBook.Consume(masterDataProvider.FindPlayLimit(masterInfo.MasterQuestEpisodeId), now, Region)
+            : TicketsFor(masterInfo.MasterQuestEpisodeId, masterDataProvider);
         var lucre = play.IsCleared ? masterInfo.RewardGold : 0;
         var unitExp = play.IsCleared && !play.IsIgnoreExp ? masterInfo.RewardUnitExp : 0;
-        var grownCharacters = GrowParty(unitExp, masterDataProvider);
+        var grownCharacters = GrowParty(members, unitExp, masterDataProvider);
         var userExp = play.IsCleared ? masterInfo.RewardUserExp : 0;
         GainRankExp(userExp, masterDataProvider, now);
         var usedItems = _wallet.UseItems(play.UsedItems);
@@ -78,7 +92,7 @@ public sealed partial class Player
             ? KeepMemoryGems([new Balance(masterInfo.MasterMemoryGemId, 1)], masterDataProvider, now)
             : ([], []);
         var missions = TrackMissions(
-            [.. BattleCounts(play), .. play.IsCleared ? QuestClearCounts(play, masterInfo, masterDataProvider) : []], masterDataProvider, now);
+            [.. BattleCounts(play), .. play.IsCleared ? QuestClearCounts(play, masterInfo, members, masterDataProvider) : []], masterDataProvider, now);
 
         return new QuestFinishOutcome(
             this,
@@ -103,7 +117,18 @@ public sealed partial class Player
             TowerClearRewardIds = [.. rewards.TowerFloors.Select(floor => floor.Id)],
             Abyss = abyssRecord,
             AbyssClearRewardIds = [.. rewards.AbyssFloors.Select(floor => floor.Id)],
+            PartyMembers = MembersFor(rankingEvent),
+            Tickets = tickets,
+            Ranking = ranking,
         };
+    }
+
+    private void EnsureEventOpen(long masterQuestEpisodeId, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        if (masterDataProvider.EventOfEpisode(masterQuestEpisodeId) is { } questEvent && !questEvent.Release.IsOpenAt(now, Region))
+        {
+            throw new GameException(GameErrorType.EventClosed, $"Event {questEvent.MasterEventId} isn't open.");
+        }
     }
 
     private static IReadOnlyList<MissionCount> BattleCounts(QuestPlay play) =>
@@ -113,10 +138,11 @@ public sealed partial class Player
         new MissionCount(MissionTypes.BattleMaxCombo, play.MaxCombo, KeepsBest: true),
     ];
 
-    private IReadOnlyList<MissionCount> QuestClearCounts(QuestPlay play, QuestChapterMasterInfo masterInfo, IMasterDataProvider masterDataProvider)
+    private IReadOnlyList<MissionCount> QuestClearCounts(
+        QuestPlay play, QuestChapterMasterInfo masterInfo, IReadOnlyList<QuestPartyMember> members, IMasterDataProvider masterDataProvider)
     {
         var timeRank = masterDataProvider.FindQuestTimeRank(masterInfo.MasterQuestTimeRankId)?.RankOf(play.ClearTime) ?? 0;
-        var wearsMemoryGem = PartyCharacters().Any(member => _memoryGemCase.IdWornBy(member.CharacterId).Length > 0);
+        var wearsMemoryGem = members.Any(member => _memoryGemCase.IdWornBy(member.CharacterId).Length > 0);
 
         return
         [

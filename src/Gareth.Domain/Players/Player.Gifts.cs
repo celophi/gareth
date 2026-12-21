@@ -58,6 +58,10 @@ public sealed partial class Player
                 characters.AddRange(Enumerable.Range(0, gift.ItemCount)
                     .Select(_ => GrantCharacter(character.MasterCharacterId, character.Rarity, character.MasterWeaponId, now)));
             }
+            else if (gift.RewardType == QuestRewardMasterInfo.TitleRewardType)
+            {
+                AddTitle(gift.ItemId);
+            }
             else
             {
                 rewards.Add(new QuestRewardMasterInfo(0, 0, gift.RewardType, gift.ItemId, gift.ItemCount));
