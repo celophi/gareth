@@ -1,5 +1,5 @@
 using Gareth.Application.Players;
-using Gareth.Domain.Players;
+using Gareth.Domain.Abysses;
 using Gareth.Domain.Providers;
 
 namespace Gareth.Application.Abysses;

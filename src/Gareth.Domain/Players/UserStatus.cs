@@ -1,3 +1,5 @@
+using Gareth.Domain.Staminas;
+
 namespace Gareth.Domain.Players;
 
 public sealed record UserStatus(

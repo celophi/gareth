@@ -1,6 +1,5 @@
 using Gareth.Domain.Characters;
 using Gareth.Domain.Inventories;
-using Gareth.Domain.Players;
 
 namespace Gareth.Application.Characters;
 

@@ -1,5 +1,5 @@
 using Gareth.Api.Protocol.ViewModels;
-using Gareth.Domain.Players;
+using Gareth.Domain.Abysses;
 
 namespace Gareth.Api.Quests;
 

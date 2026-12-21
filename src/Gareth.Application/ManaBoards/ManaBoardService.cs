@@ -1,6 +1,5 @@
 using Gareth.Application.Players;
 using Gareth.Domain.ManaBoards;
-using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 
 namespace Gareth.Application.ManaBoards;

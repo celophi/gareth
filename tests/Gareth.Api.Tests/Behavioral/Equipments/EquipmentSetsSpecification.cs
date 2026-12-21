@@ -1,7 +1,7 @@
 using Gareth.Api.Equipments;
-using Gareth.Domain.Players;
-using Gareth.Infrastructure.Providers.Database;
+using Gareth.Domain.Characters;
 using Gareth.Infrastructure.Providers.Database.DataModels;
+using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Equipments;

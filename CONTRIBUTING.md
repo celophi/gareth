@@ -55,9 +55,11 @@ The domain is modelled with domain-driven design, as Eric Evans describes it. Th
   - `Identity/`: the `DeviceAccount` aggregate and its value objects (`GglUuid`, `XUid`, `DevicePublicKey`).
   - `Players/`: the `Player` aggregate and its value objects (`UserId`, `PlayerProfile`, `UserStatus`). `Player` is
     split into partial files by topic, such as `Player.Equipments.cs` and `Player.ManaBoards.cs`.
-  - `Equipments/`, `Inventories/`, `Lotteries/` and `ManaBoards/`: parts of the player's state, with the classes that
-    do their calculations (`EquipmentRules`, `EquipmentLevels`, `LotteryRoll`) and the domain services that roll
-    equipment and its options.
+  - One folder for each part of the player's state, holding the part, its records and the classes that do its
+    calculations: `Abysses/`, `Characters/` (the roster), `Equipments/` (the armory, and the domain services that roll
+    equipment and its options), `Exchanges/`, `Gifts/`, `Inventories/` (the wallet), `LoginBonuses/`, `Lotteries/`,
+    `ManaBoards/`, `MemoryGems/`, `Missions/`, `Parties/`, `Quests/` (the quest log and what a quest pays),
+    `Staminas/` and `Tutorials/`. A new part gets its own folder, not a place in `Players/`.
   - `Operations/`: the request log for operators.
   - `Providers/`: the interfaces for game data, randomness and ids, and the game data records.
 
@@ -70,6 +72,11 @@ The domain is modelled with domain-driven design, as Eric Evans describes it. Th
   - the in-memory request log;
   - the in-memory record of the requests received in the last few minutes, so that each is accepted once;
   - id generation and the clock (`IGuidProvider`, `TimeProvider`).
+
+  The game data reader (`MasterDataProvider`) and its interface (`IMasterDataProvider`) are split into partial files by
+  topic, such as `MasterDataProvider.Quests.cs`. `PlayerRepository` saves and loads the player through one converter per
+  part, in `Repositories/PlayerMapping/`: a part's fields are written by its `With…` method and read back by its
+  `…Of` method, so a new field touches only its part's converter and the data model.
 
 The dashboard (`Gareth`) has three pages, Status, Accounts and Requests. It reads the key-protected admin API and is built to WCAG 2.2 AA practice.
 

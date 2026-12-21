@@ -1,3 +1,4 @@
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.MemoryGems;
 using Gareth.Domain.Missions;

@@ -1,3 +1,4 @@
+using Gareth.Domain.Abysses;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 

@@ -1,4 +1,4 @@
-using Gareth.Domain.Players;
+using Gareth.Domain.LoginBonuses;
 
 namespace Gareth.Api.Protocol.ViewModels;
 

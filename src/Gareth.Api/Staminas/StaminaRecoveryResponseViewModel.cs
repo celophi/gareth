@@ -1,6 +1,6 @@
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Users;
-using Gareth.Domain.Players;
+using Gareth.Domain.Staminas;
 
 namespace Gareth.Api.Staminas;
 

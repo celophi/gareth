@@ -1,5 +1,5 @@
-using Gareth.Domain.Players;
 using Gareth.Domain.SharedKernel;
+using Gareth.Domain.Staminas;
 
 namespace Gareth.Api.Tests.Unit.Domain;
 

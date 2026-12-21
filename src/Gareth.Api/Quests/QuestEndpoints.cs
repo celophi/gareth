@@ -6,6 +6,7 @@ using Gareth.Api.Users;
 using Gareth.Application.Players;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
+using Gareth.Domain.Quests;
 using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Quests;

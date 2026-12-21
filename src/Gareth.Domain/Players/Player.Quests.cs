@@ -2,6 +2,7 @@ using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
+using Gareth.Domain.Quests;
 
 namespace Gareth.Domain.Players;
 
@@ -50,21 +51,21 @@ public sealed partial class Player
         var newMissions = _questLog.AchieveMissions(play, continues, masterInfo, masterDataProvider);
         var record = QuestChapterAt(play.MasterQuestChapterId);
         var isFirstCleared = play.IsCleared && record.ClearCount == 1;
-        var clearRewards = play.IsCleared ? masterDataProvider.QuestRewardsOf(masterInfo.ClearMasterRewardGroupId) : [];
-        var firstClearRewards = isFirstCleared ? masterDataProvider.QuestRewardsOf(masterInfo.FirstClearMasterRewardGroupId) : [];
-        var treasureChestRewards = newTreasureChests.SelectMany(chest => masterDataProvider.QuestRewardsOf(chest.MasterRewardGroupId));
-        var dropRewards = drops.SelectMany(drop => masterDataProvider.QuestRewardsOf(drop.MasterRewardGroupId));
-        var missionRewards = newMissions.SelectMany(mission => masterDataProvider.QuestRewardsOf(mission.MasterRewardGroupId));
-        var towerFloors = isFirstCleared
-            ? FloorRewards.ReachedBy(masterInfo, masterDataProvider.TowerClearRewardsOf(masterInfo.MasterQuestEpisodeId), masterDataProvider, now, Region)
-            : [];
-        var towerRewards = towerFloors.SelectMany(floor => masterDataProvider.QuestRewardsOf(floor.MasterRewardGroupId));
         var abyss = masterDataProvider.AbyssOfEpisode(masterInfo.MasterQuestEpisodeId);
+        var rewards = QuestRewards.Of(
+            masterInfo,
+            play.IsCleared,
+            isFirstCleared,
+            abyss is not null,
+            [
+                .. newTreasureChests.Select(chest => chest.MasterRewardGroupId),
+                .. drops.Select(drop => drop.MasterRewardGroupId),
+                .. newMissions.Select(mission => mission.MasterRewardGroupId),
+            ],
+            masterDataProvider,
+            now,
+            Region);
         var abyssRecord = abyss is null ? null : _abyssLog.Finish(abyss, masterInfo, play, PartyCharacters(), now, Region);
-        var abyssFloors = abyss is not null && isFirstCleared
-            ? FloorRewards.ReachedBy(masterInfo, masterDataProvider.AbyssClearRewardsOf(masterInfo.MasterQuestEpisodeId), masterDataProvider, now, Region)
-            : [];
-        var abyssRewards = abyssFloors.SelectMany(floor => masterDataProvider.QuestRewardsOf(floor.MasterRewardGroupId));
         var lucre = play.IsCleared ? masterInfo.RewardGold : 0;
         var unitExp = play.IsCleared && !play.IsIgnoreExp ? masterInfo.RewardUnitExp : 0;
         var grownCharacters = GrowParty(unitExp, masterDataProvider);
@@ -72,12 +73,7 @@ public sealed partial class Player
         GainRankExp(userExp, masterDataProvider, now);
         var usedItems = _wallet.UseItems(play.UsedItems);
         var tutorialItems = ReceiveTutorialGifts();
-        var granted = Grant(
-            [.. clearRewards, .. firstClearRewards, .. treasureChestRewards, .. dropRewards, .. missionRewards, .. towerRewards, .. abyssRewards],
-            lucre,
-            equipmentLotteryService,
-            masterDataProvider,
-            now);
+        var granted = Grant(rewards.All, lucre, equipmentLotteryService, masterDataProvider, now);
         var (episodeMemoryGems, heldEpisodeMemoryGems) = isFirstCleared && masterInfo.MasterMemoryGemId > 0
             ? KeepMemoryGems([new Balance(masterInfo.MasterMemoryGemId, 1)], masterDataProvider, now)
             : ([], []);
@@ -91,7 +87,7 @@ public sealed partial class Player
             userExp,
             unitExp,
             lucre,
-            clearRewards,
+            rewards.Clear,
             granted with
             {
                 Items = [.. granted.Items.Concat(tutorialItems).UnionBy(usedItems, item => item.MasterId)],
@@ -104,9 +100,9 @@ public sealed partial class Player
         {
             MasterMemoryGemId = episodeMemoryGems.Count + heldEpisodeMemoryGems.Count > 0 ? masterInfo.MasterMemoryGemId : 0,
             Missions = missions,
-            TowerClearRewardIds = [.. towerFloors.Select(floor => floor.Id)],
+            TowerClearRewardIds = [.. rewards.TowerFloors.Select(floor => floor.Id)],
             Abyss = abyssRecord,
-            AbyssClearRewardIds = [.. abyssFloors.Select(floor => floor.Id)],
+            AbyssClearRewardIds = [.. rewards.AbyssFloors.Select(floor => floor.Id)],
         };
     }
 

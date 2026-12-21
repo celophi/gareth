@@ -1,4 +1,3 @@
-using Gareth.Domain.Players;
 
 namespace Gareth.Api.Protocol.ViewModels;
 

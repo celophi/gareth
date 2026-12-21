@@ -3,7 +3,7 @@ using Gareth.Api.Protocol;
 using Gareth.Api.Users;
 using Gareth.Application.Parties;
 using Gareth.Application.Players;
-using Gareth.Domain.Players;
+using Gareth.Domain.Parties;
 
 namespace Gareth.Api.Parties;
 

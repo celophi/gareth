@@ -1,4 +1,4 @@
-using Gareth.Domain.Players;
+using Gareth.Domain.Staminas;
 
 namespace Gareth.Api.Users;
 

@@ -1,4 +1,4 @@
-using Gareth.Domain.Players;
+using Gareth.Domain.LoginBonuses;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Application.LoginBonuses;

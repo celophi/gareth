@@ -1,3 +1,5 @@
+using Gareth.Domain.Characters;
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Providers;
 
 namespace Gareth.Domain.Players;

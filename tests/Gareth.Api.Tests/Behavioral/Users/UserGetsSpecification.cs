@@ -1,10 +1,11 @@
 using System.Text.Json;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Users;
+using Gareth.Domain.Characters;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
+using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Users;

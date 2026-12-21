@@ -1,0 +1,230 @@
+using Gareth.Domain.Missions;
+using Gareth.Infrastructure.Providers.Database.DataModels;
+
+namespace Gareth.Api.Tests.Behavioral.Quests;
+
+public partial class QuestFinishSpecification
+{
+    [Fact(DisplayName = "Quest finish should achieve every mission of a fast clear with no knock-outs, the complete mission too, and pay their gems")]
+    public async Task Test34()
+    {
+        Given("the chapter's S rank, no knock-out and one knock-out missions, and a player with 1000 gems");
+        UseStoryMissions();
+        _player = _player! with { Gems = 1000 };
+        _request.ClearTime = 40;
+        _request.Characters = [CharacterLog(0), CharacterLog(0)];
+
+        When("I clear the quest in 40 seconds with no knock-outs");
+        var response = await FinishQuestAsync();
+
+        Then("I expect all four missions sent as new and in the chapter");
+        var body = await response.ReadGameJsonAsync();
+        IdsOf(body.GetProperty("clearQuestMissionIds"))
+            .Should().Equal(CompleteMissionId, RankSMissionId, NoKnockOutMissionId, OneKnockOutMissionId);
+        IdsOf(body.GetProperty("questChapter").GetProperty("clearedMasterQuestMissionIds"))
+            .Should().BeEquivalentTo([CompleteMissionId, RankSMissionId, NoKnockOutMissionId, OneKnockOutMissionId]);
+
+        Then("I expect 50 first clear gems, 3 x 10 and 30 more, saved with the missions");
+        Saved().Gems.Should().Be(1110);
+        Saved().QuestChapters.Single().ClearedMissionIds
+            .Should().BeEquivalentTo([CompleteMissionId, RankSMissionId, NoKnockOutMissionId, OneKnockOutMissionId]);
+    }
+
+    [Fact(DisplayName = "Quest finish should achieve only the missions a slow clear with one knock-out meets")]
+    public async Task Test35()
+    {
+        Given("the chapter's S rank, no knock-out and one knock-out missions");
+        UseStoryMissions();
+        _request.ClearTime = 41;
+        _request.Characters = [CharacterLog(1), null, CharacterLog(0)];
+
+        When("I clear the quest in 41 seconds with one knock-out");
+        var response = await FinishQuestAsync();
+
+        Then("I expect only the one knock-out mission");
+        var body = await response.ReadGameJsonAsync();
+        IdsOf(body.GetProperty("clearQuestMissionIds")).Should().Equal(OneKnockOutMissionId);
+        Saved().QuestChapters.Single().ClearedMissionIds.Should().Equal(OneKnockOutMissionId);
+    }
+
+    [Fact(DisplayName = "Quest finish should pay only the missions achieved for the first time")]
+    public async Task Test36()
+    {
+        Given("a player who achieved the one knock-out mission before, with 1000 gems");
+        UseStoryMissions();
+        _player = _player! with
+        {
+            Gems = 1000,
+            QuestChapters =
+            [
+                new QuestChapterDataModel
+                {
+                    MasterQuestChapterId = ChapterId, PlayCount = 1, ClearCount = 1, ClearTime = 70,
+                    ClearedMissionIds = [OneKnockOutMissionId],
+                },
+            ],
+        };
+        _request.ClearTime = 30;
+
+        When("I clear the quest again in 30 seconds with no knock-outs");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the other three as new, and 10 + 10 + 30 gems");
+        var body = await response.ReadGameJsonAsync();
+        IdsOf(body.GetProperty("clearQuestMissionIds")).Should().Equal(CompleteMissionId, RankSMissionId, NoKnockOutMissionId);
+        Saved().Gems.Should().Be(1050);
+        Saved().QuestChapters.Single().ClearedMissionIds
+            .Should().BeEquivalentTo([OneKnockOutMissionId, CompleteMissionId, RankSMissionId, NoKnockOutMissionId]);
+    }
+
+    [Fact(DisplayName = "Quest finish should achieve no mission when the quest is lost")]
+    public async Task Test37()
+    {
+        Given("the chapter's missions");
+        UseStoryMissions();
+        _request.IsCleared = false;
+        _request.ClearTime = 10;
+
+        When("I lose the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect no mission");
+        var body = await response.ReadGameJsonAsync();
+        IdsOf(body.GetProperty("clearQuestMissionIds")).Should().BeEmpty();
+        Saved().QuestChapters.Single().ClearedMissionIds.Should().BeEmpty();
+    }
+
+    [Theory(DisplayName = "Quest finish should judge a mission by ")]
+    [InlineData("the no-continue rule, met when the battle was not continued", 3, 0, 999, true)]
+    [InlineData("an A rank, met at the A time", 1, 3, 60, true)]
+    [InlineData("a B rank, not met past the B time", 1, 2, 81, false)]
+    [InlineData("a type the server does not judge", 2, 0, 1, false)]
+    public async Task Test38(string _, int missionType, int requiredValue, int clearTime, bool isAchieved)
+    {
+        Given("a chapter with that one mission");
+        _missions = [new(RankSMissionId, missionType, requiredValue, MissionRewardGroupId)];
+        _request.ClearTime = clearTime;
+
+        When("I clear the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the mission achieved only when its rule is met");
+        var ids = IdsOf((await response.ReadGameJsonAsync()).GetProperty("clearQuestMissionIds"));
+        (ids.Count == 1).Should().Be(isAchieved);
+    }
+
+    [Fact(DisplayName = "Quest finish should not achieve the no-continue mission when the battle was continued")]
+    public async Task Test39()
+    {
+        Given("a chapter whose one mission is to clear without continuing, and a battle continued once");
+        _missions = [new(RankSMissionId, 3, 0, MissionRewardGroupId)];
+        _player = _player! with { QuestBattle = new QuestBattleDataModel { MasterQuestChapterId = ChapterId, ContinueCount = 1 } };
+
+        When("I clear the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect no mission achieved and the battle ended");
+        IdsOf((await response.ReadGameJsonAsync()).GetProperty("clearQuestMissionIds")).Should().BeEmpty();
+        Saved().QuestBattle.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Quest finish should count the clear toward the quest clear missions and send their new progress")]
+    public async Task Test42()
+    {
+        Given("missions for clearing quests, and a training chapter");
+        _masterDataProviderMock.SetUpMissionList();
+        _questChapter = _questChapter with { EpisodeType = 2 };
+
+        When("I clear it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the daily clear and daily training missions cleared, and a bingo cell one clear further");
+        var json = await response.ReadGameJsonAsync();
+        var missions = json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).ToList();
+        missions.Should().Contain(
+        [
+            $$"""{"masterMissionId":{{TestMissionMasterData.DailyQuestClearId}},"progress":1,"status":2}""",
+            $$"""{"masterMissionId":{{TestMissionMasterData.DailyEpisodeClearId}},"progress":1,"status":2}""",
+            $$"""{"masterMissionId":{{TestMissionMasterData.FirstCellMissionId}},"progress":1,"status":1}""",
+        ]);
+        Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.DailyQuestClearId && mission.Count == 1);
+    }
+
+    [Fact(DisplayName = "Quest finish should not count a quest that was not cleared")]
+    public async Task Test43()
+    {
+        Given("missions for clearing quests");
+        _masterDataProviderMock.SetUpMissionList();
+
+        When("I finish the quest without clearing it");
+        _request.IsCleared = false;
+        var response = await FinishQuestAsync();
+
+        Then("I expect no quest clear mission sent");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("missions").EnumerateArray()
+            .Select(mission => mission.GetProperty("masterMissionId").GetInt64())
+            .Should().NotContain(TestMissionMasterData.DailyQuestClearId);
+    }
+
+    [Fact(DisplayName = "Quest finish should count skills and special attacks toward the battle missions, and keep a better combo")]
+    public async Task Test46()
+    {
+        Given("battle missions, a best combo of 60 so far, and a battle with 5 skills, 4 special attacks and a 120-hit combo");
+        _masterDataProviderMock.SetUpMissionList();
+        _player = _player! with { Missions = [TestMissionMasterData.Record(TestMissionMasterData.MaxComboMissionId, 60, MissionStatus.Progress)] };
+        _request.Skills = [SkillLog(3), SkillLog(2)];
+        _request.SpecialAttacks = [SkillLog(4)];
+        _request.ComboMaxCount = 120;
+
+        When("I clear it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the skill and special attack missions counted, and the combo mission cleared, shown at its goal");
+        var json = await response.ReadGameJsonAsync();
+        var missions = json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).ToList();
+        missions.Should().Contain(
+        [
+            $$"""{"masterMissionId":{{TestMissionMasterData.SkillMissionId}},"progress":5,"status":1}""",
+            $$"""{"masterMissionId":{{TestMissionMasterData.SpecialAttackMissionId}},"progress":4,"status":1}""",
+            $$"""{"masterMissionId":{{TestMissionMasterData.MaxComboMissionId}},"progress":100,"status":2}""",
+        ]);
+        Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.MaxComboMissionId && mission.Count == 120);
+    }
+
+    [Fact(DisplayName = "Quest finish should keep the best combo when a battle's combo is lower")]
+    public async Task Test47()
+    {
+        Given("a best combo of 60 so far, and a battle with a 40-hit combo");
+        _masterDataProviderMock.SetUpMissionList();
+        _player = _player! with { Missions = [TestMissionMasterData.Record(TestMissionMasterData.MaxComboMissionId, 60, MissionStatus.Progress)] };
+        _request.ComboMaxCount = 40;
+
+        When("I clear it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the combo mission not sent, and still at 60");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("missions").EnumerateArray()
+            .Select(mission => mission.GetProperty("masterMissionId").GetInt64())
+            .Should().NotContain(TestMissionMasterData.MaxComboMissionId);
+        Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.MaxComboMissionId && mission.Count == 60);
+    }
+
+    [Fact(DisplayName = "Quest finish should count a lost battle's special attacks")]
+    public async Task Test48()
+    {
+        Given("battle missions, and a lost battle with 2 special attacks");
+        _masterDataProviderMock.SetUpMissionList();
+        _request.IsCleared = false;
+        _request.SpecialAttacks = [SkillLog(2)];
+
+        When("I finish it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the special attack mission at 2");
+        var json = await response.ReadGameJsonAsync();
+        json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText())
+            .Should().Contain($$"""{"masterMissionId":{{TestMissionMasterData.SpecialAttackMissionId}},"progress":2,"status":1}""");
+    }
+}

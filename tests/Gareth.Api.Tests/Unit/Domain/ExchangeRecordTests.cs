@@ -1,5 +1,5 @@
 using System.Globalization;
-using Gareth.Domain.Players;
+using Gareth.Domain.Exchanges;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Api.Tests.Unit.Domain;
