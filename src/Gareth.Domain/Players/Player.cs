@@ -69,6 +69,8 @@ public sealed partial class Player
         _abyssLog = parts.AbyssLog;
         _ticketBook = parts.TicketBook;
         _rankingLog = parts.RankingLog;
+        _linkLevelBook = parts.LinkLevelBook;
+        _weaponLevelBook = parts.WeaponLevelBook;
     }
 
     public AccountNumber Number { get; }
@@ -140,6 +142,8 @@ public sealed partial class Player
             AbyssLog = AbyssLog.Empty,
             TicketBook = EpisodeTicketBook.Empty,
             RankingLog = RankingLog.Empty,
+            LinkLevelBook = LinkLevelBook.Empty,
+            WeaponLevelBook = WeaponLevelBook.Empty,
         });
 
     public static Player Reconstitute(PlayerParts parts) => new(parts);

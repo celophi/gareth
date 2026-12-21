@@ -6,6 +6,7 @@ namespace Gareth.Application.Identity;
 
 internal class IdentityService(
     IDeviceAccountRepository deviceAccountRepository,
+    IDataTransferRepository dataTransferRepository,
     IReceivedRequestProvider receivedRequestProvider,
     IGuidProvider guidProvider,
     TimeProvider timeProvider) : IIdentityService
@@ -50,6 +51,18 @@ internal class IdentityService(
         return receivedRequestProvider.TryAdd(signature.ContentHash(), now, sent + ClockTolerance)
             ? account
             : throw new GameException(GameErrorType.RequestRepeated);
+    }
+
+    public async Task<DeviceAccount> UnlinkAsync(AccountNumber number)
+    {
+        var account = await deviceAccountRepository.GetByNumberAsync(number)
+            ?? throw new GameException(GameErrorType.AccountNotFound);
+
+        var moved = account.MovedTo(await deviceAccountRepository.NextNumberAsync());
+        await deviceAccountRepository.MoveAsync(account.Number, moved);
+        await dataTransferRepository.DeleteAsync(account.Number);
+
+        return moved;
     }
 
     public async Task<DeviceAccount> ImportAsync(string? uuid, long? accountNumber, string? deviceId, string? devicePublicKey)

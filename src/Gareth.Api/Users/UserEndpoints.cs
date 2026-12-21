@@ -1,9 +1,12 @@
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
+using Gareth.Application.Characters;
 using Gareth.Application.Gifts;
+using Gareth.Application.Identity;
 using Gareth.Application.Players;
 using Gareth.Application.Rankings;
 using Gareth.Domain.Players;
+using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Api.Users;
 
@@ -18,8 +21,58 @@ public static class UserEndpoints
         user.MapPost("/update", UpdateUserAsync).WithName("UserUpdate");
         user.MapPost("/extends", ExtendAsync).WithName("UserExtends");
         user.MapPost("/bridge", () => new GameResult(new UserBridgeResponseViewModel(0, string.Empty, []))).WithName("UserBridge");
+        user.MapPost("/linklevel/receive", ReceiveLinkLevelAsync).WithName("UserLinkLevelReceive");
+        user.MapPost("/linklevel/receiveall", ReceiveAllLinkLevelsAsync).WithName("UserLinkLevelReceiveAll");
+        user.MapPost("/linklevel/sets", ConfirmLinkLevelsAsync).WithName("UserLinkLevelSets");
+        user.MapPost("/delete", DeleteAsync).WithName("UserDelete");
+        user.MapPost("/code", EnterSerialCode).WithName("UserCode");
+        user.MapPost("/profile", GetProfileAsync).WithName("UserProfile");
 
         return app;
+    }
+
+    private static async Task<GameResult> ReceiveLinkLevelAsync(
+        GameRequest<LinkLevelReceiveRequestViewModel> request,
+        HttpRequest httpRequest,
+        ICharacterService characterService) =>
+        new(LinkLevelReceiveResponseViewModel.From(
+            await characterService.ReceiveLinkLevelsAsync(httpRequest.PlayerId(), request.Payload.MasterIdentityId)));
+
+    private static async Task<GameResult> ReceiveAllLinkLevelsAsync(HttpRequest httpRequest, ICharacterService characterService) =>
+        new(LinkLevelReceiveAllResponseViewModel.From(await characterService.ReceiveLinkLevelsAsync(httpRequest.PlayerId(), null)));
+
+    private static async Task<GameResult> ConfirmLinkLevelsAsync(
+        GameRequest<LinkLevelSetsRequestViewModel> request,
+        HttpRequest httpRequest,
+        ICharacterService characterService)
+    {
+        var confirmed = await characterService.ConfirmLinkLevelsAsync(
+            httpRequest.PlayerId(),
+            [.. (request.Payload.LinkLevels ?? []).OfType<LinkLevelStructViewModel>().Where(level => level.IsConfirmed).Select(level => level.MasterIdentityId)]);
+
+        return new GameResult(new LinkLevelSetsResponseViewModel(0, [.. confirmed.Select(LinkLevelStructViewModel.From)]));
+    }
+
+    private static async Task<GameResult> DeleteAsync(HttpRequest httpRequest, IIdentityService identityService)
+    {
+        await identityService.UnlinkAsync(httpRequest.PlayerId().AccountNumber);
+
+        return new GameResult(new UserDeleteResponseViewModel(0));
+    }
+
+    private static GameResult EnterSerialCode(GameRequest<UserCodeRequestViewModel> request) =>
+        throw new GameException(GameErrorType.SerialCodeNotFound, $"Serial code '{request.Payload.Id}' does not exist.");
+
+    private static async Task<GameResult> GetProfileAsync(
+        GameRequest<UserProfileRequestViewModel> request,
+        IPlayerService playerService)
+    {
+        var player = await playerService.GetProfileAsync(request.Payload.TargetUserId);
+
+        return new GameResult(new UserProfileResponseViewModel(
+            0,
+            UserStatusStructViewModel.From(playerService.StatusOf(player)),
+            [.. playerService.WeaponLevelsOf(player).Select(WeaponLevelStructViewModel.From)]));
     }
 
     private static async Task<GameResult> GetClientIdAsync(

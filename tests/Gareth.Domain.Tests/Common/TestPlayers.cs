@@ -44,6 +44,8 @@ public static class TestPlayers
         AbyssLog = AbyssLog.Empty,
         TicketBook = EpisodeTicketBook.Empty,
         RankingLog = RankingLog.Empty,
+        LinkLevelBook = LinkLevelBook.Empty,
+        WeaponLevelBook = WeaponLevelBook.Empty,
     };
 
     public static Player With(Func<PlayerParts, PlayerParts>? change = null) => Player.Reconstitute(change is null ? Parts : change(Parts));

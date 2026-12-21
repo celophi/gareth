@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Gareth.Api.Ggl;
 using Gareth.Api.Protocol;
 using Gareth.Domain.SharedKernel;
 using Microsoft.AspNetCore.Diagnostics;
@@ -31,6 +32,16 @@ internal sealed class GameExceptionHandler(IProblemDetailsService problemDetails
         }
 
         httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+
+        if (httpContext.Request.Path.StartsWithSegments(GglErrorCodes.MigrationPath))
+        {
+            await httpContext.Response.WriteAsJsonAsync(
+                new GglFailureResponseViewModel(GglErrorCodes.CodeOf(gameException.ErrorType), gameException.ErrorType.GetDescription()),
+                GglJson.Options,
+                cancellationToken);
+
+            return true;
+        }
 
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {

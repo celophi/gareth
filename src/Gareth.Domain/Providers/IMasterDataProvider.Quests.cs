@@ -18,6 +18,8 @@ public partial interface IMasterDataProvider
 
     QuestTimeRankMasterInfo? FindQuestTimeRank(long masterQuestTimeRankId);
 
+    IReadOnlyList<QuestBonusMasterInfo> QuestBonusesOf(long masterQuestEpisodeId);
+
     QuestRewardMasterInfo? FindReward(long masterRewardId);
 
     IReadOnlyList<QuestCampaignMasterInfo> QuestCampaignsOf(long masterQuestChapterId, long masterQuestEpisodeId);

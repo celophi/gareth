@@ -7,7 +7,7 @@ namespace Gareth.Api.Protocol.ViewModels;
 public sealed record RewardStructViewModel(
     IReadOnlyList<ItemStructViewModel> Items,
     IReadOnlyList<CharacterStructViewModel> Characters,
-    IReadOnlyList<object> LinkLevels,
+    IReadOnlyList<LinkLevelStructViewModel> LinkLevels,
     IReadOnlyList<MemoryGemStructViewModel> MemoryGems,
     IReadOnlyList<EquipmentStructViewModel> Equipments,
     IReadOnlyList<WeaponStructViewModel> Weapons,
@@ -37,7 +37,7 @@ public sealed record RewardStructViewModel(
             : WithGranted(
                 [.. characters.Select(CharacterStructViewModel.From)],
                 [.. weapons.Select(WeaponStructViewModel.From)],
-                [.. weaponLevels.Select(level => new WeaponLevelStructViewModel(level.WeaponType, level.Exp, level.Level))]);
+                [.. weaponLevels.Select(WeaponLevelStructViewModel.From)]);
 
     public RewardStructViewModel WithBalances(IReadOnlyList<Balance> items, IReadOnlyList<Balance> points) =>
         this with

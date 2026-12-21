@@ -13,15 +13,15 @@ public class PlayerQuestDropsTests
     private const long OtherChapterId = 210025001132;
     private const long SerumGroupId = 2017000;
     private const long CandyGroupId = 2017002;
-    private const long CharacterGroupId = 4000001;
+    private const long TitleGroupId = 4000001;
     private const long SerumDropId = 2017000101;
     private const long LucreDropId = 2017000201;
     private const long CandyDropId = 2017002001;
-    private const long CharacterDropId = 4000001001;
+    private const long TitleDropId = 4000001001;
     private const long SerumRewardGroupId = 41;
     private const long LucreRewardGroupId = 42;
     private const long CandyRewardGroupId = 43;
-    private const long CharacterRewardGroupId = 44;
+    private const long TitleRewardGroupId = 44;
     private const long SerumId = 1030001;
     private const long CandyId = 1010001;
 
@@ -35,7 +35,7 @@ public class PlayerQuestDropsTests
         new(SerumDropId, SerumGroupId, 1, 10000, SerumRewardGroupId),
         new(LucreDropId, SerumGroupId, 2, 10000, LucreRewardGroupId),
         new(CandyDropId, CandyGroupId, 1, 10000, CandyRewardGroupId),
-        new(CharacterDropId, CharacterGroupId, 1, 10000, CharacterRewardGroupId),
+        new(TitleDropId, TitleGroupId, 1, 10000, TitleRewardGroupId),
     ];
 
     public PlayerQuestDropsTests()
@@ -53,7 +53,7 @@ public class PlayerQuestDropsTests
                 SerumRewardGroupId => [new(1, groupId, RewardType.Item, SerumId, 2)],
                 LucreRewardGroupId => [new(2, groupId, RewardType.Point, Balances.LucrePointId, 50)],
                 CandyRewardGroupId => [new(3, groupId, RewardType.Item, CandyId, 1)],
-                CharacterRewardGroupId => [new(4, groupId, RewardType.Character, 600210305001, 1)],
+                TitleRewardGroupId => [new(4, groupId, RewardType.Title, 600210305001, 1)],
                 _ => [],
             });
         _masterDataProviderMock
@@ -81,14 +81,14 @@ public class PlayerQuestDropsTests
         _player.QuestBattle.Should().BeSameAs(battle);
     }
 
-    [Fact(DisplayName = "Player should leave out a drop that gives something Gareth can't keep, such as a character, and an enemy left with nothing")]
+    [Fact(DisplayName = "Player should leave out a drop that gives something Gareth can't keep, such as a title, and an enemy left with nothing")]
     public void Test2()
     {
-        Given("a drop group whose only drop gives a character, and one whose rewards are missing");
+        Given("a drop group whose only drop gives a title, and one whose rewards are missing");
         _drops.Add(new(5000001, 5000, 1, 10000, 999));
 
         When("I start a quest with an enemy of each");
-        var battle = StartQuest(new QuestEnemy(5, CharacterGroupId), new QuestEnemy(6, 5000));
+        var battle = StartQuest(new QuestEnemy(5, TitleGroupId), new QuestEnemy(6, 5000));
 
         Then("I expect no drops at all");
         battle.Enemies.Should().BeEmpty();

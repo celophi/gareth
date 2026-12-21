@@ -13,5 +13,7 @@ public interface IIdentityService
 
     Task<DeviceAccount> AuthenticateOnceAsync(AccountNumber number, RequestSignature signature, DateTimeOffset? sentAt);
 
+    Task<DeviceAccount> UnlinkAsync(AccountNumber number);
+
     Task<DeviceAccount> ImportAsync(string? uuid, long? accountNumber, string? deviceId, string? devicePublicKey);
 }

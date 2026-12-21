@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -92,5 +93,31 @@ public partial class QuestFinishSpecification
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
                 player.Items.All(item => item.MasterId != CandyId) && player.QuestBattle == null)),
             Times.Once());
+    }
+
+    [Fact(DisplayName = "Quest finish should give a character that an enemy dropped, such as a Knitwit Icon, and send it with the reward")]
+    public async Task Test57()
+    {
+        Given("the battle in progress has a Knitwit Icon drop for enemy 5, and the client reports enemy 5 defeated");
+        _player = _player! with
+        {
+            QuestBattle = new()
+            {
+                MasterQuestChapterId = ChapterId,
+                Enemies = [new() { EnemyId = 5, MasterQuestDropIds = [KnitwitDropId] }],
+            },
+        };
+        _request.Enemies = [JsonNode.Parse("""{"enemyId":5,"defeatCount":1}""")];
+
+        When("I finish the quest with a clear");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the drop listed, and the Knitwit Icon kept and sent");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        body.DropRewardIds.Should().Equal(KnitwitDropId);
+        var reward = (await response.ReadGameContentAsAsync<JsonElement>()).GetProperty("reward");
+        reward.GetProperty("characters").EnumerateArray()
+            .Should().Contain(character => character.GetProperty("masterCharacterId").GetInt64() == KnitwitIconId);
+        Saved().Characters.Should().Contain(character => character.MasterCharacterId == KnitwitIconId);
     }
 }

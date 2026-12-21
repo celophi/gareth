@@ -12,6 +12,8 @@ internal interface IGameDatabaseProvider
 
     Task InsertAccountAsync(AccountDataModel account);
 
+    Task MoveAccountAsync(long from, AccountDataModel account);
+
     Task<AccountDataModel?> GetAccountByUuidAsync(string uuid);
 
     Task<AccountDataModel?> GetAccountByNumberAsync(long number);
@@ -19,6 +21,18 @@ internal interface IGameDatabaseProvider
     Task<List<AccountDataModel>> ListAccountsAsync();
 
     Task<int> CountAccountsAsync();
+
+    Task ReplaceAccountAsync(AccountDataModel account);
+
+    Task<DataTransferDataModel?> GetDataTransferByNumberAsync(long number);
+
+    Task<DataTransferDataModel?> GetDataTransferByCodeAsync(string code);
+
+    Task<DataTransferDataModel?> GetDataTransferByTokenAsync(string token);
+
+    Task SaveDataTransferAsync(DataTransferDataModel transfer);
+
+    Task DeleteDataTransferAsync(long number);
 
     Task<bool> InsertPlayerIfAbsentAsync(PlayerDataModel player);
 

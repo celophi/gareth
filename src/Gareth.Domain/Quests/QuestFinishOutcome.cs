@@ -44,4 +44,12 @@ public sealed record QuestFinishOutcome(
     public IReadOnlyList<PlayerWeapon> Weapons { get; init; } = [];
 
     public IReadOnlyList<WeaponLevel> WeaponLevels { get; init; } = [];
+
+    public BondGrowth Bonds { get; init; } = BondGrowth.None;
+
+    public int ClearTimeRank { get; init; }
+
+    public bool IsClearTimeRankUp { get; init; }
+
+    public EventPointBonus EventPoints { get; init; } = EventPointBonus.None;
 }

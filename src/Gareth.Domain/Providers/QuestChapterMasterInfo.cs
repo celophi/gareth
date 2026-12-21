@@ -27,6 +27,10 @@ public sealed record QuestChapterMasterInfo(
 
     public long ChapterUnlockValue { get; init; }
 
+    public long EventPointId { get; init; }
+
+    public long HardEventPointId { get; init; }
+
     public const int NormalStaminaType = 1;
 
     public const int EventStaminaType = 2;

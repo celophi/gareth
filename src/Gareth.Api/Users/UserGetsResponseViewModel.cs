@@ -30,7 +30,7 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<WeaponLevelStructViewModel> WeaponLevels { get; init; } = [];
 
-    public IReadOnlyList<object> LinkLevels { get; init; } = [];
+    public IReadOnlyList<LinkLevelStructViewModel> LinkLevels { get; init; } = [];
 
     public IReadOnlyList<QuestChapterStructViewModel> QuestChapters { get; init; } = [];
 
@@ -69,7 +69,8 @@ public sealed record UserGetsResponseViewModel
         Equipments = [.. player.Equipments.Select(EquipmentStructViewModel.From)],
         MemoryGems = [.. player.MemoryGems.Select(MemoryGemStructViewModel.From)],
         Weapons = [.. playerService.WeaponsOf(player).Select(WeaponStructViewModel.From)],
-        WeaponLevels = [.. playerService.WeaponLevelsOf(player).Select(level => new WeaponLevelStructViewModel(level.WeaponType, level.Exp, level.Level))],
+        WeaponLevels = [.. playerService.WeaponLevelsOf(player).Select(WeaponLevelStructViewModel.From)],
+        LinkLevels = [.. playerService.LinkLevelsOf(player).Select(LinkLevelStructViewModel.From)],
         Parties = [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
         MultiParties = [.. player.MultiPartiesOrStarter().Select(MultiPartyStructViewModel.From)],
         SupportParties = [SupportPartyStructViewModel.From(player.SupportSlotsOrStarter())],

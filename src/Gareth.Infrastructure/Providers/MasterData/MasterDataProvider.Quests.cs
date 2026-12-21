@@ -13,7 +13,8 @@ internal sealed partial class MasterDataProvider
     private readonly Dictionary<long, QuestDropMasterInfo> questDrops = Load("MasterQuestDrop.json", ReadQuestDrops, options.Directory);
     private readonly Dictionary<int, List<QuestMissionMasterInfo>> questMissions = Load("MasterQuestMission.json", ReadQuestMissions, options.Directory);
     private readonly Dictionary<long, QuestTimeRankMasterInfo> questTimeRanks = Load("MasterQuestTimeRank.json", ReadQuestTimeRanks, options.Directory);
-    private readonly Dictionary<long, int> episodeTypes = Load("MasterQuestEpisode.json", ReadEpisodeTypes, options.Directory);
+    private readonly Dictionary<long, QuestEpisodeRow> episodes = Load("MasterQuestEpisode.json", ReadEpisodes, options.Directory);
+    private readonly Dictionary<long, List<QuestBonusMasterInfo>> questBonuses = Load("MasterQuestBonus.json", ReadQuestBonuses, options.Directory);
     private readonly Dictionary<long, QuestCampaignRow> questCampaigns = Load("MasterQuestCampaign.json", ReadQuestCampaigns, options.Directory);
 
     public QuestChapterMasterInfo GetQuestChapter(long masterQuestChapterId) =>
@@ -22,7 +23,9 @@ internal sealed partial class MasterDataProvider
             {
                 StaminaType = episodeStaminaTypes.GetValueOrDefault(chapter.MasterQuestEpisodeId, QuestChapterMasterInfo.NormalStaminaType),
                 MasterMemoryGemId = episodeMemoryGemChapters.GetValueOrDefault(masterQuestChapterId),
-                EpisodeType = episodeTypes.GetValueOrDefault(chapter.MasterQuestEpisodeId),
+                EpisodeType = episodes.GetValueOrDefault(chapter.MasterQuestEpisodeId)?.EpisodeType ?? 0,
+                EventPointId = episodes.GetValueOrDefault(chapter.MasterQuestEpisodeId)?.EventPointId ?? 0,
+                HardEventPointId = episodes.GetValueOrDefault(chapter.MasterQuestEpisodeId)?.HardEventPointId ?? 0,
             }
             : new QuestChapterMasterInfo(masterQuestChapterId, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
@@ -32,7 +35,11 @@ internal sealed partial class MasterDataProvider
                 .Where(row => (row.MasterQuestChapterId != 0 && row.MasterQuestChapterId == masterQuestChapterId)
                     || (row.MasterQuestChapterId == 0 && row.MasterQuestEpisodeId == masterQuestEpisodeId))
                 .Select(row => new QuestCampaignMasterInfo(
-                    row.MasterQuestEpisodeId, row.MasterQuestChapterId, row.ConsumeStaminaRatio, ReleaseOf(row.ReleaseLabel))),
+                    row.MasterQuestEpisodeId,
+                    row.MasterQuestChapterId,
+                    row.ConsumeStaminaRatio,
+                    ReleaseOf(row.ReleaseLabel),
+                    row.DropTrialsRatio)),
         ];
 
     public IReadOnlyList<QuestRewardMasterInfo> QuestRewardsOf(long masterRewardGroupId) =>
@@ -49,6 +56,9 @@ internal sealed partial class MasterDataProvider
 
     public QuestTimeRankMasterInfo? FindQuestTimeRank(long masterQuestTimeRankId) =>
         questTimeRanks.GetValueOrDefault(masterQuestTimeRankId);
+
+    public IReadOnlyList<QuestBonusMasterInfo> QuestBonusesOf(long masterQuestEpisodeId) =>
+        questBonuses.TryGetValue(masterQuestEpisodeId, out var rows) ? rows : [];
 
     public IReadOnlyList<QuestDropMasterInfo> QuestDropsOf(long masterQuestDropGroupId) =>
         QuestDropGroups.TryGetValue(masterQuestDropGroupId, out var rows) ? rows : [];
@@ -94,9 +104,17 @@ internal sealed partial class MasterDataProvider
                 ChapterUnlockValue = row.ChapterUnlockValue,
             });
 
-    private static Dictionary<long, int> ReadEpisodeTypes(Stream stream) =>
+    private static Dictionary<long, QuestEpisodeRow> ReadEpisodes(Stream stream) =>
         JsonSerializer.Deserialize<List<QuestEpisodeRow>>(stream, SerializationOptions)!
-            .ToDictionary(row => row.MasterQuestEpisodeId, row => row.EpisodeType);
+            .ToDictionary(row => row.MasterQuestEpisodeId);
+
+    private static Dictionary<long, List<QuestBonusMasterInfo>> ReadQuestBonuses(Stream stream) =>
+        JsonSerializer.Deserialize<List<QuestBonusRow>>(stream, SerializationOptions)!
+            .Where(row => row.TargetType == QuestBonusRow.CharacterTarget && row.BonusType == QuestBonusRow.NormalBonus)
+            .GroupBy(row => row.MasterQuestEpisodeId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Select(row => new QuestBonusMasterInfo(row.BonusTargetId, row.LimitBreakCount, row.Ratio)).ToList());
 
     private static Dictionary<long, QuestCampaignRow> ReadQuestCampaigns(Stream stream) =>
         JsonSerializer.Deserialize<List<QuestCampaignRow>>(stream, SerializationOptions)!.ToDictionary(row => row.MasterQuestCampaignId);
@@ -211,6 +229,28 @@ internal sealed partial class MasterDataProvider
         public int StaminaType { get; init; } = QuestChapterMasterInfo.NormalStaminaType;
 
         public int EpisodeType { get; init; }
+
+        public long EventPointId { get; init; }
+
+        public long HardEventPointId { get; init; }
+    }
+
+    private sealed record QuestBonusRow
+    {
+        public const int CharacterTarget = 1;
+        public const int NormalBonus = 1;
+
+        public long MasterQuestEpisodeId { get; init; }
+
+        public int TargetType { get; init; }
+
+        public long BonusTargetId { get; init; }
+
+        public int BonusType { get; init; }
+
+        public int Ratio { get; init; }
+
+        public int LimitBreakCount { get; init; }
     }
 
     private sealed record QuestCampaignRow
@@ -224,6 +264,8 @@ internal sealed partial class MasterDataProvider
         public long MasterQuestChapterId { get; init; }
 
         public int ConsumeStaminaRatio { get; init; } = QuestCampaignMasterInfo.FullRatio;
+
+        public int DropTrialsRatio { get; init; } = QuestCampaignMasterInfo.FullRatio;
     }
 
     private sealed record TutorialRow

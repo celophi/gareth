@@ -368,6 +368,8 @@ public class PlayerRepositoryTests
                 Score = 12,
             },
         ],
+        LinkLevels = [new LinkLevelDataModel { MasterIdentityId = 600210305000, Exp = 31, Level = 3, ReceivedLevel = 2, IsConfirmed = true }],
+        WeaponLevels = [new WeaponLevelDataModel { WeaponType = 8, Exp = 140, Level = 5 }],
     };
 
     #endregion

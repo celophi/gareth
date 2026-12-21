@@ -21,7 +21,11 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         _chapters.GetValueOrDefault(masterQuestChapterId, QuestChapterRecord.Unplayed(masterQuestChapterId));
 
     internal QuestBattle BeginBattle(
-        long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, IMasterDataProvider masterDataProvider, IRandomProvider randomProvider)
+        long masterQuestChapterId,
+        IReadOnlyList<QuestEnemy> enemies,
+        int dropTrialsRatio,
+        IMasterDataProvider masterDataProvider,
+        IRandomProvider randomProvider)
     {
         Battle = new QuestBattle(
             masterQuestChapterId,
@@ -32,7 +36,7 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
                     .Select(enemy => new QuestEnemyDrops(
                         enemy.EnemyId,
                         [
-                            .. QuestDropRoll.Roll(masterDataProvider.QuestDropsOf(enemy.MasterQuestDropGroupId), randomProvider)
+                            .. QuestDropRoll.Roll(masterDataProvider.QuestDropsOf(enemy.MasterQuestDropGroupId), dropTrialsRatio, randomProvider)
                                 .Where(drop => IsKept(drop.MasterRewardGroupId, masterDataProvider))
                                 .Select(drop => drop.MasterQuestDropId),
                         ]))

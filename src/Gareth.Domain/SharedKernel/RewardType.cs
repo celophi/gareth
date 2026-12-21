@@ -10,5 +10,6 @@ public enum RewardType
     Weapon = 7,
     Point = 9,
     Title = 11,
+    Talk = 12,
     FixedEquipment = 15,
 }

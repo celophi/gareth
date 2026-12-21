@@ -14,6 +14,8 @@ public interface IPlayerService
 
     Task<Player> GetAsync(UserId userId);
 
+    Task<Player> GetProfileAsync(long targetUserId);
+
     Task<int> GemsOfAsync(AccountNumber number);
 
     Task<Player> SignInAsync(UserId userId);
@@ -45,6 +47,8 @@ public interface IPlayerService
     IReadOnlyList<PlayerWeapon> WeaponsOf(Player player);
 
     IReadOnlyList<WeaponLevel> WeaponLevelsOf(Player player);
+
+    IReadOnlyList<LinkLevel> LinkLevelsOf(Player player);
 
     IReadOnlyList<AbyssRecord> AbyssesOf(Player player);
 

@@ -9,11 +9,10 @@ public sealed partial class Player
 
     public IReadOnlyList<PlayerWeapon> Weapons => _roster.Weapons(Profile.Gender, RegisteredAt);
 
+    public IReadOnlyList<WeaponLevel> StoredWeaponLevels => _weaponLevelBook.Stored;
+
     public IReadOnlyList<WeaponLevel> WeaponLevels(IMasterDataProvider masterDataProvider) =>
-        [.. Weapons.Select(weapon => masterDataProvider.WeaponTypeOf(weapon.MasterWeaponId))
-            .Union(masterDataProvider.WeaponTypes())
-            .Order()
-            .Select(weaponType => new WeaponLevel(weaponType, 0, 1))];
+        _weaponLevelBook.All(Weapons.Select(weapon => masterDataProvider.WeaponTypeOf(weapon.MasterWeaponId)).Union(masterDataProvider.WeaponTypes()));
 
     public CharacterSet SetCharacters(IReadOnlyList<CharacterChange> changes, IMasterDataProvider masterDataProvider) =>
         new([.. _roster.SetCharacters(changes, Profile.Gender, RegisteredAt, masterDataProvider).Select(CharacterOf).Select(ViewOf)]);

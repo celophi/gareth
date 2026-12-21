@@ -21,4 +21,8 @@ public partial interface IMasterDataProvider
     int WeaponTypeOf(long masterWeaponId);
 
     IEnumerable<int> WeaponTypes();
+
+    IReadOnlyList<LinkLevelMasterInfo> LinkLevelsOf(long masterIdentityId);
+
+    IReadOnlyList<WeaponLevelMasterInfo> WeaponLevelsOf(int weaponType);
 }

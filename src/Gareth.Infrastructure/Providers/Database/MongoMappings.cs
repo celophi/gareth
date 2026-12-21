@@ -38,6 +38,12 @@ internal static class MongoMappings
             map.MapIdMember(counter => counter.Id);
         });
 
+        BsonClassMap.TryRegisterClassMap<DataTransferDataModel>(map =>
+        {
+            map.AutoMap();
+            map.MapIdMember(transfer => transfer.Number);
+        });
+
         BsonClassMap.TryRegisterClassMap<CalendarDataModel>(map =>
         {
             map.AutoMap();
