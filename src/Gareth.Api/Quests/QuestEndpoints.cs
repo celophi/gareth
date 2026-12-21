@@ -21,6 +21,8 @@ public static class QuestEndpoints
         quest.MapPost("/cancel", CancelAsync).WithName("QuestCancel");
         quest.MapPost("/finish", FinishAsync).WithName("QuestFinish");
         quest.MapPost("/supporter/gets", GetSupportersAsync).WithName("QuestSupporterGets");
+        quest.MapPost("/multi/gets", () => new GameResult(new QuestMultiGetsResponseViewModel(0, []))).WithName("QuestMultiGets");
+        quest.MapPost("/multi/join", () => new GameResult(new QuestMultiJoinResponseViewModel(MultiJoinNotFoundCode, null))).WithName("QuestMultiJoin");
 
         return quest;
     }
@@ -85,7 +87,9 @@ public static class QuestEndpoints
                 (request.Payload.Characters ?? []).Sum(character => character?.DeadCount ?? 0),
                 (request.Payload.Skills ?? []).Sum(skill => skill?.Count ?? 0),
                 (request.Payload.SpecialAttacks ?? []).Sum(specialAttack => specialAttack?.Count ?? 0),
-                request.Payload.ComboMaxCount ?? 0));
+                request.Payload.ComboMaxCount ?? 0,
+                (request.Payload.Enemies ?? []).Sum(enemy => enemy?.Damage ?? 0),
+                request.Payload.QuestStage ?? 0));
 
         return new GameResult(new QuestFinishResponseViewModel
         {
@@ -105,11 +109,16 @@ public static class QuestEndpoints
                     CharacterStructViewModel.From(character, outcome.Player))],
             },
             DropRewardIds = outcome.DropRewardIds,
+            TowerClearRewardIds = outcome.TowerClearRewardIds,
+            AbyssClearRewardIds = outcome.AbyssClearRewardIds,
+            Abyss = QuestFinishAbyssStructViewModel.From(outcome.Abyss),
             ClearQuestMissionIds = outcome.NewQuestMissionIds,
             MasterMemoryGemId = outcome.MasterMemoryGemId,
             Missions = [.. outcome.Missions.Select(MissionStructViewModel.From)],
         });
     }
+
+    private const int MultiJoinNotFoundCode = 11010001;
 
     private static Task<GameResult> GetSupportersAsync() =>
         Task.FromResult(new GameResult(new QuestSupporterGetsResponseViewModel(0, [])));

@@ -69,8 +69,8 @@ public class UserUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
             0,
             ExpectedViewModels.StarterUserStatus("Rion", "on my way", 2, favoriteMasterCharacterId: 600210305001),
             ExpectedViewModels.StarterParties(),
-            [],
-            [SupportPartyStructViewModel.AvatarInEverySlot],
+            ExpectedViewModels.StarterMultiParties(),
+            [ExpectedViewModels.StarterSupportParty()],
             RewardStructViewModel.Empty));
     }
 

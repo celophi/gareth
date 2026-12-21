@@ -240,6 +240,37 @@ public sealed class StartCommandTests : IDisposable
         _docker.Commands.Should().ContainSingle();
     }
 
+    [Theory(DisplayName = "Start should read the tables again from the APK when the data was built ")]
+    [InlineData("with other columns than this version reads", "MasterThing: ReleaseLabel Text 0\n")]
+    [InlineData("before the columns were recorded", null)]
+    public async Task Test13(string _, string? layouts)
+    {
+        Given("a server whose data was built with other columns, whose device data is gone");
+        await StartAsync("--address", Address, "--apk", _apk, "--device-data", _deviceData);
+        var before = await SettingsAsync();
+        var marker = DataFile("master", "layouts.txt");
+        if (layouts is null)
+        {
+            File.Delete(marker);
+        }
+        else
+        {
+            await File.WriteAllTextAsync(marker, layouts, TestContext.Current.CancellationToken);
+        }
+
+        File.Delete(_deviceData);
+
+        When("I start it again");
+        var (exitCode, output) = await StartAsync();
+
+        Then("I expect the tables to be built again, the columns recorded, and the rest to be used as it was");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("This version of Gareth needs more of the game's data than was built before.")
+            .And.Contain("MasterThing: 2 rows").And.Contain("The server is running.");
+        (await File.ReadAllTextAsync(marker, TestContext.Current.CancellationToken)).Should().NotBe(layouts).And.Contain("MasterThing: ");
+        (await SettingsAsync()).Should().Equal(before);
+    }
+
     public void Dispose() => _directory.Dispose();
 
     private string DataFile(params string[] path) => Path.Combine([_directory.Path, "data", "server", .. path]);

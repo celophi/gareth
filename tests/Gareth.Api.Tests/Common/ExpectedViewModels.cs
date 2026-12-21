@@ -13,7 +13,8 @@ public static class ExpectedViewModels
         string comment = "",
         int gender = 0,
         int partyId = Player.StarterPartyId,
-        long favoriteMasterCharacterId = 0) =>
+        long favoriteMasterCharacterId = 0,
+        int multiPartyId = Player.StarterPartyId) =>
         new(
             name,
             comment,
@@ -22,7 +23,7 @@ public static class ExpectedViewModels
             FullStamina,
             FullStamina,
             partyId,
-            Player.StarterPartyId,
+            multiPartyId,
             favoriteMasterCharacterId,
             0,
             0,
@@ -44,6 +45,25 @@ public static class ExpectedViewModels
             0,
             0,
             0);
+
+    public static IReadOnlyList<MultiPartyStructViewModel> StarterMultiParties() =>
+        [.. Enumerable.Range(1, 5).Select(StarterMultiParty)];
+
+    public static MultiPartyStructViewModel StarterMultiParty(int partyId) =>
+        new(
+            partyId,
+            [
+                new MultiPartySlotStructViewModel(StarterRoster.AvatarCharacterId, 0),
+                new MultiPartySlotStructViewModel(string.Empty, 0),
+                new MultiPartySlotStructViewModel(string.Empty, 0),
+            ],
+            [],
+            0,
+            0,
+            0);
+
+    public static SupportPartyStructViewModel StarterSupportParty() =>
+        new([.. Enumerable.Range(1, 9).Select(attribute => new SupportPartySlotStructViewModel(attribute, StarterRoster.AvatarCharacterId, 0))]);
 
     private static StaminaViewModel FullStamina =>
         new(StarterStamina, StarterStamina, Defaults.UtcNowUnixSeconds, 0, 0, 0);

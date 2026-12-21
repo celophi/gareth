@@ -81,6 +81,22 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             Score = party.Score,
         })],
         SelectedPartyId = player.SelectedPartyId,
+        MultiParties = player.MultiParties is null ? null : [.. player.MultiParties.Select(party => new MultiPartyDataModel
+        {
+            PartyId = party.PartyId,
+            Slots = [.. party.Slots.Select(slot => new MultiPartySlotDataModel { CharacterId = slot.CharacterId, Score = slot.Score })],
+            MasterItemIds = [.. party.MasterItemIds],
+            MasterUserTitleId = party.MasterUserTitleId,
+            MasterUserTitleIdForEfficacy = party.MasterUserTitleIdForEfficacy,
+            Score = party.Score,
+        })],
+        SelectedMultiPartyId = player.SelectedMultiPartyId,
+        SupportSlots = player.SupportSlots is null ? null : [.. player.SupportSlots.Select(slot => new SupportPartySlotDataModel
+        {
+            Attribute = slot.Attribute,
+            CharacterId = slot.CharacterId,
+            Score = slot.Score,
+        })],
         QuestChapters = [.. player.QuestChapters.Select(chapter => new QuestChapterDataModel
         {
             MasterQuestChapterId = chapter.MasterQuestChapterId,
@@ -206,6 +222,30 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             CountedAt = exchange.CountedAt.ToUnixTimeSeconds(),
         })],
         RegisteredAt = player.RegisteredAt.ToUnixTimeSeconds(),
+        Abysses = [.. player.StoredAbyssRecords.Select(abyss => new AbyssDataModel
+        {
+            MasterAbyssId = abyss.MasterAbyssId,
+            IsChallenging = abyss.IsChallenging,
+            IsSectionStarted = abyss.IsSectionStarted,
+            ClearedSectionQuestNumber = abyss.ClearedSectionQuestNumber,
+            BossDamage = abyss.BossDamage,
+            QuestStage = abyss.QuestStage,
+            MaxMasterQuestChapterId = abyss.MaxMasterQuestChapterId,
+            CursorMasterQuestChapterId = abyss.CursorMasterQuestChapterId,
+            CheckpointMasterQuestChapterId = abyss.CheckpointMasterQuestChapterId,
+            StartedAt = abyss.StartedAt?.ToUnixTimeSeconds(),
+            ChallengeCount = abyss.ChallengeCount,
+            RecoveryChallengeCount = abyss.RecoveryChallengeCount,
+            DailyRecoveryChallengeCount = abyss.DailyRecoveryChallengeCount,
+            LastChallengedAt = abyss.LastChallengedAt?.ToUnixTimeSeconds(),
+            LastRecoveredAt = abyss.LastRecoveredAt?.ToUnixTimeSeconds(),
+            Characters = [.. abyss.Characters.Select(character => new AbyssCharacterDataModel
+            {
+                CharacterId = character.CharacterId,
+                MasterCharacterId = character.MasterCharacterId,
+                UseCount = character.UseCount,
+            })],
+        })],
         Version = player.Version,
     };
 
@@ -283,7 +323,26 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             data.Missions.Select(mission => new MissionRecord(mission.MasterMissionId, mission.Count, (MissionStatus)mission.Status)),
             data.BingoSheets.Select(sheet => new BingoSheetRecord(sheet.MasterBingoMissionSheetId, sheet.LineCount)),
             data.MissionsSeenAt is { } seenAt ? DateTimeOffset.FromUnixTimeSeconds(seenAt) : null),
-        data.Version);
+        data.Version,
+        new AbyssLog(data.Abysses.Select(abyss => new AbyssRecord(
+            abyss.MasterAbyssId,
+            abyss.IsChallenging,
+            abyss.IsSectionStarted,
+            abyss.ClearedSectionQuestNumber,
+            abyss.BossDamage,
+            abyss.QuestStage,
+            abyss.MaxMasterQuestChapterId,
+            abyss.CursorMasterQuestChapterId,
+            abyss.CheckpointMasterQuestChapterId,
+            TimeOf(abyss.StartedAt),
+            abyss.ChallengeCount,
+            abyss.RecoveryChallengeCount,
+            abyss.DailyRecoveryChallengeCount,
+            TimeOf(abyss.LastChallengedAt),
+            TimeOf(abyss.LastRecoveredAt),
+            [.. abyss.Characters.Select(character => new AbyssCharacterUse(character.CharacterId, character.MasterCharacterId, character.UseCount))]))));
+
+    private static DateTimeOffset? TimeOf(long? unixSeconds) => unixSeconds is { } seconds ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
 
     private static Armory ArmoryOf(PlayerDataModel data) => new(
         data.Equipments.Select(equipment => new EquipmentRecord(
@@ -371,5 +430,14 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
             party.MasterUserTitleId,
             party.MasterUserTitleIdForEfficacy,
             party.Score))],
-        data.SelectedPartyId);
+        data.SelectedPartyId,
+        data.MultiParties is null ? null : [.. data.MultiParties.Select(party => new MultiParty(
+            party.PartyId,
+            [.. party.Slots.Select(slot => new MultiPartySlot(slot.CharacterId, slot.Score))],
+            party.MasterItemIds,
+            party.MasterUserTitleId,
+            party.MasterUserTitleIdForEfficacy,
+            party.Score))],
+        data.SelectedMultiPartyId,
+        data.SupportSlots is null ? null : [.. data.SupportSlots.Select(slot => new SupportPartySlot(slot.Attribute, slot.CharacterId, slot.Score))]);
 }

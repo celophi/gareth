@@ -167,9 +167,12 @@ public static class StartCommand
 
         private async Task<bool> UpdateMasterDataAsync(ServerSettings settings, string dataFolder, CancellationToken cancellationToken)
         {
-            if (sources.Values.Any(source => source.MasterTables.All(table => files.FileExists(ServerDataBuilder.PathOf(dataFolder, table)))))
+            foreach (var source in sources.Values)
             {
-                return true;
+                if (await ServerDataBuilder.HasMasterDataAsync(files, dataFolder, source, cancellationToken))
+                {
+                    return true;
+                }
             }
 
             await output.WriteLineAsync("This version of Gareth needs more of the game's data than was built before. Reading it from your APK.");

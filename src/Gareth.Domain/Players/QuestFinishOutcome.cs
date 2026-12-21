@@ -19,4 +19,10 @@ public sealed record QuestFinishOutcome(
     public long MasterMemoryGemId { get; init; }
 
     public IReadOnlyList<MissionProgress> Missions { get; init; } = [];
+
+    public IReadOnlyList<long> TowerClearRewardIds { get; init; } = [];
+
+    public AbyssRecord? Abyss { get; init; }
+
+    public IReadOnlyList<long> AbyssClearRewardIds { get; init; } = [];
 }

@@ -19,4 +19,5 @@ public sealed record QuestFinishRequestViewModel(
     int? ComboMaxCount,
     IReadOnlyList<QuestFinishSkillViewModel?>? Skills,
     IReadOnlyList<QuestFinishSkillViewModel?>? SpecialAttacks,
+    int? QuestStage,
     string? Hdr);

@@ -1,8 +1,14 @@
+using Gareth.Api.Protocol.ViewModels;
+using Gareth.Domain.Players;
+
 namespace Gareth.Api.Quests;
 
 public sealed record QuestFinishAbyssStructViewModel(
     AbyssStructViewModel? Abyss = null,
-    IReadOnlyList<object>? AbyssCharacters = null)
+    IReadOnlyList<AbyssCharacterStructViewModel>? AbyssCharacters = null)
 {
-    public IReadOnlyList<object> AbyssCharacters { get; init; } = AbyssCharacters ?? [];
+    public IReadOnlyList<AbyssCharacterStructViewModel> AbyssCharacters { get; init; } = AbyssCharacters ?? [];
+
+    public static QuestFinishAbyssStructViewModel From(AbyssRecord? abyss) =>
+        abyss is null ? new() : new(AbyssStructViewModel.From(abyss), AbyssCharacterStructViewModel.Of(abyss));
 }

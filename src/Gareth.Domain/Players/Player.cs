@@ -155,7 +155,8 @@ public sealed partial class Player
         LoginBonusCalendar loginBonusCalendar,
         MemoryGemCase memoryGemCase,
         MissionLog missionLog,
-        long version = 0)
+        long version = 0,
+        AbyssLog? abyssLog = null)
     {
         lotteryBook.RestoreTutorial(tutorialLog.Has(TutorialLotteryStepId), registeredAt);
 
@@ -165,6 +166,7 @@ public sealed partial class Player
             memoryGemCase, missionLog)
         {
             Version = version,
+            _abyssLog = abyssLog ?? AbyssLog.Empty,
         };
     }
 

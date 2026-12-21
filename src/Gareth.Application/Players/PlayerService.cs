@@ -95,6 +95,8 @@ internal class PlayerService(
 
     public IReadOnlyList<WeaponLevel> WeaponLevelsOf(Player player) => player.WeaponLevels(masterDataProvider);
 
+    public IReadOnlyList<AbyssRecord> AbyssesOf(Player player) => player.AbyssRecords(masterDataProvider, timeProvider.GetUtcNow());
+
     public IReadOnlyList<QuestChapterView> QuestChaptersOf(Player player) =>
         [.. player.QuestChapters.Select(record => record.ToView(masterDataProvider.GetQuestChapter(record.MasterQuestChapterId)))];
 

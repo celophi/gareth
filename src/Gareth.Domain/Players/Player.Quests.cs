@@ -55,6 +55,16 @@ public sealed partial class Player
         var treasureChestRewards = newTreasureChests.SelectMany(chest => masterDataProvider.QuestRewardsOf(chest.MasterRewardGroupId));
         var dropRewards = drops.SelectMany(drop => masterDataProvider.QuestRewardsOf(drop.MasterRewardGroupId));
         var missionRewards = newMissions.SelectMany(mission => masterDataProvider.QuestRewardsOf(mission.MasterRewardGroupId));
+        var towerFloors = isFirstCleared
+            ? FloorRewards.ReachedBy(masterInfo, masterDataProvider.TowerClearRewardsOf(masterInfo.MasterQuestEpisodeId), masterDataProvider, now, Region)
+            : [];
+        var towerRewards = towerFloors.SelectMany(floor => masterDataProvider.QuestRewardsOf(floor.MasterRewardGroupId));
+        var abyss = masterDataProvider.AbyssOfEpisode(masterInfo.MasterQuestEpisodeId);
+        var abyssRecord = abyss is null ? null : _abyssLog.Finish(abyss, masterInfo, play, PartyCharacters(), now, Region);
+        var abyssFloors = abyss is not null && isFirstCleared
+            ? FloorRewards.ReachedBy(masterInfo, masterDataProvider.AbyssClearRewardsOf(masterInfo.MasterQuestEpisodeId), masterDataProvider, now, Region)
+            : [];
+        var abyssRewards = abyssFloors.SelectMany(floor => masterDataProvider.QuestRewardsOf(floor.MasterRewardGroupId));
         var lucre = play.IsCleared ? masterInfo.RewardGold : 0;
         var unitExp = play.IsCleared && !play.IsIgnoreExp ? masterInfo.RewardUnitExp : 0;
         var grownCharacters = GrowParty(unitExp, masterDataProvider);
@@ -63,7 +73,7 @@ public sealed partial class Player
         var usedItems = _wallet.UseItems(play.UsedItems);
         var tutorialItems = ReceiveTutorialGifts();
         var granted = Grant(
-            [.. clearRewards, .. firstClearRewards, .. treasureChestRewards, .. dropRewards, .. missionRewards],
+            [.. clearRewards, .. firstClearRewards, .. treasureChestRewards, .. dropRewards, .. missionRewards, .. towerRewards, .. abyssRewards],
             lucre,
             equipmentLotteryService,
             masterDataProvider,
@@ -94,6 +104,9 @@ public sealed partial class Player
         {
             MasterMemoryGemId = episodeMemoryGems.Count + heldEpisodeMemoryGems.Count > 0 ? masterInfo.MasterMemoryGemId : 0,
             Missions = missions,
+            TowerClearRewardIds = [.. towerFloors.Select(floor => floor.Id)],
+            Abyss = abyssRecord,
+            AbyssClearRewardIds = [.. abyssFloors.Select(floor => floor.Id)],
         };
     }
 

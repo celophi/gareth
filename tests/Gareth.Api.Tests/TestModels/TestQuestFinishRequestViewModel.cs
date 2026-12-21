@@ -22,6 +22,8 @@ public sealed record TestQuestFinishRequestViewModel
 
     public int? ComboMaxCount { get; set; }
 
+    public int? QuestStage { get; set; }
+
     public List<JsonNode?>? Skills { get; set; }
 
     public List<JsonNode?>? SpecialAttacks { get; set; }

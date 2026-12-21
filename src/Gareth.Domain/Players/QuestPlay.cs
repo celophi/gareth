@@ -13,4 +13,6 @@ public sealed record QuestPlay(
     int KnockOuts = 0,
     int SkillCount = 0,
     int SpecialAttackCount = 0,
-    int MaxCombo = 0);
+    int MaxCombo = 0,
+    int BossDamage = 0,
+    int QuestStage = 0);

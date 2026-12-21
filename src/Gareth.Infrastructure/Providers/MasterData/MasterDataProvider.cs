@@ -47,6 +47,13 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
     private readonly Dictionary<long, LotteryPointItemRow> lotteryPointItems = Load("MasterLotteryPointItem.json", ReadLotteryPointItems, options.Directory);
     private readonly Dictionary<long, LoginBonusRow> loginBonuses = Load("MasterLoginBonus.json", ReadLoginBonuses, options.Directory);
     private readonly Dictionary<string, ReleaseWindow> releases = Load("MasterRelease.json", ReadReleases, options.Directory);
+    private readonly Dictionary<long, AbyssRow> abysses = Load("MasterAbyss.json", ReadAbysses, options.Directory);
+    private readonly Dictionary<int, int> abyssRecoveryPrices = Load(
+        "MasterAbyssProduct.json", stream => ReadItemColumnByInt(stream, "SortOrder", "Price"), options.Directory);
+    private readonly Dictionary<long, List<FloorRewardRow>> towerClearRewards = Load(
+        "MasterRewardTowerClear.json", stream => ReadFloorRewards(stream, "MasterRewardTowerClearId", "MasterRewardTowerClearGroupId"), options.Directory);
+    private readonly Dictionary<long, List<FloorRewardRow>> abyssClearRewards = Load(
+        "MasterRewardAbyssClear.json", stream => ReadFloorRewards(stream, "MasterRewardAbyssClearId", "MasterRewardAbyssClearGroupId"), options.Directory);
     private readonly Dictionary<int, List<int>> characterLevels = Load("MasterCharacterLevel.json", ReadCharacterLevels, options.Directory);
     private readonly Dictionary<int, int> userLevels = Load("MasterUserLevel.json", ReadUserLevels, options.Directory);
     private readonly Dictionary<long, int> characterExpItems = Load(
@@ -137,6 +144,24 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
 
     public IReadOnlyList<QuestRewardMasterInfo> QuestRewardsOf(long masterRewardGroupId) =>
         questRewards.TryGetValue(masterRewardGroupId, out var rows) ? rows : [];
+
+    public IReadOnlyList<FloorRewardMasterInfo> TowerClearRewardsOf(long masterQuestEpisodeId) =>
+        FloorRewardsOf(towerClearRewards, masterQuestEpisodeId);
+
+    public IReadOnlyList<FloorRewardMasterInfo> AbyssClearRewardsOf(long masterQuestEpisodeId) =>
+        FloorRewardsOf(abyssClearRewards, masterQuestEpisodeId);
+
+    public IReadOnlyList<AbyssMasterInfo> Abysses() => [.. abysses.Values.Select(AbyssOf)];
+
+    public AbyssMasterInfo? FindAbyss(long masterAbyssId) => abysses.TryGetValue(masterAbyssId, out var row) ? AbyssOf(row) : null;
+
+    public AbyssMasterInfo? AbyssOfEpisode(long masterQuestEpisodeId) =>
+        abysses.Values.FirstOrDefault(row => row.MasterQuestEpisodeId == masterQuestEpisodeId) is { } row ? AbyssOf(row) : null;
+
+    public int AbyssRecoveryPriceOf(int sortOrder) =>
+        abyssRecoveryPrices.TryGetValue(sortOrder, out var price)
+            ? price
+            : abyssRecoveryPrices.Count > 0 ? abyssRecoveryPrices.MaxBy(pair => pair.Key).Value : 0;
 
     public IReadOnlyList<QuestRewardMasterInfo> TutorialRewardsOf(long masterTutorialId) =>
         tutorialRewardGroups.TryGetValue(masterTutorialId, out var rewardGroup) ? QuestRewardsOf(rewardGroup) : [];
@@ -306,6 +331,8 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
 
     public WeaponMasterInfo? FindWeapon(long masterWeaponId) => weapons.GetValueOrDefault(masterWeaponId);
 
+    public IEnumerable<int> WeaponTypes() => weapons.Values.Select(weapon => weapon.WeaponType).Distinct().Order();
+
     private const int LanceWeaponType = 8;
 
     private static readonly string[] ItemTables =
@@ -364,6 +391,8 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
                 CanContinue = row.CanContinue != 0,
                 MaxContinueCount = row.MaxContinueCount,
                 ContinueGemAmount = row.ContinueGemAmount,
+                ChapterNum = row.ChapterNum,
+                ChapterUnlockValue = row.ChapterUnlockValue,
             });
 
     private static Dictionary<long, CharacterMasterInfo> ReadCharacters(Stream stream) =>
@@ -560,6 +589,40 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
     private static DateTime? TimeOf(string? text) =>
         DateTime.TryParseExact(text, "yyyy/M/d H:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time : null;
 
+    private AbyssMasterInfo AbyssOf(AbyssRow row) => new(
+        row.MasterAbyssId,
+        row.MasterQuestEpisodeId,
+        row.TopFloorNumber,
+        row.TopSectionNumber,
+        row.MaxChallengeCount,
+        row.MaxRecoveryChallengeCount,
+        row.DefaultCharacterUseCount,
+        ReleaseOf(row.ReleaseLabel));
+
+    private static Dictionary<long, AbyssRow> ReadAbysses(Stream stream) =>
+        JsonSerializer.Deserialize<List<AbyssRow>>(stream, SerializationOptions)!.ToDictionary(row => row.MasterAbyssId);
+
+    private static Dictionary<int, int> ReadItemColumnByInt(Stream stream, string idColumn, string column) =>
+        JsonSerializer.Deserialize<List<JsonElement>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.GetProperty(idColumn).GetInt32(), row => row.GetProperty(column).GetInt32());
+
+    private List<FloorRewardMasterInfo> FloorRewardsOf(Dictionary<long, List<FloorRewardRow>> rows, long masterQuestEpisodeId) =>
+        rows.TryGetValue(masterQuestEpisodeId, out var group)
+            ? [.. group.Select(row => new FloorRewardMasterInfo(row.Id, row.MasterRewardGroupId, row.TargetFloor, ReleaseOf(row.ReleaseLabel)))]
+            : [];
+
+    private static Dictionary<long, List<FloorRewardRow>> ReadFloorRewards(Stream stream, string idColumn, string groupColumn) =>
+        JsonSerializer.Deserialize<List<JsonElement>>(stream, SerializationOptions)!
+            .Select(row => (
+                Group: row.GetProperty(groupColumn).GetInt64(),
+                Row: new FloorRewardRow(
+                    row.GetProperty(idColumn).GetInt64(),
+                    row.GetProperty("MasterRewardGroupId").GetInt64(),
+                    row.GetProperty("TargetFloor").GetInt32(),
+                    row.TryGetProperty("ReleaseLabel", out var label) ? label.GetString() : null)))
+            .GroupBy(pair => pair.Group)
+            .ToDictionary(group => group.Key, group => group.Select(pair => pair.Row).OrderBy(row => row.TargetFloor).ToList());
+
     private ReleaseWindow ReleaseOf(string? releaseLabel) =>
         releaseLabel is not null && releases.TryGetValue(releaseLabel, out var release) ? release : ReleaseWindow.Never;
 
@@ -744,6 +807,10 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
     private sealed record QuestChapterRow
     {
         public long MasterQuestChapterId { get; init; }
+
+        public int ChapterNum { get; init; }
+
+        public long ChapterUnlockValue { get; init; }
 
         public long MasterQuestEpisodeId { get; init; }
 
@@ -1075,6 +1142,27 @@ internal sealed class MasterDataProvider(MasterDataOptions options) : IMasterDat
 
         public int Laps { get; init; }
     }
+
+    private sealed record AbyssRow
+    {
+        public string? ReleaseLabel { get; init; }
+
+        public long MasterAbyssId { get; init; }
+
+        public long MasterQuestEpisodeId { get; init; }
+
+        public int TopFloorNumber { get; init; }
+
+        public int TopSectionNumber { get; init; }
+
+        public int MaxChallengeCount { get; init; }
+
+        public int MaxRecoveryChallengeCount { get; init; }
+
+        public int DefaultCharacterUseCount { get; init; }
+    }
+
+    private sealed record FloorRewardRow(long Id, long MasterRewardGroupId, int TargetFloor, string? ReleaseLabel);
 
     private sealed record ReleaseRow
     {

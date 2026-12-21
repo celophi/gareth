@@ -40,13 +40,15 @@ the game's own code, in libraries such as `Gareth.Master.dll` and `Gareth.Sound.
 
 ### Limited Support
 
-These have been played on a phone, from the opening to the end of story chapter 2 (battle 2-12):
+These have been played on a phone: the story from the opening to the end of chapter 3, and parts of chapters 4 to 6
+(as far as 6-11, which opens the abyss):
 
 - the opening and the tutorials;
 - the home screen;
 - summons paid with spirit crystals (gems) or tickets, at the prices the game shows (the first ×10 at half price, and
   step-ups), including characters the player already has, which give another copy;
-- parties;
+- parties, co-op parties and the support party, and the *Recommended* button, which fills a party with the strongest
+  allies of the chosen element;
 - story scenes and story battles, with their results screens;
 - treasure chests and battle items;
 - equipment: pieces drop from quests, and players can wear, lock, upgrade, sell and reset them (a reset costs hammers,
@@ -70,7 +72,10 @@ These have been played on a phone, from the opening to the end of story chapter 
   mission levels, and the titles and equipment that missions give;
 - stamina: quests cost it (half during the game's campaigns), it comes back over time up to a cap that grows with the
   player's rank, and it can be refilled with AP Fillers or spirit crystals. Operators can turn the cost off
-  (`GARETH_CHARGE_STAMINA`, see [configuration](docs/configuration.md)).
+  (`GARETH_CHARGE_STAMINA`, see [configuration](docs/configuration.md));
+- Twillwool Tower, with the Spell Shards paid every 10 floors;
+- the Gingham Riftspire (the abyss): two tries a day and more bought with spirit crystals, two uses of each ally a run,
+  retreating, going on from the stage where a lost try ended, and the checkpoint every 10 floors with its Miasma Skein.
 
 Items, lucre, gems and trade points are kept, and items can be sold. The day changes at 4 am in the player's region,
 as in the game, once the game is patched by this version of Gareth.
@@ -85,7 +90,11 @@ Little beyond that has been tested.
   tried with the server's clock moved back to December 2022.
 - **Party power.** The party screen shows 0 power.
 - **Some missions.** Missions that count friends, multiplayer, link levels, weapon levels, series effects, points
-  earned, or evolving or limit breaking one named ally never move.
+  earned, the highest abyss floor reached, or evolving or limit breaking one named ally never move.
+- **Friends and co-op play.** The friend lists are empty, and no co-op rooms can be found or joined. These menus
+  open and say so, without sending the player back to the title screen.
+- **Boss damage in the abyss.** In testing, the game reported no damage after a lost boss stage, so a boss may start
+  again at full health on the next try.
 - **Buying gems.** Gems can't be bought; players get them from login bonuses and quests.
 - **Security.** The server checks that each request comes from the phone its player signed up on, but it believes the
   quest results that phone reports, so players can cheat. Nothing is encrypted, and nobody has reviewed Gareth's security.

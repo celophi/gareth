@@ -39,11 +39,11 @@ They follow the game client's own names.
 | **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one for every element |
 | **Balance** | Inventories | The total a player has of one item or point. Responses to the client carry balances, not the amount that was just gained |
 | **Wallet** | Inventories | A player's gems, items and points, and the rules for spending them: it refuses what the player can't pay before taking anything |
-| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar, memory gem case, mission log and tutorial log |
+| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar, memory gem case, mission log, abyss log and tutorial log |
 | **Tutorial log** | Players | A player's completed tutorials. It only grows: completing tutorials adds the new ids and reports which were new |
 | **Armory** | Equipments | A player's equipment pieces and the next piece number, with the rules for locking, upgrading, resetting and selling a piece |
 | **Roster** | Players | A player's characters (the three starters' progress and the others), the next character number, kept weapons and mana boards, with the rules for experience, serums, weapon changes and panels |
-| **Party book** | Players | A player's seven parties and the selected one |
+| **Party book** | Players | A player's seven parties, five co-op parties and support party, the selected party and co-op party, and the rule for recommending a party |
 | **Quest log** | Players | A player's quest records, the battle in progress and the drops last paid, with the rules for drops, treasure chests and missions |
 | **Stamina bars** | Players | A player's normal and event stamina, with the rules for regeneration, charging a quest, refills and the rank-up refill |
 | **Gift box** | Players | A player's gifts and box extensions, with the rules for receiving gifts, extending a box and holding a character when the box is full |
@@ -62,5 +62,16 @@ They follow the game client's own names.
 | **Bingo sheet** | Missions | A 3 × 3 card of missions. Each new line of received cells pays a line reward, and a full card pays a sheet reward and opens the next card |
 | **Title** | Players | A trophy a party shows, and the trophy whose effect the party uses; the game calls them *Trophies*. Some missions give one |
 | **Party** | Players | Up to three slots, each with a main and a sub character. A player has seven parties |
+| **Co-op party** | Players | A party for co-op play: three slots, one character each. A player has five |
+| **Support party** | Players | The character a player lends to others for each element: one slot per attribute |
+| **Recommended party** | Players | A party filled with the player's strongest characters of one element, or of any element: highest rarity, then level, then limit breaks, and one copy of each character |
+| **Tower** | Quests | Twillwool Tower: an episode whose chapters are floors, two to a card. The first clear of every tenth floor pays a floor reward |
+| **Floor reward** | Quests | What a tower or abyss pays the first time a card that reaches a reward floor is cleared |
+| **Abyss** | Abysses | The Gingham Riftspire: a tower climbed with tries. Each character can be used a limited number of times between checkpoints |
+| **Abyss log** | Players | A player's record of each abyss: where the player is, the last checkpoint, tries used and bought today, and how often each character was used since the checkpoint |
+| **Try** | Abysses | One go at an abyss, from *Enter* until a floor is lost or the player retreats. A lost floor keeps the player's place, so the next try goes on from there. A player gets a set number of tries each game day and can buy more with spirit crystals, up to a daily limit. The client calls them challenges and tickets |
+| **Checkpoint** | Abysses | The last floor of a section, every tenth floor. Clearing it pays its floor reward and clears the use counts, and the try goes on into the next section. Retreating goes back to the last checkpoint |
+| **Section** | Abysses | Ten floors of an abyss, ending at a checkpoint. The client shows one section at a time |
+| **Quest stage** | Abysses | The stage of a floor a try has reached, counted from 1. A lost try keeps it, so the next try goes on from there |
 | **Lottery** | Gacha (planned) | A gacha banner. A draw picks rewards by the lottery's rate groups |
 | **Request record** | Operations | One logged client request: time, method, path, status, duration and player id |

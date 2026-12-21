@@ -16,7 +16,7 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<EquipmentStructViewModel> Equipments { get; init; } = [];
 
-    public IReadOnlyList<object> MultiParties { get; init; } = [];
+    public IReadOnlyList<MultiPartyStructViewModel> MultiParties { get; init; } = [];
 
     public IReadOnlyList<PartyStructViewModel> Parties { get; init; } = [];
 
@@ -52,11 +52,11 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<object> RankingParties { get; init; } = [];
 
-    public IReadOnlyList<object> Abysses { get; init; } = [];
+    public IReadOnlyList<AbyssStructViewModel> Abysses { get; init; } = [];
 
-    public IReadOnlyList<object> AbyssTickets { get; init; } = [];
+    public IReadOnlyList<AbyssTicketStructViewModel> AbyssTickets { get; init; } = [];
 
-    public IReadOnlyList<object> AbyssCharacters { get; init; } = [];
+    public IReadOnlyList<AbyssCharacterStructViewModel> AbyssCharacters { get; init; } = [];
 
     public IReadOnlyList<object> Tokens { get; init; } = [];
 
@@ -71,11 +71,15 @@ public sealed record UserGetsResponseViewModel
         Weapons = [.. playerService.WeaponsOf(player).Select(w => new WeaponStructViewModel(w.MasterWeaponId, w.RegisteredAt.ToUnixTimeSeconds()))],
         WeaponLevels = [.. playerService.WeaponLevelsOf(player).Select(level => new WeaponLevelStructViewModel(level.WeaponType, level.Exp, level.Level))],
         Parties = [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
-        SupportParties = [SupportPartyStructViewModel.AvatarInEverySlot],
+        MultiParties = [.. player.MultiPartiesOrStarter().Select(MultiPartyStructViewModel.From)],
+        SupportParties = [SupportPartyStructViewModel.From(player.SupportSlotsOrStarter())],
         QuestChapters = [.. playerService.QuestChaptersOf(player).Select(QuestChapterStructViewModel.From)],
         Lotteries = [.. player.Lotteries.Select(lottery => LotteryStructViewModel.From(lottery, now, player.Region))],
         Exchanges = [.. player.Exchanges.Select(ExchangeStructViewModel.From)],
         Titles = [.. player.Profile.TitleIds.Select(titleId => new TitleStructViewModel(titleId))],
         BingoMissionSheets = [.. player.BingoSheets.Select(BingoMissionSheetStructViewModel.From)],
+        Abysses = [.. playerService.AbyssesOf(player).Select(AbyssStructViewModel.From)],
+        AbyssTickets = [.. playerService.AbyssesOf(player).Select(AbyssTicketStructViewModel.From)],
+        AbyssCharacters = [.. playerService.AbyssesOf(player).SelectMany(AbyssCharacterStructViewModel.Of)],
     };
 }

@@ -15,7 +15,7 @@ public sealed partial class Player
         _staminaBars.StatusOf(false, Rank.Level, Region, masterDataProvider, now),
         _staminaBars.StatusOf(true, Rank.Level, Region, masterDataProvider, now),
         SelectedPartyId,
-        StarterPartyId,
+        SelectedMultiPartyId,
         RegisteredAt,
         Extensions);
 

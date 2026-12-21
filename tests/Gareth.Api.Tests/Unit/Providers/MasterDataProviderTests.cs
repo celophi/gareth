@@ -606,6 +606,8 @@ public sealed class MasterDataProviderTests : IDisposable
                 CanContinue = true,
                 MaxContinueCount = 3,
                 ContinueGemAmount = 50,
+                ChapterNum = 1,
+                ChapterUnlockValue = 210010001109,
             });
         provider.QuestRewardsOf(420013002000).Should().ContainSingle(reward => reward.IsLotteryEquipment);
         provider.LotteryEquipmentsOf(520001002000).Should().NotBeEmpty();
@@ -772,6 +774,63 @@ public sealed class MasterDataProviderTests : IDisposable
 
         Then("I expect the training episode type");
         chapter.EpisodeType.Should().Be(2);
+    }
+
+    [Fact(DisplayName = "Master data provider should read the abysses, their try prices and the tower and abyss floor rewards by episode")]
+    public void Test44()
+    {
+        Given("an abyss, its try prices out of order, and floor rewards of the tower and the abyss, one of them never released");
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.initial","OpenAt":"2021/11/24 6:00:00","CloseAt":"","IsLocal":false}]""");
+        WriteTable("MasterAbyss", """
+            [{"ReleaseLabel":"release.initial","MasterAbyssId":900100000002,"MasterQuestEpisodeId":200000041010,"TopFloorNumber":100,"TopSectionNumber":10,"MaxChallengeCount":2,"MaxRecoveryChallengeCount":5,"DefaultCharacterUseCount":2}]
+            """);
+        WriteTable("MasterAbyssProduct", """
+            [
+              {"ReleaseLabel":"release.initial","MasterAbyssProductId":900200000002,"SortOrder":2,"Price":200},
+              {"ReleaseLabel":"release.initial","MasterAbyssProductId":900200000001,"SortOrder":1,"Price":100}
+            ]
+            """);
+        WriteTable("MasterRewardTowerClear", """
+            [
+              {"ReleaseLabel":"release.initial","MasterRewardTowerClearId":330004000110,"MasterRewardTowerClearGroupId":200000040001,"TowerRewardType":1,"MasterRewardGroupId":420035001003,"TargetFloor":10,"IsRepeat":0},
+              {"ReleaseLabel":"release.later","MasterRewardTowerClearId":330004000120,"MasterRewardTowerClearGroupId":200000040001,"TowerRewardType":1,"MasterRewardGroupId":420035001004,"TargetFloor":20,"IsRepeat":0}
+            ]
+            """);
+        WriteTable("MasterRewardAbyssClear", """
+            [{"ReleaseLabel":"release.initial","MasterRewardAbyssClearId":350004101001,"MasterRewardAbyssClearGroupId":200000041010,"MasterRewardGroupId":420035002001,"TargetFloor":10,"IsRepeat":0}]
+            """);
+
+        When("I read them");
+        var provider = CreateProvider();
+
+        Then("I expect the abyss found by id and by episode, each try's price with the last price past the list, and the rewards by episode");
+        var initial = new ReleaseWindow(new DateTime(2021, 11, 24, 6, 0, 0), null, false);
+        var abyss = new AbyssMasterInfo(900100000002, 200000041010, 100, 10, 2, 5, 2, initial);
+        provider.Abysses().Should().Equal(abyss);
+        provider.FindAbyss(900100000002).Should().Be(abyss);
+        provider.FindAbyss(1).Should().BeNull();
+        provider.AbyssOfEpisode(200000041010).Should().Be(abyss);
+        provider.AbyssOfEpisode(200000040001).Should().BeNull();
+        abyss.FloorsPerSection.Should().Be(10);
+        provider.AbyssRecoveryPriceOf(1).Should().Be(100);
+        provider.AbyssRecoveryPriceOf(2).Should().Be(200);
+        provider.AbyssRecoveryPriceOf(5).Should().Be(200);
+        provider.TowerClearRewardsOf(200000040001).Should().Equal(
+            new FloorRewardMasterInfo(330004000110, 420035001003, 10, initial),
+            new FloorRewardMasterInfo(330004000120, 420035001004, 20, ReleaseWindow.Never));
+        provider.AbyssClearRewardsOf(200000041010).Should().Equal(new FloorRewardMasterInfo(350004101001, 420035002001, 10, initial));
+        provider.AbyssClearRewardsOf(200000040001).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Master data provider should price abyss tries at zero when the game has no try prices")]
+    public void Test45()
+    {
+        When("I read master data that has no abyss tables");
+        var provider = CreateProvider();
+
+        Then("I expect no abysses and free tries");
+        provider.Abysses().Should().BeEmpty();
+        provider.AbyssRecoveryPriceOf(1).Should().Be(0);
     }
 
     #region Helpers

@@ -41,5 +41,7 @@ public interface IPlayerService
 
     IReadOnlyList<WeaponLevel> WeaponLevelsOf(Player player);
 
+    IReadOnlyList<AbyssRecord> AbyssesOf(Player player);
+
     IReadOnlyList<QuestChapterView> QuestChaptersOf(Player player);
 }

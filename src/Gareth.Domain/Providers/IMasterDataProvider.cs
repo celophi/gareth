@@ -16,6 +16,18 @@ public interface IMasterDataProvider
 
     IReadOnlyList<QuestRewardMasterInfo> QuestRewardsOf(long masterRewardGroupId);
 
+    IReadOnlyList<FloorRewardMasterInfo> TowerClearRewardsOf(long masterQuestEpisodeId);
+
+    IReadOnlyList<FloorRewardMasterInfo> AbyssClearRewardsOf(long masterQuestEpisodeId);
+
+    IReadOnlyList<AbyssMasterInfo> Abysses();
+
+    AbyssMasterInfo? FindAbyss(long masterAbyssId);
+
+    AbyssMasterInfo? AbyssOfEpisode(long masterQuestEpisodeId);
+
+    int AbyssRecoveryPriceOf(int sortOrder);
+
     IReadOnlyList<QuestRewardMasterInfo> TutorialRewardsOf(long masterTutorialId);
 
     IReadOnlyList<TreasureChestMasterInfo> TreasureChestsOf(long masterQuestChapterId);
@@ -103,6 +115,8 @@ public interface IMasterDataProvider
     long DefineValueOf(string defineName);
 
     int WeaponTypeOf(long masterWeaponId);
+
+    IEnumerable<int> WeaponTypes();
 
     IReadOnlyList<MissionMasterInfo> Missions { get; }
 
