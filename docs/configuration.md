@@ -25,7 +25,7 @@ The compose file passes them on as the settings below. To change another setting
 | `Signing:PrivateKeyPath` | Api | PEM private key that signs game responses, made by `keygen`. A relative path is resolved from the project folder |
 | `Game:ServerHash` | Api | Value of `x-server-hash` (default `gareth`) |
 | `Game:CatalogHash` | Api | Sent as `x-asset-hash` when set: the asset catalog clients should load. `prepare` prints it. Leave empty if the server does not host assets |
-| `MasterData:Directory` | Api | The master data tables (default `data/server/master`) |
+| `MasterData:Directory` | Api | The master data tables (default `data/server/master`). The server reads them all as it starts, and stops if the folder is missing, lacks a table, or was built for another version of Gareth |
 | `Cdn:Directory`, `Cdn:ApkPackDirectory` | Api | The hosted asset bundles and the APK's asset packs (defaults `data/server/cdn` and `data/server/assetpacks`) |
 | `Maintenance:Enabled`, `:Start`, `:End`, `:Region` | Api | The maintenance notice |
 | `Ggl:AppId` | Api | `x_app_id` returned with the x_uid |

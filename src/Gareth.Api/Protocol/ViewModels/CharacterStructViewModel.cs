@@ -1,5 +1,4 @@
 using Gareth.Domain.Characters;
-using Gareth.Domain.Players;
 
 namespace Gareth.Api.Protocol.ViewModels;
 
@@ -18,12 +17,11 @@ public sealed record CharacterStructViewModel(
     IReadOnlyList<string> EquipmentIds,
     IReadOnlyList<ItemStructViewModel> StatusItems,
     bool IsLocked,
-    long RegisteredAt)
+    GameTime RegisteredAt)
 {
     public static CharacterStructViewModel From(CharacterRecord character) => From(character, [], string.Empty);
 
-    public static CharacterStructViewModel From(CharacterRecord character, Player player) =>
-        From(character, player.EquipmentIdsOf(character.CharacterId), player.MemoryGemIdOf(character.CharacterId));
+    public static CharacterStructViewModel From(CharacterView character) => From(character.Record, character.EquipmentIds, character.MemoryGemId);
 
     private static CharacterStructViewModel From(CharacterRecord character, IReadOnlyList<string> equipmentIds, string memoryGemId) => new(
         character.CharacterId,
@@ -40,5 +38,5 @@ public sealed record CharacterStructViewModel(
         equipmentIds,
         [.. character.StatusItems.Select(ItemStructViewModel.From)],
         character.IsLocked,
-        character.RegisteredAt.ToUnixTimeSeconds());
+        GameTime.Of(character.RegisteredAt));
 }

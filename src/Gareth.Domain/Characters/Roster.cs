@@ -1,4 +1,3 @@
-using Gareth.Domain.Characters;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.ManaBoards;
 using Gareth.Domain.Players;
@@ -15,12 +14,6 @@ public sealed class Roster(
     IEnumerable<ManaBoard> manaBoards)
 {
     public const int StarterSequence = 2;
-
-    private const string MaxLevelDefine = "character.max_level_rarity_";
-
-    private const string MaxRarityDefine = "character.max_rarity";
-
-    private const string LimitBreakUpLevelDefine = "character.max_limit_break_up_level";
 
     private static readonly string[] StarterCharacterIds =
         [StarterRoster.AvatarCharacterId, StarterRoster.CompanionCharacterId, StarterRoster.SecondCompanionCharacterId];
@@ -43,7 +36,7 @@ public sealed class Roster(
 
     public IReadOnlyList<ManaBoard> ManaBoards => [.. _manaBoards.Select(board => new ManaBoard(board.Key, board.Value))];
 
-    public IReadOnlyList<CharacterRecord> All(Gender gender, DateTimeOffset registeredAt) =>
+    internal IReadOnlyList<CharacterRecord> All(Gender gender, DateTimeOffset registeredAt) =>
         [
             .. new[]
                 {
@@ -56,11 +49,11 @@ public sealed class Roster(
                 .Select(character => character with { ManaBoardPanelIds = _manaBoards.GetValueOrDefault(character.CharacterId, []) }),
         ];
 
-    public CharacterRecord Of(string characterId, Gender gender, DateTimeOffset registeredAt) =>
+    internal CharacterRecord Of(string characterId, Gender gender, DateTimeOffset registeredAt) =>
         All(gender, registeredAt).FirstOrDefault(character => character.CharacterId == characterId)
             ?? throw new GameException(GameErrorType.CharacterNotFound);
 
-    public IReadOnlyList<PlayerWeapon> Weapons(Gender gender, DateTimeOffset registeredAt) =>
+    internal IReadOnlyList<PlayerWeapon> Weapons(Gender gender, DateTimeOffset registeredAt) =>
         [
             .. All(gender, registeredAt)
                 .Where(character => character.MasterWeaponId != 0)
@@ -70,7 +63,7 @@ public sealed class Roster(
                 .Select(weapons => weapons.MinBy(weapon => weapon.RegisteredAt)!),
         ];
 
-    public CharacterRecord Add(long masterCharacterId, int rarity, long masterWeaponId, DateTimeOffset at)
+    internal CharacterRecord Add(long masterCharacterId, int rarity, long masterWeaponId, DateTimeOffset at)
     {
         Sequence += 1;
         var character = new CharacterRecord($"c{Sequence:D8}", masterCharacterId, rarity, 1, 0, masterWeaponId, at);
@@ -79,7 +72,7 @@ public sealed class Roster(
         return character;
     }
 
-    public static int ExpOfTomes(string characterId, IReadOnlyList<Balance> tomes, IMasterDataProvider masterDataProvider)
+    internal static int ExpOfTomes(string characterId, IReadOnlyList<Balance> tomes, IMasterDataProvider masterDataProvider)
     {
         var exp = 0;
         foreach (var tome in tomes.Where(tome => tome.Quantity > 0))
@@ -98,7 +91,7 @@ public sealed class Roster(
             : throw new GameException(GameErrorType.CharacterRefineInvalid, $"Character {characterId} was given no tomes.");
     }
 
-    public void GainExp(CharacterRecord character, int exp, IMasterDataProvider masterDataProvider)
+    internal void GainExp(CharacterRecord character, int exp, IMasterDataProvider masterDataProvider)
     {
         var levels = new CharacterLevels(
             masterDataProvider.CharacterLevelExpOf(masterDataProvider.GetCharacter(character.MasterCharacterId).MasterCharacterLevelGroupId));
@@ -113,23 +106,23 @@ public sealed class Roster(
         Save(character with { Exp = newExp, Level = Math.Max(character.Level, levels.LevelOf(newExp)) });
     }
 
-    public static int LevelCapOf(CharacterRecord character, IMasterDataProvider masterDataProvider)
+    internal static int LevelCapOf(CharacterRecord character, IMasterDataProvider masterDataProvider)
     {
-        var cap = (int)masterDataProvider.DefineValueOf($"{MaxLevelDefine}{character.Rarity}");
-        var maxRarity = masterDataProvider.DefineValueOf(MaxRarityDefine);
+        var cap = (int)masterDataProvider.DefineValueOf($"{Defines.CharacterMaxLevelOfRarity}{character.Rarity}");
+        var maxRarity = masterDataProvider.DefineValueOf(Defines.CharacterMaxRarity);
         var isAwakened = maxRarity > 0 && character.Rarity > maxRarity;
 
         return cap == 0 || isAwakened
             ? cap
-            : cap + (character.LimitBreakCount * (int)masterDataProvider.DefineValueOf(LimitBreakUpLevelDefine));
+            : cap + (character.LimitBreakCount * (int)masterDataProvider.DefineValueOf(Defines.CharacterLimitBreakUpLevel));
     }
 
-    public static bool IsStarter(string characterId) => StarterCharacterIds.Contains(characterId);
+    internal static bool IsStarter(string characterId) => StarterCharacterIds.Contains(characterId);
 
-    public void Grow(CharacterRecord character, int rarity, int limitBreakCount) =>
+    internal void Grow(CharacterRecord character, int rarity, int limitBreakCount) =>
         Save(character with { Rarity = rarity, LimitBreakCount = limitBreakCount });
 
-    public void Awaken(CharacterRecord character, int rarity, IMasterDataProvider masterDataProvider)
+    internal void Awaken(CharacterRecord character, int rarity, IMasterDataProvider masterDataProvider)
     {
         var awakened = character with { Rarity = rarity };
         var level = LevelCapOf(awakened, masterDataProvider);
@@ -139,7 +132,7 @@ public sealed class Roster(
         Save(level == 0 || levels.IsEmpty ? awakened : awakened with { Level = level, Exp = levels.TotalExpOf(level) });
     }
 
-    public void Remove(IReadOnlyCollection<string> characterIds)
+    internal void Remove(IReadOnlyCollection<string> characterIds)
     {
         _ = _characters.RemoveAll(character => characterIds.Contains(character.CharacterId));
         foreach (var characterId in characterIds)
@@ -148,7 +141,7 @@ public sealed class Roster(
         }
     }
 
-    public static IReadOnlyList<Balance> StatusItemsAfter(CharacterRecord character, IReadOnlyList<Balance> serums, IMasterDataProvider masterDataProvider)
+    internal static IReadOnlyList<Balance> StatusItemsAfter(CharacterRecord character, IReadOnlyList<Balance> serums, IMasterDataProvider masterDataProvider)
     {
         var limits = masterDataProvider.StatusWaterLimitOf(masterDataProvider.GetCharacter(character.MasterCharacterId).MasterCharacterStatusWaterLimitId);
         var totals = character.StatusItems.ToDictionary(item => item.MasterId, item => item.Quantity);
@@ -178,10 +171,10 @@ public sealed class Roster(
         return [.. totals.OrderBy(total => total.Key).Select(total => new Balance(total.Key, total.Value))];
     }
 
-    public void SetStatusItems(CharacterRecord character, IReadOnlyList<Balance> statusItems) =>
+    internal void SetStatusItems(CharacterRecord character, IReadOnlyList<Balance> statusItems) =>
         Save(character with { StatusItems = statusItems });
 
-    public IReadOnlyList<string> SetCharacters(
+    internal IReadOnlyList<string> SetCharacters(
         IReadOnlyList<CharacterChange> changes, Gender gender, DateTimeOffset registeredAt, IMasterDataProvider masterDataProvider)
     {
         List<string> changedIds = [];
@@ -222,7 +215,7 @@ public sealed class Roster(
         return [.. changedIds.Distinct()];
     }
 
-    public IReadOnlyList<PlayerWeapon> KeepWeapons(IEnumerable<long> masterWeaponIds, DateTimeOffset now, Gender gender, DateTimeOffset registeredAt)
+    internal IReadOnlyList<PlayerWeapon> KeepWeapons(IEnumerable<long> masterWeaponIds, DateTimeOffset now, Gender gender, DateTimeOffset registeredAt)
     {
         List<PlayerWeapon> kept = [];
         foreach (var masterWeaponId in masterWeaponIds.Where(masterWeaponId => masterWeaponId != 0).Distinct())
@@ -239,7 +232,7 @@ public sealed class Roster(
         return kept;
     }
 
-    public static IReadOnlyList<ManaBoardPanelMasterInfo> RequestedPanels(
+    internal static IReadOnlyList<ManaBoardPanelMasterInfo> RequestedPanels(
         IReadOnlyCollection<long> masterManaBoardPanelIds, IReadOnlyList<ManaBoardPanelMasterInfo> board)
     {
         List<ManaBoardPanelMasterInfo> requested =
@@ -250,7 +243,7 @@ public sealed class Roster(
             : requested;
     }
 
-    public static IReadOnlyList<ManaBoardPanelMasterInfo> LockedPanels(
+    internal static IReadOnlyList<ManaBoardPanelMasterInfo> LockedPanels(
         CharacterRecord character, IReadOnlyList<ManaBoardPanelMasterInfo> requested, IReadOnlyList<ManaBoardPanelMasterInfo> board)
     {
         List<ManaBoardPanelMasterInfo> locked =
@@ -264,7 +257,7 @@ public sealed class Roster(
         return locked;
     }
 
-    public void UnlockPanels(CharacterRecord character, IReadOnlyList<ManaBoardPanelMasterInfo> locked) =>
+    internal void UnlockPanels(CharacterRecord character, IReadOnlyList<ManaBoardPanelMasterInfo> locked) =>
         _manaBoards[character.CharacterId] = UnlockedAfter(character, locked);
 
     private static List<long> UnlockedAfter(CharacterRecord character, IReadOnlyList<ManaBoardPanelMasterInfo> locked) =>

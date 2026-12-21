@@ -13,7 +13,7 @@ public sealed class LoginBonusCalendar(IEnumerable<LoginBonusRecord> records)
 
     public IReadOnlyCollection<LoginBonusRecord> Records => _records.Values;
 
-    public IReadOnlyList<(LoginBonusRecord Record, LoginBonusContentMasterInfo Content)> ReceiveDue(
+    internal IReadOnlyList<(LoginBonusRecord Record, LoginBonusContentMasterInfo Content)> ReceiveDue(
         IMasterDataProvider masterDataProvider, GameRegion region, DateTimeOffset now)
     {
         var lastReceivedAt = _records.Values.Select(loginBonus => (DateTimeOffset?)loginBonus.LastReceivedAt).Max();

@@ -1,6 +1,5 @@
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
-using Gareth.Api.Users;
 using Gareth.Application.Parties;
 using Gareth.Application.Players;
 using Gareth.Domain.Parties;
@@ -29,7 +28,7 @@ public static class PartyEndpoints
         HttpRequest httpRequest,
         IPlayerService playerService)
     {
-        var player = await playerService.GetAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+        var player = await playerService.GetAsync(httpRequest.PlayerId());
 
         return new GameResult(new PartyGetsResponseViewModel(
             0,
@@ -41,28 +40,16 @@ public static class PartyEndpoints
         HttpRequest httpRequest,
         IPlayerService playerService)
     {
-        var parties = (request.Payload.Parties ?? [])
-            .Select(party => new Party(
-                party.PartyId,
-                (party.Slots ?? []).Select(slot => new PartySlot(
-                    slot.MainCharacterId ?? string.Empty,
-                    slot.SubCharacterId ?? string.Empty,
-                    slot.MainScore ?? 0,
-                    slot.SubScore ?? 0)).ToList(),
-                party.MasterItemIds ?? [],
-                party.MasterUserTitleId ?? 0,
-                party.MasterUserTitleIdForEfficacy ?? 0,
-                party.Score ?? 0))
-            .ToList();
+        var parties = (request.Payload.Parties ?? []).OfType<PartyRequestViewModel>().Select(party => party.ToParty()).ToList();
 
         var (status, stored) = await playerService.SetPartiesAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             parties,
             request.Payload.PartyId);
 
         return new GameResult(new PartySetsResponseViewModel(
             0,
-            UserStatusViewModel.From(status),
+            UserStatusStructViewModel.From(status),
             [.. stored.Select(PartyStructViewModel.From)]));
     }
 
@@ -72,7 +59,7 @@ public static class PartyEndpoints
         IPartyService partyService)
     {
         var recommended = await partyService.RecommendPartyAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.PartyId ?? PartyBook.StarterPartyId,
             request.Payload.AttributeType ?? 0);
 
@@ -87,7 +74,7 @@ public static class PartyEndpoints
         HttpRequest httpRequest,
         IPlayerService playerService)
     {
-        var player = await playerService.GetAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+        var player = await playerService.GetAsync(httpRequest.PlayerId());
 
         return new GameResult(new PartyMultiGetsResponseViewModel(
             0,
@@ -99,25 +86,16 @@ public static class PartyEndpoints
         HttpRequest httpRequest,
         IPartyService partyService)
     {
-        var parties = (request.Payload.MultiParties ?? [])
-            .OfType<MultiPartyRequestViewModel>()
-            .Select(party => new MultiParty(
-                party.PartyId,
-                [.. (party.Slots ?? []).Select(slot => new MultiPartySlot(slot?.CharacterId ?? string.Empty, slot?.Score ?? 0))],
-                party.MasterItemIds ?? [],
-                party.MasterUserTitleId ?? 0,
-                party.MasterUserTitleIdForEfficacy ?? 0,
-                party.Score ?? 0))
-            .ToList();
+        var parties = (request.Payload.MultiParties ?? []).OfType<MultiPartyRequestViewModel>().Select(party => party.ToMultiParty()).ToList();
 
         var (status, stored) = await partyService.SetMultiPartiesAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             parties,
             request.Payload.PartyId);
 
         return new GameResult(new PartyMultiSetsResponseViewModel(
             0,
-            UserStatusViewModel.From(status),
+            UserStatusStructViewModel.From(status),
             [.. stored.Select(MultiPartyStructViewModel.From)]));
     }
 
@@ -127,7 +105,7 @@ public static class PartyEndpoints
         IPartyService partyService)
     {
         var party = await partyService.RecommendMultiPartyAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.PartyId ?? PartyBook.StarterPartyId,
             request.Payload.AttributeType ?? 0);
 
@@ -138,7 +116,7 @@ public static class PartyEndpoints
         HttpRequest httpRequest,
         IPlayerService playerService)
     {
-        var player = await playerService.GetAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+        var player = await playerService.GetAsync(httpRequest.PlayerId());
 
         return new GameResult(new PartySupportGetsResponseViewModel(0, SupportPartyStructViewModel.From(player.SupportSlotsOrStarter())));
     }
@@ -148,12 +126,9 @@ public static class PartyEndpoints
         HttpRequest httpRequest,
         IPartyService partyService)
     {
-        var slots = (request.Payload.SupportParty?.Slots ?? [])
-            .OfType<SupportPartySlotRequestViewModel>()
-            .Select(slot => new SupportPartySlot(slot.Attribute ?? 0, slot.CharacterId ?? string.Empty, slot.Score ?? 0))
-            .ToList();
+        var slots = (request.Payload.SupportParty?.Slots ?? []).OfType<SupportPartySlotRequestViewModel>().Select(slot => slot.ToSupportPartySlot()).ToList();
 
-        var stored = await partyService.SetSupportSlotsAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), slots);
+        var stored = await partyService.SetSupportSlotsAsync(httpRequest.PlayerId(), slots);
 
         return new GameResult(new PartySupportSetsResponseViewModel(0, SupportPartyStructViewModel.From(stored)));
     }

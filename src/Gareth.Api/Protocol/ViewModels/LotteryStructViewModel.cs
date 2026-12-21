@@ -7,19 +7,19 @@ public sealed record LotteryStructViewModel(
     long MasterLotteryId,
     int DrawCount,
     int DrawDailyCount,
-    long LastDrawAt,
+    GameTime LastDrawAt,
     long IssueRewardCount,
     int Step,
     int Point,
-    long RegisteredAt)
+    GameTime RegisteredAt)
 {
     public static LotteryStructViewModel From(LotteryRecord lottery, DateTimeOffset now, GameRegion region) => new(
         lottery.MasterLotteryId,
         lottery.DrawCount,
         lottery.DailyDrawCountAt(now, region),
-        lottery.LastDrawAt.ToUnixTimeSeconds(),
+        GameTime.Of(lottery.LastDrawAt),
         lottery.DrawCount,
         lottery.Step,
         lottery.Point,
-        lottery.RegisteredAt.ToUnixTimeSeconds());
+        GameTime.Of(lottery.RegisteredAt));
 }

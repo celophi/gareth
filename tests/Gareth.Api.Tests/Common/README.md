@@ -5,8 +5,8 @@ Ported from the `Common/` folder of
 and updated for .NET 10, xUnit v3 and System.Text.Json. The original is MIT licensed: see [THIRD-PARTY-NOTICES.md](../../../THIRD-PARTY-NOTICES.md).
 
 - `WebApplicationFactoryFixture`: the class fixture each specification file uses to share one running API across its tests.
-- `BehavioralTestContext`: creates and reuses mocks, and resets them before each test. The fixtures hold one each, built with their own settings.
+- `BehavioralTestContext`: creates and reuses mocks, and resets them before each test. The fixtures hold one each, built with their own settings. Until a specification mocks them, the game database and the response signer are strict mocks that throw, so no test reaches a real one.
 - `ConfigurableWebApplicationFactory`: a `WebApplicationFactory` that registers mocks in place of the real services and removes background services.
-- `MockExtensions.WithDefault`: makes a mock return a value for every call that returns that type.
+- `MockSourceExtensions.MockSignedRequests`: mocks the account lookup, the response signer and the clock that every signed request needs, and returns the three mocks.
 - `ItShould.Be`: verifies a mock was called with an argument equivalent to the expected one.
 - `HttpResponseMessageExtensions`: assertions on API responses, such as `ShouldBeCreatedWithResponseAsync` and `ShouldBeTheFollowingServiceExceptionBadRequestAsync`.

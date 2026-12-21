@@ -14,14 +14,14 @@ public sealed class MemoryGemCase(IEnumerable<MemoryGemRecord> gems, int sequenc
 
     public int Sequence { get; private set; } = sequence;
 
-    public string IdWornBy(string characterId) =>
+    internal string IdWornBy(string characterId) =>
         _gems.FirstOrDefault(gem => gem.CharacterId == characterId)?.MemoryGemId ?? string.Empty;
 
-    public MemoryGemRecord GemOf(string memoryGemId) => _gems[IndexOf(memoryGemId)];
+    internal MemoryGemRecord GemOf(string memoryGemId) => _gems[IndexOf(memoryGemId)];
 
-    public MemoryGemRecord SetLock(string memoryGemId, bool isLocked) => Replace(GemOf(memoryGemId) with { IsLocked = isLocked });
+    internal MemoryGemRecord SetLock(string memoryGemId, bool isLocked) => Replace(GemOf(memoryGemId) with { IsLocked = isLocked });
 
-    public MemoryGemRecord Add(long masterMemoryGemId, DateTimeOffset at)
+    internal MemoryGemRecord Add(long masterMemoryGemId, DateTimeOffset at)
     {
         Sequence += 1;
         var gem = new MemoryGemRecord($"m{Sequence:D8}", masterMemoryGemId, 0, 1, 0, string.Empty, false, at);
@@ -30,7 +30,7 @@ public sealed class MemoryGemCase(IEnumerable<MemoryGemRecord> gems, int sequenc
         return gem;
     }
 
-    public IReadOnlyList<(MemoryGemRecord Before, MemoryGemRecord After)> ChangeWearers(IReadOnlyList<(string MemoryGemId, string CharacterId)> wearers)
+    internal IReadOnlyList<(MemoryGemRecord Before, MemoryGemRecord After)> ChangeWearers(IReadOnlyList<(string MemoryGemId, string CharacterId)> wearers)
     {
         var before = _gems.ToList();
 
@@ -52,7 +52,7 @@ public sealed class MemoryGemCase(IEnumerable<MemoryGemRecord> gems, int sequenc
             .Where(pair => pair.After != pair.Before)];
     }
 
-    public (MemoryGemRecord Before, int Exp, int Level, int LucreCost) PriceRefine(
+    internal (MemoryGemRecord Before, int Exp, int Level, int LucreCost) PriceRefine(
         string memoryGemId, IReadOnlyCollection<Balance> items, IMasterDataProvider masterDataProvider)
     {
         var rules = new MemoryGemRules(masterDataProvider);
@@ -72,9 +72,9 @@ public sealed class MemoryGemCase(IEnumerable<MemoryGemRecord> gems, int sequenc
         return (before, exp, MemoryGemRules.LevelAt(levels, exp, maxLevel), MemoryGemRules.CostBetween(levels, before.Exp, exp));
     }
 
-    public MemoryGemRecord Refine(MemoryGemRecord before, int exp, int level) => Replace(before with { Exp = exp, Level = level });
+    internal MemoryGemRecord Refine(MemoryGemRecord before, int exp, int level) => Replace(before with { Exp = exp, Level = level });
 
-    public (MemoryGemRecord Before, IReadOnlyList<MemoryGemRecord> Materials, int LucreCost) PriceLimitBreak(
+    internal (MemoryGemRecord Before, IReadOnlyList<MemoryGemRecord> Materials, int LucreCost) PriceLimitBreak(
         string memoryGemId, IReadOnlyCollection<string> materialIds, IMasterDataProvider masterDataProvider)
     {
         var rules = new MemoryGemRules(masterDataProvider);
@@ -111,14 +111,14 @@ public sealed class MemoryGemCase(IEnumerable<MemoryGemRecord> gems, int sequenc
         return (before, materials, rules.LimitBreakLucre * materials.Count);
     }
 
-    public MemoryGemRecord LimitBreak(MemoryGemRecord before, IReadOnlyList<MemoryGemRecord> materials)
+    internal MemoryGemRecord LimitBreak(MemoryGemRecord before, IReadOnlyList<MemoryGemRecord> materials)
     {
         _ = _gems.RemoveAll(materials.Contains);
 
         return Replace(before with { LimitBreakCount = before.LimitBreakCount + materials.Count });
     }
 
-    public (IReadOnlyList<MemoryGemRecord> Sold, int Lucre) Sell(IReadOnlyCollection<string> memoryGemIds, IMasterDataProvider masterDataProvider)
+    internal (IReadOnlyList<MemoryGemRecord> Sold, int Lucre) Sell(IReadOnlyCollection<string> memoryGemIds, IMasterDataProvider masterDataProvider)
     {
         var rules = new MemoryGemRules(masterDataProvider);
         List<MemoryGemRecord> sold = [.. memoryGemIds.Distinct().Select(GemOf)];

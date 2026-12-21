@@ -1,9 +1,9 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.Lotteries;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Players;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Lotteries;
 
@@ -16,8 +16,6 @@ public class LotteryGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -33,24 +31,14 @@ public class LotteryGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
 
     public LotteryGetsSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
 
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -64,7 +52,7 @@ public class LotteryGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         Then("I expect only the tutorial lottery, never drawn");
         await response.ShouldBeOkWithGameResponseAsync(new LotteryGetsResponseViewModel(
             0,
-            [new LotteryStructViewModel(Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtUnixSeconds, 0, 0, 0, Defaults.RegisteredAtUnixSeconds)],
+            [new LotteryStructViewModel(Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtGameTime, 0, 0, 0, Defaults.RegisteredAtGameTime)],
             []));
     }
 
@@ -103,7 +91,7 @@ public class LotteryGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         Then("I expect the stored lottery with a daily count only for today");
         var body = await response.ReadGameContentAsAsync<LotteryGetsResponseViewModel>();
         body.Lotteries.Should().ContainEquivalentOf(new LotteryStructViewModel(
-            LotteryId, 5, expectedDailyCount, lastDrawAt, 5, 0, 0, Defaults.RegisteredAtUnixSeconds));
+            LotteryId, 5, expectedDailyCount, GameTime.Of(DateTimeOffset.FromUnixTimeSeconds(lastDrawAt)), 5, 0, 0, Defaults.RegisteredAtGameTime));
         body.Lotteries.Should().HaveCount(2);
     }
 

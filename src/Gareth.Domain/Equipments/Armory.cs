@@ -14,14 +14,14 @@ public sealed class Armory(IEnumerable<EquipmentRecord> pieces, int sequence)
 
     public int Sequence { get; private set; } = sequence;
 
-    public IReadOnlyList<string> IdsWornBy(string characterId) =>
+    internal IReadOnlyList<string> IdsWornBy(string characterId) =>
         [.. _pieces.Where(equipment => equipment.CharacterId == characterId).Select(equipment => equipment.EquipmentId)];
 
-    public EquipmentRecord PieceOf(string equipmentId) => _pieces[IndexOf(equipmentId)];
+    internal EquipmentRecord PieceOf(string equipmentId) => _pieces[IndexOf(equipmentId)];
 
-    public EquipmentRecord SetLock(string equipmentId, bool isLocked) => Replace(PieceOf(equipmentId) with { IsLocked = isLocked });
+    internal EquipmentRecord SetLock(string equipmentId, bool isLocked) => Replace(PieceOf(equipmentId) with { IsLocked = isLocked });
 
-    public IReadOnlyList<(EquipmentRecord Before, EquipmentRecord After)> ChangeWearers(Func<EquipmentRecord, EquipmentRecord> change)
+    internal IReadOnlyList<(EquipmentRecord Before, EquipmentRecord After)> ChangeWearers(Func<EquipmentRecord, EquipmentRecord> change)
     {
         var changes = _pieces
             .Select(before => (Before: before, After: change(before)))
@@ -36,7 +36,7 @@ public sealed class Armory(IEnumerable<EquipmentRecord> pieces, int sequence)
         return changes;
     }
 
-    public (EquipmentRecord Before, int Exp, int Level, int LucreCost, int Improvements) PriceUpgrade(
+    internal (EquipmentRecord Before, int Exp, int Level, int LucreCost, int Improvements) PriceUpgrade(
         string equipmentId, IReadOnlyCollection<Balance> stones, IMasterDataProvider masterDataProvider)
     {
         var rules = new EquipmentRules(masterDataProvider);
@@ -54,7 +54,7 @@ public sealed class Armory(IEnumerable<EquipmentRecord> pieces, int sequence)
         return (before, exp, level, levels.CostBetween(before.Exp, exp), levels.ImprovementsBetween(before.Level, level));
     }
 
-    public (EquipmentRecord After, IReadOnlyList<EquipmentSubOption> Improved) Upgrade(
+    internal (EquipmentRecord After, IReadOnlyList<EquipmentSubOption> Improved) Upgrade(
         EquipmentRecord before, int exp, int level, int improvements, IEquipmentSubOptionService subOptionService)
     {
         var after = before with { Exp = exp, Level = level };
@@ -72,7 +72,7 @@ public sealed class Armory(IEnumerable<EquipmentRecord> pieces, int sequence)
         return (Replace(after), improved);
     }
 
-    public (EquipmentRecord Before, EquipmentResetMasterInfo Cost) PriceReset(string equipmentId, IMasterDataProvider masterDataProvider)
+    internal (EquipmentRecord Before, EquipmentResetMasterInfo Cost) PriceReset(string equipmentId, IMasterDataProvider masterDataProvider)
     {
         var before = PieceOf(equipmentId);
         var cost = masterDataProvider.FindEquipmentReset(before.MasterEquipmentId, before.Rarity)
@@ -82,10 +82,10 @@ public sealed class Armory(IEnumerable<EquipmentRecord> pieces, int sequence)
         return (before, cost);
     }
 
-    public EquipmentRecord Reset(EquipmentRecord before, IEquipmentSubOptionService subOptionService) =>
+    internal EquipmentRecord Reset(EquipmentRecord before, IEquipmentSubOptionService subOptionService) =>
         Replace(before with { Level = 1, Exp = 0, SubOptions = subOptionService.Reset(before) });
 
-    public (IReadOnlyList<EquipmentRecord> Sold, IReadOnlyList<Balance> Lucre, IReadOnlyList<Balance> Stones, IReadOnlyList<long> StoneIds) Sell(
+    internal (IReadOnlyList<EquipmentRecord> Sold, IReadOnlyList<Balance> Lucre, IReadOnlyList<Balance> Stones, IReadOnlyList<long> StoneIds) Sell(
         IReadOnlyCollection<string> equipmentIds, IMasterDataProvider masterDataProvider)
     {
         var rules = new EquipmentRules(masterDataProvider);
@@ -116,7 +116,7 @@ public sealed class Armory(IEnumerable<EquipmentRecord> pieces, int sequence)
             [.. stones.Select(stone => stone.MasterItemId)]);
     }
 
-    public EquipmentRecord Add(
+    internal EquipmentRecord Add(
         long masterEquipmentId, int rarity, long masterEquipmentMainOptionId, IReadOnlyList<EquipmentSubOption> subOptions, DateTimeOffset at)
     {
         Sequence += 1;
@@ -127,7 +127,7 @@ public sealed class Armory(IEnumerable<EquipmentRecord> pieces, int sequence)
         return equipment;
     }
 
-    public EquipmentRecord AddGrown(
+    internal EquipmentRecord AddGrown(
         long masterEquipmentId,
         int rarity,
         int level,

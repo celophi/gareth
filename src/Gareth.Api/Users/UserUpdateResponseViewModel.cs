@@ -4,7 +4,7 @@ namespace Gareth.Api.Users;
 
 public sealed record UserUpdateResponseViewModel(
     int Code,
-    UserStatusViewModel UserStatus,
+    UserStatusStructViewModel UserStatus,
     IReadOnlyList<PartyStructViewModel> Parties,
     IReadOnlyList<MultiPartyStructViewModel> MultiParties,
     IReadOnlyList<SupportPartyStructViewModel> SupportParties,

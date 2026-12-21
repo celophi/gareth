@@ -23,7 +23,7 @@ public sealed partial class Player
             closed.AddRange(_wallet.UseItems([new Balance(pointItem.MasterLotteryPointItemId, held)]));
         }
 
-        var granted = Grant(rewards, [], 0, masterDataProvider, now);
+        var granted = Grant([.. rewards.Select(reward => reward.Reward)], 0, masterDataProvider, now);
 
         return granted with { Items = [.. closed, .. granted.Items] };
     }

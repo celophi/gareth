@@ -4,7 +4,10 @@
 
 <PageTitle>Status · Gareth</PageTitle>
 
-<h1>Server status</h1>
+<div class="page-heading">
+    <h1>Server status</h1>
+    <a class="button" href="">Refresh</a>
+</div>
 
 @if (errorMessage is not null)
 {
@@ -16,59 +19,164 @@ else if (status is null)
 }
 else
 {
-    <dl class="facts">
-        <div>
+    <dl class="facts tiles">
+        <div class="tile-version">
             <dt>Version</dt>
             <dd>@ReleaseOf(status.Version) @if (CommitOf(status.Version) is { } commit)
                 {
                     <code class="fact-note" title="The commit it was built from">@commit</code>
                 }</dd>
         </div>
-        <div>
+        <div class="tile-accounts">
             <dt>Accounts</dt>
             <dd>@status.AccountCount</dd>
         </div>
-        <div>
-            <dt>Maintenance</dt>
-            <dd><span class="badge @(status.MaintenanceEnabled ? "badge-warning" : "badge-ok")">@(status.MaintenanceEnabled ? "On: players see the maintenance notice" : "Off")</span></dd>
-        </div>
-        <div>
-            <dt>Server hash</dt>
-            <dd><code class="wrap">@status.ServerHash</code></dd>
-        </div>
-        <div class="fact-wide">
-            <dt>Asset catalog hash</dt>
-            <dd>@if (status.CatalogHash is null)
+        <div class="tile-date">
+            <dt>Game date</dt>
+            <dd>@if (calendar is null)
                 {
-                    <span>Not set: clients use their built-in catalog</span>
+                    <span>Unknown</span>
+                }
+                else if (calendar.WeeksBack == 0)
+                {
+                    <a href="calendar">Today</a>
                 }
                 else
                 {
-                    <code class="wrap">@status.CatalogHash</code>
+                    <a href="calendar">@calendar.GameDate.ToString(DateFormat, Culture)</a>
                 }</dd>
         </div>
-        <div class="fact-wide">
-            <dt>Signing key fingerprint (SHA-256)</dt>
-            <dd><code class="wrap">@status.SigningKeyFingerprint</code></dd>
+        <div class="tile-maintenance">
+            <dt>Maintenance</dt>
+            <dd><span class="badge @(status.MaintenanceEnabled ? "badge-warning" : "badge-ok")">@(status.MaintenanceEnabled ? "On: players see the maintenance notice" : "Off")</span></dd>
         </div>
     </dl>
+
+    <div class="board">
+        <section class="panel traffic" aria-labelledby="traffic-heading">
+            <h2 id="traffic-heading">Traffic</h2>
+            @if (requests is null)
+            {
+                <p class="muted">The request log could not be loaded.</p>
+            }
+            else if (requests.Count == 0)
+            {
+                <p class="muted">No requests yet. They show here once a phone talks to the server.</p>
+            }
+            else
+            {
+                var traffic = TrafficOf(requests);
+                <div class="chart">
+                    <svg viewBox="0 0 @ChartWidth @ChartHeight" preserveAspectRatio="none" role="img"
+                         aria-label="@($"Response times of the last {traffic.Count} requests, oldest on the left. The slowest took {traffic.Slowest.ToString("0.0", Culture)} ms.")">
+                        <defs>
+                            <linearGradient id="traffic-fill" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stop-color="#4cc9ff" stop-opacity="0.45" />
+                                <stop offset="1" stop-color="#4cc9ff" stop-opacity="0" />
+                            </linearGradient>
+                        </defs>
+                        <path class="area" fill="url(#traffic-fill)" d="@traffic.Area" />
+                        <polyline class="line" points="@traffic.Line" />
+                        @foreach (var failure in traffic.Failures)
+                        {
+                            <line class="fail" x1="@failure.X" x2="@failure.X" y1="@failure.Y" y2="@ChartHeight" />
+                        }
+                    </svg>
+                    <span class="chart-scale" aria-hidden="true">@traffic.Slowest.ToString("0.0", Culture) ms</span>
+                </div>
+                <div class="meter" aria-hidden="true">
+                    <span class="meter-ok" style="width: @traffic.OkPercent.ToString("0.##", Culture)%"></span>
+                    <span class="meter-failed" style="width: @((100 - traffic.OkPercent).ToString("0.##", Culture))%"></span>
+                </div>
+                <dl class="stats">
+                    <div><dt>Requests</dt><dd>@traffic.Count</dd></div>
+                    <div><dt>Refused</dt><dd>@traffic.Failed</dd></div>
+                    <div><dt>Median</dt><dd>@traffic.Median.ToString("0.0", Culture) ms</dd></div>
+                    <div><dt>Slowest</dt><dd>@traffic.Slowest.ToString("0.0", Culture) ms</dd></div>
+                </dl>
+            }
+        </section>
+
+        <section class="panel server-identity" aria-labelledby="identity-heading">
+            <h2 id="identity-heading">Server identity</h2>
+            <dl class="facts identity">
+                <div>
+                    <dt>Server hash</dt>
+                    <dd><code class="wrap">@status.ServerHash</code></dd>
+                </div>
+                <div>
+                    <dt>Asset catalog hash</dt>
+                    <dd>@if (status.CatalogHash is null)
+                        {
+                            <span>Not set: clients use their built-in catalog</span>
+                        }
+                        else
+                        {
+                            <code class="wrap">@status.CatalogHash</code>
+                        }</dd>
+                </div>
+                <div>
+                    <dt>Signing key fingerprint (SHA-256)</dt>
+                    <dd><code class="wrap">@status.SigningKeyFingerprint</code></dd>
+                </div>
+            </dl>
+        </section>
+
+        @if (requests is { Count: > 0 })
+        {
+            <section class="panel recent" aria-labelledby="recent-heading">
+                <h2 id="recent-heading" class="panel-heading">Recent requests <a href="requests">All requests</a></h2>
+                <ol class="console">
+                    @foreach (var request in requests.Take(ConsoleLines).Reverse())
+                    {
+                        <li><time datetime="@request.At.ToString("O")">@request.At.UtcDateTime.ToString("HH:mm:ss", Culture)</time><span class="console-tag @(request.StatusCode >= 400 ? "console-failed" : "console-ok")">[@request.StatusCode]</span>@request.Method @request.Path</li>
+                    }
+                </ol>
+            </section>
+        }
+    </div>
 }
 
 @code {
     private const int ShortCommitLength = 7;
+    private const int RequestCount = 100;
+    private const int ConsoleLines = 8;
+    private const int ChartWidth = 1000;
+    private const int ChartHeight = 200;
+    private const double ChartTop = 12;
+    private const string DateFormat = "yyyy-MM-dd";
+    private static readonly System.Globalization.CultureInfo Culture = System.Globalization.CultureInfo.InvariantCulture;
 
     private ServerStatus? status;
+    private IReadOnlyList<RequestLogEntry>? requests;
+    private GameCalendarStatus? calendar;
     private string? errorMessage;
 
     protected override async Task OnInitializedAsync()
     {
+        var statusTask = OrNullAsync(() => Api.GetStatusAsync());
+        var requestsTask = OrNullAsync(() => Api.ListRequestsAsync(RequestCount));
+        var calendarTask = OrNullAsync(() => Api.GetCalendarAsync());
+        status = await statusTask;
+        if (status is null)
+        {
+            errorMessage = "Could not load the server status. Is the API running, and is the admin key right?";
+        }
+
+        requests = await requestsTask;
+        calendar = await calendarTask;
+    }
+
+    private static async Task<T?> OrNullAsync<T>(Func<Task<T>> load)
+        where T : class
+    {
         try
         {
-            status = await Api.GetStatusAsync();
+            return await load();
         }
         catch (HttpRequestException)
         {
-            errorMessage = "Could not load the server status. Is the API running, and is the admin key right?";
+            return null;
         }
     }
 
@@ -76,4 +184,42 @@ else
 
     private static string? CommitOf(string version) =>
         version.Split('+') is [_, { Length: >= ShortCommitLength } commit] ? commit[..ShortCommitLength] : null;
+
+    private static Traffic TrafficOf(IReadOnlyList<RequestLogEntry> newestFirst)
+    {
+        var oldestFirst = newestFirst.Reverse().ToList();
+        var slowest = Math.Max(oldestFirst.Max(request => request.DurationMilliseconds), 0.1);
+        var step = oldestFirst.Count == 1 ? 0 : (double)ChartWidth / (oldestFirst.Count - 1);
+        var points = oldestFirst
+            .Select((request, index) => (
+                X: oldestFirst.Count == 1 ? ChartWidth / 2.0 : index * step,
+                Y: ChartHeight - ((ChartHeight - ChartTop) * request.DurationMilliseconds / slowest),
+                Failed: request.StatusCode >= 400))
+            .ToList();
+        var line = string.Join(' ', points.Select(point => $"{Number(point.X)},{Number(point.Y)}"));
+        var sorted = oldestFirst.Select(request => request.DurationMilliseconds).Order().ToList();
+        var failed = points.Count(point => point.Failed);
+
+        return new Traffic(
+            oldestFirst.Count,
+            failed,
+            100.0 * (oldestFirst.Count - failed) / oldestFirst.Count,
+            sorted[sorted.Count / 2],
+            sorted[^1],
+            line,
+            $"M{Number(points[0].X)},{ChartHeight} L{line.Replace(" ", " L", StringComparison.Ordinal)} L{Number(points[^1].X)},{ChartHeight} Z",
+            [.. points.Where(point => point.Failed).Select(point => (Number(point.X), Number(point.Y)))]);
+    }
+
+    private static string Number(double value) => value.ToString("0.#", Culture);
+
+    private sealed record Traffic(
+        int Count,
+        int Failed,
+        double OkPercent,
+        double Median,
+        double Slowest,
+        string Line,
+        string Area,
+        IReadOnlyList<(string X, string Y)> Failures);
 }

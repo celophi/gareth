@@ -1,18 +1,20 @@
 using System.Text.Json;
+using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Api.Tests.Unit.Protocol;
 
 public class RewardStructTests
 {
-    private static readonly QuestRewardMasterInfo LotteryEquipmentReward = new(411300200001, 420013002000, 6, 520001002000, 1);
+    private static readonly QuestRewardMasterInfo LotteryEquipmentReward = new(411300200001, 420013002000, RewardType.LotteryEquipment, 520001002000, 1);
 
-    private static readonly QuestRewardMasterInfo RolledItemReward = new(418100001101, 420081000011, 2, 1041001, 1);
+    private static readonly QuestRewardMasterInfo RolledItemReward = new(418100001101, 420081000011, RewardType.Item, 1041001, 1);
 
     [Fact(DisplayName = "A lottery equipment reward should list the rolled rewards, never itself, because the client expands each of them and would recurse until the stack overflows")]
     public void Test1()
@@ -22,7 +24,7 @@ public class RewardStructTests
 
         When("I build the reward struct");
         var json = JsonSerializer.SerializeToElement(
-            RewardStructViewModel.Empty.WithRewards(new GrantedRewards([LotteryEquipmentReward], [roll], [], [], null)));
+            RewardStructViewModel.Empty.WithRewards(new GrantedRewards([], [], null) { LotteryEquipmentRolls = [roll] }));
 
         Then("I expect the entry to list only the rolled reward and no equipment");
         var entry = json.GetProperty("LotteryEquipmentRewards").EnumerateArray().Single();
@@ -37,7 +39,7 @@ public class RewardStructTests
     {
         Given("a reward of one item for a player who now has seven, and 1150 lucre in total");
         var granted = new GrantedRewards(
-            [RolledItemReward], [], [new Balance(RolledItemReward.RewardItemId, 7)], [new Balance(Balances.LucrePointId, 1150)], null);
+            [new Balance(RolledItemReward.RewardItemId, 7)], [new Balance(Balances.LucrePointId, 1150)], null);
 
         When("I build the reward struct");
         var reward = RewardStructViewModel.Empty.WithRewards(granted);
@@ -53,7 +55,7 @@ public class RewardStructTests
     public void Test3(string _, int? gems, bool listed)
     {
         Given("a reward that leaves the player with the given gem balance");
-        var granted = new GrantedRewards([], [], [], [], gems);
+        var granted = new GrantedRewards([], [], gems);
 
         When("I build the reward struct");
         var reward = RewardStructViewModel.Empty.WithRewards(granted);
@@ -66,12 +68,12 @@ public class RewardStructTests
     public void Test4()
     {
         Given("a reward that gave a lance");
-        var granted = new GrantedRewards([], [], [], [], null) { Weapons = [new PlayerWeapon(3201000052, DateTimeOffset.FromUnixTimeSeconds(1671000000))] };
+        var granted = new GrantedRewards([], [], null) { Weapons = [new PlayerWeapon(3201000052, DateTimeOffset.FromUnixTimeSeconds(1671000000))] };
 
         When("I build the reward struct");
         var reward = RewardStructViewModel.Empty.WithRewards(granted);
 
         Then("I expect the lance");
-        reward.Weapons.Should().Equal(new WeaponStructViewModel(3201000052, 1671000000));
+        reward.Weapons.Should().Equal(new WeaponStructViewModel(3201000052, GameTime.Of(DateTimeOffset.FromUnixTimeSeconds(1671000000))));
     }
 }

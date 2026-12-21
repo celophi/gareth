@@ -1,5 +1,8 @@
+using System.Reflection;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.MasterData;
+using Gareth.Shared.MasterData;
 
 namespace Gareth.Api.Tests.Unit.Providers;
 
@@ -125,8 +128,8 @@ public sealed class MasterDataProviderTests : IDisposable
         var found = provider.FindReward(411400000101);
 
         Then("I expect the group's row and the found reward");
-        group.Should().Equal(new QuestRewardMasterInfo(411300200001, 420013002000, 6, 520001002000, 1));
-        found.Should().Be(new QuestRewardMasterInfo(411400000101, 420014000001, 1, 0, 10));
+        group.Should().Equal(new QuestRewardMasterInfo(411300200001, 420013002000, (RewardType)6, 520001002000, 1));
+        found.Should().Be(new QuestRewardMasterInfo(411400000101, 420014000001, (RewardType)1, 0, 10));
     }
 
     [Fact(DisplayName = "Master data provider should group lottery equipment rows by their equipment group, keeping each row's draw group")]
@@ -158,7 +161,7 @@ public sealed class MasterDataProviderTests : IDisposable
     [InlineData("IsNecklace", EquipmentTypes.Necklace)]
     [InlineData("IsRing", EquipmentTypes.Ring)]
     [InlineData("IsSpecial", EquipmentTypes.Special)]
-    public void Test11(string mark, EquipmentTypes expected)
+    public void Test8(string mark, EquipmentTypes expected)
     {
         Given("a lottery equipment row with that mark");
         WriteTable("MasterLotteryEquipment", $$"""[{"MasterLotteryEquipmentId":1,"MasterLotteryEquipmentGroupId":5,"{{mark}}":true}]""");
@@ -171,7 +174,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should find the equipment of every series in a lottery's series group")]
-    public void Test12()
+    public void Test9()
     {
         Given("a group of two series, one of which has no equipment, and a series outside it");
         WriteTable("MasterLotteryEquipmentSeries", """
@@ -197,7 +200,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should group main options by kind of equipment, and sub options and their rates by rarity")]
-    public void Test13()
+    public void Test10()
     {
         Given("the three tables");
         WriteTable("MasterEquipmentMainOption", """[{"MasterEquipmentMainOptionId":3004010101,"EquipmentType":1,"EfficacyType":4,"EfficacyValueType":2,"EnableDuplicatedWithSubOption":true}]""");
@@ -214,7 +217,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should find the rewards of a tutorial, and none when it gives none")]
-    public void Test14()
+    public void Test11()
     {
         Given("a tutorial with a reward and one without");
         WriteTable("MasterTutorial", """[{"MasterTutorialId":1,"MasterRewardGroupId":42},{"MasterTutorialId":2,"MasterRewardGroupId":0}]""");
@@ -224,13 +227,13 @@ public sealed class MasterDataProviderTests : IDisposable
         var provider = CreateProvider();
 
         Then("I expect the reward for the first tutorial only");
-        provider.TutorialRewardsOf(1).Should().Equal(new QuestRewardMasterInfo(5, 42, 2, 1050001, 36));
+        provider.TutorialRewardsOf(1).Should().Equal(new QuestRewardMasterInfo(5, 42, (RewardType)2, 1050001, 36));
         provider.TutorialRewardsOf(2).Should().BeEmpty();
         provider.TutorialRewardsOf(3).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Master data provider should find the mana board panels of a character with the crystals of its element, and none when the character has no board")]
-    public void Test21()
+    public void Test12()
     {
         Given("two characters of different elements on one board, one character without a board, and a panel listing the common placeholders");
         WriteTable("MasterCharacter", """[{"MasterCharacterId":600211101001,"MasterManaBoardId":71000051010,"Attribute":6},{"MasterCharacterId":600210305001,"MasterManaBoardId":71000051010,"Attribute":5},{"MasterCharacterId":2,"MasterManaBoardId":0}]""");
@@ -250,7 +253,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should find the treasure chests of a quest, and none when it has none")]
-    public void Test20()
+    public void Test13()
     {
         Given("a quest with two treasure chests");
         WriteTable("MasterTreasureChest", """[{"MasterTreasureChestId":261000110501,"MasterQuestChapterId":210010001105,"MasterRewardGroupId":7},{"MasterTreasureChestId":261000110502,"MasterQuestChapterId":210010001105,"MasterRewardGroupId":8}]""");
@@ -265,7 +268,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should group enemy drops by their drop group in table order, and find a drop by its own id")]
-    public void Test22()
+    public void Test14()
     {
         Given("two drops of one group and one of another");
         WriteTable("MasterQuestDrop", """[{"ReleaseLabel":"","MasterQuestDropId":2017000101,"MasterQuestDropGroupId":2017000,"Group":1,"Rate":2000,"MasterRewardGroupId":41},{"ReleaseLabel":"","MasterQuestDropId":2017002001,"MasterQuestDropGroupId":2017002,"Group":1,"Rate":10000,"MasterRewardGroupId":43},{"ReleaseLabel":"","MasterQuestDropId":2017000201,"MasterQuestDropGroupId":2017000,"Group":2,"Rate":500,"MasterRewardGroupId":42}]""");
@@ -283,7 +286,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should list a login bonus's days in day order, and none for an unknown bonus")]
-    public void Test23()
+    public void Test15()
     {
         Given("two days of the beginner bonus, out of order, and a day of another bonus");
         WriteTable("MasterLoginBonusContent", """[{"ReleaseLabel":"release.initial","MasterLoginBonusContentId":52020001002,"MasterLoginBonusId":51000020001,"Day":2,"MasterRewardGroupId":420051000007},{"ReleaseLabel":"release.initial","MasterLoginBonusContentId":52000001001,"MasterLoginBonusId":51000000001,"Day":1,"MasterRewardGroupId":420051000002},{"ReleaseLabel":"release.initial","MasterLoginBonusContentId":52020001001,"MasterLoginBonusId":51000020001,"Day":1,"MasterRewardGroupId":420051000006}]""");
@@ -298,7 +301,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should read a ten-draw lottery's points and its guaranteed last slot")]
-    public void Test24()
+    public void Test16()
     {
         Given("a ten-draw lottery whose tenth result comes from rate group 5");
         WriteTable("MasterLottery", """[{"MasterLotteryId":6002200102,"MasterLotteryShopId":6001002001,"MasterLotteryRateGroupId":1,"ReplaceRateGroupStep":"10","ReplaceRateGroupStepId":"5","RewardCount":10,"ConsumeType":1,"ConsumeItemId":0,"GemCost":2700,"TicketCost":0,"LimitDrawCount":0,"Point":10}]""");
@@ -311,7 +314,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should list a lottery's steps in step order, and none for a lottery without steps")]
-    public void Test25()
+    public void Test17()
     {
         Given("two steps of one lottery, out of order, and a step of another lottery");
         WriteTable("MasterLotteryStep", """[{"ReleaseLabel":"x","MasterLotteryStepId":6005000102,"MasterLotteryId":6002200412,"Step":2,"NextStep":1,"MasterLotteryRateGroupId":153,"ReplaceRateGroupStep":"","ReplaceRateGroupStepId":"","RewardCount":10,"GemCost":2700,"TicketCost":0,"Point":0},{"ReleaseLabel":"x","MasterLotteryStepId":6005004101,"MasterLotteryId":6002200412,"Step":1,"NextStep":0,"MasterLotteryRateGroupId":153,"ReplaceRateGroupStep":"10","ReplaceRateGroupStepId":"164","RewardCount":10,"GemCost":1350,"TicketCost":0,"Point":0},{"ReleaseLabel":"x","MasterLotteryStepId":6005004201,"MasterLotteryId":6002200422,"Step":1,"NextStep":0,"MasterLotteryRateGroupId":204,"ReplaceRateGroupStep":"10","ReplaceRateGroupStepId":"216","RewardCount":10,"GemCost":1350,"TicketCost":0,"Point":0}]""");
@@ -327,7 +330,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should find a banner's trade point item by its shop, and null for a banner without one")]
-    public void Test26()
+    public void Test18()
     {
         Given("the trade point item of one banner");
         WriteTable("MasterLotteryPointItem", """[{"ReleaseLabel":"x","MasterLotteryPointItemId":6007002039,"MasterLotteryShopId":6001020391,"ItemCategory":9,"MaxLimit":10000,"AutoExchangeRate":1,"AutoExchangeMasterRewardGroupId":420034000023,"AutoExchangeReleaseLabel":"y"}]""");
@@ -342,7 +345,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should read the login bonuses in id order with their release windows")]
-    public void Test28()
+    public void Test19()
     {
         Given("an everyday bonus that always runs, a comeback bonus in local time, and a bonus whose release is missing");
         WriteTable("MasterLoginBonus", """[{"ReleaseLabel":"release.comeback","MasterLoginBonusId":51000030001,"LoginBonusTargetType":3,"DisplayPriority":1,"TargetValue":21,"Laps":1,"LogoPath":"","BackgroundImagePath":""},{"ReleaseLabel":"release.initial","MasterLoginBonusId":51000000001,"LoginBonusTargetType":0,"DisplayPriority":4,"TargetValue":0,"Laps":0,"LogoPath":"","BackgroundImagePath":""},{"ReleaseLabel":"release.gone","MasterLoginBonusId":51000020002,"LoginBonusTargetType":2,"DisplayPriority":1,"TargetValue":0,"Laps":1,"LogoPath":"","BackgroundImagePath":""}]""");
@@ -364,7 +367,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should list every trade point item with its exchange release")]
-    public void Test29()
+    public void Test20()
     {
         Given("a trade point item that exchanges from 2023/12/31 6:00:00 UTC and one that never exchanges");
         WriteTable("MasterLotteryPointItem", """[{"ReleaseLabel":"x","MasterLotteryPointItemId":6007002039,"MasterLotteryShopId":6001020391,"ItemCategory":9,"MaxLimit":10000,"AutoExchangeRate":1,"AutoExchangeMasterRewardGroupId":420034000023,"AutoExchangeReleaseLabel":"release.close"},{"ReleaseLabel":"x","MasterLotteryPointItemId":6007002001,"MasterLotteryShopId":6001020011,"ItemCategory":9,"MaxLimit":10000,"AutoExchangeRate":0,"AutoExchangeMasterRewardGroupId":0,"AutoExchangeReleaseLabel":""}]""");
@@ -381,7 +384,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should read the character levels, the tomes' exp, the serums and the serum ceilings")]
-    public void Test30()
+    public void Test21()
     {
         Given("two level groups, a tome, a serum, a ceiling and a character that names them");
         WriteTable("MasterCharacterLevel", """[{"MasterCharacterLevelId":610101001002,"MasterCharacterLevelGroupId":1,"Level":2,"RequiredExp":10,"Price":0},{"MasterCharacterLevelId":610101001001,"MasterCharacterLevelGroupId":1,"Level":1,"RequiredExp":0,"Price":0},{"MasterCharacterLevelId":610101002001,"MasterCharacterLevelGroupId":2,"Level":1,"RequiredExp":0,"Price":0}]""");
@@ -405,7 +408,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should find a shop exchange by id, and null for an unknown one")]
-    public void Test27()
+    public void Test22()
     {
         Given("one exchange of the Lucre Shop");
         WriteTable("MasterExchangeItem", """[{"ReleaseLabel":"release.initial","MasterExchangeItemId":42030001001,"MasterExchangeShopId":41000030001,"ExchangeConsumeType":0,"ExchangeComsumeItemId":401010001,"ExchangeAmount":5000,"MasterRewardGroupId":420034000056,"ExchangeLimitCount":3,"ExchangeResetType":2,"UnlockTargetMasterExchangeItemId":0,"Priority":0}]""");
@@ -419,7 +422,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should read the equipment levels, the stones' experience, the sale prices and the defines")]
-    public void Test15()
+    public void Test23()
     {
         Given("the four tables, with a define that is larger than a whole number of 32 bits");
         WriteTable("MasterEquipmentLevel", """[{"MasterEquipmentLevelId":3003001004,"Level":4,"RequiredExp":360,"IsGrowSuboption":1,"Price":360,"RefineCost":4}]""");
@@ -444,7 +447,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should find an item's price in the table of its kind, a mana board item's gem value, and zero when no table has it")]
-    public void Test16()
+    public void Test24()
     {
         Given("two of the item tables");
         WriteTable("MasterManaBoardItem", """[{"MasterManaBoardItemId":1044001,"Value":5,"Price":50}]""");
@@ -464,7 +467,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should read a weapon's type and default an unknown weapon to the lance")]
-    public void Test8()
+    public void Test25()
     {
         Given("a weapon table with one knife");
         WriteTable("MasterWeapon", """[{"MasterWeaponId":3201000021,"WeaponType":7}]""");
@@ -480,7 +483,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should read each rank's stamina, the chapter's stamina type, the campaigns, the potions and the gem prices")]
-    public void Test35()
+    public void Test26()
     {
         Given("a rank, an event episode with a chapter, campaigns for the episode, the chapter and another, a potion and two gem prices");
         WriteTable("MasterUserLevel", """[{"Level":1,"RequiredExp":0,"MaxStamina":20,"MaxStaminaEvent":25}]""");
@@ -516,7 +519,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should find a piece's reset cost through its reset group and rarity, and null without one")]
-    public void Test34()
+    public void Test27()
     {
         Given("a piece in reset group 1001, and costs for that group and the old group 1");
         WriteTable("MasterEquipment", """[{"MasterEquipmentId":3001001101,"MasterEquipmentSeriesId":3002000001,"EquipmentType":1,"MasterEquipmentResetGroupId":1001},{"MasterEquipmentId":3001001102,"MasterEquipmentSeriesId":3002000001,"EquipmentType":2,"MasterEquipmentResetGroupId":0}]""");
@@ -534,7 +537,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should find a weapon with its type, identity and custom type, and null for an unknown one")]
-    public void Test33()
+    public void Test28()
     {
         Given("a weapon table with Randi's custom sword");
         WriteTable("MasterWeapon", """[{"MasterWeaponId":3201000071,"WeaponType":10,"MasterIdentityId":600100010201,"CustomWeaponType":1}]""");
@@ -551,7 +554,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should answer empty results when the master data directory has no tables")]
-    public void Test9()
+    public void Test29()
     {
         When("I create the provider over an empty directory");
         var provider = CreateProvider();
@@ -589,15 +592,16 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.UserLevelExp.Should().BeEmpty();
     }
 
+    [Trait(GameData.Trait, GameData.Value)]
     [Fact(DisplayName = "Master data provider should read the game's real tables for the first story chapters and the tutorial lottery")]
-    public void Test10()
+    public void Test30()
     {
         Given("the game's extracted master data");
         var directory = RepositoryMasterDirectory();
-        Assert.SkipUnless(Directory.Exists(directory), $"The extracted master data is not at {directory}.");
+        GameData.Require(Directory.Exists(directory), $"The extracted master data is not at {directory}.");
 
         When("I create the provider over it");
-        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory });
+        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory }, GameCalendar.Today);
 
         Then("I expect chapter 210010002101 with its rewards and a lottery equipment reward");
         provider.GetQuestChapter(210010002101).Should()
@@ -665,7 +669,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should read missions, keeping the trigger only for missions that wait on another mission")]
-    public void Test39()
+    public void Test33()
     {
         Given("a mission chain, a mission whose trigger column is set but not used, and the release table");
         WriteTable("MasterRelease", """[{"ReleaseLabel":"release.initial","OpenAt":"2021/11/24 6:00:00","CloseAt":"","IsLocal":false}]""");
@@ -694,7 +698,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should read bingo sheets in group and index order, with their cells by position and their line rewards")]
-    public void Test40()
+    public void Test34()
     {
         Given("two sheets of one group listed out of order, and cells out of order");
         WriteTable("MasterBingoMissionSheet", """
@@ -723,7 +727,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should read the mission levels in level order")]
-    public void Test41()
+    public void Test35()
     {
         Given("the mission achievement table, out of order");
         WriteTable("MasterMissionAchievement", """
@@ -741,7 +745,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should read fixed equipment with its sub-options, and return null for unknown fixed equipment")]
-    public void Test42()
+    public void Test36()
     {
         Given("a fixed piece with two sub-options listed out of order");
         WriteTable("MasterFixedEquipment", """[{"MasterFixedEquipmentId":3014001101,"MasterEquipmentId":3001001101,"Rarity":3,"Level":12,"MasterEquipmentMainOptionId":3004010101}]""");
@@ -763,7 +767,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should give a chapter the episode type of its episode")]
-    public void Test43()
+    public void Test37()
     {
         Given("a training episode and one of its chapters");
         WriteTable("MasterQuestEpisode", """[{"MasterQuestEpisodeId":2101,"EpisodeType":2}]""");
@@ -777,7 +781,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should read the abysses, their try prices and the tower and abyss floor rewards by episode")]
-    public void Test44()
+    public void Test38()
     {
         Given("an abyss, its try prices out of order, and floor rewards of the tower and the abyss, one of them never released");
         WriteTable("MasterRelease", """[{"ReleaseLabel":"release.initial","OpenAt":"2021/11/24 6:00:00","CloseAt":"","IsLocal":false}]""");
@@ -823,7 +827,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should price abyss tries at zero when the game has no try prices")]
-    public void Test45()
+    public void Test39()
     {
         When("I read master data that has no abyss tables");
         var provider = CreateProvider();
@@ -833,12 +837,143 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.AbyssRecoveryPriceOf(1).Should().Be(0);
     }
 
+    [Fact(DisplayName = "Master data provider should read the events with their release and result windows, the rank rewards best rank first, and the episodes with a play limit")]
+    public void Test40()
+    {
+        Given("an event table, a rank reward table and an episode table with one limited and one unlimited episode");
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.event","OpenAt":"2022/05/20 6:00:00","CloseAt":"2022/06/03 5:59:59","IsLocal":false},{"ReleaseLabel":"release.result","OpenAt":"2022/06/06 6:00:00","CloseAt":"","IsLocal":false}]""");
+        WriteTable("MasterEvent", """[{"ReleaseLabel":"release.event","MasterEventId":320000001001,"MasterQuestEpisodeId":200000032001,"EventType":3,"IsFullParty":false,"ResultReleaseLabel":"release.result"},{"MasterEventId":330000001001,"MasterQuestEpisodeId":200000033001,"EventType":1,"IsFullParty":true}]""");
+        WriteTable("MasterEventRankingReward", """[{"MasterEventRankingRewardId":340000100112,"MasterEventId":320000001001,"MaxRank":2,"MinRank":3,"MasterRewardGroupId":420054100002},{"MasterEventRankingRewardId":340000100111,"MasterEventId":320000001001,"MaxRank":1,"MinRank":1,"MasterRewardGroupId":420054100001}]""");
+        WriteTable("MasterQuestEpisode", """[{"MasterQuestEpisodeId":200000031003,"DefaultPlayCount":3,"PlayCountResetType":1},{"MasterQuestEpisodeId":200000031004,"DefaultPlayCount":0,"PlayCountResetType":0}]""");
+        var provider = CreateProvider();
+
+        When("I read the events, the rewards and the play limits");
+        var ranked = provider.FindEvent(320000001001);
+        var byEpisode = provider.EventOfEpisode(200000033001);
+
+        Then("I expect both events, the ranked one with its windows, and an unknown event or episode missing");
+        provider.Events().Should().HaveCount(2);
+        ranked.Should().Be(new EventMasterInfo(
+            320000001001,
+            200000032001,
+            EventMasterInfo.RankingType,
+            false,
+            new ReleaseWindow(new DateTime(2022, 5, 20, 6, 0, 0, DateTimeKind.Unspecified), new DateTime(2022, 6, 3, 5, 59, 59, DateTimeKind.Unspecified), false),
+            new ReleaseWindow(new DateTime(2022, 6, 6, 6, 0, 0, DateTimeKind.Unspecified), null, false)));
+        ranked!.IsRanking.Should().BeTrue();
+        byEpisode!.IsRanking.Should().BeFalse();
+        provider.FindEvent(1).Should().BeNull();
+        provider.EventOfEpisode(1).Should().BeNull();
+
+        Then("I expect the rewards best rank first, and none for another event");
+        provider.RankingRewardsOf(320000001001).Select(reward => reward.MasterEventRankingRewardId).Should().Equal(340000100111, 340000100112);
+        provider.RankingRewardsOf(1).Should().BeEmpty();
+
+        Then("I expect a limit only for the limited episode");
+        provider.FindPlayLimit(200000031003).Should().Be(new EpisodePlayLimitMasterInfo(200000031003, 3, PlayCountReset.Daily));
+        provider.FindPlayLimit(200000031004).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Master data provider should move every release window forward by the calendar shift, so a past event opens again")]
+    public void Test41()
+    {
+        Given("an event window in May 2022 and a calendar 236 weeks back");
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.event","OpenAt":"2022/05/20 6:00:00","CloseAt":"2022/06/03 5:59:59","IsLocal":false}]""");
+        WriteTable("MasterEvent", """[{"ReleaseLabel":"release.event","MasterEventId":320000001001,"MasterQuestEpisodeId":200000032001,"EventType":3}]""");
+
+        When("I read the event");
+        var window = new MasterDataProvider(new MasterDataOptions { Directory = _directory }, GameCalendar.WeeksBack(236))
+            .FindEvent(320000001001)!.Release;
+
+        Then("I expect the window 236 weeks later, open on the shifted date");
+        window.OpenAt.Should().Be(new DateTime(2022, 5, 20, 6, 0, 0, DateTimeKind.Unspecified).AddDays(7 * 236));
+        window.IsOpenAt(new DateTimeOffset(2026, 12, 20, 0, 0, 0, TimeSpan.Zero), GameRegion.Americas).Should().BeFalse();
+        window.IsOpenAt(new DateTimeOffset(2026, 11, 30, 0, 0, 0, TimeSpan.Zero), GameRegion.Americas).Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Master data check should pass when every table was built with this version's layouts")]
+    public void Test42()
+    {
+        Given("master data built with this version's layouts");
+        WriteBuiltTables();
+
+        When("I check it");
+        var check = () => MasterDataCheck.Ensure(_directory, MasterDataProvider.Tables);
+
+        Then("I expect no complaint");
+        check.Should().NotThrow();
+    }
+
+    [Theory(DisplayName = "Master data check should refuse the data and say to run start when ")]
+    [InlineData("the folder does not exist", "folder", "There is no master data in")]
+    [InlineData("it was built before layouts were recorded", "layouts", "was built for another version of Gareth")]
+    [InlineData("it was built for other layouts", "other", "was built for another version of Gareth")]
+    [InlineData("a table is missing", "table", "lacks MasterEvent")]
+    public void Test43(string _, string problem, string expected)
+    {
+        Given("master data with that problem");
+        WriteBuiltTables();
+        var directory = problem == "folder" ? Path.Combine(_directory, "missing") : _directory;
+        var layouts = Path.Combine(_directory, MasterTableLayouts.LayoutsFile);
+        if (problem == "layouts")
+        {
+            File.Delete(layouts);
+        }
+
+        if (problem == "other")
+        {
+            File.AppendAllText(layouts, "MasterNew: Id LongNumber 0\n");
+        }
+
+        if (problem == "table")
+        {
+            File.Delete(Path.Combine(_directory, "MasterEvent.json"));
+        }
+
+        When("I check it");
+        var check = () => MasterDataCheck.Ensure(directory, MasterDataProvider.Tables);
+
+        Then("I expect it refused, with what to do");
+        check.Should().Throw<InvalidOperationException>()
+            .Which.Message.Should().Contain(expected).And.EndWith("Run ./gareth start, which rebuilds it from your APK. Players are not changed.");
+    }
+
+    [Fact(DisplayName = "Master data provider should only read columns that the tools build into the rows it reads whole")]
+    public void Test44()
+    {
+        Given("every column of every table the tools build");
+        var columns = MasterDataProvider.Tables
+            .SelectMany(table => table.Columns.Select(column => column.Name))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        When("I list the properties of the rows the provider reads");
+        var read = typeof(MasterDataProvider)
+            .GetNestedTypes(BindingFlags.NonPublic)
+            .Where(type => type.Name.EndsWith("Row", StringComparison.Ordinal) && type.GetConstructor(Type.EmptyTypes) is not null)
+            .SelectMany(type => type.GetProperties().Where(property => property.CanWrite).Select(property => $"{type.Name}.{property.Name}"))
+            .ToList();
+
+        Then("I expect each to be a column the tools build");
+        read.Should().NotBeEmpty();
+        read.Where(name => !columns.Contains(name[(name.IndexOf('.', StringComparison.Ordinal) + 1)..])).Should().BeEmpty();
+    }
+
     #region Helpers
 
-    private MasterDataProvider CreateProvider() => new(new MasterDataOptions { Directory = _directory });
+    private void WriteBuiltTables()
+    {
+        foreach (var table in MasterDataProvider.Tables)
+        {
+            WriteTable(table.Name, "[]");
+        }
+
+        File.WriteAllText(Path.Combine(_directory, MasterTableLayouts.LayoutsFile), MasterTableLayouts.TextOf(MasterDataProvider.Tables));
+    }
+
+    private MasterDataProvider CreateProvider() => new(new MasterDataOptions { Directory = _directory }, GameCalendar.Today);
 
     [Fact(DisplayName = "Master data provider should give an episode's memory gem to the Normal chapter of its highest memory gem area only")]
-    public void Test36()
+    public void Test45()
     {
         Given("an episode with a gem and areas 1 and 2, a hard chapter with a higher area, and an episode with no gem");
         WriteTable("MasterQuestEpisode", """
@@ -867,7 +1002,7 @@ public sealed class MasterDataProviderTests : IDisposable
     }
 
     [Fact(DisplayName = "Master data provider should read the memory gems, their levels in order, their level caps, sell prices and exp items")]
-    public void Test37()
+    public void Test46()
     {
         Given("one gem of each table");
         WriteTable("MasterMemoryGem", """[{"MasterMemoryGemId":4001010001,"Rarity":4,"MasterMemoryGemLevelGroupId":1,"MemoryGemType":0,"LimitbreakTargetMemoryGemId":0,"LimitbreakMaterialMemoryGemId":4001010001}]""");
@@ -891,15 +1026,16 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.ItemPriceOf(1030003).Should().Be(1800);
     }
 
+    [Trait(GameData.Trait, GameData.Value)]
     [Fact(DisplayName = "Master data provider should find the fifteen story episode gems in the game's real tables, on the chapters the game shows them for")]
-    public void Test38()
+    public void Test47()
     {
         Given("the game's extracted master data, built by a Gareth that reads memory gems");
         var directory = RepositoryMasterDirectory();
-        Assert.SkipUnless(File.Exists(Path.Combine(directory, "MasterMemoryGem.json")), $"The memory gem tables are not in {directory}.");
+        GameData.Require(File.Exists(Path.Combine(directory, "MasterMemoryGem.json")), $"The memory gem tables are not in {directory}.");
 
         When("I create the provider over it");
-        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory });
+        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory }, GameCalendar.Today);
 
         Then("I expect 1-9 to give the first episode's gem, and 1-8 none");
         provider.GetQuestChapter(210010001109).MasterMemoryGemId.Should().Be(4001110001);
@@ -908,6 +1044,40 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.FindMemoryGem(4001110001)!.Rarity.Should().Be(3);
         provider.MemoryGemMaxLevelOf(3, 0).Should().Be(30);
         provider.MemoryGemLevelsOf(1).Should().HaveCount(60);
+    }
+
+    [Fact(DisplayName = "Master data provider should list each event with dates once, at the times the game shows, whatever the calendar")]
+    public void Test48()
+    {
+        Given("two episodes of one story event, a ranked event, an event with no opening time, one with no release, one with no label, and a story episode");
+        WriteTable("MasterQuestEpisode", """
+            [
+              {"ReleaseLabel":"release.event_scenario_1","MasterQuestEpisodeId":200000040002,"EpisodeType":4},
+              {"ReleaseLabel":"release.event_scenario_1","MasterQuestEpisodeId":200000040001,"EpisodeType":4},
+              {"ReleaseLabel":"release.event_ranking_202205_1","MasterQuestEpisodeId":200000032001,"EpisodeType":4},
+              {"ReleaseLabel":"release.event_never","MasterQuestEpisodeId":200000049001,"EpisodeType":4},
+              {"ReleaseLabel":"release.event_unknown","MasterQuestEpisodeId":200000049002,"EpisodeType":4},
+              {"ReleaseLabel":"","MasterQuestEpisodeId":200000049003,"EpisodeType":4},
+              {"ReleaseLabel":"release.initial","MasterQuestEpisodeId":200000010001,"EpisodeType":1}
+            ]
+            """);
+        WriteTable("MasterRelease", """
+            [
+              {"ReleaseLabel":"release.event_scenario_1","OpenAt":"2022/05/20 6:00:00","CloseAt":"2022/06/03 5:59:59","IsLocal":false},
+              {"ReleaseLabel":"release.event_ranking_202205_1","OpenAt":"2022/05/01 6:00:00","CloseAt":"","IsLocal":false},
+              {"ReleaseLabel":"release.event_never","OpenAt":"","CloseAt":"","IsLocal":false},
+              {"ReleaseLabel":"release.initial","OpenAt":"2021/11/24 6:00:00","CloseAt":"","IsLocal":false}
+            ]
+            """);
+
+        When("I list the events of a provider 236 weeks back");
+        var schedule = new MasterDataProvider(new MasterDataOptions { Directory = _directory }, GameCalendar.WeeksBack(236)).EventSchedule();
+
+        Then("I expect the ranked event then the story event under its first episode, at their own dates");
+        schedule.Should().Equal(
+            new EventScheduleMasterInfo(200000032001, "release.event_ranking_202205_1", new DateTimeOffset(2022, 5, 1, 6, 0, 0, TimeSpan.Zero), null),
+            new EventScheduleMasterInfo(
+                200000040001, "release.event_scenario_1", new DateTimeOffset(2022, 5, 20, 6, 0, 0, TimeSpan.Zero), new DateTimeOffset(2022, 6, 3, 5, 59, 59, TimeSpan.Zero)));
     }
 
     private void WriteTable(string table, string json) => File.WriteAllText(Path.Combine(_directory, $"{table}.json"), json);

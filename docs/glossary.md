@@ -39,11 +39,11 @@ They follow the game client's own names.
 | **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one for every element |
 | **Balance** | Inventories | The total a player has of one item or point. Responses to the client carry balances, not the amount that was just gained |
 | **Wallet** | Inventories | A player's gems, items and points, and the rules for spending them: it refuses what the player can't pay before taking anything |
-| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar, memory gem case, mission log, abyss log and tutorial log |
+| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar, memory gem case, mission log, abyss log, episode ticket book, ranking log and tutorial log |
 | **Tutorial log** | Tutorials | A player's completed tutorials. It only grows: completing tutorials adds the new ids and reports which were new |
 | **Armory** | Equipments | A player's equipment pieces and the next piece number, with the rules for locking, upgrading, resetting and selling a piece |
 | **Roster** | Characters | A player's characters (the three starters' progress and the others), the next character number, kept weapons and mana boards, with the rules for experience, serums, weapon changes and panels |
-| **Party book** | Parties | A player's seven parties, five co-op parties and support party, the selected party and co-op party, and the rule for recommending a party |
+| **Party book** | Parties | A player's seven parties, five co-op parties, support party and ranking parties, the selected party and co-op party, and the rule for recommending a party |
 | **Quest log** | Quests | A player's quest records, the battle in progress and the drops last paid, with the rules for drops, treasure chests and missions |
 | **Stamina bars** | Staminas | A player's normal and event stamina, with the rules for regeneration, charging a quest, refills and the rank-up refill |
 | **Gift box** | Gifts | A player's gifts and box extensions, with the rules for receiving gifts, extending a box and holding a character when the box is full |
@@ -73,5 +73,15 @@ They follow the game client's own names.
 | **Checkpoint** | Abysses | The last floor of a section, every tenth floor. Clearing it pays its floor reward and clears the use counts, and the try goes on into the next section. Retreating goes back to the last checkpoint |
 | **Section** | Abysses | Ten floors of an abyss, ending at a checkpoint. The client shows one section at a time |
 | **Quest stage** | Abysses | The stage of a floor a try has reached, counted from 1. A lost try keeps it, so the next try goes on from there |
+| **Game calendar** | Shared kernel | The date the game is shown: today, or a whole number of weeks earlier so old events open again. Only what goes to and from the game moves; stored times stay real |
+| **Event** | Events | A quest episode that is open for a while, by master event id. Every event in the game's data is a ranked event |
+| **Play limit** | Quests | How many times an episode can be won before it resets: daily, weekly or never. Most episodes have none |
+| **Episode ticket** | Quests | A player's count of wins of a limited episode in the current day or week. The client calls it a quest episode ticket |
+| **Episode ticket book** | Quests | A player's episode tickets, with the rules for refusing a start when no tries are left and using a try on a win |
+| **Ranked event** | Rankings | An event whose quest is scored. Players are ranked by their best score, and rank rewards are paid once the results are out |
+| **Ranking party** | Parties | A party used only for one ranked event's quest: seven for each, always three slots. A half party has no subs |
+| **Ranking run** | Rankings | One scored finish of a ranked quest: the score, the clear time, when it was set, and the party that set it |
+| **Ranking log** | Rankings | A player's record of each ranked event: the best run, the players reported, and whether the rank reward was paid |
+| **Ranking board** | Rankings | Every player's best run in one ranked event, highest score first, an earlier run first on a tie |
 | **Lottery** | Gacha (planned) | A gacha banner. A draw picks rewards by the lottery's rate groups |
 | **Request record** | Operations | One logged client request: time, method, path, status, duration and player id |

@@ -1,4 +1,3 @@
-using Gareth.Domain.Inventories;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
@@ -9,11 +8,6 @@ public sealed class StaminaBars(StaminaGauge? normal, StaminaGauge? @event)
     public const int StarterStamina = 50;
 
     private const int DefaultRecoverySeconds = 300;
-    private const string RecoveryTimeDefine = "STAMINA_RECOVERY_TIME";
-    private const string EventRecoveryTimeDefine = "EVENT_STAMINA_RECOVERY_TIME";
-    private const string RecoveryAmountDefine = "STAMINA_RECOVERY_AMOUNT";
-    private const string MaxRecoveryCountDefine = "STAMINA_MAX_RECOVERY_COUNT";
-    private const string EventMaxRecoveryCountDefine = "EVENT_STAMINA_MAX_RECOVERY_COUNT";
 
     public static StaminaBars Full => new(null, null);
 
@@ -21,10 +15,10 @@ public sealed class StaminaBars(StaminaGauge? normal, StaminaGauge? @event)
 
     public StaminaGauge? Event { get; private set; } = @event;
 
-    public Stamina StatusOf(bool isEvent, int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+    internal Stamina StatusOf(bool isEvent, int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
         GaugeAt(isEvent, rankLevel, region, masterDataProvider, now).ToStamina(MaxOf(isEvent, rankLevel, masterDataProvider));
 
-    public int GemPriceOfNextRefill(bool isEvent, int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    internal int GemPriceOfNextRefill(bool isEvent, int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var gauge = GaugeAt(isEvent, rankLevel, region, masterDataProvider, now);
         var price = masterDataProvider.StaminaGemPriceOf(StaminaTypeOf(isEvent), gauge.RecoveryCountByGem + 1);
@@ -35,19 +29,19 @@ public sealed class StaminaBars(StaminaGauge? normal, StaminaGauge? @event)
                 GameErrorType.StaminaRecoveryInvalid, $"The player has used gems {gauge.RecoveryCountByGem} times today, the most there are prices for.");
     }
 
-    public void RefillWithGems(bool isEvent, int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    internal void RefillWithGems(bool isEvent, int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var gauge = GaugeAt(isEvent, rankLevel, region, masterDataProvider, now);
         Store(isEvent, gauge with
         {
-            Quantity = Math.Min(gauge.Quantity + (int)masterDataProvider.DefineValueOf(RecoveryAmountDefine), CeilingOf(isEvent, masterDataProvider)),
+            Quantity = Math.Min(gauge.Quantity + (int)masterDataProvider.DefineValueOf(Defines.StaminaRecoveryAmount), CeilingOf(isEvent, masterDataProvider)),
             RecoveryCountByGem = gauge.RecoveryCountByGem + 1,
             LastUpdatedAt = now,
             LastRecoveredAt = now,
         });
     }
 
-    public StaminaItemMasterInfo ItemForRefill(
+    internal StaminaItemMasterInfo ItemForRefill(
         StaminaRecovery recovery, int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var gauge = GaugeAt(recovery.IsEvent, rankLevel, region, masterDataProvider, now);
@@ -62,7 +56,7 @@ public sealed class StaminaBars(StaminaGauge? normal, StaminaGauge? @event)
                 $"Item {recovery.MasterItemId} cannot be used {recovery.Quantity} times on stamina {gauge.Quantity} of {maxQuantity}.");
     }
 
-    public void RefillWithItems(
+    internal void RefillWithItems(
         StaminaRecovery recovery, StaminaItemMasterInfo item, int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var gauge = GaugeAt(recovery.IsEvent, rankLevel, region, masterDataProvider, now);
@@ -75,7 +69,7 @@ public sealed class StaminaBars(StaminaGauge? normal, StaminaGauge? @event)
         });
     }
 
-    public void Charge(QuestChapterMasterInfo chapter, int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    internal void Charge(QuestChapterMasterInfo chapter, int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         if (chapter.ConsumeStamina <= 0)
         {
@@ -103,7 +97,7 @@ public sealed class StaminaBars(StaminaGauge? normal, StaminaGauge? @event)
         Store(chapter.UsesEventStamina, gauge with { Quantity = gauge.Quantity - cost });
     }
 
-    public void Refill(int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    internal void Refill(int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         foreach (var isEvent in new[] { false, true })
         {
@@ -119,14 +113,14 @@ public sealed class StaminaBars(StaminaGauge? normal, StaminaGauge? @event)
         masterDataProvider.MaxStaminaOf(rankLevel, isEvent) is > 0 and var maxQuantity ? maxQuantity : StarterStamina;
 
     private static int CeilingOf(bool isEvent, IMasterDataProvider masterDataProvider) =>
-        masterDataProvider.DefineValueOf(isEvent ? EventMaxRecoveryCountDefine : MaxRecoveryCountDefine) is > 0 and var ceiling
+        masterDataProvider.DefineValueOf(isEvent ? Defines.EventStaminaMaxRecoveryCount : Defines.StaminaMaxRecoveryCount) is > 0 and var ceiling
             ? (int)ceiling
             : int.MaxValue;
 
     private StaminaGauge GaugeAt(bool isEvent, int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var maxQuantity = MaxOf(isEvent, rankLevel, masterDataProvider);
-        var seconds = masterDataProvider.DefineValueOf(isEvent ? EventRecoveryTimeDefine : RecoveryTimeDefine);
+        var seconds = masterDataProvider.DefineValueOf(isEvent ? Defines.EventStaminaRecoveryTime : Defines.StaminaRecoveryTime);
 
         return ((isEvent ? Event : Normal) ?? StaminaGauge.Full(maxQuantity, now))
             .SettledAt(now, maxQuantity, seconds > 0 ? (int)seconds : DefaultRecoverySeconds, region);

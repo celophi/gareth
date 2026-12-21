@@ -3,7 +3,6 @@ using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Infrastructure.Providers.Signing;
 using static Gareth.Api.Tests.Common.TestMemoryGemMasterData;
 
 namespace Gareth.Api.Tests.Behavioral.MemoryGems;
@@ -16,8 +15,6 @@ public class MemoryGemRefineSpecification : IClassFixture<WebApplicationFactoryF
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel _player = new()
     {
@@ -38,10 +35,8 @@ public class MemoryGemRefineSpecification : IClassFixture<WebApplicationFactoryF
 
     public MemoryGemRefineSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
@@ -53,15 +48,7 @@ public class MemoryGemRefineSpecification : IClassFixture<WebApplicationFactoryF
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpMemoryGems();
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -75,7 +62,7 @@ public class MemoryGemRefineSpecification : IClassFixture<WebApplicationFactoryF
         Then("I expect 48 exp at level 2, 7 seeds left and 952 lucre");
         await response.ShouldBeOkWithGameResponseAsync(new MemoryGemRefineResponseViewModel(
             0,
-            new MemoryGemStructViewModel(MemoryGemId, EpisodeGemId, 48, 2, 0, string.Empty, false, Defaults.RegisteredAtUnixSeconds),
+            new MemoryGemStructViewModel(MemoryGemId, EpisodeGemId, 48, 2, 0, string.Empty, false, Defaults.RegisteredAtGameTime),
             [new ItemStructViewModel(SeedId, 7)],
             new PointStructViewModel(LucreId, 952),
             0,
@@ -95,7 +82,7 @@ public class MemoryGemRefineSpecification : IClassFixture<WebApplicationFactoryF
 
         Then("I expect level 4 with 150 exp, for 30 lucre at level 3 and 100 at level 4");
         var body = await response.ReadGameContentAsAsync<MemoryGemRefineResponseViewModel>();
-        body.MemoryGem.Should().Be(new MemoryGemStructViewModel(MemoryGemId, EpisodeGemId, 150, 4, 1, string.Empty, false, Defaults.RegisteredAtUnixSeconds));
+        body.MemoryGem.Should().Be(new MemoryGemStructViewModel(MemoryGemId, EpisodeGemId, 150, 4, 1, string.Empty, false, Defaults.RegisteredAtGameTime));
         body.Point.Should().Be(new PointStructViewModel(LucreId, 870));
     }
 
@@ -111,7 +98,7 @@ public class MemoryGemRefineSpecification : IClassFixture<WebApplicationFactoryF
 
         Then("I expect level 4 with 100 exp, the leaf used and 30 lucre taken");
         var body = await response.ReadGameContentAsAsync<MemoryGemRefineResponseViewModel>();
-        body.MemoryGem.Should().Be(new MemoryGemStructViewModel(MemoryGemId, EpisodeGemId, 100, 4, 0, string.Empty, false, Defaults.RegisteredAtUnixSeconds));
+        body.MemoryGem.Should().Be(new MemoryGemStructViewModel(MemoryGemId, EpisodeGemId, 100, 4, 0, string.Empty, false, Defaults.RegisteredAtGameTime));
         body.Items.Should().Equal(new ItemStructViewModel(LeafId, 1));
         body.Point.Should().Be(new PointStructViewModel(LucreId, 970));
     }

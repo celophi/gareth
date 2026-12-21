@@ -30,6 +30,6 @@ public class ServerAddressTests
         var parse = () => ServerAddress.Parse(value);
 
         Then("I expect an error that says why");
-        parse.Should().Throw<PatchException>().Which.Message.Should().Contain(expectedMessage);
+        parse.Should().Throw<OperatorException>().Which.Message.Should().Contain(expectedMessage);
     }
 }

@@ -1,13 +1,11 @@
-using Gareth.Api.Abysses;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Abysses;
 
-public class AbyssSpecification : IClassFixture<WebApplicationFactoryFixture>
+public partial class AbyssSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
     private const long AbyssId = 900100000002;
     private const long EpisodeId = 200000041010;
@@ -18,8 +16,6 @@ public class AbyssSpecification : IClassFixture<WebApplicationFactoryFixture>
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel _player = new()
     {
@@ -32,10 +28,8 @@ public class AbyssSpecification : IClassFixture<WebApplicationFactoryFixture>
 
     public AbyssSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
@@ -48,15 +42,7 @@ public class AbyssSpecification : IClassFixture<WebApplicationFactoryFixture>
             .Setup(a => a.AbyssRecoveryPriceOf(It.IsAny<int>()))
             .Returns((int sortOrder) => sortOrder * 100);
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -108,73 +94,6 @@ public class AbyssSpecification : IClassFixture<WebApplicationFactoryFixture>
         Then("I expect the abyss not found");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "AbyssNotFound", "This abyss does not exist or is not open.", "Abyss 900199999999 doesn't exist or isn't open.");
-    }
-
-    [Fact(DisplayName = "Abyss giveup should send the run back at the last checkpoint with the allies freed")]
-    public async Task Test4()
-    {
-        Given("a run past floor 10 with an ally used");
-        _player = _player with
-        {
-            Abysses =
-            [
-                Abyss() with
-                {
-                    IsChallenging = true,
-                    IsSectionStarted = true,
-                    ClearedSectionQuestNumber = 1,
-                    MaxMasterQuestChapterId = Floor12Id,
-                    CursorMasterQuestChapterId = Floor12Id,
-                    CheckpointMasterQuestChapterId = Floor10Id,
-                    StartedAt = Defaults.UtcNowUnixSeconds,
-                    ChallengeCount = 1,
-                    LastChallengedAt = Defaults.UtcNowUnixSeconds,
-                    Characters = [new() { CharacterId = "c00000001", MasterCharacterId = 600210204001, UseCount = 1 }],
-                },
-            ],
-        };
-
-        When("I retreat");
-        var response = await PostAsync("/api/abyss/giveup");
-
-        Then("I expect the run over at floor 10 and no allies in use");
-        await response.ShouldBeOkWithGameResponseAsync(new AbyssGiveupResponseViewModel(
-            0,
-            new AbyssStructViewModel(AbyssId, false, false, 1, 0, 1, Floor12Id, Floor10Id, (int)Defaults.UtcNowUnixSeconds),
-            []));
-    }
-
-    [Fact(DisplayName = "Abyss recovery should sell one try at the first price when the game sends no quantity")]
-    public async Task Test5()
-    {
-        Given("both tries used today");
-        _player = _player with { Abysses = [Abyss() with { ChallengeCount = 2, LastChallengedAt = Defaults.UtcNowUnixSeconds }] };
-
-        When("I buy a try, as the game does, with a quantity of zero");
-        var response = await PostAsync("/api/abyss/recovery");
-
-        Then("I expect one try bought for 100 gems");
-        await response.ShouldBeOkWithGameResponseAsync(new AbyssRecoveryResponseViewModel(
-            0,
-            new AbyssTicketStructViewModel(AbyssId, 2, 1, 1, Defaults.UtcNowUnixSeconds, Defaults.UtcNowUnixSeconds),
-            new GemStructViewModel(0, 900)));
-    }
-
-    [Fact(DisplayName = "Abyss recovery should refuse a try past the daily limit")]
-    public async Task Test6()
-    {
-        Given("five tries bought today");
-        _player = _player with
-        {
-            Abysses = [Abyss() with { RecoveryChallengeCount = 5, DailyRecoveryChallengeCount = 5, LastRecoveredAt = Defaults.UtcNowUnixSeconds }],
-        };
-
-        When("I buy another");
-        var response = await PostAsync("/api/abyss/recovery");
-
-        Then("I expect the limit error");
-        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
-            "AbyssRecoveryLimit", "No more tries can be bought for this abyss today.", $"1 more tries would pass today's limit of 5 for abyss {AbyssId}.");
     }
 
     #region Helpers

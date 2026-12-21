@@ -1,0 +1,107 @@
+using Gareth.Domain.Gifts;
+using Gareth.Domain.Players;
+using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
+
+namespace Gareth.Domain.Tests.Gifts;
+
+public class PlayerGiftsTests
+{
+    private const long TraderCharacterId = 600200001001;
+    private const long TraderRewardGroupId = 420034000100;
+
+    private readonly Player _player = Player.Enroll(AccountNumber.From(Defaults.AccountNumber), Defaults.RegisteredAt);
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new() { DefaultValueProvider = EmptyListDefaultValueProvider.Instance };
+
+    private long _characterLimit = 3;
+
+    public PlayerGiftsTests()
+    {
+        _masterDataProviderMock
+            .Setup(a => a.DefineValueOf(It.IsAny<string>()))
+            .Returns((string name) => name switch
+            {
+                "CHARACTER_MAX_POSSESSION_COUNT_DEFAULT" => _characterLimit,
+                "GIFT_OVER_POSSESSION_REASON_ID" => 430000000001,
+                "MEMORY_GEM_MAX_POSSESSION_COUNT_DEFAULT" or "EQUIPMENT_MAX_POSSESSION_COUNT_DEFAULT" => 250,
+                "MEMORY_GEM_MAX_POSSESSION_COUNT" or "EQUIPMENT_MAX_POSSESSION_COUNT" => 350,
+                "MEMORY_GEM_EXTEND_POSSESSION_COUNT" or "EQUIPMENT_EXTEND_POSSESSION_COUNT" => 5,
+                _ => 0,
+            });
+        _masterDataProviderMock
+            .Setup(a => a.GetCharacter(It.IsAny<long>()))
+            .Returns((long masterCharacterId) => new CharacterMasterInfo(masterCharacterId, 4, 3201000099));
+        _masterDataProviderMock
+            .Setup(a => a.QuestRewardsOf(TraderRewardGroupId))
+            .Returns([new QuestRewardMasterInfo(415034010001, TraderRewardGroupId, (RewardType)3, TraderCharacterId, 1)]);
+    }
+
+    [Theory(DisplayName = "Player should extend the box of ")]
+    [InlineData("memory gems", Player.MemoryGemExtendsType, 1, 0)]
+    [InlineData("equipment", Player.EquipmentExtendsType, 0, 1)]
+    public void Test1(string _, int extendsType, int expectedMemoryGems, int expectedEquipments)
+    {
+        When("the player extends the box, at no gem cost in this data");
+        _player.ExtendPossession(extendsType, _masterDataProviderMock.Object);
+
+        Then("I expect one extension of that box only");
+        _player.Extensions.Should().Be(new PossessionExtensions(0, expectedMemoryGems, expectedEquipments));
+    }
+
+    [Fact(DisplayName = "Player should send a traded character to the gift box when the character box is full")]
+    public void Test2()
+    {
+        When("the player trades for two copies of a character with a full box");
+        var outcome = _player.Exchange(
+            new ExchangeItemMasterInfo(42030001001, ExchangeItemMasterInfo.PointConsumeType, 401010001, 0, TraderRewardGroupId, 0, 0, 0),
+            2,
+            _masterDataProviderMock.Object,
+            Defaults.UtcNow);
+
+        Then("I expect two gifts with their own ids and no character granted");
+        outcome.GrantedCharacters.Should().BeEmpty();
+        outcome.Gifts.Should().Equal(
+            new GiftRecord("g00000001", RewardType.Character, TraderCharacterId, 1, 430000000001, Defaults.UtcNow),
+            new GiftRecord("g00000002", RewardType.Character, TraderCharacterId, 1, 430000000001, Defaults.UtcNow));
+        _player.UnreceivedGifts.Should().HaveCount(2);
+    }
+
+    [Fact(DisplayName = "Player should keep every character when the game data sets no box limit")]
+    public void Test3()
+    {
+        Given("no box limit in the game data");
+        _characterLimit = 0;
+
+        When("the player trades for a character");
+        var outcome = _player.Exchange(
+            new ExchangeItemMasterInfo(42030001001, ExchangeItemMasterInfo.PointConsumeType, 401010001, 0, TraderRewardGroupId, 0, 0, 0),
+            1,
+            _masterDataProviderMock.Object,
+            Defaults.UtcNow);
+
+        Then("I expect the character granted and no gift");
+        outcome.GrantedCharacters.Should().ContainSingle();
+        outcome.Gifts.Should().BeEmpty();
+        _player.CharacterLimit(_masterDataProviderMock.Object).Should().Be(int.MaxValue);
+    }
+
+    [Fact(DisplayName = "Player should receive a character gift once the box has room, and receive a gift only once in one request")]
+    public void Test4()
+    {
+        Given("a character gift sent while the box was full, and a box extended by five");
+        _player.Exchange(
+            new ExchangeItemMasterInfo(42030001001, ExchangeItemMasterInfo.PointConsumeType, 401010001, 0, TraderRewardGroupId, 0, 0, 0),
+            1,
+            _masterDataProviderMock.Object,
+            Defaults.UtcNow);
+        _characterLimit = 4;
+
+        When("the player receives the gift, naming it twice");
+        var receipt = _player.ReceiveGifts(["g00000001", "g00000001"], _masterDataProviderMock.Object, Defaults.UtcNow.AddHours(1));
+
+        Then("I expect the character granted once and the gift received");
+        receipt.Rewards.Characters.Should().ContainSingle(character => character.MasterCharacterId == TraderCharacterId);
+        receipt.ReceivedGifts.Should().ContainSingle().Which.ReceivedAt.Should().Be(Defaults.UtcNow.AddHours(1));
+        _player.UnreceivedGifts.Should().BeEmpty();
+    }
+}

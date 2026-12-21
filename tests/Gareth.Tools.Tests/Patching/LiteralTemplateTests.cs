@@ -40,7 +40,7 @@ public class LiteralTemplateTests
         var make = () => new LiteralTemplate("key", SyntheticApk.StockKey, LiteralTarget.ResponseKey, "The key.").For(settings);
 
         Then("I expect an error that says to use keygen");
-        make.Should().Throw<PatchException>().WithMessage("*must be RSA-1024*Make one with keygen.");
+        make.Should().Throw<OperatorException>().WithMessage("*must be RSA-1024*Make one with keygen.");
     }
 
     [Fact(DisplayName = "Literal template should refuse a server address when it is longer than the literal it replaces")]
@@ -50,7 +50,7 @@ public class LiteralTemplateTests
         var make = () => new LiteralTemplate("short", "https://a.b/", LiteralTarget.Server, "Short.").For(Settings);
 
         Then("I expect an error that names both");
-        make.Should().Throw<PatchException>().WithMessage("'http://10.0.0.2:8899' is longer than the address it replaces, 'https://a.b/'.");
+        make.Should().Throw<OperatorException>().WithMessage("'http://10.0.0.2:8899' is longer than the address it replaces, 'https://a.b/'.");
     }
 
     [Theory(DisplayName = "Literal template should tag the game API address with its region ")]

@@ -1,19 +1,20 @@
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.Players;
 
 namespace Gareth.Application.Equipments;
 
 public interface IEquipmentService
 {
-    Task<EquipmentChange> EquipAsync(string? userId, string characterId, IReadOnlyCollection<string> equipmentIds);
+    Task<EquipmentChange> EquipAsync(UserId userId, string characterId, IReadOnlyCollection<string> equipmentIds);
 
-    Task<EquipmentChange> SetWearersAsync(string? userId, IReadOnlyDictionary<string, string> characterIdsByEquipmentId);
+    Task<EquipmentChange> SetWearersAsync(UserId userId, IReadOnlyDictionary<string, string> characterIdsByEquipmentId);
 
-    Task<EquipmentRecord> SetLockAsync(string? userId, string equipmentId, bool isLocked);
+    Task<EquipmentRecord> SetLockAsync(UserId userId, string equipmentId, bool isLocked);
 
-    Task<EquipmentUpgrade> UpgradeAsync(string? userId, string equipmentId, IReadOnlyCollection<Balance> stones);
+    Task<EquipmentUpgrade> UpgradeAsync(UserId userId, string equipmentId, IReadOnlyCollection<Balance> stones);
 
-    Task<EquipmentSale> SellAsync(string? userId, IReadOnlyCollection<string> equipmentIds);
+    Task<EquipmentSale> SellAsync(UserId userId, IReadOnlyCollection<string> equipmentIds);
 
-    Task<EquipmentReset> ResetAsync(string? userId, string equipmentId);
+    Task<EquipmentReset> ResetAsync(UserId userId, string equipmentId);
 }

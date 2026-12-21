@@ -10,7 +10,8 @@ public sealed class PartyBook(
     int selectedPartyId,
     IReadOnlyList<MultiParty>? multiParties = null,
     int selectedMultiPartyId = PartyBook.StarterPartyId,
-    IReadOnlyList<SupportPartySlot>? supportSlots = null)
+    IReadOnlyList<SupportPartySlot>? supportSlots = null,
+    IReadOnlyList<RankingParty>? rankingParties = null)
 {
     public const int MaxCount = 7;
     public const int SlotCount = 3;
@@ -23,6 +24,7 @@ public sealed class PartyBook(
     private List<Party>? _parties = parties is null ? null : [.. parties];
     private List<MultiParty>? _multiParties = multiParties is null ? null : [.. multiParties];
     private List<SupportPartySlot>? _supportSlots = supportSlots is null ? null : [.. supportSlots];
+    private List<RankingParty> _rankingParties = [.. rankingParties ?? []];
 
     public static PartyBook Starter => new(null, StarterPartyId);
 
@@ -32,34 +34,100 @@ public sealed class PartyBook(
 
     public IReadOnlyList<SupportPartySlot>? SupportSlots => _supportSlots;
 
+    public IReadOnlyList<RankingParty> RankingParties => _rankingParties;
+
     public int SelectedPartyId { get; private set; } = selectedPartyId;
 
     public int SelectedMultiPartyId { get; private set; } = selectedMultiPartyId;
 
-    public IReadOnlyList<Party> PartiesOrStarter() => _parties is { Count: > 0 } ? _parties : StarterParties();
+    internal IReadOnlyList<Party> PartiesOrStarter() => _parties is { Count: > 0 } ? _parties : StarterParties();
 
-    public IReadOnlyList<MultiParty> MultiPartiesOrStarter() => _multiParties is { Count: > 0 } ? _multiParties : StarterMultiParties();
+    internal IReadOnlyList<MultiParty> MultiPartiesOrStarter() => _multiParties is { Count: > 0 } ? _multiParties : StarterMultiParties();
 
-    public IReadOnlyList<SupportPartySlot> SupportSlotsOrStarter() =>
+    internal IReadOnlyList<SupportPartySlot> SupportSlotsOrStarter() =>
         _supportSlots is { Count: > 0 } ? _supportSlots : StarterSupportSlots();
 
-    public IReadOnlyList<QuestPartyMember> Members(IReadOnlyList<CharacterRecord> characters)
+    internal IReadOnlyList<QuestPartyMember> Members(IReadOnlyList<CharacterRecord> characters)
     {
         var party = PartiesOrStarter().FirstOrDefault(p => p.PartyId == SelectedPartyId) ?? PartiesOrStarter()[0];
 
-        QuestPartyMember Member(string? characterId) =>
-            characters.FirstOrDefault(c => !string.IsNullOrEmpty(characterId) && c.CharacterId == characterId) is { } c
-                ? new QuestPartyMember(c.CharacterId, c.MasterCharacterId, c.Exp, c.Rarity, c.Level)
-                : QuestPartyMember.Empty;
+        return MembersOf(party.Slots, SlotCount, characters);
+    }
+
+    internal IReadOnlyList<RankingParty> RankingPartiesOf(EventMasterInfo rankingEvent)
+    {
+        var stored = _rankingParties.Where(party => party.MasterQuestEpisodeId == rankingEvent.MasterQuestEpisodeId).ToList();
 
         return [
-            .. Enumerable.Range(0, SlotCount)
-                .Select(index => index < party.Slots.Count ? party.Slots[index] : null)
-                .SelectMany(slot => new[] { Member(slot?.MainCharacterId), Member(slot?.SubCharacterId) }),
+            .. StarterRankingParties(rankingEvent, selects: !stored.Any(party => party.IsSelected))
+                .Select(starter => stored.FirstOrDefault(party => party.PartyId == starter.PartyId) is { } party
+                    ? party with { Slots = SlotsOf(party.Slots, rankingEvent) }
+                    : starter),
         ];
     }
 
-    public void Set(IReadOnlyList<Party> parties, int? selectedPartyId)
+    internal RankingParty SelectedRankingParty(EventMasterInfo rankingEvent)
+    {
+        var parties = RankingPartiesOf(rankingEvent);
+
+        return parties.FirstOrDefault(party => party.IsSelected) ?? parties[0];
+    }
+
+    internal IReadOnlyList<QuestPartyMember> RankingMembers(EventMasterInfo rankingEvent, IReadOnlyList<CharacterRecord> characters) =>
+        MembersOf(SelectedRankingParty(rankingEvent).Slots, SlotCount, characters);
+
+    internal IReadOnlyList<RankingParty> SetRanking(IReadOnlyList<RankingParty> parties, Func<long, EventMasterInfo?> rankingEventOf)
+    {
+        List<RankingParty> changed = [];
+        foreach (var group in parties.GroupBy(party => party.MasterQuestEpisodeId))
+        {
+            var rankingEvent = rankingEventOf(group.Key)
+                ?? throw new GameException(GameErrorType.PartyNotFound, $"Episode {group.Key} has no ranking parties.");
+            var merged = RankingPartiesOf(rankingEvent).ToDictionary(party => party.PartyId);
+            var incoming = group.Where(party => merged.ContainsKey(party.PartyId)).ToList();
+            var selectedId = incoming.LastOrDefault(party => party.IsSelected)?.PartyId
+                ?? merged.Values.FirstOrDefault(party => party.IsSelected)?.PartyId
+                ?? StarterPartyId;
+            foreach (var party in incoming)
+            {
+                merged[party.PartyId] = party with { Slots = SlotsOf(party.Slots, rankingEvent) };
+            }
+
+            var saved = merged.Values
+                .Select(party => party with { IsSelected = party.PartyId == selectedId })
+                .OrderBy(party => party.PartyId)
+                .ToList();
+            _rankingParties = [.. _rankingParties.Where(party => party.MasterQuestEpisodeId != group.Key), .. saved];
+            changed.AddRange(saved);
+        }
+
+        return changed;
+    }
+
+    internal RankingParty RecommendRanking(
+        EventMasterInfo rankingEvent,
+        int partyId,
+        int attributeType,
+        IReadOnlyList<CharacterRecord> characters,
+        IMasterDataProvider masterDataProvider)
+    {
+        var picks = Strongest(attributeType, characters, masterDataProvider, rankingEvent.IsFullParty ? SlotCount * 2 : SlotCount);
+        var current = RankingPartiesOf(rankingEvent).FirstOrDefault(party => party.PartyId == partyId)
+            ?? throw new GameException(GameErrorType.PartyNotFound, $"Ranking party {partyId} doesn't exist.");
+
+        string IdAt(int index) => index < picks.Count ? picks[index].CharacterId : string.Empty;
+
+        var party = current with
+        {
+            Slots = [.. Enumerable.Range(0, SlotCount).Select(slot => new PartySlot(IdAt(slot), IdAt(slot + SlotCount), 0, 0))],
+            Score = 0,
+        };
+        SetRanking([party], _ => rankingEvent);
+
+        return RankingPartiesOf(rankingEvent).First(saved => saved.PartyId == partyId);
+    }
+
+    internal void Set(IReadOnlyList<Party> parties, int? selectedPartyId)
     {
         var merged = PartiesOrStarter().ToDictionary(party => party.PartyId);
         foreach (var party in parties)
@@ -75,7 +143,7 @@ public sealed class PartyBook(
         }
     }
 
-    public void SetMulti(IReadOnlyList<MultiParty> parties, int? selectedPartyId)
+    internal void SetMulti(IReadOnlyList<MultiParty> parties, int? selectedPartyId)
     {
         var merged = MultiPartiesOrStarter().ToDictionary(party => party.PartyId);
         foreach (var party in parties.Where(party => party.PartyId is > 0 and <= MultiMaxCount))
@@ -91,7 +159,7 @@ public sealed class PartyBook(
         }
     }
 
-    public void SetSupport(IReadOnlyList<SupportPartySlot> slots)
+    internal void SetSupport(IReadOnlyList<SupportPartySlot> slots)
     {
         var merged = SupportSlotsOrStarter().ToDictionary(slot => slot.Attribute);
         foreach (var slot in slots.Where(slot => merged.ContainsKey(slot.Attribute) && !string.IsNullOrEmpty(slot.CharacterId)))
@@ -102,7 +170,7 @@ public sealed class PartyBook(
         _supportSlots = [.. merged.Values.OrderBy(slot => slot.Attribute)];
     }
 
-    public RecommendedParty Recommend(
+    internal RecommendedParty Recommend(
         int partyId, int attributeType, IReadOnlyList<CharacterRecord> characters, IMasterDataProvider masterDataProvider)
     {
         var picks = Strongest(attributeType, characters, masterDataProvider, SlotCount * 2);
@@ -121,7 +189,7 @@ public sealed class PartyBook(
         return new RecommendedParty(party, picks);
     }
 
-    public MultiParty RecommendMulti(
+    internal MultiParty RecommendMulti(
         int partyId, int attributeType, IReadOnlyList<CharacterRecord> characters, IMasterDataProvider masterDataProvider)
     {
         var picks = Strongest(attributeType, characters, masterDataProvider, MultiSlotCount);
@@ -158,6 +226,44 @@ public sealed class PartyBook(
                 .Select(pair => pair.Character),
         ];
     }
+
+    private static IReadOnlyList<PartySlot> SlotsOf(IReadOnlyList<PartySlot> slots, EventMasterInfo rankingEvent) =>
+        [
+            .. Enumerable.Range(0, SlotCount)
+                .Select(index => index < slots.Count ? slots[index] : new PartySlot(string.Empty, string.Empty, 0, 0))
+                .Select(slot => rankingEvent.IsFullParty ? slot : slot with { SubCharacterId = string.Empty, SubScore = 0 }),
+        ];
+
+    private static IReadOnlyList<QuestPartyMember> MembersOf(
+        IReadOnlyList<PartySlot> slots, int slotCount, IReadOnlyList<CharacterRecord> characters)
+    {
+        QuestPartyMember Member(string? characterId) =>
+            characters.FirstOrDefault(c => !string.IsNullOrEmpty(characterId) && c.CharacterId == characterId) is { } c
+                ? new QuestPartyMember(c.CharacterId, c.MasterCharacterId, c.Exp, c.Rarity, c.Level)
+                : QuestPartyMember.Empty;
+
+        return [
+            .. Enumerable.Range(0, slotCount)
+                .Select(index => index < slots.Count ? slots[index] : null)
+                .SelectMany(slot => new[] { Member(slot?.MainCharacterId), Member(slot?.SubCharacterId) }),
+        ];
+    }
+
+    private static IReadOnlyList<RankingParty> StarterRankingParties(EventMasterInfo rankingEvent, bool selects) =>
+        [
+            .. Enumerable.Range(1, MaxCount).Select(partyId => new RankingParty(
+                rankingEvent.MasterQuestEpisodeId,
+                partyId,
+                [
+                    .. Enumerable.Range(0, SlotCount)
+                        .Select(slot => new PartySlot(slot == 0 ? StarterRoster.AvatarCharacterId : string.Empty, string.Empty, 0, 0)),
+                ],
+                [],
+                0,
+                0,
+                selects && partyId == StarterPartyId,
+                0)),
+        ];
 
     private static IReadOnlyList<Party> StarterParties() =>
         Enumerable.Range(1, MaxCount)

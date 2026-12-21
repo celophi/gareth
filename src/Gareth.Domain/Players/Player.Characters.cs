@@ -2,6 +2,7 @@ using Gareth.Domain.Characters;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
+using Gareth.Domain.Quests;
 
 namespace Gareth.Domain.Players;
 
@@ -24,10 +25,9 @@ public sealed partial class Player
                 MissionTypes.RefineCharacterWithItem, group.Sum(tome => tome.Quantity), mission => mission.ConditionA == group.Key)),
         ];
 
-        return new CharacterRefine(this, CharacterOf(characterId), [.. tomes.Select(tome => tome.MasterId).Distinct().Select(Items.Of)])
-        {
-            Missions = TrackMissions(counts, masterDataProvider, now),
-        };
+        RecordMissions(counts);
+
+        return new CharacterRefine(ViewOf(CharacterOf(characterId)), [.. tomes.Select(tome => tome.MasterId).Distinct().Select(Items.Of)]);
     }
 
     public CharacterRefine RefineCharacterStatus(string characterId, IReadOnlyList<Balance> serums, IMasterDataProvider masterDataProvider)
@@ -38,13 +38,14 @@ public sealed partial class Player
         _wallet.SpendItems(serums);
         _roster.SetStatusItems(character, statusItems);
 
-        return new CharacterRefine(this, CharacterOf(characterId), [.. serums.Select(serum => serum.MasterId).Distinct().Select(Items.Of)]);
+        return new CharacterRefine(ViewOf(CharacterOf(characterId)), [.. serums.Select(serum => serum.MasterId).Distinct().Select(Items.Of)]);
     }
 
-    private IReadOnlyList<CharacterRecord> GrowParty(int exp, IMasterDataProvider masterDataProvider)
+    private IReadOnlyList<CharacterRecord> GrowParty(
+        IReadOnlyList<QuestPartyMember> members, int exp, IMasterDataProvider masterDataProvider)
     {
         List<string> characterIds =
-            [.. PartyCharacters().Select(member => member.CharacterId).Where(characterId => !string.IsNullOrEmpty(characterId)).Distinct()];
+            [.. members.Select(member => member.CharacterId).Where(characterId => !string.IsNullOrEmpty(characterId)).Distinct()];
 
         foreach (var characterId in characterIds.Where(_ => exp > 0))
         {

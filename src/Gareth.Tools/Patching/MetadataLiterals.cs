@@ -15,14 +15,14 @@ public static class MetadataLiterals
             || BinaryPrimitives.ReadUInt32LittleEndian(metadata) != Magic
             || BinaryPrimitives.ReadInt32LittleEndian(metadata.AsSpan(4)) != SupportedVersion)
         {
-            throw new PatchException($"global-metadata.dat is not IL2CPP metadata version {SupportedVersion}.");
+            throw new OperatorException($"global-metadata.dat is not IL2CPP metadata version {SupportedVersion}.");
         }
 
         var offset = BinaryPrimitives.ReadInt32LittleEndian(metadata.AsSpan(StringLiteralDataOffsetField));
         var length = BinaryPrimitives.ReadInt32LittleEndian(metadata.AsSpan(StringLiteralDataOffsetField + 4));
         if (offset < 0 || length < 0 || offset + (long)length > metadata.Length)
         {
-            throw new PatchException("global-metadata.dat has a string literal table outside the file.");
+            throw new OperatorException("global-metadata.dat has a string literal table outside the file.");
         }
 
         return (offset, length);
@@ -37,12 +37,12 @@ public static class MetadataLiterals
         var first = blob.IndexOf(stock);
         if (first < 0)
         {
-            throw new PatchException($"{literal.Name}: the client does not contain '{literal.Stock}'. Is this the supported APK?");
+            throw new OperatorException($"{literal.Name}: the client does not contain '{literal.Stock}'. Is this the supported APK?");
         }
 
         if (blob[(first + 1)..].IndexOf(stock) >= 0)
         {
-            throw new PatchException($"{literal.Name}: the client contains '{literal.Stock}' more than once.");
+            throw new OperatorException($"{literal.Name}: the client contains '{literal.Stock}' more than once.");
         }
 
         return offset + first;
@@ -55,7 +55,7 @@ public static class MetadataLiterals
             var patched = Encoding.UTF8.GetBytes(literal.Patched);
             if (patched.Length != Encoding.UTF8.GetByteCount(literal.Stock))
             {
-                throw new PatchException($"{literal.Name}: the replacement must be as long as the original.");
+                throw new OperatorException($"{literal.Name}: the replacement must be as long as the original.");
             }
 
             patched.CopyTo(metadata, Find(metadata, literal));

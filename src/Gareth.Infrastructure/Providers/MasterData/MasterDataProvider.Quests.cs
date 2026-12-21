@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Infrastructure.Providers.MasterData;
 
@@ -106,7 +107,7 @@ internal sealed partial class MasterDataProvider
             .ToDictionary(
                 group => group.Key,
                 group => group.Select(row => new QuestRewardMasterInfo(
-                    row.MasterRewardId, row.MasterRewardGroupId, row.RewardType, row.RewardItemId, row.Quantity)).ToList());
+                    row.MasterRewardId, row.MasterRewardGroupId, (RewardType)row.RewardType, row.RewardItemId, row.Quantity)).ToList());
 
     private static Dictionary<long, long> ReadTutorialRewardGroups(Stream stream) =>
         JsonSerializer.Deserialize<List<TutorialRow>>(stream, SerializationOptions)!

@@ -21,7 +21,7 @@ public static class MissionEndpoints
 
     private static async Task<GameResult> GetMissionsAsync(HttpRequest httpRequest, IMissionService missionService)
     {
-        var missions = await missionService.GetsAsync(httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault());
+        var missions = await missionService.GetsAsync(httpRequest.PlayerId());
 
         return new GameResult(new MissionGetsResponseViewModel(0, [.. missions.Select(MissionStructViewModel.From)]));
     }
@@ -32,7 +32,7 @@ public static class MissionEndpoints
         IMissionService missionService)
     {
         var receipt = await missionService.ReceiveAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.MasterMissionIds ?? []);
+            httpRequest.PlayerId(), request.Payload.MasterMissionIds ?? []);
 
         return new GameResult(MissionReceiveResponseViewModel.From(receipt));
     }
@@ -43,7 +43,7 @@ public static class MissionEndpoints
         IMissionService missionService)
     {
         var receipt = await missionService.ReceiveBingoSheetAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.MasterBingoMissionSheetId);
+            httpRequest.PlayerId(), request.Payload.MasterBingoMissionSheetId);
 
         return new GameResult(BingoMissionReceiveResponseViewModel.From(receipt));
     }

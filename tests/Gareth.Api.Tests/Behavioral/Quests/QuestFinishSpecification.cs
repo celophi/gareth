@@ -1,13 +1,11 @@
-using System.Text.Json.Nodes;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Gareth.Api.Protocol.ViewModels;
-using Gareth.Api.Users;
 using Gareth.Domain.Characters;
-using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database.DataModels;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
-using Gareth.Infrastructure.Providers.Signing;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Quests;
 
@@ -23,14 +21,11 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
     private const long EmptyChestId = 261003;
     private const long CharacterChestId = 261004;
     private const long CharacterChestRewardGroupId = 704;
-    private const int CharacterRewardType = 3;
     private const long CandyChestRewardGroupId = 701;
     private const long GemChestRewardGroupId = 702;
     private const long CandyId = 1010001;
     private const long CandyDropId = 2017002001;
     private const long CandyDropRewardGroupId = 703;
-    private const int GemRewardType = 1;
-    private const int ItemRewardType = 2;
     private const int MissionGroupId = 1010;
     private const long TimeRankId = 280002000001;
     private const long MissionRewardGroupId = 420012000001;
@@ -45,8 +40,6 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
     private readonly Mock<IRandomProvider> _randomProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -61,16 +54,16 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
 
     private List<QuestRewardMasterInfo> _clearRewards =
     [
-        new(5001, ClearRewardGroupId, ItemRewardType, 9001, 3),
+        new(5001, ClearRewardGroupId, RewardType.Item, 9001, 3),
     ];
 
     private readonly List<QuestRewardMasterInfo> _firstClearRewards =
     [
-        new(6001, FirstClearRewardGroupId, GemRewardType, 0, 50),
+        new(6001, FirstClearRewardGroupId, RewardType.Gem, 0, 50),
     ];
 
     private readonly QuestRewardMasterInfo _lotteryEquipmentReward =
-        new(7001, ClearRewardGroupId, QuestRewardMasterInfo.LotteryEquipmentRewardType, LotteryEquipmentGroupId, 1);
+        new(7001, ClearRewardGroupId, RewardType.LotteryEquipment, LotteryEquipmentGroupId, 1);
 
     private List<LotteryEquipmentMasterInfo> _lotteryEquipments =
     [
@@ -80,8 +73,8 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
 
     private readonly Dictionary<long, QuestRewardMasterInfo> _rewardsById = new()
     {
-        [8001] = new(8001, 0, ItemRewardType, 9101, 1),
-        [8002] = new(8002, 0, ItemRewardType, 9102, 2),
+        [8001] = new(8001, 0, RewardType.Item, 9101, 1),
+        [8002] = new(8002, 0, RewardType.Item, 9102, 2),
     };
 
     private int _roll;
@@ -97,10 +90,8 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
 
     public QuestFinishSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
 
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
@@ -125,12 +116,12 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
             {
                 ClearRewardGroupId => _clearRewards,
                 FirstClearRewardGroupId => _firstClearRewards,
-                CandyChestRewardGroupId => [new(7101, CandyChestRewardGroupId, ItemRewardType, CandyId, 2)],
-                GemChestRewardGroupId => [new(7102, GemChestRewardGroupId, GemRewardType, 0, 100)],
-                CandyDropRewardGroupId => [new(7103, CandyDropRewardGroupId, ItemRewardType, CandyId, 1)],
-                CharacterChestRewardGroupId => [new(7104, CharacterChestRewardGroupId, CharacterRewardType, 600210305001, 1)],
-                MissionRewardGroupId => [new(411200000101, MissionRewardGroupId, GemRewardType, 0, 10)],
-                CompleteRewardGroupId => [new(411200000201, CompleteRewardGroupId, GemRewardType, 0, 30)],
+                CandyChestRewardGroupId => [new(7101, CandyChestRewardGroupId, RewardType.Item, CandyId, 2)],
+                GemChestRewardGroupId => [new(7102, GemChestRewardGroupId, RewardType.Gem, 0, 100)],
+                CandyDropRewardGroupId => [new(7103, CandyDropRewardGroupId, RewardType.Item, CandyId, 1)],
+                CharacterChestRewardGroupId => [new(7104, CharacterChestRewardGroupId, RewardType.Character, 600210305001, 1)],
+                MissionRewardGroupId => [new(411200000101, MissionRewardGroupId, RewardType.Gem, 0, 10)],
+                CompleteRewardGroupId => [new(411200000201, CompleteRewardGroupId, RewardType.Gem, 0, 30)],
                 _ => [],
             });
         _masterDataProviderMock
@@ -163,15 +154,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
             .Setup(a => a.NextInt(It.IsAny<int>()))
             .Returns(() => _roll);
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -195,7 +178,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
             Lucre = 300,
             ClearRewardIds = new[] { 5001L },
             QuestChapter = new QuestChapterStructViewModel(ChapterId, EpisodeId, [], [], 1, 1, 4200, 0),
-            UserStatus = ExpectedViewModels.StarterUserStatus() with { UserRank = new UserRankViewModel(10, 4) },
+            UserStatus = ExpectedViewModels.StarterUserStatus() with { UserRank = new UserRankStructViewModel(10, 4) },
         });
 
         Then("I expect the reward to list the clear item and the first clear gems");
@@ -481,7 +464,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
     public async Task Test17()
     {
         Given("a chapter that also gives two of a point, and a player with items and lucre");
-        _clearRewards = [.. _clearRewards, new(5002, ClearRewardGroupId, QuestRewardMasterInfo.PointRewardType, 401010009, 2)];
+        _clearRewards = [.. _clearRewards, new(5002, ClearRewardGroupId, RewardType.Point, 401010009, 2)];
         _player = _player! with
         {
             Items = [new() { MasterId = 9001, Quantity = 4 }, new() { MasterId = 9002, Quantity = 1 }],
@@ -525,6 +508,39 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
             Times.Once());
     }
 
+    [Theory(DisplayName = "Quest finish should give a character that a first clear rewards ")]
+    [InlineData("to the player, and send it with the weapons, when there is room", 400, true)]
+    [InlineData("as a gift when the player has no room", 1, false)]
+    public async Task Test55(string _, long characterLimit, bool kept)
+    {
+        Given("a chapter whose first clear rewards a character, and a player with or without room");
+        _firstClearRewards.Add(new(6002, FirstClearRewardGroupId, RewardType.Character, 600210509001, 1));
+        _masterDataProviderMock.Setup(a => a.DefineValueOf("CHARACTER_MAX_POSSESSION_COUNT_DEFAULT")).Returns(characterLimit);
+
+        When("I finish the quest with a clear");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the character kept and sent, or held as a gift");
+        response.ShouldBeOk();
+        var reward = (await response.ReadGameContentAsAsync<JsonElement>()).GetProperty("reward");
+        var saved = Saved();
+        if (kept)
+        {
+            saved.Characters.Should().Contain(character => character.MasterCharacterId == 600210509001);
+            reward.GetProperty("characters").EnumerateArray()
+                .Should().Contain(character => character.GetProperty("masterCharacterId").GetInt64() == 600210509001);
+            reward.GetProperty("weapons").GetArrayLength().Should().BeGreaterThan(0);
+            saved.Gifts.Should().BeEmpty();
+        }
+        else
+        {
+            saved.Characters.Should().NotContain(character => character.MasterCharacterId == 600210509001);
+            saved.Gifts.Should().ContainSingle().Which.Should().Match<GiftDataModel>(gift =>
+                gift.RewardType == (int)RewardType.Character && gift.ItemId == 600210509001);
+            reward.GetProperty("gifts").GetArrayLength().Should().Be(1);
+        }
+    }
+
     #region Helpers
 
     private void UseStoryMissions() =>
@@ -566,7 +582,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         int Lucre,
         IReadOnlyList<long> ClearRewardIds,
         IReadOnlyList<QuestPartyCharacterStructViewModel> PartyCharacters,
-        UserStatusViewModel UserStatus,
+        UserStatusStructViewModel UserStatus,
         QuestChapterStructViewModel QuestChapter,
         RewardResponse Reward,
         IReadOnlyList<long> DropRewardIds);

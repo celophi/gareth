@@ -38,22 +38,15 @@ public sealed partial class Player
             _roster.UnlockPanels(character, locked);
         }
 
+        RecordMissions(
+            new MissionCount(MissionTypes.RefineManaBoard, locked.Count),
+            new MissionCount(MissionTypes.RefineManaBoardCharacter, locked.Count, mission => mission.ConditionA == character.MasterCharacterId));
+
         return new ManaBoardUnlock(
-            this,
-            CharacterOf(characterId),
+            ViewOf(CharacterOf(characterId)),
             [.. requested.SelectMany(panel => panel.Materials).Select(material => material.MasterId).Distinct().Select(Items.Of)],
             [.. locked.Select(panel => panel.MasterManaBoardPanelId)],
-            gems)
-        {
-            Missions = TrackMissions(
-                [
-                    new MissionCount(MissionTypes.RefineManaBoard, locked.Count),
-                    new MissionCount(
-                        MissionTypes.RefineManaBoardCharacter, locked.Count, mission => mission.ConditionA == character.MasterCharacterId),
-                ],
-                masterDataProvider,
-                now),
-        };
+            gems);
     }
 
     private int GemPriceOfShortage(IEnumerable<Balance> materials, IMasterDataProvider masterDataProvider) =>

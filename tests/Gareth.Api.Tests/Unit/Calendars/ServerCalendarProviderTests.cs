@@ -1,0 +1,77 @@
+using Gareth.Domain.Calendars;
+using Gareth.Domain.SharedKernel;
+using Gareth.Infrastructure.Calendars;
+using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Database.DataModels;
+using Gareth.Infrastructure.Providers.MasterData;
+
+namespace Gareth.Api.Tests.Unit.Calendars;
+
+public sealed class ServerCalendarProviderTests
+{
+    private readonly Mock<IGameDatabaseProvider> _database = new();
+
+    [Fact(DisplayName = "Server calendar provider should show today's date before it loads, and when the database keeps none")]
+    public async Task Test1()
+    {
+        Given("a database that keeps no game date");
+        _database.Setup(a => a.GetCalendarAsync()).ReturnsAsync((CalendarDataModel?)null);
+        var provider = CreateProvider(EmptyMasterData.Directory);
+        var before = provider.Calendar;
+
+        When("I load it");
+        await provider.LoadAsync();
+
+        Then("I expect today's date both times");
+        before.Should().BeSameAs(ServerCalendar.Today);
+        provider.Calendar.Should().BeSameAs(ServerCalendar.Today);
+    }
+
+    [Fact(DisplayName = "Server calendar provider should load the date the database keeps, and the dates before it")]
+    public async Task Test2()
+    {
+        Given("a database that keeps 235 weeks back, changed from 10 and today");
+        _database.Setup(a => a.GetCalendarAsync()).ReturnsAsync(new CalendarDataModel { ShiftWeeks = 235, EarlierShiftWeeks = [10, 0] });
+        var provider = CreateProvider(EmptyMasterData.Directory);
+
+        When("I load it");
+        await provider.LoadAsync();
+
+        Then("I expect those dates");
+        provider.Calendar.Current.Should().Be(GameCalendar.WeeksBack(235));
+        provider.Calendar.Earlier.Should().Equal(GameCalendar.WeeksBack(10), GameCalendar.Today);
+    }
+
+    [Fact(DisplayName = "Server calendar provider should keep a new date in the database and show it")]
+    public async Task Test3()
+    {
+        Given("a provider showing today");
+        var provider = CreateProvider(EmptyMasterData.Directory);
+        var changed = ServerCalendar.Today.ChangedTo(GameCalendar.WeeksBack(235));
+
+        When("I save 235 weeks back");
+        await provider.SaveAsync(changed);
+
+        Then("I expect it kept with today as the date before, and shown");
+        _database.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 235 && saved.EarlierShiftWeeks.SequenceEqual(new[] { 0 }))), Times.Once());
+        provider.Calendar.Should().BeSameAs(changed);
+    }
+
+    [Fact(DisplayName = "Server calendar provider should neither keep nor show a new date when the game's data cannot be read for it")]
+    public async Task Test4()
+    {
+        Given("a provider whose master data folder is gone");
+        var provider = CreateProvider(Path.Combine(AppContext.BaseDirectory, "no-game-files", "no-master-data"));
+
+        When("I save 235 weeks back");
+        var save = () => provider.SaveAsync(ServerCalendar.Today.ChangedTo(GameCalendar.WeeksBack(235)));
+
+        Then("I expect it refused, with today still kept and shown");
+        await save.Should().ThrowAsync<InvalidOperationException>();
+        _database.Verify(a => a.SaveCalendarAsync(It.IsAny<CalendarDataModel>()), Times.Never());
+        provider.Calendar.Should().BeSameAs(ServerCalendar.Today);
+    }
+
+    private ServerCalendarProvider CreateProvider(string masterDirectory) =>
+        new(_database.Object, new MasterDataCache(new MasterDataOptions { Directory = masterDirectory }));
+}

@@ -1,8 +1,4 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
-using Gareth.Api.Users;
 
 namespace Gareth.Api.Quests;
 
@@ -10,7 +6,7 @@ public sealed record QuestFinishRequestViewModel(
     long MasterQuestChapterId,
     bool? IsCleared,
     int? ClearTime,
-    IReadOnlyList<QuestUsedItemViewModel>? ConsumeBattleItems,
+    IReadOnlyList<ItemStructViewModel>? ConsumeBattleItems,
     IReadOnlyList<long>? MasterTreasureChestIds,
     IReadOnlyList<QuestFinishEnemyViewModel?>? Enemies,
     bool? IsIgnoreExp,
@@ -19,4 +15,4 @@ public sealed record QuestFinishRequestViewModel(
     IReadOnlyList<QuestFinishSkillViewModel?>? Skills,
     IReadOnlyList<QuestFinishSkillViewModel?>? SpecialAttacks,
     int? QuestStage,
-    string? Hdr);
+    RankingScoreDetailViewModel? RankingScoreDetail);

@@ -1,10 +1,8 @@
-using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
-using Gareth.Api.Users;
 
 namespace Gareth.Api.Parties;
 
 public sealed record PartySetsResponseViewModel(
     int Code,
-    UserStatusViewModel UpdatedUserStatus,
+    UserStatusStructViewModel UpdatedUserStatus,
     IReadOnlyList<PartyStructViewModel> UpdatedParties);

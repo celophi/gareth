@@ -1,11 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
-using Gareth.Api.Users;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Quests;
 
@@ -22,8 +22,6 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
     private readonly Mock<IRandomProvider> _randomProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -45,10 +43,8 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
 
     public QuestStartSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
 
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
@@ -75,7 +71,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         _masterDataProviderMock
             .Setup(a => a.QuestRewardsOf(It.IsAny<long>()))
             .Returns((long groupId) => groupId == CandyDropRewardGroupId
-                ? [new QuestRewardMasterInfo(7103, CandyDropRewardGroupId, QuestRewardMasterInfo.ItemRewardType, 1010001, 1)]
+                ? [new QuestRewardMasterInfo(7103, CandyDropRewardGroupId, RewardType.Item, 1010001, 1)]
                 : []);
 
         _randomProviderMock = webApplicationFactory.Mock<IRandomProvider>();
@@ -83,15 +79,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
             .Setup(a => a.NextInt(It.IsAny<int>()))
             .Returns(0);
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -110,8 +98,8 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
             new QuestChapterStructViewModel(ChapterId, EpisodeId, [], [], 0, 0, 0, 0),
             ExpectedViewModels.StarterUserStatus() with
             {
-                Stamina = new StaminaViewModel(10, 20, Defaults.UtcNowUnixSeconds, 0, 0, 0),
-                EventStamina = new StaminaViewModel(30, 30, Defaults.UtcNowUnixSeconds, 0, 0, 0),
+                Stamina = new StaminaStructViewModel(10, 20, Defaults.UtcNowGameTime, 0, 0, GameTime.None),
+                EventStamina = new StaminaStructViewModel(30, 30, Defaults.UtcNowGameTime, 0, 0, GameTime.None),
             },
             [],
             [],
@@ -266,7 +254,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
     }
 
     [Fact(DisplayName = "Quest start should take the cost from the stamina that has come back since it was last spent, and save it")]
-    public async Task Test20()
+    public async Task Test10()
     {
         Given("a player who had 2 stamina 41 minutes ago, so 8 more have come back, one every five minutes");
         var spentAt = Defaults.UtcNow.AddMinutes(-41);
@@ -278,7 +266,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         Then("I expect 0 left, with the minute toward the next point kept");
         response.ShouldBeOk();
         var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
-        body.UserStatus.Stamina.Should().Be(new StaminaViewModel(0, 20, spentAt.AddMinutes(40).ToUnixTimeSeconds(), 0, 0, 0));
+        body.UserStatus.Stamina.Should().Be(new StaminaStructViewModel(0, 20, GameTime.Of(spentAt.AddMinutes(40)), 0, 0, GameTime.None));
         _gameDatabaseProviderMock.Verify(
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
                 player.Stamina!.Quantity == 0 && player.Stamina.LastUpdatedAt == spentAt.AddMinutes(40).ToUnixTimeSeconds())),
@@ -286,7 +274,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
     }
 
     [Fact(DisplayName = "Quest start should refuse a quest that costs more stamina than the player has, and save nothing")]
-    public async Task Test21()
+    public async Task Test11()
     {
         Given("a player with 9 stamina");
         _player = _player! with { Stamina = new StaminaDataModel { Quantity = 9, LastUpdatedAt = Defaults.UtcNowUnixSeconds } };
@@ -301,7 +289,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
     }
 
     [Fact(DisplayName = "Quest start should charge nothing for a retry")]
-    public async Task Test22()
+    public async Task Test12()
     {
         Given("a player with 9 stamina who retries the quest");
         _player = _player! with { Stamina = new StaminaDataModel { Quantity = 9, LastUpdatedAt = Defaults.UtcNowUnixSeconds } };
@@ -319,7 +307,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
     [InlineData("event stamina for an episode that uses it", QuestChapterMasterInfo.EventStaminaType, false, 20, 20)]
     [InlineData("half for a campaign that is on", QuestChapterMasterInfo.NormalStaminaType, true, 15, 30)]
     [InlineData("in full for a campaign that is over", QuestChapterMasterInfo.NormalStaminaType, false, 10, 30)]
-    public async Task Test23(string _, int staminaType, bool campaignOpen, int normalLeft, int eventLeft)
+    public async Task Test13(string _, int staminaType, bool campaignOpen, int normalLeft, int eventLeft)
     {
         Given("the chapter's stamina type and a campaign at half the cost");
         _questChapter = _questChapter with { StaminaType = staminaType };
@@ -337,6 +325,64 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         status.EventStamina.Quantity.Should().Be(eventLeft);
     }
 
+    [Fact(DisplayName = "Quest start should send the quest's tries when the quest has a daily limit")]
+    public async Task Test14()
+    {
+        Given("a quest with three tries a day, one used today");
+        _masterDataProviderMock
+            .Setup(a => a.FindPlayLimit(EpisodeId))
+            .Returns(new EpisodePlayLimitMasterInfo(EpisodeId, 3, PlayCountReset.Daily));
+        _player = _player! with
+        {
+            EpisodeTickets = [new EpisodeTicketDataModel { MasterQuestEpisodeId = EpisodeId, ConsumedCount = 1, LastConsumedAt = Defaults.UtcNowUnixSeconds }],
+        };
+
+        When("I start the quest");
+        var response = await StartQuestAsync();
+
+        Then("I expect the ticket with one try used");
+        var tickets = (await response.ReadGameContentAsAsync<QuestStartResponse>()).Tickets;
+        tickets.Should().ContainSingle().Which.GetRawText().Should().Be(
+            $$$"""{"masterQuestEpisodeId":{{{EpisodeId}}},"consumedTicketCount":1,"chargedTicketCount":0,"chargedCount":0,"lastConsumedAt":{{{Defaults.UtcNowUnixSeconds}}},"lastChargedAt":0}""");
+    }
+
+    [Fact(DisplayName = "Quest start should refuse a quest whose tries are used up until it resets, with the game's error code")]
+    public async Task Test15()
+    {
+        Given("a quest with three tries a day, all used today");
+        _masterDataProviderMock
+            .Setup(a => a.FindPlayLimit(EpisodeId))
+            .Returns(new EpisodePlayLimitMasterInfo(EpisodeId, 3, PlayCountReset.Daily));
+        _player = _player! with
+        {
+            EpisodeTickets = [new EpisodeTicketDataModel { MasterQuestEpisodeId = EpisodeId, ConsumedCount = 3, LastConsumedAt = Defaults.UtcNowUnixSeconds }],
+        };
+
+        When("I start the quest");
+        var response = await StartQuestAsync();
+
+        Then("I expect no tries left, and nothing saved");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "EpisodeNoTriesLeft", "No tries are left for this quest until it resets.", $"No tries are left for episode {EpisodeId} until it resets.");
+        _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "Quest start should refuse a quest of an event that is not open")]
+    public async Task Test16()
+    {
+        Given("the quest's event has closed");
+        _masterDataProviderMock
+            .Setup(a => a.EventOfEpisode(EpisodeId))
+            .Returns(new EventMasterInfo(320000001001, EpisodeId, 1, true, ReleaseWindow.Never, ReleaseWindow.Never));
+
+        When("I start the quest");
+        var response = await StartQuestAsync();
+
+        Then("I expect the event closed");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "EventClosed", "This event is not open.", "Event 320000001001 isn't open.");
+    }
+
     #region Helpers
 
     private Task<HttpResponseMessage> StartQuestAsync() =>
@@ -345,7 +391,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
     private sealed record QuestStartResponse(
         int Code,
         QuestChapterStructViewModel QuestChapter,
-        Gareth.Api.Users.UserStatusViewModel UserStatus,
+        UserStatusStructViewModel UserStatus,
         IReadOnlyList<JsonElement> Tickets,
         IReadOnlyList<JsonElement> Items,
         IReadOnlyList<JsonElement> Enemies);

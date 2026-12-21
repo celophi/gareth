@@ -8,25 +8,12 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    private const string LimitBreakLucreDefine = "CHARACTER_LIMIT_BREAK_REQUIRED_LUCRE_VALUE";
-    private const string EvolveLucreDefine = "CHARACTER_EVOLVE_REQUIRED_LUCRE_VALUE";
-    private const string AwakeLucreDefine = "CHARACTER_AWAKE_REQUIRED_LUCRE_VALUE";
-    private const string AwakeItemDefine = "CHARACTER_AWAKE_ITEM_ID";
-    private const string AwakeItemCountDefine = "CHARACTER_AWAKE_REQUIRED_ITEM_VALUE";
-    private const string SellMaxCountDefine = "CHARACTER_SELL_MAX_SELECT_COUNT";
-    private const string SellMaxLucreDefine = "CHARACTER_SELL_MAX_GAIN_LUCRE_VALUE";
-    private const string MaxLimitBreakDefine = "character.max_limit_break";
-    private const string MaxRarityDefine = "character.max_rarity";
-    private const string AwakeRarityDefine = "character.awake_rarity";
-    private const string EvolveMaterialMaxRarityDefine = "character.evolvematerial.max_rarity";
-    private const string MaxLevelDefine = "character.max_level_rarity_";
-
     public CharacterGrowth LimitBreakCharacter(
         string characterId, IReadOnlyCollection<string> materialIds, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var target = CharacterOf(characterId);
         var master = masterDataProvider.GetCharacter(target.MasterCharacterId);
-        var maxLimitBreak = (int)masterDataProvider.DefineValueOf(MaxLimitBreakDefine);
+        var maxLimitBreak = (int)masterDataProvider.DefineValueOf(Defines.CharacterMaxLimitBreak);
 
         if (target.LimitBreakCount >= maxLimitBreak)
         {
@@ -52,14 +39,13 @@ public sealed partial class Player
         var growth = Consume(
             target,
             materials,
-            (int)masterDataProvider.DefineValueOf(LimitBreakLucreDefine) * materials.Count,
+            (int)masterDataProvider.DefineValueOf(Defines.CharacterLimitBreakLucre) * materials.Count,
             [],
             () => _roster.Grow(target, target.Rarity, target.LimitBreakCount + materials.Count));
 
-        return growth with
-        {
-            Missions = TrackMissions([new MissionCount(MissionTypes.LimitBreakCharacter, materials.Count)], masterDataProvider, now),
-        };
+        RecordMissions(new MissionCount(MissionTypes.LimitBreakCharacter, materials.Count));
+
+        return growth;
     }
 
     public CharacterGrowth EvolveCharacter(
@@ -68,9 +54,9 @@ public sealed partial class Player
         var target = CharacterOf(characterId);
         var master = masterDataProvider.GetCharacter(target.MasterCharacterId);
         var maxRarity = master.CharacterType == CharacterMasterInfo.EvolveMaterialType
-            ? masterDataProvider.DefineValueOf(EvolveMaterialMaxRarityDefine)
-            : masterDataProvider.DefineValueOf(MaxRarityDefine);
-        var levelCap = (int)masterDataProvider.DefineValueOf($"{MaxLevelDefine}{target.Rarity}");
+            ? masterDataProvider.DefineValueOf(Defines.CharacterEvolveMaterialMaxRarity)
+            : masterDataProvider.DefineValueOf(Defines.CharacterMaxRarity);
+        var levelCap = (int)masterDataProvider.DefineValueOf($"{Defines.CharacterMaxLevelOfRarity}{target.Rarity}");
 
         if (master.CharacterType == CharacterMasterInfo.LimitBreakMaterialType || target.Rarity >= maxRarity || target.Level < levelCap)
         {
@@ -98,18 +84,20 @@ public sealed partial class Player
         var growth = Consume(
             target,
             materials,
-            (int)masterDataProvider.DefineValueOf(EvolveLucreDefine) * materials.Count,
+            (int)masterDataProvider.DefineValueOf(Defines.CharacterEvolveLucre) * materials.Count,
             [],
             () => _roster.Grow(target, target.Rarity + 1, target.LimitBreakCount));
 
-        return growth with { Missions = TrackMissions([new MissionCount(MissionTypes.EvolveCharacter, 1)], masterDataProvider, now) };
+        RecordMissions(new MissionCount(MissionTypes.EvolveCharacter, 1));
+
+        return growth;
     }
 
     public CharacterGrowth AwakeCharacter(string characterId, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var target = CharacterOf(characterId);
-        var maxRarity = (int)masterDataProvider.DefineValueOf(MaxRarityDefine);
-        var maxLimitBreak = (int)masterDataProvider.DefineValueOf(MaxLimitBreakDefine);
+        var maxRarity = (int)masterDataProvider.DefineValueOf(Defines.CharacterMaxRarity);
+        var maxLimitBreak = (int)masterDataProvider.DefineValueOf(Defines.CharacterMaxLimitBreak);
         var levelCap = Roster.LevelCapOf(target, masterDataProvider);
         var panels = masterDataProvider.ManaBoardPanelsOf(target.MasterCharacterId);
         var isBoardComplete = panels.Count > 0 && panels.All(panel => target.ManaBoardPanelIds.Contains(panel.MasterManaBoardPanelId));
@@ -122,24 +110,26 @@ public sealed partial class Player
                 + $"with {target.ManaBoardPanelIds.Count} of {panels.Count} mana board panels.");
         }
 
-        var orbs = new Balance(masterDataProvider.DefineValueOf(AwakeItemDefine), (int)masterDataProvider.DefineValueOf(AwakeItemCountDefine));
-        var awakeRarity = (int)masterDataProvider.DefineValueOf(AwakeRarityDefine);
+        var orbs = new Balance(masterDataProvider.DefineValueOf(Defines.CharacterAwakeItem), (int)masterDataProvider.DefineValueOf(Defines.CharacterAwakeItemCount));
+        var awakeRarity = (int)masterDataProvider.DefineValueOf(Defines.CharacterAwakeRarity);
 
         var growth = Consume(
             target,
             [],
-            (int)masterDataProvider.DefineValueOf(AwakeLucreDefine),
+            (int)masterDataProvider.DefineValueOf(Defines.CharacterAwakeLucre),
             [orbs],
             () => _roster.Awaken(target, awakeRarity, masterDataProvider));
 
-        return growth with { Missions = TrackMissions([new MissionCount(MissionTypes.AwakeCharacter, 1)], masterDataProvider, now) };
+        RecordMissions(new MissionCount(MissionTypes.AwakeCharacter, 1));
+
+        return growth;
     }
 
     public CharacterSale SellCharacters(
         IReadOnlyCollection<string> characterIds, IMasterDataProvider masterDataProvider, IRandomProvider randomProvider, DateTimeOffset now)
     {
         List<CharacterRecord> sold = [.. characterIds.Distinct().Select(CharacterOf)];
-        var maxCount = (int)masterDataProvider.DefineValueOf(SellMaxCountDefine);
+        var maxCount = (int)masterDataProvider.DefineValueOf(Defines.CharacterSellMaxCount);
 
         if (sold.Count > maxCount)
         {
@@ -150,7 +140,7 @@ public sealed partial class Player
         RefuseRemoving(sold);
 
         var lucre = sold.Sum(character => masterDataProvider.CharacterSellPriceOf(character.Rarity));
-        var maxLucre = masterDataProvider.DefineValueOf(SellMaxLucreDefine);
+        var maxLucre = masterDataProvider.DefineValueOf(Defines.CharacterSellMaxLucre);
         if (maxLucre > 0)
         {
             lucre = (int)Math.Min(lucre, maxLucre);
@@ -158,7 +148,7 @@ public sealed partial class Player
         List<QuestRewardMasterInfo> items = [.. sold.SelectMany(character => SellItemsOf(character, masterDataProvider, randomProvider))];
         RemoveCharacters(sold);
 
-        return new CharacterSale(sold, Grant(items, [], lucre, masterDataProvider, now));
+        return new CharacterSale(sold, Grant([.. items.Select(item => item.Reward)], lucre, masterDataProvider, now));
     }
 
     private static IEnumerable<QuestRewardMasterInfo> SellItemsOf(
@@ -228,7 +218,7 @@ public sealed partial class Player
         RemoveCharacters(materials);
         grow();
 
-        return new CharacterGrowth(this, CharacterOf(target.CharacterId), _wallet.Lucre, [.. items.Select(item => Items.Of(item.MasterId))]);
+        return new CharacterGrowth(ViewOf(CharacterOf(target.CharacterId)), _wallet.Lucre, [.. items.Select(item => Items.Of(item.MasterId))]);
     }
 
     private void RemoveCharacters(IReadOnlyList<CharacterRecord> characters)

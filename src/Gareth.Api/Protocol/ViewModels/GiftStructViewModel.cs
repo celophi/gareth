@@ -10,21 +10,21 @@ public sealed record GiftStructViewModel(
     long MasterRewardId,
     long MasterReasonId,
     bool IsReceived,
-    long RegisteredAt,
-    long StartAt,
-    long ExpiredAt,
-    long ReceivedAt)
+    GameTime RegisteredAt,
+    GameTime StartAt,
+    GameTime ExpiredAt,
+    GameTime ReceivedAt)
 {
     public static GiftStructViewModel From(GiftRecord gift) => new(
         gift.GiftId,
-        gift.RewardType,
+        (int)gift.RewardType,
         gift.ItemId,
         gift.ItemCount,
         0,
         gift.MasterReasonId,
         gift.IsReceived,
-        gift.RegisteredAt.ToUnixTimeSeconds(),
-        gift.RegisteredAt.ToUnixTimeSeconds(),
-        gift.ExpiredAt.ToUnixTimeSeconds(),
-        gift.ReceivedAt?.ToUnixTimeSeconds() ?? 0);
+        GameTime.Of(gift.RegisteredAt),
+        GameTime.Of(gift.RegisteredAt),
+        GameTime.Of(gift.ExpiredAt),
+        GameTime.Of(gift.ReceivedAt));
 }

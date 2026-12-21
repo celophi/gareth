@@ -15,13 +15,13 @@ public sealed record LiteralTemplate(string Name, string Stock, LiteralTarget Ta
 
         if (Target == LiteralTarget.ResponseKey && replacement.Length != Stock.Length)
         {
-            throw new PatchException(
+            throw new OperatorException(
                 $"The response-signing public key must be RSA-1024, {Stock.Length} characters in base64 like the client's own. Make one with keygen.");
         }
 
         if (replacement.Length > Stock.Length)
         {
-            throw new PatchException($"'{replacement}' is longer than the address it replaces, '{Stock}'.");
+            throw new OperatorException($"'{replacement}' is longer than the address it replaces, '{Stock}'.");
         }
 
         return new LiteralPatch(Name, Stock, replacement.PadRight(Stock.Length, '/'), Description);

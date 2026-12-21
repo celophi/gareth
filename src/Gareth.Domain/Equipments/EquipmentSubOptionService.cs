@@ -4,8 +4,6 @@ namespace Gareth.Domain.Equipments;
 
 internal class EquipmentSubOptionService(IMasterDataProvider masterDataProvider, IRandomProvider randomProvider) : IEquipmentSubOptionService
 {
-    private const string MaxCountDefine = "EQUIPMENT_MAX_SUBOPTION_COUNT";
-
     public IReadOnlyList<EquipmentSubOption> RollInitial(int rarity, EquipmentMainOptionMasterInfo mainOption)
     {
         var candidates = masterDataProvider.EquipmentSubOptionsOf(rarity).Where(mainOption.AllowsBeside).ToList();
@@ -26,7 +24,7 @@ internal class EquipmentSubOptionService(IMasterDataProvider masterDataProvider,
     public EquipmentSubOption? Improve(EquipmentRecord equipment)
     {
         var known = masterDataProvider.EquipmentSubOptionsOf(equipment.Rarity);
-        var unlockable = equipment.SubOptions.Count < masterDataProvider.DefineValueOf(MaxCountDefine)
+        var unlockable = equipment.SubOptions.Count < masterDataProvider.DefineValueOf(Defines.EquipmentMaxSubOptionCount)
             ? known.Where(subOption => CanUnlock(equipment, subOption)).ToList()
             : [];
 

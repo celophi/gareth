@@ -1,9 +1,9 @@
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tutorial;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Tutorial;
 
@@ -17,8 +17,6 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
     private readonly Mock<IRandomProvider> _randomProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -35,10 +33,8 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
 
     public TutorialSetsSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
 
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
@@ -65,15 +61,7 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
         _randomProviderMock = webApplicationFactory.Mock<IRandomProvider>();
         _randomProviderMock.Setup(a => a.NextInt(It.IsAny<int>())).Returns(0);
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -145,7 +133,7 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
     public async Task Test5()
     {
         Given("a tutorial whose gift is two sets of a helmet and an armor");
-        _giftRewards = [new(416100000202, 420061000002, QuestRewardMasterInfo.LotteryEquipmentRewardType, LotteryEquipmentGroupId, 2)];
+        _giftRewards = [new(416100000202, 420061000002, RewardType.LotteryEquipment, LotteryEquipmentGroupId, 2)];
         _request.Tutorials = [new(GiftTutorialId)];
 
         When("I complete the tutorial");
@@ -168,7 +156,7 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
     {
         Given("a tutorial that gives upgrade material and lucre to a player who has 50 lucre");
         _player = _player! with { Points = [new() { MasterId = 401010001, Quantity = 50 }] };
-        _giftRewards = [new(416100000101, 420061000001, 2, 1050001, 36), new(416100000102, 420061000001, 9, 401010001, 1000)];
+        _giftRewards = [new(416100000101, 420061000001, RewardType.Item, 1050001, 36), new(416100000102, 420061000001, RewardType.Point, 401010001, 1000)];
         _request.Tutorials = [new(GiftTutorialId)];
 
         When("I complete the tutorial");
@@ -191,7 +179,7 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
     public async Task Test7()
     {
         Given("a player who completed the tutorial before");
-        _giftRewards = [new(416100000202, 420061000002, QuestRewardMasterInfo.LotteryEquipmentRewardType, LotteryEquipmentGroupId, 2)];
+        _giftRewards = [new(416100000202, 420061000002, RewardType.LotteryEquipment, LotteryEquipmentGroupId, 2)];
         _player = _player! with { CompletedTutorialIds = [GiftTutorialId] };
         _request.Tutorials = [new(GiftTutorialId), new(GiftTutorialId)];
 

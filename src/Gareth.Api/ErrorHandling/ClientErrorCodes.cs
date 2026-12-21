@@ -1,0 +1,84 @@
+using System.Collections.Frozen;
+using Gareth.Domain.SharedKernel;
+
+namespace Gareth.Api.ErrorHandling;
+
+public static class ClientErrorCodes
+{
+    public const int Common = 1000001;
+    public const int GemIsNotEnough = 10000011;
+    public const int StaminaIsNotEnough = 10000012;
+    public const int ItemIsNotEnough = 10000013;
+    public const int PointIsNotEnough = 10000014;
+    public const int StaminaRecoverInvalid = 10000031;
+    public const int ExpiredEventStart = 11020001;
+    public const int ReportAlreadyExist = 11020003;
+    public const int PartyIsInvalid = 12000001;
+    public const int CharacterRefine = 13000001;
+    public const int CharacterEvolve = 13000101;
+    public const int CharacterLimitBreak = 13000201;
+    public const int CharacterAwake = 13000301;
+    public const int ManaBoardRefine = 13001001;
+    public const int MemoryGemRefine = 14000001;
+    public const int MemoryGemLimitBreak = 14000101;
+    public const int EquipmentRefine = 15000001;
+    public const int Lottery = 17000001;
+    public const int Mission = 18000001;
+    public const int Exchange = 19000001;
+    public const int GiftDoesNotExists = 21000001;
+    public const int Abyss = 24000001;
+    public const int TitleBack = 8000001;
+
+    private static readonly FrozenDictionary<GameErrorType, int> Codes = new Dictionary<GameErrorType, int>
+    {
+        [GameErrorType.GemsInsufficient] = GemIsNotEnough,
+        [GameErrorType.StaminaInsufficient] = StaminaIsNotEnough,
+        [GameErrorType.ItemsInsufficient] = ItemIsNotEnough,
+        [GameErrorType.PointsInsufficient] = PointIsNotEnough,
+        [GameErrorType.LucreInsufficient] = PointIsNotEnough,
+        [GameErrorType.StaminaRecoveryInvalid] = StaminaRecoverInvalid,
+        [GameErrorType.EventClosed] = ExpiredEventStart,
+        [GameErrorType.EpisodeNoTriesLeft] = Common,
+        [GameErrorType.RankingReportRepeated] = ReportAlreadyExist,
+        [GameErrorType.PartyNotFound] = PartyIsInvalid,
+        [GameErrorType.CharacterRefineInvalid] = CharacterRefine,
+        [GameErrorType.CharacterStatusLimitReached] = CharacterRefine,
+        [GameErrorType.CharacterEvolveUnavailable] = CharacterEvolve,
+        [GameErrorType.CharacterLimitBreakAtMaximum] = CharacterLimitBreak,
+        [GameErrorType.CharacterAwakeUnavailable] = CharacterAwake,
+        [GameErrorType.ManaBoardPanelInvalid] = ManaBoardRefine,
+        [GameErrorType.ManaBoardPanelUnavailable] = ManaBoardRefine,
+        [GameErrorType.MemoryGemLevelAtMaximum] = MemoryGemRefine,
+        [GameErrorType.MemoryGemExpItemsInvalid] = MemoryGemRefine,
+        [GameErrorType.MemoryGemMaterialsInvalid] = MemoryGemLimitBreak,
+        [GameErrorType.MemoryGemLimitBreakAtMaximum] = MemoryGemLimitBreak,
+        [GameErrorType.EquipmentLevelAtMaximum] = EquipmentRefine,
+        [GameErrorType.UpgradeStonesInvalid] = EquipmentRefine,
+        [GameErrorType.LotteryLimitReached] = Lottery,
+        [GameErrorType.BingoSheetNotFound] = Mission,
+        [GameErrorType.ExchangeInvalid] = Exchange,
+        [GameErrorType.ExchangeLimitReached] = Exchange,
+        [GameErrorType.ExchangeLocked] = Exchange,
+        [GameErrorType.GiftNotFound] = GiftDoesNotExists,
+        [GameErrorType.AbyssNotFound] = Abyss,
+        [GameErrorType.AbyssNoChallengeLeft] = Abyss,
+        [GameErrorType.AbyssRecoveryLimit] = Abyss,
+        [GameErrorType.GameDateChanged] = TitleBack,
+    }.ToFrozenDictionary();
+
+    private static readonly FrozenSet<GameErrorType> NotGameRequests = new HashSet<GameErrorType>
+    {
+        GameErrorType.DevicePublicKeyMissing,
+        GameErrorType.DevicePublicKeyInvalid,
+        GameErrorType.SignatureInvalid,
+        GameErrorType.RequestExpired,
+        GameErrorType.RequestRepeated,
+        GameErrorType.RequestorMissing,
+        GameErrorType.AccountNotFound,
+        GameErrorType.XUidInvalid,
+        GameErrorType.XUidNotOwned,
+    }.ToFrozenSet();
+
+    public static int? CodeOf(GameErrorType errorType) =>
+        NotGameRequests.Contains(errorType) ? null : Codes.GetValueOrDefault(errorType, Common);
+}

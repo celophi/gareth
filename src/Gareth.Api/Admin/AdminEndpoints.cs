@@ -1,9 +1,11 @@
+using System.Globalization;
 using System.Reflection;
 using Gareth.Api.Maintenance;
 using Gareth.Api.Protocol;
+using Gareth.Application.Calendars;
 using Gareth.Application.Identity;
 using Gareth.Application.Operations;
-using Gareth.Domain.Identity;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Signing;
 using Gareth.Shared;
 using Microsoft.Extensions.Options;
@@ -22,6 +24,9 @@ public static class AdminEndpoints
         admin.MapGet("/accounts", ListAccountsAsync).WithName("AdminAccounts");
         admin.MapGet("/requests", ListRequestsAsync).WithName("AdminRequests");
         admin.MapPost("/imports", ImportAccountAsync).WithName("AdminImportAccount");
+        admin.MapGet("/calendar", GetCalendar).WithName("AdminCalendar");
+        admin.MapPut("/calendar", ChangeGameDateAsync).WithName("AdminChangeGameDate");
+        admin.MapPut("/calendar/event", OpenEventAsync).WithName("AdminOpenEvent");
 
         return app;
     }
@@ -73,4 +78,35 @@ public static class AdminEndpoints
 
         return TypedResults.Ok(new ImportedAccountSummary(account.XUid.ToString(), account.Uuid.Value));
     }
+
+    private static IResult GetCalendar(ICalendarService calendarService) =>
+        TypedResults.Ok(StatusOf(calendarService.Overview()));
+
+    private static async Task<IResult> ChangeGameDateAsync(GameDateChange change, ICalendarService calendarService)
+    {
+        if (string.Equals(change.GameDate, GameDateChange.Today, StringComparison.OrdinalIgnoreCase))
+        {
+            return TypedResults.Ok(StatusOf(await calendarService.ShowTodayAsync()));
+        }
+
+        return DateOnly.TryParseExact(change.GameDate, GameDateChange.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? TypedResults.Ok(StatusOf(await calendarService.ShowDateAsync(date)))
+            : throw new GameException(GameErrorType.GameDateOutOfRange, $"Give the game date as {GameDateChange.DateFormat} or {GameDateChange.Today}.");
+    }
+
+    private static async Task<IResult> OpenEventAsync(EventOpening opening, ICalendarService calendarService) =>
+        TypedResults.Ok(StatusOf(await calendarService.OpenEventAsync(opening.MasterQuestEpisodeId)));
+
+    private static GameCalendarStatus StatusOf(CalendarOverview overview) =>
+        new(
+            overview.Calendar.Weeks,
+            DateOnly.FromDateTime(overview.ShownNow.UtcDateTime),
+            [.. overview.Events.Select(scheduled => new ScheduledEventSummary(
+                scheduled.Event.MasterQuestEpisodeId,
+                EventNames.Of(scheduled.Event.ReleaseLabel),
+                scheduled.Event.ReleaseLabel,
+                scheduled.Event.OpenAt,
+                scheduled.Event.CloseAt,
+                scheduled.IsOpen,
+                scheduled.Opening is not null))]);
 }

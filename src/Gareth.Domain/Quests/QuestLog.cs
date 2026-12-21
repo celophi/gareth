@@ -17,10 +17,10 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
 
     public PaidQuestDrops? LastPaidDrops { get; private set; } = lastPaidDrops;
 
-    public QuestChapterRecord ChapterAt(long masterQuestChapterId) =>
+    internal QuestChapterRecord ChapterAt(long masterQuestChapterId) =>
         _chapters.GetValueOrDefault(masterQuestChapterId, QuestChapterRecord.Unplayed(masterQuestChapterId));
 
-    public QuestBattle BeginBattle(
+    internal QuestBattle BeginBattle(
         long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, IMasterDataProvider masterDataProvider, IRandomProvider randomProvider)
     {
         Battle = new QuestBattle(
@@ -42,7 +42,7 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         return Battle;
     }
 
-    public QuestBattle Continue(QuestChapterMasterInfo masterInfo)
+    internal QuestBattle Continue(QuestChapterMasterInfo masterInfo)
     {
         if (Battle is not { } battle || battle.MasterQuestChapterId != masterInfo.MasterQuestChapterId)
         {
@@ -61,12 +61,12 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         return Battle;
     }
 
-    public void AbandonBattle() => Battle = null;
+    internal void AbandonBattle() => Battle = null;
 
-    public int ContinuesUsedIn(long masterQuestChapterId) =>
+    internal int ContinuesUsedIn(long masterQuestChapterId) =>
         Battle is { } battle && battle.MasterQuestChapterId == masterQuestChapterId ? battle.ContinueCount : 0;
 
-    public (List<QuestDropMasterInfo> Paid, IReadOnlyList<long> Shown) SettleDrops(QuestPlay play, IMasterDataProvider masterDataProvider)
+    internal (List<QuestDropMasterInfo> Paid, IReadOnlyList<long> Shown) SettleDrops(QuestPlay play, IMasterDataProvider masterDataProvider)
     {
         if (Battle is not { } battle)
         {
@@ -84,10 +84,10 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         return (paid, LastPaidDrops.MasterQuestDropIds);
     }
 
-    public void RecordPlay(long masterQuestChapterId, bool cleared, int clearTime) =>
+    internal void RecordPlay(long masterQuestChapterId, bool cleared, int clearTime) =>
         _chapters[masterQuestChapterId] = ChapterAt(masterQuestChapterId).Played(cleared, clearTime);
 
-    public List<TreasureChestMasterInfo> OpenTreasureChests(QuestPlay play, IMasterDataProvider masterDataProvider)
+    internal List<TreasureChestMasterInfo> OpenTreasureChests(QuestPlay play, IMasterDataProvider masterDataProvider)
     {
         if (!play.IsCleared || play.OpenedTreasureChestIds.Count == 0)
         {
@@ -110,7 +110,7 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         return opened;
     }
 
-    public List<QuestMissionMasterInfo> AchieveMissions(
+    internal List<QuestMissionMasterInfo> AchieveMissions(
         QuestPlay play, int continues, QuestChapterMasterInfo masterInfo, IMasterDataProvider masterDataProvider)
     {
         var missions = masterDataProvider.QuestMissionsOf(masterInfo.MasterQuestMissionGroupId);

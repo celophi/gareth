@@ -37,6 +37,12 @@ internal static class MongoMappings
             map.AutoMap();
             map.MapIdMember(counter => counter.Id);
         });
+
+        BsonClassMap.TryRegisterClassMap<CalendarDataModel>(map =>
+        {
+            map.AutoMap();
+            map.MapIdMember(calendar => calendar.Id);
+        });
     }
 
     public static void EnsureRegistered()

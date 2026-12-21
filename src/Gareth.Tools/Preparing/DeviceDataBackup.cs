@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using Gareth.Tools.Android;
 using Gareth.Tools.Catalogs;
 using Gareth.Tools.MasterData;
-using Gareth.Tools.Originals;
 using Gareth.Tools.Providers;
 using Gareth.Tools.Unity;
 
@@ -69,16 +68,16 @@ public sealed class DeviceDataBackup : IDisposable
         if (path is null)
         {
             return FindIn(files, originals, source)
-                ?? throw new OriginalNotFoundException($"There is no device data backup in {Path.GetFullPath(originals)}. {Describe(source)}");
+                ?? throw new OperatorException($"There is no device data backup in {Path.GetFullPath(originals)}. {Describe(source)}");
         }
 
         if (!files.FileExists(path))
         {
-            throw new OriginalNotFoundException($"There is no file {Path.GetFullPath(path)}.");
+            throw new OperatorException($"There is no file {Path.GetFullPath(path)}.");
         }
 
         return TryOpen(files, path, source)
-            ?? throw new OriginalNotFoundException($"{Path.GetFullPath(path)} is not a device data backup. {Describe(source)}");
+            ?? throw new OperatorException($"{Path.GetFullPath(path)} is not a device data backup. {Describe(source)}");
     }
 
     public static string Describe(ServerDataSource source) =>

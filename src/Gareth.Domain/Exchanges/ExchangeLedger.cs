@@ -11,7 +11,7 @@ public sealed class ExchangeLedger(IEnumerable<ExchangeRecord> records)
 
     public IReadOnlyCollection<ExchangeRecord> Records => _records.Values;
 
-    public int CheckExchange(
+    internal int CheckExchange(
         ExchangeItemMasterInfo item, int count, IMasterDataProvider masterDataProvider, GameRegion region, DateTimeOffset now)
     {
         if (count <= 0)
@@ -30,7 +30,7 @@ public sealed class ExchangeLedger(IEnumerable<ExchangeRecord> records)
                 $"Exchange {item.MasterExchangeItemId} allows {item.LimitCount}; the player has {exchanged} and asks for {count}.");
     }
 
-    public ExchangeRecord Record(ExchangeItemMasterInfo item, int count, DateTimeOffset now)
+    internal ExchangeRecord Record(ExchangeItemMasterInfo item, int count, DateTimeOffset now)
     {
         var record = new ExchangeRecord(item.MasterExchangeItemId, count, now);
         _records[item.MasterExchangeItemId] = record;

@@ -30,7 +30,7 @@ public static class StaminaEndpoints
         StaminaRecoveryRequestViewModel payload, bool isEvent, HttpRequest httpRequest, IPlayerService playerService)
     {
         var outcome = await playerService.RecoverStaminaAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             new StaminaRecovery(isEvent, payload.StaminaRecoveryType == GemRecoveryType, payload.MasterItemId ?? 0, payload.Quantity ?? 0));
 
         return new GameResult(StaminaRecoveryResponseViewModel.From(outcome));

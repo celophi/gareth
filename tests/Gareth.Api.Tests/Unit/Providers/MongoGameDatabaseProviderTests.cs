@@ -220,7 +220,7 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
             "parties", "selectedPartyId", "multiParties", "selectedMultiPartyId", "supportSlots", "questChapters", "lotteries", "characterSequence", "equipments", "equipmentSequence",
             "memoryGems", "memoryGemSequence", "items", "points", "manaBoards", "questBattle", "lastPaidQuestDrops", "loginBonuses", "gems", "exchanges", "region", "extendCharacterCount",
             "extendMemoryGemCount", "extendEquipmentCount", "gifts", "starterCharacters", "rankExp", "rankLevel", "weapons", "stamina", "eventStamina", "registeredAt", "missions", "bingoSheets", "missionsSeenAt",
-            "titleIds", "abysses", "version");
+            "titleIds", "abysses", "episodeTickets", "rankings", "rankingParties", "version");
         document["_id"].AsInt64.Should().Be(1);
         document["items"].AsBsonArray.Single().AsBsonDocument.Names.Should().Equal("masterId", "quantity");
     }
@@ -255,6 +255,29 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         (await _database.GetPlayerByNumberAsync(1)).Should().BeEquivalentTo(_player with { Version = 5 });
     }
 
+    [Fact(DisplayName = "Mongo game database provider should keep no game date until one is saved")]
+    public async Task Test18()
+    {
+        When("I read the game date of a new database");
+        var calendar = await _database.GetCalendarAsync();
+
+        Then("I expect none");
+        calendar.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should keep only the last game date saved")]
+    public async Task Test19()
+    {
+        Given("a game date saved");
+        await _database.SaveCalendarAsync(new CalendarDataModel { ShiftWeeks = 10, EarlierShiftWeeks = [0] });
+
+        When("I save another");
+        await _database.SaveCalendarAsync(new CalendarDataModel { ShiftWeeks = 235, EarlierShiftWeeks = [10, 0] });
+
+        Then("I expect the last one read back, under the calendar setting");
+        (await _database.GetCalendarAsync()).Should().BeEquivalentTo(new CalendarDataModel { Id = "calendar", ShiftWeeks = 235, EarlierShiftWeeks = [10, 0] });
+    }
+
     [Fact(DisplayName = "Mongo game database provider should save a player stored before versions, read as version 0")]
     public async Task Test15()
     {
@@ -271,6 +294,52 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         Then("I expect it saved at version 1");
         save.Should().Be(PlayerSave.Saved);
         (await _database.GetPlayerByNumberAsync(1))!.Version.Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should keep the fields it does not know when it saves a player")]
+    public async Task Test16()
+    {
+        Given("a player stored with a field from a later version of Gareth");
+        await _database.InsertPlayerIfAbsentAsync(_player);
+        await PlayersCollection().UpdateOneAsync(
+            new BsonDocument("_id", 1L),
+            new BsonDocument("$set", new BsonDocument("laterPart", new BsonDocument("kept", true))),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        When("I save a change");
+        var save = await _database.UpdatePlayerAsync(_player with { Name = "Changed" });
+
+        Then("I expect the change saved and the unknown field kept");
+        save.Should().Be(PlayerSave.Saved);
+        var document = await ReadSingleDocumentAsync("players");
+        document["name"].AsString.Should().Be("Changed");
+        document["laterPart"].AsBsonDocument["kept"].AsBoolean.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should list only the players with a best run in the event, with only what a ranking shows")]
+    public async Task Test17()
+    {
+        Given("a player with a best run in event 5, one with a run in another event, and one entered in event 5 with no run");
+        static RankingDataModel Ranking(long masterEventId, bool hasRun) => new()
+        {
+            MasterEventId = masterEventId,
+            Best = hasRun ? new RankingRunDataModel { TotalScore = 9000, AchievedAt = Defaults.RegisteredAtUnixSeconds } : null,
+        };
+        await _database.InsertPlayerIfAbsentAsync(_player with { RankExp = 40, RankLevel = 3, Rankings = [Ranking(4, true), Ranking(5, true)] });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 2, Rankings = [Ranking(4, true)] });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 3, Rankings = [Ranking(5, false)] });
+
+        When("I list the players ranked in event 5");
+        var players = await _database.ListRankedPlayersAsync(5);
+
+        Then("I expect the first player, with its profile, rank and that event's record only");
+        var ranked = players.Should().ContainSingle().Subject;
+        ranked.Should().Match<PlayerDataModel>(player =>
+            player.Number == 1 && player.Name == "Quilta" && player.RankExp == 40 && player.RankLevel == 3
+            && player.RegisteredAt == Defaults.RegisteredAtUnixSeconds);
+        ranked.Rankings.Should().ContainSingle().Which.Best!.TotalScore.Should().Be(9000);
+        ranked.Equipments.Should().BeEmpty();
+        ranked.Items.Should().BeEmpty();
     }
 
     private IMongoCollection<BsonDocument> PlayersCollection()

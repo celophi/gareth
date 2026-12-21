@@ -99,4 +99,109 @@ public sealed class GarethApiClientTests : IDisposable
         Then("I expect an http request error");
         await getStatus.Should().ThrowAsync<HttpRequestException>();
     }
+
+    [Fact(DisplayName = "Gareth api client should get the game date from the admin calendar endpoint")]
+    public async Task Test6()
+    {
+        Given("the api responds with a game date");
+        _responseContent = CalendarJson;
+
+        When("I get the game date");
+        var calendar = await _apiClient.GetCalendarAsync(Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect a get from the admin calendar endpoint, and the date it gave");
+        _apiStub.Requests.Should().ContainSingle().Which.RequestUri.Should().Be(new Uri("https://api.example/admin/calendar"));
+        calendar.Should().BeEquivalentTo(new GameCalendarStatus(236, new DateOnly(2022, 5, 24), []));
+    }
+
+    [Fact(DisplayName = "Gareth api client should put the chosen game date to the admin calendar endpoint")]
+    public async Task Test7()
+    {
+        Given("the api takes the date");
+        _responseContent = CalendarJson;
+
+        When("I change the game date");
+        await _apiClient.ChangeGameDateAsync("2022-05-25", Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect a put of the date");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.Method.Should().Be(HttpMethod.Put);
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/calendar"));
+        (await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be("""{"gameDate":"2022-05-25"}""");
+    }
+
+    [Fact(DisplayName = "Gareth api client should put the event to open to the admin calendar event endpoint")]
+    public async Task Test8()
+    {
+        Given("the api opens the event");
+        _responseContent = CalendarJson;
+
+        When("I open an event");
+        await _apiClient.OpenEventAsync(40000001, Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect a put of the episode");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/calendar/event"));
+        (await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be("""{"masterQuestEpisodeId":40000001}""");
+    }
+
+    [Theory(DisplayName = "Gareth api client should give the server's reason when it refuses a change, when the problem has ")]
+    [InlineData("a detail", """{"title":"Bad date","detail":"1900-01-01 is not a date the game can show."}""", "1900-01-01 is not a date the game can show.")]
+    [InlineData("only a title", """{"title":"Bad date"}""", "Bad date")]
+    [InlineData("no title", """{"status":400}""", "The server refused the change.")]
+    [InlineData("a body that is not json", "nope", "The server refused the change.")]
+    public async Task Test9(string _, string problem, string expectedMessage)
+    {
+        Given("the api refuses the change");
+        _statusCode = HttpStatusCode.BadRequest;
+        _responseContent = problem;
+
+        When("I change the game date");
+        var change = () => _apiClient.ChangeGameDateAsync("1900-01-01", Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect the reason in the error");
+        (await change.Should().ThrowAsync<HttpRequestException>())
+            .Which.Should().Match<HttpRequestException>(exception => exception.Message == expectedMessage && exception.StatusCode == HttpStatusCode.BadRequest);
+    }
+
+    [Fact(DisplayName = "Gareth api client should throw when the api fails to change the game date")]
+    public async Task Test10()
+    {
+        Given("the api fails");
+        _statusCode = HttpStatusCode.InternalServerError;
+
+        When("I open an event");
+        var open = () => _apiClient.OpenEventAsync(40000001, Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect an http request error");
+        await open.Should().ThrowAsync<HttpRequestException>();
+    }
+
+    [Fact(DisplayName = "Gareth api client should throw when the api answers a change with no game date")]
+    public async Task Test11()
+    {
+        Given("the api answers with null");
+        _responseContent = "null";
+
+        When("I change the game date");
+        var change = () => _apiClient.ChangeGameDateAsync(GameDateChange.Today, Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect an http request error");
+        await change.Should().ThrowAsync<HttpRequestException>();
+    }
+
+    [Fact(DisplayName = "Gareth api client should throw when the api gives no game date")]
+    public async Task Test12()
+    {
+        Given("the api answers with null");
+        _responseContent = "null";
+
+        When("I get the game date");
+        var get = () => _apiClient.GetCalendarAsync(Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect an http request error");
+        await get.Should().ThrowAsync<HttpRequestException>();
+    }
+
+    private const string CalendarJson = """{"weeksBack":236,"gameDate":"2022-05-24","events":[]}""";
 }

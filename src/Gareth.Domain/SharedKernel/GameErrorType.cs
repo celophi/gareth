@@ -19,6 +19,12 @@ public enum GameErrorType
     [Description("The request was already received. Each request is accepted once.")]
     RequestRepeated,
 
+    [Description("The game's date has changed. Go back to the title screen to take the new date.")]
+    GameDateChanged,
+
+    [Description("The game date must be a date in the last hundred years, and not in the future.")]
+    GameDateOutOfRange,
+
     [Description("The request does not name an account. The OAuth header must carry xoauth_requestor_id.")]
     RequestorMissing,
 
@@ -201,4 +207,19 @@ public enum GameErrorType
 
     [Description("No more tries can be bought for this abyss today.")]
     AbyssRecoveryLimit,
+
+    [Description("No tries are left for this quest until it resets.")]
+    EpisodeNoTriesLeft,
+
+    [Description("This event does not exist.")]
+    EventNotFound,
+
+    [Description("This event is not open.")]
+    EventClosed,
+
+    [Description("No whole number of weeks back opens this event today. It has not started yet, or it lasts less than a week and today's weekday is not in it.")]
+    EventCannotOpen,
+
+    [Description("This player was already reported in this event.")]
+    RankingReportRepeated,
 }

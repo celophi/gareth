@@ -93,7 +93,35 @@ not the device data backup.
 | `--apk` | the last one, or the one in `data/originals` | Your APK |
 | `--device-data` | the one in `data/originals` | Your device data backup |
 | `--port` | the port in an `http://` address, or 8900 | The port the server uses on this computer. Set it when a router or proxy passes another port on to it |
+| `--game-date` | the date the server keeps | The date the game shows, such as `2022-05-22`, to play an event of that time again. See [old events](#old-events) |
 | `--settings` | `.env` | The settings file. `compose.yaml` and `data` must be in the same folder |
+
+### Old events
+
+The game's events ran on fixed dates in 2022 and 2023, so on today's date none of them is open. The server can show the
+game an older date. It rounds the date to a whole number of weeks back from today, so the weekday and the daily and
+weekly resets stay right. The game's clock then moves on normally from there.
+
+There are two ways to set it. Both work while the server runs, and the server keeps the date when it restarts.
+
+- On the dashboard's **Game date** page. Choose a date and press **Set date**, or press **Open** next to an event to
+  show the game a date in its first week. **Back to today** goes back to the real date. An event shorter than a week
+  can only be opened on the weekdays it covers.
+- With `start`, which prints the date the game will show:
+
+```sh
+./gareth start --game-date 2022-05-22
+```
+
+This shows the first ranked event, *Bravers Arise I* (open from 20 May 2022 until 31 May 2022). Its rank rewards arrive
+in the gift box once its results are out, so set a date after it ends, such as `2022-06-05`, to see them.
+`--game-date today` goes back to the real date.
+
+Players who are in the game when the date changes are sent to the title screen at their next step, and come back on the
+new date. A battle that has already begun finishes first, on the date it began.
+
+Everything the server stores keeps the real time, so the date can be changed back and forth. The date applies to every
+player on the server.
 
 ## `deploy`
 
@@ -109,7 +137,7 @@ server. That lasts until you unplug the phone.
 
 | Option | Default | |
 | --- | --- | --- |
-| `--apk` | the one in `data/client` | The patched APK |
+| `--apk` | the one in `data/client` next to the settings file | The patched APK |
 | `--device` | the connected phone | Its serial number from `adb devices`, when several are connected |
 | `--adb` | `adb` | The adb program, if it is not on your path |
 | `--replace` | | Uninstall the game that is on the phone first |
@@ -172,10 +200,10 @@ place would only crash. That is what usually happens with another version of the
 | --- | --- | --- |
 | `--server` | the address given to `start` | The address players reach your server at: `http://` or `https://`, a host and an optional port, no path. At most 34 characters, the length of the shortest address it replaces. At 33 or fewer, `patch` adds the player's region to the game's address, so daily rewards change at 4 am in that region |
 | `--apk` | the one given to `start`, or the one in `--originals` | Your original APK |
-| `--originals` | `data/originals` | The folder to look for the APK in |
-| `--response-key` | `data/server/keys/response-signing.pem` | The server's key, from `start` or `keygen`. It must be RSA-1024 |
-| `--signing-key` | `data/client/apk-signing.pem` | The key the APK is signed with. Made the first time if it is missing |
-| `--output` | `data/client/<original name>_gareth.apk` | Where to write the patched APK |
+| `--originals` | `data/originals` next to the settings file | The folder to look for the APK in |
+| `--response-key` | `keys/response-signing.pem` in the server's data folder | The server's key, from `start` or `keygen`. It must be RSA-1024 |
+| `--signing-key` | `data/client/apk-signing.pem` next to the settings file | The key the APK is signed with. Made the first time if it is missing |
+| `--output` | `data/client/<original name>_gareth.apk` next to the settings file | Where to write the patched APK |
 | `--settings` | `.env` | The settings file, which has what `start` remembers |
 
 Keep `data/client/apk-signing.pem` safe. Android only installs an update signed with the same key, so if you

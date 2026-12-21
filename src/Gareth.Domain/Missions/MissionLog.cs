@@ -19,7 +19,7 @@ public sealed class MissionLog(IEnumerable<MissionRecord> records, IEnumerable<B
 
     public DateTimeOffset? LastSeenAt { get; private set; } = lastSeenAt;
 
-    public bool StartDay(DateTimeOffset now, GameRegion region, Func<long, bool> isDaily)
+    internal bool StartDay(DateTimeOffset now, GameRegion region, Func<long, bool> isDaily)
     {
         var isNewDay = LastSeenAt is not { } last || region.GameDateOf(last) < region.GameDateOf(now);
         LastSeenAt = now;
@@ -37,14 +37,14 @@ public sealed class MissionLog(IEnumerable<MissionRecord> records, IEnumerable<B
         return true;
     }
 
-    public MissionRecord StateOf(MissionMasterInfo mission) =>
+    internal MissionRecord StateOf(MissionMasterInfo mission) =>
         _records.TryGetValue(mission.MasterMissionId, out var record) ? record : new(mission.MasterMissionId, 0, MissionStatus.Progress);
 
     public bool IsCleared(long masterMissionId) => _records.TryGetValue(masterMissionId, out var record) && record.IsCleared;
 
     public bool IsReceived(long masterMissionId) => _records.TryGetValue(masterMissionId, out var record) && record.IsReceived;
 
-    public void Count(MissionMasterInfo mission, long amount)
+    internal void Count(MissionMasterInfo mission, long amount)
     {
         var record = StateOf(mission);
         if (!record.IsReceived && amount > 0)
@@ -53,7 +53,7 @@ public sealed class MissionLog(IEnumerable<MissionRecord> records, IEnumerable<B
         }
     }
 
-    public void KeepBest(MissionMasterInfo mission, long value)
+    internal void KeepBest(MissionMasterInfo mission, long value)
     {
         var record = StateOf(mission);
         if (!record.IsReceived && value > record.Count)
@@ -62,7 +62,7 @@ public sealed class MissionLog(IEnumerable<MissionRecord> records, IEnumerable<B
         }
     }
 
-    public void Measure(MissionMasterInfo mission, long value)
+    internal void Measure(MissionMasterInfo mission, long value)
     {
         var record = StateOf(mission);
         var count = record.IsCleared ? Math.Max(record.Count, value) : value;
@@ -72,7 +72,7 @@ public sealed class MissionLog(IEnumerable<MissionRecord> records, IEnumerable<B
         }
     }
 
-    public void Open(MissionMasterInfo next, MissionMasterInfo trigger)
+    internal void Open(MissionMasterInfo next, MissionMasterInfo trigger)
     {
         if (_records.ContainsKey(next.MasterMissionId))
         {
@@ -83,7 +83,7 @@ public sealed class MissionLog(IEnumerable<MissionRecord> records, IEnumerable<B
         Save(next, StateOf(next), continues ? StateOf(trigger).Count : 0);
     }
 
-    public bool Receive(MissionMasterInfo mission)
+    internal bool Receive(MissionMasterInfo mission)
     {
         var record = StateOf(mission);
         if (record.Status != MissionStatus.Clear)
@@ -97,11 +97,11 @@ public sealed class MissionLog(IEnumerable<MissionRecord> records, IEnumerable<B
         return true;
     }
 
-    public int LinesOf(long masterBingoMissionSheetId) => _lines.GetValueOrDefault(masterBingoMissionSheetId);
+    internal int LinesOf(long masterBingoMissionSheetId) => _lines.GetValueOrDefault(masterBingoMissionSheetId);
 
-    public void DrawLines(long masterBingoMissionSheetId, int lineCount) => _lines[masterBingoMissionSheetId] = lineCount;
+    internal void DrawLines(long masterBingoMissionSheetId, int lineCount) => _lines[masterBingoMissionSheetId] = lineCount;
 
-    public IReadOnlyList<long> TakeTouched()
+    internal IReadOnlyList<long> TakeTouched()
     {
         var touched = _touched.ToList();
         _touched.Clear();

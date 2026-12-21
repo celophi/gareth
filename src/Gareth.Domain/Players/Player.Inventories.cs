@@ -29,36 +29,41 @@ public sealed partial class Player
     {
         List<LotteryEquipmentRoll> rolls =
             [.. rewards.Where(reward => reward.IsLotteryEquipment).Select(reward => equipmentLotteryService.Roll(this, reward))];
+        var granted = Grant(
+            [.. rewards.Select(reward => reward.Reward), .. rolls.SelectMany(roll => roll.RolledRewards).Select(reward => reward.Reward)],
+            lucre,
+            masterDataProvider,
+            now);
 
-        return Grant([.. rewards, .. rolls.SelectMany(roll => roll.RolledRewards)], rolls, lucre, masterDataProvider, now);
+        return granted with { LotteryEquipmentRolls = rolls };
     }
 
-    private GrantedRewards Grant(
-        IReadOnlyList<QuestRewardMasterInfo> received,
-        IReadOnlyList<LotteryEquipmentRoll> rolls,
-        int lucre,
-        IMasterDataProvider masterDataProvider,
-        DateTimeOffset now)
+    private GrantedRewards Grant(IReadOnlyList<Reward> rewards, int lucre, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
-        var gems = QuantitiesOf(received, QuestRewardMasterInfo.GemRewardType).Sum(balance => balance.Quantity);
+        var gems = QuantitiesOf(rewards, RewardType.Gem).Sum(balance => balance.Quantity);
         _wallet.ReceiveGems(gems);
-        var (memoryGems, heldMemoryGems) = KeepMemoryGems(
-            QuantitiesOf(received, QuestRewardMasterInfo.MemoryGemRewardType), masterDataProvider, now);
+        var (characters, heldCharacters) = KeepCharacters(QuantitiesOf(rewards, RewardType.Character), masterDataProvider, now);
+        var (memoryGems, heldMemoryGems) = KeepMemoryGems(QuantitiesOf(rewards, RewardType.MemoryGem), masterDataProvider, now);
+        List<long> titleIds = [.. QuantitiesOf(rewards, RewardType.Title).Select(title => title.MasterId)];
+        titleIds.ForEach(AddTitle);
 
         return new(
-            received,
-            rolls,
-            _wallet.ReceiveItems(QuantitiesOf(received, QuestRewardMasterInfo.ItemRewardType)),
-            _wallet.ReceivePoints(
-                QuantitiesOf(received, QuestRewardMasterInfo.PointRewardType).Append(new Balance(Balances.LucrePointId, lucre))),
+            _wallet.ReceiveItems(QuantitiesOf(rewards, RewardType.Item)),
+            _wallet.ReceivePoints(QuantitiesOf(rewards, RewardType.Point).Append(new Balance(Balances.LucrePointId, lucre))),
             gems > 0 ? Gems : null)
         {
-            Weapons = KeepWeapons(QuantitiesOf(received, QuestRewardMasterInfo.WeaponRewardType).Select(weapon => weapon.MasterId), now),
+            Weapons = KeepWeapons(QuantitiesOf(rewards, RewardType.Weapon).Select(weapon => weapon.MasterId), now),
             MemoryGems = memoryGems,
-            Gifts = heldMemoryGems,
+            Characters = characters,
+            Gifts = [.. heldCharacters, .. heldMemoryGems],
+            TitleIds = titleIds,
+            Equipments = [.. QuantitiesOf(rewards, RewardType.FixedEquipment)
+                .SelectMany(piece => Enumerable.Repeat(piece.MasterId, piece.Quantity))
+                .Select(masterFixedEquipmentId => GrantFixedEquipment(masterFixedEquipmentId, masterDataProvider, now))
+                .OfType<EquipmentRecord>()],
         };
     }
 
-    private static IEnumerable<Balance> QuantitiesOf(IEnumerable<QuestRewardMasterInfo> rewards, int rewardType) =>
-        rewards.Where(reward => reward.RewardType == rewardType).Select(reward => new Balance(reward.RewardItemId, reward.Quantity));
+    private static IEnumerable<Balance> QuantitiesOf(IEnumerable<Reward> rewards, RewardType rewardType) =>
+        rewards.Where(reward => reward.Type == rewardType).Select(reward => new Balance(reward.ItemId, reward.Quantity));
 }

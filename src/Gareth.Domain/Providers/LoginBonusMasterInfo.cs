@@ -1,3 +1,4 @@
+using Gareth.Domain.SharedKernel;
 namespace Gareth.Domain.Providers;
 
 public sealed record LoginBonusMasterInfo(long MasterLoginBonusId, int TargetType, int TargetValue, int Laps, ReleaseWindow Release)

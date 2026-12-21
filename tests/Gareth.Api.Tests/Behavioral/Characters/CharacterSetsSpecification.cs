@@ -3,11 +3,10 @@ using Gareth.Domain.Characters;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.Database;
-using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Characters;
 
-public class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFixture>
+public partial class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
     private const long AvatarMasterCharacterId = 600211101001;
     private const long AvatarIdentityId = 600100011101;
@@ -40,8 +39,6 @@ public class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFix
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel _player = new()
     {
@@ -59,10 +56,8 @@ public class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFix
 
     public CharacterSetsSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
@@ -87,15 +82,7 @@ public class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFix
             .Setup(a => a.WeaponTypeOf(It.IsAny<long>()))
             .Returns((long masterWeaponId) => MasterWeapons[masterWeaponId].WeaponType);
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -171,31 +158,6 @@ public class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFix
         character.GetProperty("masterWeaponId").GetInt64().Should().Be(DuffleLanceId);
         _player.StarterCharacters.Single().Should().Match<CharacterDataModel>(starter =>
             starter.IsLocked && starter.StrategyIds.SequenceEqual(new[] { StrategyId }) && starter.MasterWeaponId == DuffleLanceId);
-    }
-
-    [Fact(DisplayName = "User gets should send the kept weapons, the worn ones and the lock")]
-    public async Task Test4()
-    {
-        Given("the avatar locked with the custom lance");
-        _player = _player with
-        {
-            StarterCharacters = [new CharacterDataModel { CharacterId = StarterRoster.AvatarCharacterId, Level = 1, MasterWeaponId = CustomLanceId, IsLocked = true }],
-        };
-
-        When("I get the user");
-        var response = await _httpClient.PostGameAsync("/api/user/gets", new TestUserGetsRequestViewModel { Hdr = Defaults.Hdr }, Defaults.PlayerId);
-
-        Then("I expect the custom lance worn, every weapon owned once and the lock");
-        response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        var avatar = body.GetProperty("characters").EnumerateArray().Single(character =>
-            character.GetProperty("characterId").GetString() == StarterRoster.AvatarCharacterId);
-        avatar.GetProperty("masterWeaponId").GetInt64().Should().Be(CustomLanceId);
-        avatar.GetProperty("isLocked").GetBoolean().Should().BeTrue();
-        body.GetProperty("weapons").EnumerateArray().Select(weapon => weapon.GetProperty("masterWeaponId").GetInt64())
-            .Should().BeEquivalentTo([CustomLanceId, CompanionKnifeId, DuffleLanceId, DuffleOnlyLanceId, CustomKnifeId]);
-        body.GetProperty("weaponLevels").EnumerateArray().Select(level => level.GetProperty("weaponType").GetInt32())
-            .Should().BeEquivalentTo([LanceWeaponType, KnifeWeaponType]);
     }
 
     [Theory(DisplayName = "Character sets should refuse ")]

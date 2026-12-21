@@ -1,9 +1,10 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Shops;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Infrastructure.Providers.Signing;
 
 namespace Gareth.Api.Tests.Behavioral.Shops;
 
@@ -36,8 +37,6 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel _player = new()
     {
@@ -64,10 +63,8 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
 
     public ShopExchangeSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => _player);
@@ -84,26 +81,18 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
             .Setup(a => a.QuestRewardsOf(It.IsAny<long>()))
             .Returns((long groupId) => groupId switch
             {
-                CandyRewardGroupId => [new(413400005601, groupId, QuestRewardMasterInfo.ItemRewardType, CandyId, 1)],
-                CharacterRewardGroupId => [new(413400002101, groupId, 3, TradedMasterCharacterId, 1)],
-                MemoryGemRewardGroupId => [new(413400009901, groupId, QuestRewardMasterInfo.MemoryGemRewardType, TradedMasterMemoryGemId, 1)],
-                TitleRewardGroupId => [new(413400009801, groupId, 11, 700000000001, 1)],
-                WeaponRewardGroupId => [new(413400001301, groupId, QuestRewardMasterInfo.WeaponRewardType, ShopLanceId, 1)],
+                CandyRewardGroupId => [new(413400005601, groupId, RewardType.Item, CandyId, 1)],
+                CharacterRewardGroupId => [new(413400002101, groupId, RewardType.Character, TradedMasterCharacterId, 1)],
+                MemoryGemRewardGroupId => [new(413400009901, groupId, RewardType.MemoryGem, TradedMasterMemoryGemId, 1)],
+                TitleRewardGroupId => [new(413400009801, groupId, RewardType.Title, 700000000001, 1)],
+                WeaponRewardGroupId => [new(413400001301, groupId, RewardType.Weapon, ShopLanceId, 1)],
                 _ => [],
             });
         _masterDataProviderMock
             .Setup(a => a.GetCharacter(It.IsAny<long>()))
             .Returns((long masterCharacterId) => new CharacterMasterInfo(masterCharacterId, 4, TradedWeaponId));
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -118,7 +107,7 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         await response.ShouldBeOkWithGameResponseAsync(new ShopExchangeResponseViewModel(
             0,
             RewardStructViewModel.Empty.WithBalances([new(CandyId, 1)], [new(LucreId, PlayerLucre - CandyPrice)]),
-            new ExchangeStructViewModel(LucreShopItemId, 1, Defaults.UtcNowUnixSeconds)));
+            new ExchangeStructViewModel(LucreShopItemId, 1, Defaults.UtcNowGameTime)));
 
         Then("I expect the player saved with the candy, the lucre and the exchange");
         _player.Items.Should().ContainSingle(item => item.MasterId == CandyId && item.Quantity == 1);
@@ -282,7 +271,7 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         Then("I expect the lance among the weapons sent and kept, bought now");
         response.ShouldBeOk();
         var body = await response.ReadGameContentAsAsync<ShopExchangeResponseViewModel>();
-        body.Reward.Weapons.Should().Contain(new WeaponStructViewModel(ShopLanceId, Defaults.UtcNow.ToUnixTimeSeconds()));
+        body.Reward.Weapons.Should().Contain(new WeaponStructViewModel(ShopLanceId, GameTime.Of(Defaults.UtcNow)));
         _player.Weapons.Should().ContainSingle(weapon => weapon.MasterWeaponId == ShopLanceId && weapon.RegisteredAt == Defaults.UtcNow.ToUnixTimeSeconds());
     }
 
@@ -315,7 +304,7 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         Then("I expect a new level 1 gem, sent and kept");
         response.ShouldBeOk();
         var body = await response.ReadGameContentAsAsync<ShopExchangeResponseViewModel>();
-        var expected = new MemoryGemStructViewModel("m00000001", TradedMasterMemoryGemId, 0, 1, 0, string.Empty, false, Defaults.UtcNow.ToUnixTimeSeconds());
+        var expected = new MemoryGemStructViewModel("m00000001", TradedMasterMemoryGemId, 0, 1, 0, string.Empty, false, GameTime.Of(Defaults.UtcNow));
         body.Reward.MemoryGems.Should().Equal(expected);
         _player.MemoryGems.Should().ContainSingle().Which.MasterMemoryGemId.Should().Be(TradedMasterMemoryGemId);
         _player.MemoryGemSequence.Should().Be(1);

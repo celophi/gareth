@@ -1,9 +1,4 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
-using Gareth.Api.Users;
-using Gareth.Domain.Players;
 
 namespace Gareth.Api.Quests;
 
@@ -53,7 +48,7 @@ public sealed record QuestFinishResponseViewModel
 
     public QuestFinishAbyssStructViewModel Abyss { get; init; } = new();
 
-    public required UserStatusViewModel UserStatus { get; init; }
+    public required UserStatusStructViewModel UserStatus { get; init; }
 
     public required QuestChapterStructViewModel QuestChapter { get; init; }
 
@@ -61,5 +56,5 @@ public sealed record QuestFinishResponseViewModel
 
     public RewardStructViewModel Reward { get; init; } = RewardStructViewModel.Empty;
 
-    public IReadOnlyList<object> Tickets { get; init; } = [];
+    public IReadOnlyList<QuestEpisodeTicketStructViewModel> Tickets { get; init; } = [];
 }

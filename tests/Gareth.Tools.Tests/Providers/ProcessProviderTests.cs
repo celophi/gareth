@@ -68,4 +68,24 @@ public sealed class ProcessProviderTests
         Then("I expect the reader's error");
         await run.Should().ThrowAsync<IOException>().WithMessage("The disk is full.");
     }
+
+    [Fact(DisplayName = "Process provider should stop the program when its run is cancelled")]
+    public async Task Test6()
+    {
+        Given("a program that waits for half a minute, and a run cancelled after a moment");
+        var (program, arguments) = OperatingSystem.IsWindows() ? ("ping", new[] { "-n", "30", "127.0.0.1" }) : ("sleep", new[] { "30" });
+        var startedAt = DateTime.Now.AddSeconds(-1);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cancellation.CancelAfter(TimeSpan.FromMilliseconds(500));
+
+        When("I run it");
+        var run = () => _provider.RunAsync(program, arguments, null, cancellation.Token);
+
+        Then("I expect the run cancelled and the program no longer running");
+        await run.Should().ThrowAsync<OperationCanceledException>();
+        await Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
+        System.Diagnostics.Process.GetProcessesByName(program)
+            .Where(process => process.StartTime >= startedAt && !process.HasExited)
+            .Should().BeEmpty();
+    }
 }

@@ -5,11 +5,13 @@ using Gareth.Tools.Originals;
 using Gareth.Tools.Preparing;
 using Gareth.Tools.Providers;
 
+using Gareth.Tools.Settings;
+
 namespace Gareth.Tools.Commands;
 
 public static class PrepareCommand
 {
-    public const string DefaultOutputDirectory = "data/server";
+    public const string DefaultOutputDirectory = ServerFolder.ServerDataDirectory;
     public const string CatalogHashFile = "catalog-hash.txt";
 
     public static Command Create(
@@ -116,7 +118,7 @@ public static class PrepareCommand
         private async Task<int> WithOriginalAsync(
             string? apk, string originals, Func<SelectedApk, ServerDataSource, Task<int>> runAsync, CancellationToken cancellationToken)
         {
-            try
+            return await _warnings.Run(exception => exception is InvalidDataException or CryptographicException or IOException).RunAsync(async () =>
             {
                 await output.WriteLineAsync("Checking the originals");
                 var original = await new ApkFinder(files, knownApks).FindAsync(apk, originals, cancellationToken);
@@ -129,13 +131,7 @@ public static class PrepareCommand
                 }
 
                 return await runAsync(original, source);
-            }
-            catch (Exception exception) when (exception is OriginalNotFoundException or InvalidDataException or CryptographicException or IOException
-                || (_warnings.Any && exception is not OperationCanceledException))
-            {
-                await _warnings.WriteFailureAsync(exception);
-                return ExitCodes.Failed;
-            }
+            });
         }
 
         private async Task<int> PrepareAsync(

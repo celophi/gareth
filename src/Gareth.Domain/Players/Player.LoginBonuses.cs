@@ -20,6 +20,6 @@ public sealed partial class Player
         var received = _loginBonusCalendar.ReceiveDue(masterDataProvider, Region, now);
         List<QuestRewardMasterInfo> rewards = [.. received.SelectMany(day => masterDataProvider.QuestRewardsOf(day.Content.MasterRewardGroupId))];
 
-        return new LoginBonusReceipt([.. received.Select(day => day.Record)], Grant(rewards, [], 0, masterDataProvider, now));
+        return new LoginBonusReceipt([.. received.Select(day => day.Record)], Grant([.. rewards.Select(reward => reward.Reward)], 0, masterDataProvider, now));
     }
 }

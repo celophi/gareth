@@ -19,6 +19,7 @@ using Gareth.Api.Missions;
 using Gareth.Api.Parties;
 using Gareth.Api.Protocol;
 using Gareth.Api.Quests;
+using Gareth.Api.Rankings;
 using Gareth.Api.Titles;
 using Gareth.Api.Tutorial;
 using Gareth.Api.Users;
@@ -32,10 +33,13 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 
 builder.Services.AddSingleton<PlayerTurns>();
+builder.Services.AddSingleton<GameJsonSerializer>();
+builder.Services.AddScoped<RequestCalendar>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GameExceptionHandler>();
 builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
 builder.Services
     .AddSettings<GameProtocolOptions, GameProtocolOptionsValidator>(GameProtocolOptions.Section)
@@ -75,6 +79,7 @@ app.MapStaminaEndpoints();
 app.MapPartyEndpoints();
 app.MapFriendEndpoints();
 app.MapAbyssEndpoints();
+app.MapRankingEndpoints();
 app.MapCharacterEndpoints();
 app.MapEquipmentEndpoints();
 app.MapMemoryGemEndpoints();

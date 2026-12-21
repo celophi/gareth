@@ -5,7 +5,7 @@ namespace Gareth.Application.Lotteries;
 
 public interface ILotteryService
 {
-    Task<LotteryDrawOutcome> DrawAsync(string? userId, long masterLotteryId);
+    Task<LotteryDrawOutcome> DrawAsync(UserId userId, long masterLotteryId);
 
-    Task<GrantedRewards> ClosePointsAsync(string? userId);
+    Task<GrantedRewards> ClosePointsAsync(UserId userId);
 }

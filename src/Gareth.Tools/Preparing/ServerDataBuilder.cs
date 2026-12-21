@@ -1,3 +1,4 @@
+using Gareth.Shared.MasterData;
 using System.Text;
 using Gareth.Tools.Android;
 using Gareth.Tools.MasterData;
@@ -12,7 +13,7 @@ public sealed class ServerDataBuilder(IFileSystemProvider files, string outputDi
     public const string AssetPackFolder = "assetpacks";
     public const string MasterDataFolder = "master";
     public const string CdnFolder = "cdn";
-    public const string LayoutsFile = "layouts.txt";
+    public const string LayoutsFile = MasterTableLayouts.LayoutsFile;
     private const string AssetPackPrefix = "assets/assetpack/";
     private const string CdnPlatformFolder = "Android";
 
@@ -83,9 +84,7 @@ public sealed class ServerDataBuilder(IFileSystemProvider files, string outputDi
             && await files.ReadAllTextAsync(layouts, cancellationToken) == LayoutsOf(source);
     }
 
-    public static string LayoutsOf(ServerDataSource source) =>
-        string.Concat(source.MasterTables.Select(table =>
-            $"{table.Name}: {string.Join(", ", table.Columns.Select(column => $"{column.Name} {column.Type} {column.Slot}"))}\n"));
+    public static string LayoutsOf(ServerDataSource source) => MasterTableLayouts.TextOf(source.MasterTables);
 
     private static string RelativePathOf(MasterTableLayout table) => Path.Combine(MasterDataFolder, $"{table.Name}.json");
 

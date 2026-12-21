@@ -1,0 +1,14 @@
+namespace Gareth.Domain.SharedKernel;
+
+public enum RewardType
+{
+    Gem = 1,
+    Item = 2,
+    Character = 3,
+    MemoryGem = 4,
+    LotteryEquipment = 6,
+    Weapon = 7,
+    Point = 9,
+    Title = 11,
+    FixedEquipment = 15,
+}

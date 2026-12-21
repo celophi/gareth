@@ -11,7 +11,7 @@ internal class PartyService(
     TimeProvider timeProvider) : IPartyService
 {
     public Task<(UserStatus UserStatus, IReadOnlyList<MultiParty> MultiParties)> SetMultiPartiesAsync(
-        string? userId, IReadOnlyList<MultiParty> parties, int? selectedPartyId) =>
+        UserId userId, IReadOnlyList<MultiParty> parties, int? selectedPartyId) =>
         playerChanges.ApplyAsync(userId, player =>
         {
             player.SetMultiParties(parties, selectedPartyId);
@@ -19,10 +19,10 @@ internal class PartyService(
             return (player.StatusAt(timeProvider.GetUtcNow(), masterDataProvider), player.MultiPartiesOrStarter());
         });
 
-    public Task<MultiParty> RecommendMultiPartyAsync(string? userId, int partyId, int attributeType) =>
+    public Task<MultiParty> RecommendMultiPartyAsync(UserId userId, int partyId, int attributeType) =>
         playerChanges.ApplyAsync(userId, player => player.RecommendMultiParty(partyId, attributeType, masterDataProvider));
 
-    public Task<IReadOnlyList<SupportPartySlot>> SetSupportSlotsAsync(string? userId, IReadOnlyList<SupportPartySlot> slots) =>
+    public Task<IReadOnlyList<SupportPartySlot>> SetSupportSlotsAsync(UserId userId, IReadOnlyList<SupportPartySlot> slots) =>
         playerChanges.ApplyAsync(userId, player =>
         {
             player.SetSupportSlots(slots);
@@ -30,6 +30,6 @@ internal class PartyService(
             return player.SupportSlotsOrStarter();
         });
 
-    public Task<RecommendedParty> RecommendPartyAsync(string? userId, int partyId, int attributeType) =>
+    public Task<RecommendedParty> RecommendPartyAsync(UserId userId, int partyId, int attributeType) =>
         playerChanges.ApplyAsync(userId, player => player.RecommendParty(partyId, attributeType, masterDataProvider));
 }

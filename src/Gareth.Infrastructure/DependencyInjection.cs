@@ -2,6 +2,7 @@ using Gareth.Domain.Identity;
 using Gareth.Domain.Operations;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Infrastructure.Calendars;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Random;
@@ -38,12 +39,20 @@ public static class DependencyInjection
 
         services.AddSingleton<IReceivedRequestProvider, InMemoryReceivedRequestProvider>();
         services.AddSingleton<IRandomProvider, RandomProvider>();
-        services.AddSingleton<IMasterDataProvider>(provider =>
+        services.AddSingleton(provider =>
         {
             var options = provider.GetRequiredService<IOptions<MasterDataOptions>>().Value;
-            var environment = provider.GetRequiredService<IHostEnvironment>();
-            return new MasterDataProvider(options with { Directory = ContentPaths.Resolve(environment, options.Directory) });
+            return new MasterDataCache(options with
+            {
+                Directory = ContentPaths.Resolve(provider.GetRequiredService<IHostEnvironment>(), options.Directory),
+            });
         });
+        services.AddSingleton<ServerCalendarProvider>();
+        services.AddSingleton<IServerCalendarProvider>(provider => provider.GetRequiredService<ServerCalendarProvider>());
+        services.AddHostedService<ServerCalendarLoader>();
+        services.AddTransient(provider => provider.GetRequiredService<MasterDataCache>()
+            .For(provider.GetRequiredService<IServerCalendarProvider>().Calendar.Current));
+        services.AddHostedService<MasterDataLoader>();
 
         services.AddSingleton<IRequestLogProvider>(_ => new InMemoryRequestLogProvider(RequestLogCapacity));
 

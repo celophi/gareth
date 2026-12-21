@@ -1,6 +1,8 @@
 using Gareth.Domain.Characters;
 using Gareth.Domain.Gifts;
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Players;
 
@@ -30,14 +32,14 @@ public sealed partial class Player
     public GiftReceipt ReceiveGifts(IReadOnlyList<string> giftIds, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         List<GiftRecord> received = [];
-        List<CharacterRecord> characters = [];
-        List<QuestRewardMasterInfo> rewards = [];
+        List<Reward> rewards = [];
         var memoryGemRoom = MemoryGemLimit(masterDataProvider) - MemoryGems.Count;
+        var characterRoom = CharacterLimit(masterDataProvider) - AllCharacters().Count;
 
         foreach (var giftId in giftIds.Distinct())
         {
             var gift = _giftBox.UnreceivedGift(giftId);
-            if (gift.RewardType == QuestRewardMasterInfo.MemoryGemRewardType)
+            if (gift.RewardType == RewardType.MemoryGem)
             {
                 if (gift.ItemCount > memoryGemRoom)
                 {
@@ -45,38 +47,43 @@ public sealed partial class Player
                 }
 
                 memoryGemRoom -= gift.ItemCount;
-                rewards.Add(new QuestRewardMasterInfo(0, 0, gift.RewardType, gift.ItemId, gift.ItemCount));
             }
-            else if (gift.RewardType == CharacterRewardType)
+            else if (gift.RewardType == RewardType.Character)
             {
-                if (AllCharacters().Count + gift.ItemCount > CharacterLimit(masterDataProvider))
+                if (gift.ItemCount > characterRoom)
                 {
                     continue;
                 }
 
-                var character = masterDataProvider.GetCharacter(gift.ItemId);
-                characters.AddRange(Enumerable.Range(0, gift.ItemCount)
-                    .Select(_ => GrantCharacter(character.MasterCharacterId, character.Rarity, character.MasterWeaponId, now)));
-            }
-            else
-            {
-                rewards.Add(new QuestRewardMasterInfo(0, 0, gift.RewardType, gift.ItemId, gift.ItemCount));
+                characterRoom -= gift.ItemCount;
             }
 
+            rewards.Add(new Reward(gift.RewardType, gift.ItemId, gift.ItemCount));
             received.Add(_giftBox.MarkReceived(gift, now));
         }
 
-        return new GiftReceipt(received, characters, Grant(rewards, [], 0, masterDataProvider, now));
+        return new GiftReceipt(received, Grant(rewards, 0, masterDataProvider, now) with { TitleIds = [] });
     }
 
-    private (CharacterRecord? Character, GiftRecord? Gift) GrantCharacterOrGift(
-        CharacterMasterInfo character, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    private (IReadOnlyList<CharacterRecord> Kept, IReadOnlyList<GiftRecord> Held) KeepCharacters(
+        IEnumerable<Balance> characters, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
-        if (AllCharacters().Count < CharacterLimit(masterDataProvider))
+        List<CharacterRecord> kept = [];
+        List<GiftRecord> held = [];
+
+        foreach (var masterCharacterId in characters.SelectMany(character => Enumerable.Repeat(character.MasterId, character.Quantity)))
         {
-            return (GrantCharacter(character.MasterCharacterId, character.Rarity, character.MasterWeaponId, now), null);
+            var character = masterDataProvider.GetCharacter(masterCharacterId);
+            if (AllCharacters().Count < CharacterLimit(masterDataProvider))
+            {
+                kept.Add(GrantCharacter(character.MasterCharacterId, character.Rarity, character.MasterWeaponId, now));
+            }
+            else
+            {
+                held.Add(_giftBox.Hold(RewardType.Character, character.MasterCharacterId, masterDataProvider, now));
+            }
         }
 
-        return (null, _giftBox.Hold(CharacterRewardType, character.MasterCharacterId, masterDataProvider, now));
+        return (kept, held);
     }
 }

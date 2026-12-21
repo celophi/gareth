@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using Gareth.Api.ErrorHandling;
+using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Api.Tests.Common;
 
@@ -44,6 +46,15 @@ public static class HttpResponseMessageExtensions
         this HttpResponseMessage response, string code, string description, string? detail = null)
     {
         var content = await response.Content.ReadAsStringAsync();
+        if (response.RequestMessage?.RequestUri?.AbsolutePath.StartsWith("/api/", StringComparison.Ordinal) == true
+            && Enum.TryParse<GameErrorType>(code, out var errorType)
+            && ClientErrorCodes.CodeOf(errorType) is { } clientCode)
+        {
+            await response.ShouldBeOkWithGameResponseAsync(new ClientErrorResponseViewModel(clientCode, code, description, detail));
+
+            return;
+        }
+
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest, Because, response.StatusCode, content);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetailsDataContract>();

@@ -2,7 +2,6 @@ using Gareth.Api.Characters;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
 using Gareth.Application.Equipments;
-using Gareth.Domain.Inventories;
 
 namespace Gareth.Api.Equipments;
 
@@ -27,7 +26,7 @@ public static class EquipmentEndpoints
         IEquipmentService equipmentService)
     {
         var equipment = await equipmentService.SetLockAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.EquipmentId ?? string.Empty,
             request.Payload.IsLocked ?? false);
 
@@ -40,7 +39,7 @@ public static class EquipmentEndpoints
         IEquipmentService equipmentService)
     {
         var change = await equipmentService.SetWearersAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             (request.Payload.Equipments ?? [])
                 .DistinctBy(equipment => equipment.EquipmentId)
                 .ToDictionary(equipment => equipment.EquipmentId ?? string.Empty, equipment => equipment.CharacterId ?? string.Empty));
@@ -54,9 +53,9 @@ public static class EquipmentEndpoints
         IEquipmentService equipmentService)
     {
         var upgrade = await equipmentService.UpgradeAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.EquipmentId ?? string.Empty,
-            [.. (request.Payload.Items ?? []).Select(item => new Balance(item.MasterItemId, item.Quantity))]);
+            ItemStructViewModel.BalancesOf(request.Payload.Items));
 
         return new GameResult(EquipmentRefineResponseViewModel.From(upgrade));
     }
@@ -67,7 +66,7 @@ public static class EquipmentEndpoints
         IEquipmentService equipmentService)
     {
         var sale = await equipmentService.SellAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.EquipmentIds ?? []);
+            httpRequest.PlayerId(), request.Payload.EquipmentIds ?? []);
 
         return new GameResult(new EquipmentSellResponseViewModel(
             0, RewardStructViewModel.Empty.WithBalances(sale.Items, [sale.Lucre])));
@@ -79,7 +78,7 @@ public static class EquipmentEndpoints
         IEquipmentService equipmentService)
     {
         var reset = await equipmentService.ResetAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.EquipmentId ?? string.Empty);
+            httpRequest.PlayerId(), request.Payload.EquipmentId ?? string.Empty);
 
         return new GameResult(EquipmentResetResponseViewModel.From(reset));
     }

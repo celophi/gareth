@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+using Gareth.Testing;
 using Gareth.Tools.Android;
 using Gareth.Tools.Keys;
 using Gareth.Tools.Originals;
@@ -227,12 +227,13 @@ public sealed class PatchCommandTests : IDisposable
         File.Exists(_output + ".partial").Should().BeFalse();
     }
 
+    [Trait(GameData.Trait, GameData.Value)]
     [Fact(DisplayName = "Patch should build and check the real client when the original APK is in data/originals")]
     public async Task Test8()
     {
         Given("the real originals, if this machine has them");
         var originals = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "data", "originals"));
-        Assert.SkipUnless(Directory.Exists(originals), $"The originals are not in {originals}.");
+        GameData.Require(Directory.Exists(originals), $"The originals are not in {originals}.");
 
         When("I patch the real client");
         var (exitCode, output) = await ToolRunner.RunAsync(KnownApks.All, ClientPatches.ByVersion,
@@ -241,6 +242,32 @@ public sealed class PatchCommandTests : IDisposable
         Then("I expect every patch to apply and the check to pass");
         exitCode.Should().Be(0, output);
         output.Should().Contain("  code      Agreed_true").And.Contain("  literal   response_pubkey").And.Contain($"Wrote {_output}");
+    }
+
+    [Fact(DisplayName = "Patch should find the originals, the keys and the output folder next to the settings file when it is run from another folder")]
+    public async Task Test14()
+    {
+        Given("a server folder with its originals, its response key and the signing key an earlier patch made");
+        var server = Path.Combine(_directory.Path, "server");
+        var originals = Path.Combine(server, "data", "originals");
+        Directory.CreateDirectory(originals);
+        File.Copy(Path.Combine(_originals, "game.apk"), Path.Combine(originals, "game.apk"));
+        Directory.CreateDirectory(Path.Combine(server, "data", "server", "keys"));
+        File.Copy(_responseKey, Path.Combine(server, "data", "server", "keys", "response-signing.pem"));
+        Directory.CreateDirectory(Path.Combine(server, "data", "client"));
+        var signingKey = Path.Combine(server, "data", "client", "apk-signing.pem");
+        var (_, pem) = ApkSigningKey.Create(TimeProvider.System);
+        await File.WriteAllTextAsync(signingKey, pem, TestContext.Current.CancellationToken);
+        var settings = Path.Combine(server, ".env");
+        await File.WriteAllTextAsync(settings, "GARETH_ADDRESS=http://10.0.0.9:8900\n", TestContext.Current.CancellationToken);
+
+        When("I patch with only the settings file, from another folder");
+        var (exitCode, output) = await ToolRunner.RunAsync(_knownApks, PatchSets(), ["patch", "--settings", settings]);
+
+        Then("I expect the existing signing key used and the APK written next to it");
+        exitCode.Should().Be(0, output);
+        output.Should().NotContain("Made a new APK signing key").And.Contain($"Wrote {Path.Combine(server, "data", "client", "game_gareth.apk")}");
+        (await File.ReadAllTextAsync(signingKey, TestContext.Current.CancellationToken)).Should().Be(pem);
     }
 
     public void Dispose() => _directory.Dispose();

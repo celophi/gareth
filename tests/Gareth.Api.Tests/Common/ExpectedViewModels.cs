@@ -1,5 +1,5 @@
+using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
-using Gareth.Api.Users;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Players;
 
@@ -9,7 +9,7 @@ public static class ExpectedViewModels
 {
     public const int StarterStamina = 50;
 
-    public static UserStatusViewModel StarterUserStatus(
+    public static UserStatusStructViewModel StarterUserStatus(
         string name = "",
         string comment = "",
         int gender = 0,
@@ -20,7 +20,7 @@ public static class ExpectedViewModels
             name,
             comment,
             gender,
-            new UserRankViewModel(0, 1),
+            new UserRankStructViewModel(0, 1),
             FullStamina,
             FullStamina,
             partyId,
@@ -29,7 +29,7 @@ public static class ExpectedViewModels
             0,
             0,
             0,
-            Defaults.RegisteredAtUnixSeconds);
+            Defaults.RegisteredAtGameTime);
 
     public static IReadOnlyList<PartyStructViewModel> StarterParties() =>
         [.. Enumerable.Range(1, Player.PartyMaxCount).Select(StarterParty)];
@@ -66,6 +66,6 @@ public static class ExpectedViewModels
     public static SupportPartyStructViewModel StarterSupportParty() =>
         new([.. Enumerable.Range(1, 9).Select(attribute => new SupportPartySlotStructViewModel(attribute, StarterRoster.AvatarCharacterId, 0))]);
 
-    private static StaminaViewModel FullStamina =>
-        new(StarterStamina, StarterStamina, Defaults.UtcNowUnixSeconds, 0, 0, 0);
+    private static StaminaStructViewModel FullStamina =>
+        new(StarterStamina, StarterStamina, Defaults.UtcNowGameTime, 0, 0, GameTime.None);
 }

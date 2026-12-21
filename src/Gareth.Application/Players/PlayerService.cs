@@ -34,23 +34,23 @@ internal class PlayerService(
         return await playerRepository.AddIfAbsentAsync(Player.Enroll(account.Number, timeProvider.GetUtcNow()));
     }
 
-    public async Task<Player> GetAsync(string? userId) =>
-        await playerRepository.GetByNumberAsync(UserId.Parse(userId).AccountNumber)
+    public async Task<Player> GetAsync(UserId userId) =>
+        await playerRepository.GetByNumberAsync(userId.AccountNumber)
             ?? throw new GameException(GameErrorType.PlayerNotFound);
 
     public async Task<int> GemsOfAsync(AccountNumber number) =>
         (await playerRepository.GetByNumberAsync(number))?.Gems ?? 0;
 
-    public async Task<Player> SignInAsync(string? userId) =>
+    public async Task<Player> SignInAsync(UserId userId) =>
         (await playerChanges.ApplyAsync(userId, player => (Player: player, Gifts: player.ReceiveTutorialGifts()), signIn => signIn.Gifts.Count > 0))
             .Player;
 
-    public async Task<UserStatus> GetStatusAsync(string? userId) =>
+    public async Task<UserStatus> GetStatusAsync(UserId userId) =>
         StatusOf(await GetAsync(userId));
 
     public UserStatus StatusOf(Player player) => player.StatusAt(timeProvider.GetUtcNow(), masterDataProvider);
 
-    public Task<Player> UpdateProfileAsync(string? userId, UserUpdate update) =>
+    public Task<Player> UpdateProfileAsync(UserId userId, UserUpdate update) =>
         playerChanges.ApplyAsync(userId, player =>
         {
             player.UpdateProfile(update.Name, update.Comment, update.Gender, update.FavoriteMasterCharacterId);
@@ -58,11 +58,11 @@ internal class PlayerService(
             return player;
         });
 
-    public Task<GrantedRewards> CompleteTutorialsAsync(string? userId, IEnumerable<long> masterTutorialIds) =>
+    public Task<GrantedRewards> CompleteTutorialsAsync(UserId userId, IEnumerable<long> masterTutorialIds) =>
         playerChanges.ApplyAsync(userId, player => player.CompleteTutorials(masterTutorialIds, masterDataProvider, equipmentLotteryService, timeProvider.GetUtcNow()));
 
     public Task<(Player Player, QuestChapterView QuestChapter, QuestBattle Battle)> StartQuestAsync(
-        string? userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, bool isRetry, bool chargesStamina) =>
+        UserId userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, bool isRetry, bool chargesStamina) =>
         playerChanges.ApplyAsync(userId, player =>
         {
             var battle = player.StartQuest(
@@ -71,17 +71,17 @@ internal class PlayerService(
             return (player, ViewOf(player, masterQuestChapterId), battle);
         });
 
-    public Task<QuestContinueOutcome> ContinueQuestAsync(string? userId) =>
+    public Task<QuestContinueOutcome> ContinueQuestAsync(UserId userId) =>
         playerChanges.ApplyAsync(userId, player => player.ContinueQuest(masterDataProvider));
 
-    public Task CancelQuestAsync(string? userId) =>
+    public Task CancelQuestAsync(UserId userId) =>
         playerChanges.ApplyAsync(userId, player => player.CancelQuest());
 
-    public Task<QuestFinishOutcome> FinishQuestAsync(string? userId, QuestPlay play) =>
+    public Task<QuestFinishOutcome> FinishQuestAsync(UserId userId, QuestPlay play) =>
         playerChanges.ApplyAsync(userId, player => player.FinishQuest(play, masterDataProvider, equipmentLotteryService, timeProvider.GetUtcNow()));
 
     public Task<(UserStatus UserStatus, IReadOnlyList<Party> Parties)> SetPartiesAsync(
-        string? userId, IReadOnlyList<Party> parties, int? selectedPartyId) =>
+        UserId userId, IReadOnlyList<Party> parties, int? selectedPartyId) =>
         playerChanges.ApplyAsync(userId, player =>
         {
             player.SetParties(parties, selectedPartyId);
@@ -89,7 +89,7 @@ internal class PlayerService(
             return (StatusOf(player), player.PartiesOrStarter());
         });
 
-    public async Task<CharacterRecord> GrantTutorialCharacterAsync(string? userId, long masterCharacterId) =>
+    public async Task<CharacterRecord> GrantTutorialCharacterAsync(UserId userId, long masterCharacterId) =>
         (await playerChanges.ApplyAsync(
             userId,
             player => player.ChooseTutorialCharacter(masterCharacterId, masterDataProvider, timeProvider.GetUtcNow()),
@@ -102,12 +102,17 @@ internal class PlayerService(
 
     public IReadOnlyList<AbyssRecord> AbyssesOf(Player player) => player.AbyssRecords(masterDataProvider, timeProvider.GetUtcNow());
 
+    public IReadOnlyList<EpisodeTicket> TicketsOf(Player player, long masterQuestEpisodeId) =>
+        player.TicketsFor(masterQuestEpisodeId, masterDataProvider);
+
+    public IReadOnlyList<RankingParty> RankingPartiesOf(Player player) => player.RankingParties(masterDataProvider, timeProvider.GetUtcNow());
+
     public IReadOnlyList<QuestChapterView> QuestChaptersOf(Player player) =>
         [.. player.QuestChapters.Select(record => record.ToView(masterDataProvider.GetQuestChapter(record.MasterQuestChapterId)))];
 
     private QuestChapterView ViewOf(Player player, long masterQuestChapterId) =>
         player.QuestChapterAt(masterQuestChapterId).ToView(masterDataProvider.GetQuestChapter(masterQuestChapterId));
 
-    public Task<StaminaRecoveryOutcome> RecoverStaminaAsync(string? userId, StaminaRecovery recovery) =>
+    public Task<StaminaRecoveryOutcome> RecoverStaminaAsync(UserId userId, StaminaRecovery recovery) =>
         playerChanges.ApplyAsync(userId, player => player.RecoverStamina(recovery, masterDataProvider, timeProvider.GetUtcNow()));
 }

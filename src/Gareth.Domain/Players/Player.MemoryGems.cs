@@ -3,6 +3,7 @@ using Gareth.Domain.Inventories;
 using Gareth.Domain.MemoryGems;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Players;
 
@@ -59,8 +60,7 @@ public sealed partial class Player
             .ToHashSet();
 
         return new MemoryGemChange(
-            this,
-            [.. AllCharacters().Where(character => characterIds.Contains(character.CharacterId))],
+            [.. AllCharacters().Where(character => characterIds.Contains(character.CharacterId)).Select(ViewOf)],
             [.. MemoryGems.Where(gem => memoryGemIds.Contains(gem.MemoryGemId))]);
     }
 
@@ -71,10 +71,9 @@ public sealed partial class Player
         _wallet.Pay(items, lucreCost);
         var after = _memoryGemCase.Refine(before, exp, level);
 
-        return new MemoryGemRefine(after, [.. items.Select(item => item.MasterId).Distinct().Select(Items.Of)], _wallet.Lucre)
-        {
-            Missions = TrackMissions([new MissionCount(MissionTypes.RefineMemoryGem, 1)], masterDataProvider, now),
-        };
+        RecordMissions(new MissionCount(MissionTypes.RefineMemoryGem, 1));
+
+        return new MemoryGemRefine(after, [.. items.Select(item => item.MasterId).Distinct().Select(Items.Of)], _wallet.Lucre);
     }
 
     public MemoryGemLimitBreak LimitBreakMemoryGem(
@@ -83,10 +82,9 @@ public sealed partial class Player
         var (before, materials, lucreCost) = _memoryGemCase.PriceLimitBreak(memoryGemId, materialIds, masterDataProvider);
         _wallet.Pay([], lucreCost);
 
-        return new MemoryGemLimitBreak(_memoryGemCase.LimitBreak(before, materials), materials, _wallet.Lucre)
-        {
-            Missions = TrackMissions([new MissionCount(MissionTypes.LimitBreakMemoryGem, 1)], masterDataProvider, now),
-        };
+        RecordMissions(new MissionCount(MissionTypes.LimitBreakMemoryGem, 1));
+
+        return new MemoryGemLimitBreak(_memoryGemCase.LimitBreak(before, materials), materials, _wallet.Lucre);
     }
 
     public MemoryGemSale SellMemoryGems(IReadOnlyCollection<string> memoryGemIds, IMasterDataProvider masterDataProvider)
@@ -112,7 +110,7 @@ public sealed partial class Player
             }
             else
             {
-                held.Add(_giftBox.Hold(QuestRewardMasterInfo.MemoryGemRewardType, masterMemoryGemId, masterDataProvider, now));
+                held.Add(_giftBox.Hold(RewardType.MemoryGem, masterMemoryGemId, masterDataProvider, now));
             }
         }
 

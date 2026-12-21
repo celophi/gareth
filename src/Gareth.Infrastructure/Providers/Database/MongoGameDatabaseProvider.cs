@@ -1,3 +1,4 @@
+using MongoDB.Bson;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using MongoDB.Driver;
 
@@ -10,12 +11,15 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public const string PlayersCollectionName = "players";
     public const string CountersCollectionName = "counters";
     public const string AccountNumberCounterId = "accountNumber";
+    public const string SettingsCollectionName = "settings";
+    public const string CalendarSettingId = "calendar";
     public const string UuidIndexName = "uuid_unique";
 
     private readonly MongoClient _client;
     private readonly IMongoCollection<AccountDataModel> _accounts;
     private readonly IMongoCollection<PlayerDataModel> _players;
     private readonly IMongoCollection<CounterDataModel> _counters;
+    private readonly IMongoCollection<CalendarDataModel> _settings;
 
     public MongoGameDatabaseProvider(string connectionString)
     {
@@ -28,6 +32,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         _accounts = database.GetCollection<AccountDataModel>(AccountsCollectionName);
         _players = database.GetCollection<PlayerDataModel>(PlayersCollectionName);
         _counters = database.GetCollection<CounterDataModel>(CountersCollectionName);
+        _settings = database.GetCollection<CalendarDataModel>(SettingsCollectionName);
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -95,15 +100,44 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         var sameVersion = player.Version == 0
             ? filter.Or(filter.Eq(existing => existing.Version, 0), filter.Exists(existing => existing.Version, false))
             : filter.Eq(existing => existing.Version, player.Version);
-        var result = await _players.ReplaceOneAsync(
+        var fields = (player with { Version = player.Version + 1 }).ToBsonDocument();
+        fields.Remove("_id");
+        var result = await _players.UpdateOneAsync(
             filter.And(filter.Eq(existing => existing.Number, player.Number), sameVersion),
-            player with { Version = player.Version + 1 });
+            new BsonDocument("$set", fields));
 
         return result.MatchedCount == 1 ? PlayerSave.Saved : PlayerSave.Conflict;
     }
 
     public Task<List<PlayerDataModel>> ListPlayersAsync() =>
         _players.Find(FilterDefinition<PlayerDataModel>.Empty).SortBy(player => player.Number).ToListAsync();
+
+    public Task<List<PlayerDataModel>> ListRankedPlayersAsync(long masterEventId)
+    {
+        var ranked = Builders<RankingDataModel>.Filter.And(
+            Builders<RankingDataModel>.Filter.Eq(ranking => ranking.MasterEventId, masterEventId),
+            Builders<RankingDataModel>.Filter.Ne(ranking => ranking.Best, null));
+
+        return _players
+            .Find(Builders<PlayerDataModel>.Filter.ElemMatch(player => player.Rankings, ranked))
+            .Project<PlayerDataModel>(Builders<PlayerDataModel>.Projection
+                .Include(player => player.Name)
+                .Include(player => player.FavoriteMasterCharacterId)
+                .Include(player => player.RankExp)
+                .Include(player => player.RankLevel)
+                .Include(player => player.RegisteredAt)
+                .ElemMatch(player => player.Rankings, ranked))
+            .SortBy(player => player.Number)
+            .ToListAsync();
+    }
+
+    public async Task<CalendarDataModel?> GetCalendarAsync() =>
+        await _settings.Find(calendar => calendar.Id == CalendarSettingId).FirstOrDefaultAsync();
+
+    public Task SaveCalendarAsync(CalendarDataModel calendar) => _settings.ReplaceOneAsync(
+        stored => stored.Id == CalendarSettingId,
+        calendar with { Id = CalendarSettingId },
+        new ReplaceOptions { IsUpsert = true });
 
     public void Dispose() => _client.Dispose();
 }

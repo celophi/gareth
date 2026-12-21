@@ -36,7 +36,7 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<object> QuestStatuses { get; init; } = [];
 
-    public IReadOnlyList<object> QuestEpisodeTickets { get; init; } = [];
+    public IReadOnlyList<QuestEpisodeTicketStructViewModel> QuestEpisodeTickets { get; init; } = [];
 
     public IReadOnlyList<object> Stamps { get; init; } = [];
 
@@ -50,7 +50,7 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<BingoMissionSheetStructViewModel> BingoMissionSheets { get; init; } = [];
 
-    public IReadOnlyList<object> RankingParties { get; init; } = [];
+    public IReadOnlyList<RankingPartyStructViewModel> RankingParties { get; init; } = [];
 
     public IReadOnlyList<AbyssStructViewModel> Abysses { get; init; } = [];
 
@@ -63,12 +63,12 @@ public sealed record UserGetsResponseViewModel
     public static UserGetsResponseViewModel From(Player player, IPlayerService playerService, DateTimeOffset now) => new()
     {
         Tutorials = [.. player.CompletedTutorialIds.Select(id => new TutorialStructViewModel(id))],
-        Characters = [.. player.AllCharacters().Select(character => CharacterStructViewModel.From(character, player))],
+        Characters = [.. player.AllCharacters().Select(character => CharacterStructViewModel.From(player.ViewOf(character)))],
         Items = [.. player.Items.All.Select(ItemStructViewModel.From)],
         Points = [.. player.Points.All.Select(PointStructViewModel.From)],
         Equipments = [.. player.Equipments.Select(EquipmentStructViewModel.From)],
         MemoryGems = [.. player.MemoryGems.Select(MemoryGemStructViewModel.From)],
-        Weapons = [.. playerService.WeaponsOf(player).Select(w => new WeaponStructViewModel(w.MasterWeaponId, w.RegisteredAt.ToUnixTimeSeconds()))],
+        Weapons = [.. playerService.WeaponsOf(player).Select(WeaponStructViewModel.From)],
         WeaponLevels = [.. playerService.WeaponLevelsOf(player).Select(level => new WeaponLevelStructViewModel(level.WeaponType, level.Exp, level.Level))],
         Parties = [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
         MultiParties = [.. player.MultiPartiesOrStarter().Select(MultiPartyStructViewModel.From)],
@@ -81,5 +81,7 @@ public sealed record UserGetsResponseViewModel
         Abysses = [.. playerService.AbyssesOf(player).Select(AbyssStructViewModel.From)],
         AbyssTickets = [.. playerService.AbyssesOf(player).Select(AbyssTicketStructViewModel.From)],
         AbyssCharacters = [.. playerService.AbyssesOf(player).SelectMany(AbyssCharacterStructViewModel.Of)],
+        QuestEpisodeTickets = [.. player.EpisodeTickets.Select(QuestEpisodeTicketStructViewModel.From)],
+        RankingParties = [.. playerService.RankingPartiesOf(player).Select(RankingPartyStructViewModel.From)],
     };
 }

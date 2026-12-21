@@ -53,14 +53,9 @@ public sealed partial class Player
         _wallet.Pay([.. stones], lucreCost);
         var (after, improved) = _armory.Upgrade(before, exp, level, improvements, subOptionService);
 
-        return new EquipmentUpgrade(
-            after,
-            improved,
-            [.. stones.Select(stone => stone.MasterId).Distinct().Select(Items.Of)],
-            _wallet.Lucre)
-        {
-            Missions = TrackMissions([new MissionCount(MissionTypes.RefineEquipment, 1)], masterDataProvider, now),
-        };
+        RecordMissions(new MissionCount(MissionTypes.RefineEquipment, 1));
+
+        return new EquipmentUpgrade(after, improved, [.. stones.Select(stone => stone.MasterId).Distinct().Select(Items.Of)], _wallet.Lucre);
     }
 
     public EquipmentReset ResetEquipment(
@@ -99,8 +94,7 @@ public sealed partial class Player
             .ToHashSet();
 
         return new EquipmentChange(
-            this,
-            [.. AllCharacters().Where(character => characterIds.Contains(character.CharacterId))],
+            [.. AllCharacters().Where(character => characterIds.Contains(character.CharacterId)).Select(ViewOf)],
             [.. changes.Select(pair => pair.After)]);
     }
 }

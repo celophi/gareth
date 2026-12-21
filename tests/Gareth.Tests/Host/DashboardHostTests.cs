@@ -2,7 +2,6 @@ using System.Net;
 using Gareth.Services;
 using Gareth.Shared;
 using Gareth.Tests.Pages;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;

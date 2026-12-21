@@ -1,6 +1,7 @@
 using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Common;
@@ -111,13 +112,13 @@ public static class TestMissionMasterData
 
     private static IReadOnlyList<QuestRewardMasterInfo> RewardsOf(long groupId) => groupId switch
     {
-        LoginRewardGroupId => [new(1, groupId, QuestRewardMasterInfo.GemRewardType, 0, 50)],
-        PotionRewardGroupId => [new(2, groupId, QuestRewardMasterInfo.ItemRewardType, PotionId, 1)],
-        TitleRewardGroupId => [new(3, groupId, QuestRewardMasterInfo.TitleRewardType, TitleId, 1)],
-        FixedEquipmentRewardGroupId => [new(4, groupId, QuestRewardMasterInfo.FixedEquipmentRewardType, FixedEquipmentId, 1)],
-        CharacterRewardGroupId => [new(5, groupId, QuestRewardMasterInfo.CharacterRewardType, RewardCharacterId, 1)],
-        LevelRewardGroupId => [new(6, groupId, QuestRewardMasterInfo.GemRewardType, 0, 100)],
-        >= 420021100001 and <= 420021100008 => [new(7, groupId, QuestRewardMasterInfo.ItemRewardType, PotionId, (int)(groupId - 420021100000) * 10)],
+        LoginRewardGroupId => [new(1, groupId, RewardType.Gem, 0, 50)],
+        PotionRewardGroupId => [new(2, groupId, RewardType.Item, PotionId, 1)],
+        TitleRewardGroupId => [new(3, groupId, RewardType.Title, TitleId, 1)],
+        FixedEquipmentRewardGroupId => [new(4, groupId, RewardType.FixedEquipment, FixedEquipmentId, 1)],
+        CharacterRewardGroupId => [new(5, groupId, RewardType.Character, RewardCharacterId, 1)],
+        LevelRewardGroupId => [new(6, groupId, RewardType.Gem, 0, 100)],
+        >= 420021100001 and <= 420021100008 => [new(7, groupId, RewardType.Item, PotionId, (int)(groupId - 420021100000) * 10)],
         _ => [],
     };
 

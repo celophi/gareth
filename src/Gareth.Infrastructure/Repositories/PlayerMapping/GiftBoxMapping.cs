@@ -1,5 +1,6 @@
 using Gareth.Domain.Gifts;
 using Gareth.Domain.Players;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Infrastructure.Repositories.PlayerMapping;
@@ -11,7 +12,7 @@ internal static class GiftBoxMapping
         Gifts = [.. player.Gifts.Select(gift => new GiftDataModel
         {
             GiftId = gift.GiftId,
-            RewardType = gift.RewardType,
+            RewardType = (int)gift.RewardType,
             ItemId = gift.ItemId,
             ItemCount = gift.ItemCount,
             MasterReasonId = gift.MasterReasonId,
@@ -26,7 +27,7 @@ internal static class GiftBoxMapping
     public static GiftBox GiftBoxOf(PlayerDataModel data) => new(
         data.Gifts.Select(gift => new GiftRecord(
             gift.GiftId,
-            gift.RewardType,
+            (RewardType)gift.RewardType,
             gift.ItemId,
             gift.ItemCount,
             gift.MasterReasonId,

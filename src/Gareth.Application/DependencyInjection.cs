@@ -1,4 +1,5 @@
 using Gareth.Application.Abysses;
+using Gareth.Application.Calendars;
 using Gareth.Application.Characters;
 using Gareth.Application.Equipments;
 using Gareth.Application.Exchanges;
@@ -13,6 +14,7 @@ using Gareth.Application.Missions;
 using Gareth.Application.Operations;
 using Gareth.Application.Parties;
 using Gareth.Application.Players;
+using Gareth.Application.Rankings;
 using Gareth.Domain;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -24,6 +26,7 @@ public static class DependencyInjection
         services
             .AddDomain()
             .AddTransient<IIdentityService, IdentityService>()
+            .AddTransient<ICalendarService, CalendarService>()
             .AddTransient<IPlayerChanges, PlayerChanges>()
             .AddTransient<IPlayerService, PlayerService>()
             .AddTransient<IEquipmentService, EquipmentService>()
@@ -38,6 +41,7 @@ public static class DependencyInjection
             .AddTransient<IMissionService, MissionService>()
             .AddTransient<IPartyService, PartyService>()
             .AddTransient<IAbyssService, AbyssService>()
+            .AddTransient<IRankingService, RankingService>()
             .AddTransient<IAccountOverviewService, AccountOverviewService>()
             .AddTransient<IRequestLogService, RequestLogService>();
 }

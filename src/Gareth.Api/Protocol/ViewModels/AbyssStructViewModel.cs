@@ -11,7 +11,7 @@ public sealed record AbyssStructViewModel(
     int QuestStage,
     long MaxMasterQuestChapterId,
     long CursorMasterQuestChapterId,
-    int AbyssStartedAt)
+    GameTime AbyssStartedAt)
 {
     public static AbyssStructViewModel From(AbyssRecord abyss) => new(
         abyss.MasterAbyssId,
@@ -22,5 +22,5 @@ public sealed record AbyssStructViewModel(
         abyss.QuestStage,
         abyss.MaxMasterQuestChapterId,
         abyss.CursorMasterQuestChapterId,
-        (int)(abyss.StartedAt?.ToUnixTimeSeconds() ?? 0));
+        GameTime.Of(abyss.StartedAt));
 }

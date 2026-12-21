@@ -2,9 +2,9 @@ using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database.DataModels;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
-using Gareth.Infrastructure.Providers.Signing;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Tutorial;
 
@@ -23,8 +23,6 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -36,8 +34,8 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
 
     private readonly List<LotteryRewardMasterInfo> _tutorialRewards =
     [
-        new(1001, LotteryRewardMasterInfo.CharacterRewardType, PoolMasterCharacterId),
-        new(1002, LotteryRewardMasterInfo.CharacterRewardType, CompanionMasterCharacterId),
+        new(1001, (int)RewardType.Character, PoolMasterCharacterId),
+        new(1002, (int)RewardType.Character, CompanionMasterCharacterId),
         new(1003, 2, 777),
     ];
 
@@ -49,10 +47,8 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
 
     public TutorialLotterySetsSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
 
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
@@ -87,15 +83,7 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
                 _ => 9,
             });
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -110,12 +98,12 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
         await response.ShouldBeOkWithGameResponseAsync(new Gareth.Api.Tutorial.TutorialLotterySetsResponseViewModel(
             0,
             RewardStructViewModel.Empty.WithGranted(
-                [new CharacterStructViewModel("c00000003", PoolMasterCharacterId, 4, 0, 1, 0, PoolWeaponId, 0, [], [], "", [], [], false, Defaults.UtcNowUnixSeconds)],
+                [new CharacterStructViewModel("c00000003", PoolMasterCharacterId, 4, 0, 1, 0, PoolWeaponId, 0, [], [], "", [], [], false, Defaults.UtcNowGameTime)],
                 [
-                    new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtUnixSeconds),
-                    new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
-                    new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtUnixSeconds),
-                    new WeaponStructViewModel(PoolWeaponId, Defaults.UtcNowUnixSeconds),
+                    new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtGameTime),
+                    new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtGameTime),
+                    new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtGameTime),
+                    new WeaponStructViewModel(PoolWeaponId, Defaults.UtcNowGameTime),
                 ],
                 [
                     new WeaponLevelStructViewModel(8, 0, 1),

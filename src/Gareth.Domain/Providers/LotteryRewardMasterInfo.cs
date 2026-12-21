@@ -1,12 +1,10 @@
+using Gareth.Domain.SharedKernel;
+
 namespace Gareth.Domain.Providers;
 
 public sealed record LotteryRewardMasterInfo(long MasterLotteryRewardId, int LotteryRewardType, long LotteryRewardId)
 {
-    public const int CharacterRewardType = 3;
+    public bool IsCharacter => LotteryRewardType == (int)RewardType.Character;
 
-    public const int MemoryGemRewardType = 4;
-
-    public bool IsCharacter => LotteryRewardType == CharacterRewardType;
-
-    public bool IsMemoryGem => LotteryRewardType == MemoryGemRewardType;
+    public bool IsMemoryGem => LotteryRewardType == (int)RewardType.MemoryGem;
 }

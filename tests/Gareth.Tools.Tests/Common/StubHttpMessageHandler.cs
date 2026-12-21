@@ -6,13 +6,20 @@ public sealed class StubHttpMessageHandler(params HttpStatusCode?[] responses) :
 {
     private int _next;
 
+    public string ResponseBody { get; init; } = string.Empty;
+
+    public List<(HttpRequestMessage Request, string? Body)> Received { get; } = [];
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        Received.Add((request, request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken)));
         if (_next == responses.Length)
         {
             await Task.Delay(Timeout.Infinite, cancellationToken);
         }
 
-        return responses[_next++] is { } status ? new HttpResponseMessage(status) : throw new HttpRequestException("refused");
+        return responses[_next++] is { } status
+            ? new HttpResponseMessage(status) { Content = new StringContent(ResponseBody) }
+            : throw new HttpRequestException("refused");
     }
 }

@@ -12,6 +12,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Gareth.Analyzers.Tests/Gareth.Analyzers.Tests.csproj" />
     <Project Path="tests/Gareth.Api.Tests/Gareth.Api.Tests.csproj" />
+    <Project Path="tests/Gareth.Domain.Tests/Gareth.Domain.Tests.csproj" />
     <Project Path="tests/Gareth.Testing/Gareth.Testing.csproj" />
     <Project Path="tests/Gareth.Tests/Gareth.Tests.csproj" />
     <Project Path="tests/Gareth.Tools.Tests/Gareth.Tools.Tests.csproj" />

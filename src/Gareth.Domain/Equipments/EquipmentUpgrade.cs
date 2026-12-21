@@ -7,7 +7,9 @@ public sealed record EquipmentUpgrade(
     EquipmentRecord Equipment,
     IReadOnlyList<EquipmentSubOption> ImprovedSubOptions,
     IReadOnlyList<Balance> Items,
-    Balance Lucre)
+    Balance Lucre) : IReportsMissions<EquipmentUpgrade>
 {
     public IReadOnlyList<MissionProgress> Missions { get; init; } = [];
+
+    public EquipmentUpgrade WithMissions(IReadOnlyList<MissionProgress> missions) => this with { Missions = missions };
 }

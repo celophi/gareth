@@ -9,4 +9,10 @@ public interface IGarethApiClient
     Task<IReadOnlyList<AccountSummary>> ListAccountsAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<RequestLogEntry>> ListRequestsAsync(int count, CancellationToken cancellationToken = default);
+
+    Task<GameCalendarStatus> GetCalendarAsync(CancellationToken cancellationToken = default);
+
+    Task<GameCalendarStatus> ChangeGameDateAsync(string gameDate, CancellationToken cancellationToken = default);
+
+    Task<GameCalendarStatus> OpenEventAsync(long masterQuestEpisodeId, CancellationToken cancellationToken = default);
 }

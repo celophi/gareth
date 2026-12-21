@@ -28,7 +28,7 @@ public sealed class ApkFinder(IFileSystemProvider files, IReadOnlyList<KnownApk>
     {
         if (!files.FileExists(path))
         {
-            throw new OriginalNotFoundException($"There is no file {Path.GetFullPath(path)}.");
+            throw new OperatorException($"There is no file {Path.GetFullPath(path)}.");
         }
 
         return await IdentifyAsync(path, cancellationToken) is { } known
@@ -49,9 +49,9 @@ public sealed class ApkFinder(IFileSystemProvider files, IReadOnlyList<KnownApk>
 
         return candidates.Where(IsNamedLikeAnApk).ToList() switch
         {
-            [] => throw new OriginalNotFoundException($"There is no APK in {Path.GetFullPath(originals)}. Run verify to see which one Gareth is built for."),
+            [] => throw new OperatorException($"There is no APK in {Path.GetFullPath(originals)}. Run verify to see which one Gareth is built for."),
             [var only] => Unsupported(only),
-            _ => throw new OriginalNotFoundException(
+            _ => throw new OperatorException(
                 $"There are several APKs in {Path.GetFullPath(originals)}, and none is the one Gareth is built for. Choose one to try with --apk."),
         };
     }

@@ -1,5 +1,6 @@
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Common;
@@ -61,9 +62,9 @@ public static class TestCharacterGrowthMasterData
         });
         mock.Setup(a => a.FindReward(It.IsAny<long>())).Returns((long id) => id switch
         {
-            410010010101 => new QuestRewardMasterInfo(id, 0, QuestRewardMasterInfo.ItemRewardType, SerumId, 1),
-            410010010201 => new QuestRewardMasterInfo(id, 0, QuestRewardMasterInfo.ItemRewardType, 1120002, 1),
-            410010030101 => new QuestRewardMasterInfo(id, 0, QuestRewardMasterInfo.PointRewardType, RabiCoinId, 1),
+            410010010101 => new QuestRewardMasterInfo(id, 0, RewardType.Item, SerumId, 1),
+            410010010201 => new QuestRewardMasterInfo(id, 0, RewardType.Item, 1120002, 1),
+            410010030101 => new QuestRewardMasterInfo(id, 0, RewardType.Point, RabiCoinId, 1),
             _ => null,
         });
         mock.Setup(a => a.DefineValueOf(It.IsAny<string>())).Returns((string name) => name switch

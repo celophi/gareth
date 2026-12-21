@@ -6,13 +6,9 @@ namespace Gareth.Domain.MemoryGems;
 
 internal sealed class MemoryGemRules(IMasterDataProvider masterDataProvider)
 {
-    private const string LimitBreakLucreDefine = "MEMORY_GEM_LIMIT_BREAK_REQUIRED_LUCRE_VALUE";
+    public int SellMaxCount => (int)masterDataProvider.DefineValueOf(Defines.MemoryGemSellMaxCount);
 
-    private const string SellMaxCountDefine = "MEMORY_GEM_SELL_MAX_SELECT_COUNT";
-
-    public int SellMaxCount => (int)masterDataProvider.DefineValueOf(SellMaxCountDefine);
-
-    public int LimitBreakLucre => (int)masterDataProvider.DefineValueOf(LimitBreakLucreDefine);
+    public int LimitBreakLucre => (int)masterDataProvider.DefineValueOf(Defines.MemoryGemLimitBreakLucre);
 
     public MemoryGemMasterInfo MasterOf(MemoryGemRecord gem) => MasterOf(gem.MasterMemoryGemId);
 

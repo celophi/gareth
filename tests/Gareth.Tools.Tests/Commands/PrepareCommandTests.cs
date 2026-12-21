@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Gareth.Testing;
 using Gareth.Tools.Android;
 using Gareth.Tools.Originals;
 using Gareth.Tools.Patching;
@@ -292,12 +293,13 @@ public sealed class PrepareCommandTests : IDisposable
         FilesIn("cdn").Should().HaveCount(2);
     }
 
+    [Trait(GameData.Trait, GameData.Value)]
     [Fact(DisplayName = "Prepare should find every real asset pack, table and bundle when the originals are in data/originals")]
     public async Task Test8()
     {
         Given("the real originals, if this machine has them");
         var originals = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "data", "originals"));
-        Assert.SkipUnless(Directory.Exists(originals), $"The originals are not in {originals}.");
+        GameData.Require(Directory.Exists(originals), $"The originals are not in {originals}.");
         var files = new FileSystemProvider();
         var cancellationToken = TestContext.Current.CancellationToken;
         var original = await new ApkFinder(files, KnownApks.All).FindAsync(null, originals, cancellationToken);
@@ -376,6 +378,9 @@ public sealed class PrepareCommandTests : IDisposable
             ["MasterAbyss"] = 1,
             ["MasterRewardAbyssClear"] = 10,
             ["MasterAbyssProduct"] = 5,
+            ["MasterEvent"] = 9,
+            ["MasterEventRankingScore"] = 45,
+            ["MasterEventRankingReward"] = 99,
         });
         check.IsComplete.Should().BeTrue(check.Describe());
         check.Files.Should().HaveCount(9985).And.OnlyHaveUniqueItems(file => file.DownloadPath);

@@ -1,4 +1,3 @@
-using Gareth.Domain.Lotteries;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
@@ -10,13 +9,13 @@ public sealed class LotteryBook(IEnumerable<LotteryRecord> records)
 
     private readonly Dictionary<long, LotteryRecord> _records = records.ToDictionary(lottery => lottery.MasterLotteryId);
 
-    public static LotteryBook StartingAt(DateTimeOffset at) => new([new LotteryRecord(TutorialLotteryId, 0, at, at)]);
+    internal static LotteryBook StartingAt(DateTimeOffset at) => new([new LotteryRecord(TutorialLotteryId, 0, at, at)]);
 
     public IReadOnlyCollection<LotteryRecord> Records => _records.Values;
 
     public bool HasConfirmedTutorial => Of(TutorialLotteryId) is { DrawCount: > 0 };
 
-    public LotteryRecord? Of(long masterLotteryId) => _records.GetValueOrDefault(masterLotteryId);
+    internal LotteryRecord? Of(long masterLotteryId) => _records.GetValueOrDefault(masterLotteryId);
 
     public void RestoreTutorial(bool wasDrawn, DateTimeOffset registeredAt)
     {
@@ -29,7 +28,7 @@ public sealed class LotteryBook(IEnumerable<LotteryRecord> records)
         _records[TutorialLotteryId] = new LotteryRecord(TutorialLotteryId, drawCount, registeredAt, registeredAt, drawCount);
     }
 
-    public int NextStepOf(LotteryMasterInfo lottery, IReadOnlyList<LotteryStepMasterInfo> steps)
+    internal int NextStepOf(LotteryMasterInfo lottery, IReadOnlyList<LotteryStepMasterInfo> steps)
     {
         if (Of(lottery.MasterLotteryId)?.HasReachedLimit(lottery.LimitDrawCount) == true)
         {
@@ -41,7 +40,7 @@ public sealed class LotteryBook(IEnumerable<LotteryRecord> records)
         return steps.Count == 0 ? 0 : LotterySteps.After(Of(lottery.MasterLotteryId)?.Step ?? 0, steps);
     }
 
-    public LotteryRecord ConfirmTutorial(long masterLotteryId, DateTimeOffset at, GameRegion region)
+    internal LotteryRecord ConfirmTutorial(long masterLotteryId, DateTimeOffset at, GameRegion region)
     {
         if (!_records.TryGetValue(masterLotteryId, out var record))
         {
@@ -56,7 +55,7 @@ public sealed class LotteryBook(IEnumerable<LotteryRecord> records)
         return _records[masterLotteryId];
     }
 
-    public LotteryRecord RecordDraw(long masterLotteryId, DateTimeOffset at, int step, int points, GameRegion region)
+    internal LotteryRecord RecordDraw(long masterLotteryId, DateTimeOffset at, int step, int points, GameRegion region)
     {
         if (!_records.TryGetValue(masterLotteryId, out var record))
         {

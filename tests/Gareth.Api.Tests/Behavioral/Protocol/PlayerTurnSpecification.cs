@@ -1,6 +1,6 @@
+using Gareth.Api.ErrorHandling;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Infrastructure.Providers.Signing;
 using static Gareth.Api.Tests.Common.TestEquipmentMasterData;
 
 namespace Gareth.Api.Tests.Behavioral.Protocol;
@@ -11,8 +11,6 @@ public class PlayerTurnSpecification : IClassFixture<WebApplicationFactoryFixtur
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<Domain.Providers.IMasterDataProvider> _masterDataProviderMock;
-    private readonly Mock<IResponseSigningProvider> _responseSigningProviderMock;
-    private readonly Mock<TimeProvider> _timeProviderMock;
 
     private PlayerDataModel _player = new()
     {
@@ -28,10 +26,8 @@ public class PlayerTurnSpecification : IClassFixture<WebApplicationFactoryFixtur
 
     public PlayerTurnSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => TestDevice.Account);
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
         _gameDatabaseProviderMock
             .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .Returns(async () =>
@@ -58,15 +54,7 @@ public class PlayerTurnSpecification : IClassFixture<WebApplicationFactoryFixtur
         _masterDataProviderMock = webApplicationFactory.Mock<Domain.Providers.IMasterDataProvider>();
         _masterDataProviderMock.SetUpEquipmentLevels();
 
-        _responseSigningProviderMock = webApplicationFactory.Mock<IResponseSigningProvider>();
-        _responseSigningProviderMock
-            .Setup(a => a.Sign(It.IsAny<byte[]>()))
-            .Returns(() => Defaults.Signature);
 
-        _timeProviderMock = webApplicationFactory.Mock<TimeProvider>();
-        _timeProviderMock
-            .Setup(a => a.GetUtcNow())
-            .Returns(() => Defaults.UtcNow);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -89,8 +77,8 @@ public class PlayerTurnSpecification : IClassFixture<WebApplicationFactoryFixtur
     public async Task Test2()
     {
         Given("a request that failed");
-        (await _httpClient.PostGameAsync("/api/equipment/sets", new TestEquipmentSetsRequestViewModel { Hdr = Defaults.Hdr }, Defaults.PlayerId))
-            .StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
+        (await (await _httpClient.PostGameAsync("/api/equipment/sets", new TestEquipmentSetsRequestViewModel { Hdr = Defaults.Hdr }, Defaults.PlayerId))
+            .ReadGameContentAsAsync<ClientErrorResponseViewModel>()).Code.Should().Be(ClientErrorCodes.Common);
 
         When("I send the next one");
         var response = await SellAsync("e00000001");

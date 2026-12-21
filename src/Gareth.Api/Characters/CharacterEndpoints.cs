@@ -4,7 +4,6 @@ using Gareth.Application.Characters;
 using Gareth.Application.Equipments;
 using Gareth.Application.ManaBoards;
 using Gareth.Domain.Characters;
-using Gareth.Domain.Inventories;
 
 namespace Gareth.Api.Characters;
 
@@ -33,7 +32,7 @@ public static class CharacterEndpoints
         ICharacterService characterService)
     {
         var growth = await characterService.AwakeAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.CharacterId ?? string.Empty);
+            httpRequest.PlayerId(), request.Payload.CharacterId ?? string.Empty);
 
         return new GameResult(CharacterAwakeResponseViewModel.From(growth));
     }
@@ -44,7 +43,7 @@ public static class CharacterEndpoints
         ICharacterService characterService)
     {
         var growth = await characterService.EvolveAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.CharacterId ?? string.Empty,
             request.Payload.CharacterIds ?? []);
 
@@ -57,7 +56,7 @@ public static class CharacterEndpoints
         ICharacterService characterService)
     {
         var growth = await characterService.LimitBreakAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.CharacterId ?? string.Empty,
             request.Payload.CharacterIds ?? []);
 
@@ -70,7 +69,7 @@ public static class CharacterEndpoints
         ICharacterService characterService)
     {
         var sale = await characterService.SellAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(), request.Payload.CharacterIds ?? []);
+            httpRequest.PlayerId(), request.Payload.CharacterIds ?? []);
 
         return new GameResult(new CharacterSellResponseViewModel(0, RewardStructViewModel.Empty.WithRewards(sale.Granted)));
     }
@@ -81,7 +80,7 @@ public static class CharacterEndpoints
         IEquipmentService equipmentService)
     {
         var change = await equipmentService.EquipAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.CharacterId ?? string.Empty,
             request.Payload.EquipmentIds ?? []);
 
@@ -94,9 +93,9 @@ public static class CharacterEndpoints
         ICharacterService characterService)
     {
         var refine = await characterService.RefineAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.CharacterId ?? string.Empty,
-            [.. (request.Payload.Items ?? []).Select(item => new Balance(item.MasterItemId, item.Quantity))]);
+            ItemStructViewModel.BalancesOf(request.Payload.Items));
 
         return new GameResult(CharacterRefineResponseViewModel.From(refine));
     }
@@ -107,9 +106,9 @@ public static class CharacterEndpoints
         ICharacterService characterService)
     {
         var refine = await characterService.RefineStatusAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.CharacterId ?? string.Empty,
-            [.. (request.Payload.StatusItems ?? []).Select(item => new Balance(item.MasterItemId, item.Quantity))]);
+            ItemStructViewModel.BalancesOf(request.Payload.StatusItems));
 
         return new GameResult(CharacterStatusRefineResponseViewModel.From(refine));
     }
@@ -120,7 +119,7 @@ public static class CharacterEndpoints
         IManaBoardService manaBoardService)
     {
         var unlock = await manaBoardService.UnlockAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             request.Payload.CharacterId ?? string.Empty,
             request.Payload.MasterManaBoardPanelIds ?? [],
             request.Payload.UseGem ?? false);
@@ -134,7 +133,7 @@ public static class CharacterEndpoints
         ICharacterService characterService)
     {
         var set = await characterService.SetAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
+            httpRequest.PlayerId(),
             [.. (request.Payload.Characters ?? []).OfType<CharacterSetsCharacterViewModel>().Select(character => new CharacterChange(
                 character.CharacterId ?? string.Empty,
                 character.MasterWeaponId,

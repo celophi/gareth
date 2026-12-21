@@ -22,26 +22,21 @@ public static class ShopEndpoints
         IExchangeService exchangeService,
         IPlayerService playerService)
     {
-        var userId = httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault();
+        var userId = httpRequest.PlayerId();
         var outcome = await exchangeService.ExchangeAsync(userId, request.Payload.MasterExchangeItemId, request.Payload.Count);
 
         var reward = RewardStructViewModel.Empty.WithBalances(outcome.Items, outcome.Points) with
         {
             Gems = GemStructViewModel.BalanceOf(outcome.Gems),
             Gifts = [.. outcome.Gifts.Select(GiftStructViewModel.From)],
-            Weapons = [.. outcome.Weapons.Select(weapon => new WeaponStructViewModel(weapon.MasterWeaponId, weapon.RegisteredAt.ToUnixTimeSeconds()))],
+            Weapons = [.. outcome.Weapons.Select(WeaponStructViewModel.From)],
             MemoryGems = [.. outcome.MemoryGems.Select(MemoryGemStructViewModel.From)],
         };
 
         if (outcome.GrantedCharacters.Count > 0)
         {
             var player = await playerService.GetAsync(userId);
-            reward = reward.WithGranted(
-                [.. outcome.GrantedCharacters.Select(CharacterStructViewModel.From)],
-                [.. playerService.WeaponsOf(player).Select(weapon => new WeaponStructViewModel(
-                    weapon.MasterWeaponId, weapon.RegisteredAt.ToUnixTimeSeconds()))],
-                [.. playerService.WeaponLevelsOf(player).Select(level => new WeaponLevelStructViewModel(
-                    level.WeaponType, level.Exp, level.Level))]);
+            reward = reward.WithGrantedCharacters(outcome.GrantedCharacters, playerService.WeaponsOf(player), playerService.WeaponLevelsOf(player));
         }
 
         return new GameResult(new ShopExchangeResponseViewModel(0, reward, ExchangeStructViewModel.From(outcome.Exchange)));

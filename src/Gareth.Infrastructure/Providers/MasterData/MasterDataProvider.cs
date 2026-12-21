@@ -1,15 +1,21 @@
 using System.Globalization;
 using System.Text.Json;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
+using Gareth.Shared.MasterData;
 
 namespace Gareth.Infrastructure.Providers.MasterData;
 
-internal sealed partial class MasterDataProvider(MasterDataOptions options) : IMasterDataProvider
+internal sealed partial class MasterDataProvider(MasterDataOptions options, GameCalendar calendar) : IMasterDataProvider
 {
     private static readonly JsonSerializerOptions SerializationOptions = new() { PropertyNameCaseInsensitive = true };
 
+    private static readonly HashSet<string> BuiltTables = [.. Tables.Select(table => $"{table.Name}.json")];
+
+    public static IReadOnlyList<MasterTableLayout> Tables => MasterTableLayouts.Version1131;
+
     private readonly Dictionary<string, long> defineValues = Load("MasterDefineValue.json", ReadDefineValues, options.Directory);
-    private readonly Dictionary<string, ReleaseWindow> releases = Load("MasterRelease.json", ReadReleases, options.Directory);
+    private readonly Dictionary<string, ReleaseWindow> releases = Load("MasterRelease.json", stream => ReadReleases(stream, calendar), options.Directory);
 
     public long DefineValueOf(string defineName) => defineValues.GetValueOrDefault(defineName);
 
@@ -19,6 +25,11 @@ internal sealed partial class MasterDataProvider(MasterDataOptions options) : IM
         string directory)
         where TKey : notnull
     {
+        if (!BuiltTables.Contains(fileName))
+        {
+            throw new InvalidOperationException($"{fileName} is not a table the tools build. Add it to MasterTableLayouts.");
+        }
+
         var path = Path.Combine(directory, fileName);
         if (!File.Exists(path))
         {
@@ -30,12 +41,16 @@ internal sealed partial class MasterDataProvider(MasterDataOptions options) : IM
         return read(stream);
     }
 
-    private static Dictionary<string, ReleaseWindow> ReadReleases(Stream stream) =>
+    private static Dictionary<string, ReleaseWindow> ReadReleases(Stream stream, GameCalendar calendar) =>
         JsonSerializer.Deserialize<List<ReleaseRow>>(stream, SerializationOptions)!
-            .ToDictionary(row => row.ReleaseLabel, row => new ReleaseWindow(TimeOf(row.OpenAt), TimeOf(row.CloseAt), row.IsLocal));
+            .ToDictionary(
+                row => row.ReleaseLabel,
+                row => new ReleaseWindow(TimeOf(row.OpenAt, calendar), TimeOf(row.CloseAt, calendar), row.IsLocal));
 
-    private static DateTime? TimeOf(string? text) =>
-        DateTime.TryParseExact(text, "yyyy/M/d H:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time : null;
+    private static DateTime? TimeOf(string? text, GameCalendar calendar) =>
+        DateTime.TryParseExact(text, "yyyy/M/d H:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
+            ? calendar.ActualAt(time)
+            : null;
 
     private static Dictionary<int, int> ReadItemColumnByInt(Stream stream, string idColumn, string column) =>
         JsonSerializer.Deserialize<List<JsonElement>>(stream, SerializationOptions)!

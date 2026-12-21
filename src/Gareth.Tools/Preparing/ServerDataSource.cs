@@ -1,4 +1,4 @@
-using Gareth.Tools.MasterData;
+using Gareth.Shared.MasterData;
 
 namespace Gareth.Tools.Preparing;
 

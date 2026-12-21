@@ -22,8 +22,8 @@ public static class ItemEndpoints
         IItemService itemService)
     {
         var sale = await itemService.SellAsync(
-            httpRequest.Headers[GameHeaders.PlayerId].FirstOrDefault(),
-            new Balance(request.Payload.Item?.MasterItemId ?? 0, request.Payload.Item?.Quantity ?? 0));
+            httpRequest.PlayerId(),
+            request.Payload.Item?.ToBalance() ?? new Balance(0, 0));
 
         return new GameResult(new ItemSellResponseViewModel(0, RewardStructViewModel.Empty.WithBalances([sale.Item], [sale.Lucre])));
     }

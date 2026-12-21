@@ -3,7 +3,11 @@ using Gareth.Api.Ggl;
 using Gareth.Api.Maintenance;
 using Gareth.Api.Protocol;
 using Gareth.Api.Quests;
+using Gareth.Domain.Calendars;
+using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.MasterData;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -102,6 +106,7 @@ public sealed class SettingsSpecification
         {
             ChargeStamina = true,
         });
+        services.GetRequiredService<IServerCalendarProvider>().Calendar.Should().Be(ServerCalendar.Today);
     }
 
     [Fact(DisplayName = "Server should read Gameplay:ChargeStamina when an operator turns stamina off")]
@@ -115,6 +120,64 @@ public sealed class SettingsSpecification
 
         Then("I expect stamina charging to be off");
         options.ChargeStamina.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Server should show the game the date it keeps in the database when it starts")]
+    public void Test6()
+    {
+        Given("a database that keeps a game date 236 weeks back, changed from today, with the calendar loader kept");
+        using var factory = new ConfigurableWebApplicationFactory<Program>(new ConfigurableWebApplicationFactoryOptions
+        {
+            CommandLineArguments = WebApplicationFactoryFixture.CommandLineArguments,
+            HostedServiceFilter = descriptor => descriptor.ImplementationType?.Name != "ServerCalendarLoader",
+        });
+        factory.Mock<IGameDatabaseProvider>().Setup(a => a.GetCalendarAsync())
+            .ReturnsAsync(new CalendarDataModel { ShiftWeeks = 236, EarlierShiftWeeks = [0] });
+
+        When("the server starts");
+        var calendar = factory.Services.GetRequiredService<IServerCalendarProvider>().Calendar;
+
+        Then("I expect the calendar 236 weeks back, and today remembered");
+        calendar.Current.Should().Be(GameCalendar.WeeksBack(236));
+        calendar.Earlier.Should().Equal(GameCalendar.Today);
+    }
+
+    [Fact(DisplayName = "Server should show the game today's date when the database keeps none")]
+    public void Test8()
+    {
+        Given("a database that keeps no game date, with the calendar loader kept");
+        using var factory = new ConfigurableWebApplicationFactory<Program>(new ConfigurableWebApplicationFactoryOptions
+        {
+            CommandLineArguments = WebApplicationFactoryFixture.CommandLineArguments,
+            HostedServiceFilter = descriptor => descriptor.ImplementationType?.Name != "ServerCalendarLoader",
+        });
+        factory.Mock<IGameDatabaseProvider>().Setup(a => a.GetCalendarAsync()).ReturnsAsync((CalendarDataModel?)null);
+
+        When("the server starts");
+        var calendar = factory.Services.GetRequiredService<IServerCalendarProvider>().Calendar;
+
+        Then("I expect today's date");
+        calendar.Should().Be(ServerCalendar.Today);
+    }
+
+    [Fact(DisplayName = "Server should refuse to start without master data, and say to run start")]
+    public void Test7()
+    {
+        Given("a server whose master data folder does not exist, with its master data loader kept");
+        var arguments = WebApplicationFactoryFixture.CommandLineArguments();
+        arguments["MasterData:Directory"] = Path.Combine(AppContext.BaseDirectory, "no-game-files", "no-master-data");
+        using var factory = new ConfigurableWebApplicationFactory<Program>(new ConfigurableWebApplicationFactoryOptions
+        {
+            CommandLineArguments = () => arguments,
+            HostedServiceFilter = descriptor => descriptor.ImplementationType?.Name != "MasterDataLoader",
+        });
+
+        When("the server starts");
+        var start = () => factory.Server;
+
+        Then("I expect it to stop with what to do");
+        start.Should().Throw<InvalidOperationException>()
+            .Which.Message.Should().Contain("There is no master data in").And.Contain("Run ./gareth start");
     }
 
     private static BehavioralTestContext<Program> ContextWith(string setting, string value)

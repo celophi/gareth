@@ -8,9 +8,9 @@ public sealed class TutorialLog(IEnumerable<long> completedIds)
 
     public IReadOnlyList<long> CompletedIds => _completedIds;
 
-    public bool Has(long masterTutorialId) => _completedIds.Contains(masterTutorialId);
+    internal bool Has(long masterTutorialId) => _completedIds.Contains(masterTutorialId);
 
-    public IReadOnlyList<long> Complete(IEnumerable<long> masterTutorialIds)
+    internal IReadOnlyList<long> Complete(IEnumerable<long> masterTutorialIds)
     {
         List<long> completed = [.. masterTutorialIds.Distinct().Except(_completedIds)];
         _completedIds.AddRange(completed);

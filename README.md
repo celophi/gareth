@@ -18,7 +18,8 @@ and some that are there are incomplete or broken. Expect rough edges, and don't 
 The project includes:
 
 - **a game server**, which answers the client and hosts the game's assets;
-- **a dashboard**, which shows the server's status, accounts and recent requests;
+- **a dashboard**, which shows the server's status and traffic, the accounts and recent requests, and sets the date the
+  game shows;
 - **command line tools**, which prepare the server's data and patch the client, using your own copy of the game.
 
 > Gareth is a fan project. It is not affiliated with or endorsed by Square Enix or Wright Flyer Studios. It does not
@@ -75,7 +76,12 @@ These have been played on a phone: the story from the opening to the end of chap
   (`GARETH_CHARGE_STAMINA`, see [configuration](docs/configuration.md));
 - Twillwool Tower, with the Spell Shards paid every 10 floors;
 - the Gingham Riftspire (the abyss): two tries a day and more bought with spirit crystals, two uses of each ally a run,
-  retreating, going on from the stage where a lost try ended, and the checkpoint every 10 floors with its Miasma Skein.
+  retreating, going on from the stage where a lost try ended, and the checkpoint every 10 floors with its Miasma Skein.;
+- ranked events, played again by setting the game's date back on the dashboard, without a restart (see
+  [old events](docs/tools.md#old-events)): the
+  ranked party of three, scores (a battle that runs out of time still scores), the rankings with the players just
+  above and below, reporting a player, and the rank rewards, which arrive in the gift box once the results are out;
+- quests that can only be played a few times a day or a week.
 
 Items, lucre, gems and trade points are kept, and items can be sold. The day changes at 4 am in the player's region,
 as in the game, once the game is patched by this version of Gareth.
@@ -86,11 +92,15 @@ Little beyond that has been tested.
 
 - **Weapon experience.** Weapons stay at level 1.
 - **Characters that enemies drop.** Gareth leaves out any drop that gives a character.
-- **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. They were
-  tried with the server's clock moved back to December 2022.
+- **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. With the
+  game's date set back, three of them appeared and were paid; the others were not seen.
+- **The rest of the events.** The ranked events were played, and the first three chapters of one story event (*Siren
+  Arc I*, including the ally its first chapter gives); no other kind of event was. The game's date applies to the
+  whole server, so every player sees the same events.
+- **More tries.** Quests with a limit can't be bought more tries.
 - **Party power.** The party screen shows 0 power.
 - **Some missions.** Missions that count friends, multiplayer, link levels, weapon levels, series effects, points
-  earned, the highest abyss floor reached, or evolving or limit breaking one named ally never move.
+  earned, or evolving or limit breaking one named ally never move.
 - **Friends and co-op play.** The friend lists are empty, and no co-op rooms can be found or joined. These menus
   open and say so, without sending the player back to the title screen.
 - **Boss damage in the abyss.** In testing, the game reported no damage after a lost boss stage, so a boss may start

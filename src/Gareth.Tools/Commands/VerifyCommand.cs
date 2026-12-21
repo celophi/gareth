@@ -5,11 +5,13 @@ using Gareth.Tools.Originals;
 using Gareth.Tools.Preparing;
 using Gareth.Tools.Providers;
 
+using Gareth.Tools.Settings;
+
 namespace Gareth.Tools.Commands;
 
 public static class VerifyCommand
 {
-    public const string DefaultDirectory = "data/originals";
+    public const string DefaultDirectory = ServerFolder.OriginalsDirectory;
 
     public static Command Create(
         IFileSystemProvider files,

@@ -12,7 +12,7 @@ public sealed record EquipmentStructViewModel(
     IReadOnlyList<EquipmentSubOptionStructViewModel> SubOptions,
     string CharacterId,
     bool IsLocked,
-    long RegisteredAt,
+    GameTime RegisteredAt,
     long MasterFixedEquipmentId)
 {
     public static EquipmentStructViewModel From(EquipmentRecord equipment) => new(
@@ -25,6 +25,6 @@ public sealed record EquipmentStructViewModel(
         [.. equipment.SubOptions.Select(EquipmentSubOptionStructViewModel.From)],
         equipment.CharacterId,
         equipment.IsLocked,
-        equipment.RegisteredAt.ToUnixTimeSeconds(),
+        GameTime.Of(equipment.RegisteredAt),
         0);
 }
