@@ -39,6 +39,18 @@ internal class FriendService(
         return friends.Received.Count;
     }
 
+    public async Task<IReadOnlyList<AccountNumber>> FriendsAmongAsync(UserId userId, IReadOnlyList<AccountNumber> numbers)
+    {
+        if (numbers.Count == 0)
+        {
+            return [];
+        }
+
+        var friends = (await ListOfAsync(userId.AccountNumber)).FriendNumbers;
+
+        return [.. numbers.Where(friends.Contains)];
+    }
+
     public async Task<IReadOnlyList<PlayerCard>> NearRankAsync(UserId userId)
     {
         var known = (await ListOfAsync(userId.AccountNumber)).KnownNumbers;
@@ -127,14 +139,14 @@ internal class FriendService(
         }
 
         var now = timeProvider.GetUtcNow();
-        var me = await playerRepository.GetByNumberAsync(userId.AccountNumber);
+        var mine = await playerRepository.GetHelperUseSheetAsync(userId.AccountNumber);
 
         return [.. (await playerRepository.GetHelperSheetsAsync(friends))
             .Select(friend => new FriendHelper(
                 friend.UserId,
                 friend.StatusAt(now, masterDataProvider),
                 friend.SupporterFor(attribute),
-                me?.HelperUsesOf(friend.Number, now) ?? 0))];
+                mine?.UsesOf(friend.Number, now) ?? 0))];
     }
 
     private static AccountNumber OtherPlayer(UserId userId, long targetUserId) =>

@@ -22,5 +22,7 @@ public interface IPlayerRepository
 
     Task<IReadOnlyList<FriendHelperSheet>> GetHelperSheetsAsync(IReadOnlyCollection<AccountNumber> numbers);
 
+    Task<HelperUseSheet?> GetHelperUseSheetAsync(AccountNumber number);
+
     Task<IReadOnlyList<RankingEntrant>> ListRankingEntrantsAsync(long masterEventId);
 }

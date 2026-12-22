@@ -65,6 +65,12 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         nameof(PlayerDataModel.MemoryGemSequence),
     ];
 
+    private static readonly string[] HelperUseMembers =
+    [
+        nameof(PlayerDataModel.Region),
+        nameof(PlayerDataModel.HelperUses),
+    ];
+
     private readonly MongoClient _client;
     private readonly IMongoCollection<AccountDataModel> _accounts;
     private readonly IMongoCollection<PlayerDataModel> _players;
@@ -285,6 +291,12 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
             .Project<PlayerDataModel>(ProjectionOf(HelperMembers))
             .SortBy(player => player.Number)
             .ToListAsync();
+
+    public async Task<PlayerDataModel?> GetHelperUsesAsync(long number) =>
+        await _players
+            .Find(player => player.Number == number)
+            .Project<PlayerDataModel>(ProjectionOf(HelperUseMembers))
+            .FirstOrDefaultAsync();
 
     public Task<List<FriendshipDataModel>> ListFriendshipsAsync(long number) =>
         _friendships

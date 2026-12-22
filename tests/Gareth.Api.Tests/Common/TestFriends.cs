@@ -68,6 +68,8 @@ internal static class TestFriends
                 [.. players().Where(player => !excluded.Contains(player.Number)).OrderBy(player => player.Number).Take(limit)]);
         mock.Setup(a => a.ListFriendHelpersAsync(It.IsAny<IReadOnlyCollection<long>>()))
             .ReturnsAsync((IReadOnlyCollection<long> numbers) => [.. players().Where(player => numbers.Contains(player.Number)).OrderBy(player => player.Number)]);
+        mock.Setup(a => a.GetHelperUsesAsync(It.IsAny<long>()))
+            .ReturnsAsync((long number) => players().FirstOrDefault(player => player.Number == number));
         mock.Setup(a => a.ListFriendshipsAsync(It.IsAny<long>()))
             .ReturnsAsync((long number) => [.. friendships().Where(friendship => friendship.Applicant == number || friendship.Target == number)]);
     }

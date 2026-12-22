@@ -179,6 +179,21 @@ public class FriendListsSpecification : IClassFixture<WebApplicationFactoryFixtu
         Me().Missions.Should().ContainEquivalentOf(Record(CountedMissionId, 1, MissionStatus.Progress));
     }
 
+    [Fact(DisplayName = "Home update should save nothing on a later visit the same day when no friend has come or gone")]
+    public async Task Test11()
+    {
+        Given("I already came back to the home screen once today, which counted Riesz, my one friend");
+        (await _httpClient.PostGameAsync("/api/home/update", _request, Defaults.PlayerId)).ShouldBeOk();
+        _gameDatabaseProviderMock.Invocations.Clear();
+
+        When("I come back to the home screen again");
+        var response = await _httpClient.PostGameAsync("/api/home/update", _request, Defaults.PlayerId);
+
+        Then("I expect the home screen answered without saving my player");
+        response.ShouldBeOk();
+        _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
     #region Helpers
 
     private static bool IsEveryoneKnown(IReadOnlyCollection<long> excluded) =>

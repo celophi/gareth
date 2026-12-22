@@ -602,6 +602,28 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         (await _database.ListFriendshipsAsync(2)).Select(friendship => friendship.Id).Should().Equal("four");
     }
 
+    [Fact(DisplayName = "Mongo game database provider should load only a player's region and helper uses for the helper picker, and nothing for an unknown player")]
+    public async Task Test33()
+    {
+        Given("a player in Europe who used player 2's helper");
+        await _database.InsertPlayerIfAbsentAsync(_player with
+        {
+            Region = "eu",
+            HelperUses = [new HelperUseDataModel { Friend = 2, Count = 1, LastUsedAt = Defaults.UtcNowUnixSeconds }],
+        });
+
+        When("I load the helper uses of that player and of player 9");
+        var known = await _database.GetHelperUsesAsync(1);
+        var unknown = await _database.GetHelperUsesAsync(9);
+
+        Then("I expect the region and the one use, without the player's name, items or equipment, and nothing for player 9");
+        known!.Region.Should().Be("eu");
+        known.HelperUses.Should().ContainSingle().Which.Should().Be(new HelperUseDataModel { Friend = 2, Count = 1, LastUsedAt = Defaults.UtcNowUnixSeconds });
+        known.Name.Should().BeEmpty();
+        (known.Items.Count, known.Equipments.Count).Should().Be((0, 0));
+        unknown.Should().BeNull();
+    }
+
     private async Task InsertPlayingAsync(PlayerDataModel player)
     {
         await _database.InsertAccountAsync(_account with { Number = player.Number, Uuid = player.Number.ToString("x32", CultureInfo.InvariantCulture) });

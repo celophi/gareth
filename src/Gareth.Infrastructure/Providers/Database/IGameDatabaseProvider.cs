@@ -50,6 +50,8 @@ internal interface IGameDatabaseProvider
 
     Task<List<PlayerDataModel>> ListFriendHelpersAsync(IReadOnlyCollection<long> numbers);
 
+    Task<PlayerDataModel?> GetHelperUsesAsync(long number);
+
     Task<List<FriendshipDataModel>> ListFriendshipsAsync(long number);
 
     Task<bool> InsertFriendshipAsync(FriendshipDataModel friendship);

@@ -47,17 +47,21 @@ public static class QuestEndpoints
         GameRequest<QuestStartRequestViewModel> request,
         HttpRequest httpRequest,
         IPlayerService playerService,
+        IFriendService friendService,
         IOptions<GameplayOptions> gameplayOptions)
     {
         var enemies = request.Payload.Enemies ?? [];
+        var helpers = await friendService.FriendsAmongAsync(
+            httpRequest.PlayerId(),
+            [.. (request.Payload.FriendSupporters ?? [])
+                .Select(supporter => UserId.From(NumberOf(supporter, "userId")))
+                .OfType<UserId>()
+                .Select(helper => helper.AccountNumber)]);
         var (player, chapter, battle) = await playerService.StartQuestAsync(
             httpRequest.PlayerId(),
             request.Payload.MasterQuestChapterId,
             [.. enemies.Select(enemy => new QuestEnemy(NumberOf(enemy, "enemyId"), NumberOf(enemy, "masterQuestDropGroupId")))],
-            [.. (request.Payload.FriendSupporters ?? [])
-                .Select(supporter => UserId.From(NumberOf(supporter, "userId")))
-                .OfType<UserId>()
-                .Select(helper => helper.AccountNumber)],
+            helpers,
             request.Payload.IsRetry ?? false,
             gameplayOptions.Value.ChargeStamina);
 

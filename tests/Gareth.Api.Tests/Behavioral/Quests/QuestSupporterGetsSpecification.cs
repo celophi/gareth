@@ -136,9 +136,10 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
         When("I ask for Fire helpers");
         var response = await GetSupportersAsync(Fire);
 
-        Then("I expect Riesz's support count to say whether I used them today");
+        Then("I expect Riesz's support count to say whether I used them today, read without loading any whole player");
         response.ShouldBeOk();
         (await response.ReadGameJsonAsync()).GetProperty("supporters")[0].GetProperty("supportCount").GetInt32().Should().Be(expectedCount);
+        _gameDatabaseProviderMock.Verify(a => a.GetPlayerByNumberAsync(It.IsAny<long>()), Times.Never());
     }
 
     #region Helpers

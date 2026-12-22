@@ -42,6 +42,11 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
     public async Task<IReadOnlyList<FriendHelperSheet>> GetHelperSheetsAsync(IReadOnlyCollection<AccountNumber> numbers) =>
         [.. (await database.ListFriendHelpersAsync(NumbersOf(numbers))).Select(HelperSheetOf)];
 
+    public async Task<HelperUseSheet?> GetHelperUseSheetAsync(AccountNumber number) =>
+        await database.GetHelperUsesAsync(number.Value) is { } data
+            ? new HelperUseSheet(HelperLogMapping.HelperLogOf(data), RegionOf(data))
+            : null;
+
     public async Task<IReadOnlyList<RankingEntrant>> ListRankingEntrantsAsync(long masterEventId) =>
         [
             .. (await database.ListRankedPlayersAsync(masterEventId))

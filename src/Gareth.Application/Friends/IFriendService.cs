@@ -1,5 +1,6 @@
 using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
+using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Application.Friends;
 
@@ -12,6 +13,8 @@ public interface IFriendService
     Task<IReadOnlyList<FriendApplication>> GetSentAsync(UserId userId);
 
     Task<int> CheckInAsync(UserId userId);
+
+    Task<IReadOnlyList<AccountNumber>> FriendsAmongAsync(UserId userId, IReadOnlyList<AccountNumber> numbers);
 
     Task<IReadOnlyList<PlayerCard>> NearRankAsync(UserId userId);
 
