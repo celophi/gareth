@@ -15,5 +15,5 @@ public sealed record TransactionViewModel(
         spend.SpentAt.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
         spend.Purpose,
         0,
-        -spend.Amount);
+        spend.Amount);
 }
