@@ -1,4 +1,5 @@
 using Gareth.Application.Identity;
+using Gareth.Domain.Friends;
 using Gareth.Domain.Identity;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -12,6 +13,7 @@ public class AccountUnlinkTests
     private IdentityService IdentityService() => new(
         _deviceAccountRepositoryMock.Object,
         new Mock<IDataTransferRepository>().Object,
+        new Mock<IFriendshipRepository>().Object,
         new Mock<IReceivedRequestProvider>().Object,
         new Mock<IGuidProvider>().Object,
         new Mock<TimeProvider>().Object);

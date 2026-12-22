@@ -30,7 +30,7 @@ public static class HomeEndpoints
             UserStatusStructViewModel.From(playerService.StatusOf(player)),
             [.. player.Gifts.Select(GiftStructViewModel.From)],
             [],
-            await friendService.CountReceivedAsync(httpRequest.PlayerId())));
+            await friendService.CheckInAsync(httpRequest.PlayerId())));
     }
 
     private static async Task<GameResult> TalkAsync(HttpRequest httpRequest, IMissionService missionService)

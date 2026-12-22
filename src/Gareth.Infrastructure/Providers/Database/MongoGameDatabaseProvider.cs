@@ -25,6 +25,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
 
     private const string RankDistanceField = "rankDistance";
     private const string LastSeenField = "lastSeen";
+    private const string AccountsField = "accounts";
 
     private static readonly string[] CardMembers =
     [
@@ -238,10 +239,11 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     }
 
     public Task<List<PlayerDataModel>> ListPlayerCardsAsync(IReadOnlyCollection<long> numbers) =>
-        _players
-            .Find(Builders<PlayerDataModel>.Filter.In(player => player.Number, numbers))
+        WithAccount(_players
+                .Aggregate()
+                .Match(Builders<PlayerDataModel>.Filter.In(player => player.Number, numbers)))
+            .Sort(new BsonDocument("_id", 1))
             .Project<PlayerDataModel>(ProjectionOf(CardMembers))
-            .SortBy(player => player.Number)
             .ToListAsync();
 
     public Task<List<PlayerDataModel>> ListSuggestedPlayerCardsAsync(IReadOnlyCollection<long> excluded, int? nearRank, int limit)
@@ -256,9 +258,11 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
             ElementOf(nameof(PlayerDataModel.RegisteredAt)),
         });
 
-        return _players
-            .Aggregate()
-            .Match(Builders<PlayerDataModel>.Filter.Nin(player => player.Number, excluded))
+        return WithAccount(_players
+                .Aggregate()
+                .Match(Builders<PlayerDataModel>.Filter.And(
+                    Builders<PlayerDataModel>.Filter.Nin(player => player.Number, excluded),
+                    Builders<PlayerDataModel>.Filter.Gt(player => player.Name, string.Empty))))
             .AppendStage<BsonDocument>(new BsonDocument("$addFields", new BsonDocument
             {
                 { RankDistanceField, rankDistance },
@@ -314,6 +318,11 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public async Task<bool> DeleteFriendshipAsync(string id) =>
         (await _friendships.DeleteOneAsync(friendship => friendship.Id == id)).DeletedCount == 1;
 
+    public Task DeleteFriendshipsOfAsync(long number) =>
+        _friendships.DeleteManyAsync(Builders<FriendshipDataModel>.Filter.Or(
+            Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.Applicant, number),
+            Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.Target, number)));
+
     public async Task<CalendarDataModel?> GetCalendarAsync() =>
         await _settings.Find(calendar => calendar.Id == CalendarSettingId).FirstOrDefaultAsync();
 
@@ -323,6 +332,16 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         new ReplaceOptions { IsUpsert = true });
 
     public void Dispose() => _client.Dispose();
+
+    private static IAggregateFluent<BsonDocument> WithAccount(IAggregateFluent<PlayerDataModel> players) => players
+        .AppendStage<BsonDocument>(new BsonDocument("$lookup", new BsonDocument
+        {
+            { "from", AccountsCollectionName },
+            { "localField", "_id" },
+            { "foreignField", "_id" },
+            { "as", AccountsField },
+        }))
+        .Match(new BsonDocument(AccountsField, new BsonDocument("$ne", new BsonArray())));
 
     private static string ElementOf(string memberName) => "$" + ElementNameOf(memberName);
 

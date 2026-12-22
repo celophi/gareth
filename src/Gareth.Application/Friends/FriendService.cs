@@ -31,7 +31,13 @@ internal class FriendService(
     public async Task<IReadOnlyList<FriendApplication>> GetSentAsync(UserId userId) =>
         await ApplicationsOfAsync((await ListOfAsync(userId.AccountNumber)).Sent, friendship => friendship.Target);
 
-    public async Task<int> CountReceivedAsync(UserId userId) => (await ListOfAsync(userId.AccountNumber)).Received.Count;
+    public async Task<int> CheckInAsync(UserId userId)
+    {
+        var friends = await ListOfAsync(userId.AccountNumber);
+        await CountFriendsAsync(userId, friends);
+
+        return friends.Received.Count;
+    }
 
     public async Task<IReadOnlyList<PlayerCard>> NearRankAsync(UserId userId)
     {

@@ -11,4 +11,6 @@ public interface IFriendshipRepository
     Task<bool> ApproveAsync(Friendship friendship);
 
     Task<bool> DeleteAsync(Friendship friendship);
+
+    Task DeleteAllOfAsync(AccountNumber number);
 }

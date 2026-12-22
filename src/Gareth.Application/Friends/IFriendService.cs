@@ -11,7 +11,7 @@ public interface IFriendService
 
     Task<IReadOnlyList<FriendApplication>> GetSentAsync(UserId userId);
 
-    Task<int> CountReceivedAsync(UserId userId);
+    Task<int> CheckInAsync(UserId userId);
 
     Task<IReadOnlyList<PlayerCard>> NearRankAsync(UserId userId);
 

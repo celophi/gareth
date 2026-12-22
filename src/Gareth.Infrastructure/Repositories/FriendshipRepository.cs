@@ -25,6 +25,8 @@ internal class FriendshipRepository(IGameDatabaseProvider database) : IFriendshi
 
     public Task<bool> DeleteAsync(Friendship friendship) => database.DeleteFriendshipAsync(friendship.Id);
 
+    public Task DeleteAllOfAsync(AccountNumber number) => database.DeleteFriendshipsOfAsync(number.Value);
+
     private static string PairOf(AccountNumber first, AccountNumber second) =>
         $"{Math.Min(first.Value, second.Value)}:{Math.Max(first.Value, second.Value)}";
 

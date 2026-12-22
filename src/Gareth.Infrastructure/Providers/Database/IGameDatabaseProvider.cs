@@ -58,6 +58,8 @@ internal interface IGameDatabaseProvider
 
     Task<bool> DeleteFriendshipAsync(string id);
 
+    Task DeleteFriendshipsOfAsync(long number);
+
     Task<CalendarDataModel?> GetCalendarAsync();
 
     Task SaveCalendarAsync(CalendarDataModel calendar);

@@ -164,6 +164,21 @@ public class FriendListsSpecification : IClassFixture<WebApplicationFactoryFixtu
             Times.Once());
     }
 
+    [Fact(DisplayName = "Home update should count the player's friends toward the friend missions, so a friend who accepted elsewhere counts at once")]
+    public async Task Test10()
+    {
+        Given("Riesz accepted my application while I was away, and my friend mission was not counted yet");
+        _players[_players.IndexOf(Me())] = Me() with { Missions = [] };
+
+        When("I come back to the home screen");
+        var response = await _httpClient.PostGameAsync("/api/home/update", _request, Defaults.PlayerId);
+
+        Then("I expect Duran's application on the badge and the friend mission saved at one friend");
+        response.ShouldBeOk();
+        (await response.ReadGameJsonAsync()).GetProperty("receiveFriendApplicationsCount").GetInt32().Should().Be(1);
+        Me().Missions.Should().ContainEquivalentOf(Record(CountedMissionId, 1, MissionStatus.Progress));
+    }
+
     #region Helpers
 
     private static bool IsEveryoneKnown(IReadOnlyCollection<long> excluded) =>
