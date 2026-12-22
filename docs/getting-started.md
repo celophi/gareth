@@ -331,7 +331,8 @@ To patch on your own computer instead of the server, copy `data/server/keys` fro
 
 **A proxy or tunnel of your own.** If something else already answers on ports 80 and 443, or you use a tunnel, run
 `./gareth start --address https://mana.example.com --own-proxy`. Gareth then runs no proxy, and `start` prints where to
-pass requests to: `http://127.0.0.1:8900`. Your proxy must keep the `Host` header and the path exactly as the phone sent
+pass requests to: `http://127.0.0.1:8900`. If your proxy runs on another machine, set `GARETH_BIND_ADDRESS` in `.env` to
+this computer's network address, and `GARETH_TRUSTED_PROXIES` to the proxy's, then run `start` again. Your proxy must keep the `Host` header and the path exactly as the phone sent
 them, repeated slashes included, or the server refuses the phones. Nobody has tried a tunnel yet.
 
 **Moving from `http://` to `https://`.** Run `start` with the new address, then `patch` and `deploy`. The game installs

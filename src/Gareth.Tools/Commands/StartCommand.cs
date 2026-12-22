@@ -295,14 +295,14 @@ public static class StartCommand
                 return ExitCodes.Failed;
             }
 
-            if (!await web.AnswersWithinAsync($"http://127.0.0.1:{port}/maintenance", StartTimeout, cancellationToken))
+            if (!await web.AnswersWithinAsync($"{ServerProxy.LocalUrlFor(settings, port)}/maintenance", StartTimeout, cancellationToken))
             {
                 await output.WriteLineAsync("The server started but does not answer. Run docker compose logs server to see why.");
                 return ExitCodes.Failed;
             }
 
             var calendar = await GameCalendarAsync(AdminPortOf(settings), settings[ServerSettings.AdminKey]!, gameDate, cancellationToken);
-            await WriteResultAsync(server, proxy, port, settings[ServerSettings.DashboardPort], calendar, cancellationToken);
+            await WriteResultAsync(server, proxy, ServerProxy.TargetFor(settings, port), port, settings[ServerSettings.DashboardPort], calendar, cancellationToken);
             return calendar is null && gameDate is not null ? ExitCodes.Failed : ExitCodes.Succeeded;
         }
 
@@ -346,7 +346,7 @@ public static class StartCommand
         }
 
         private async Task WriteResultAsync(
-            ServerAddress server, ServerProxy proxy, int port, string? dashboardPort, GameCalendarStatus? calendar, CancellationToken cancellationToken)
+            ServerAddress server, ServerProxy proxy, string target, int port, string? dashboardPort, GameCalendarStatus? calendar, CancellationToken cancellationToken)
         {
             await output.WriteLineAsync();
             await output.WriteLineAsync("The server is running.");
@@ -364,7 +364,7 @@ public static class StartCommand
             }
             else if (proxy.Kind == ProxyKind.Own)
             {
-                await output.WriteLineAsync($"  Proxy       yours: pass requests for {server.BaseUrl} to http://127.0.0.1:{port}, keeping their Host header");
+                await output.WriteLineAsync($"  Proxy       yours: pass requests for {server.BaseUrl} to {target}, keeping their Host header");
             }
 
             var timeout = proxy.Kind == ProxyKind.Bundled ? CertificateTimeout : AddressTimeout;
@@ -376,7 +376,7 @@ public static class StartCommand
                 {
                     ProxyKind.Bundled => $"         Point {proxy.Domain} at this computer, and forward ports 80 and 443 to it on your router. The proxy needs both\n"
                         + "         to get a certificate: docker compose logs proxy says why it could not.",
-                    ProxyKind.Own => $"         Check that your proxy passes requests for it to http://127.0.0.1:{port}.",
+                    ProxyKind.Own => $"         Check that your proxy passes requests for it to {target}.",
                     _ => $"         Allow port {port} through this computer's firewall and, for the internet, forward it on your router.",
                 });
                 await output.WriteLineAsync("         Some routers only answer from outside: open that address with /maintenance at the end on a phone to be sure.");

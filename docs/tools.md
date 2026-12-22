@@ -102,7 +102,7 @@ not the device data backup.
 | `--apk` | the last one, or the one in `data/originals` | Your APK |
 | `--device-data` | the one in `data/originals` | Your device data backup |
 | `--port` | the port in an `http://` address, or else the last one, or 8900 | The port the server uses on this computer. Set it when a router or proxy passes another port on to it |
-| `--own-proxy` | the last choice, or no | Your own proxy or tunnel answers the address and passes requests to this computer's port, keeping their `Host` header and path, so Gareth runs no proxy. `--own-proxy false` goes back to Gareth's |
+| `--own-proxy` | the last choice, or no | Your own proxy or tunnel answers the address and passes requests to this computer's port, keeping their `Host` header and path, so Gareth runs no proxy. `--own-proxy false` goes back to Gareth's. For a proxy on another machine, see [configuration](configuration.md) |
 | `--game-date` | the date the server keeps | The date the game shows, such as `2022-05-22`, to play an event of that time again. See [old events](#old-events) |
 | `--settings` | `.env` | The settings file. `compose.yaml` and `data` must be in the same folder |
 

@@ -14,8 +14,8 @@ the ones marked with a star. After you change one yourself, run `start` again.
 | `GARETH_DOMAIN` * | none | With an `https://` address, the domain Gareth's own proxy gets a certificate for |
 | `COMPOSE_PROFILES` * | none | `https` runs Gareth's own proxy |
 | `GARETH_PROXY` * | none | `own` when your own proxy or tunnel answers the address. `start --own-proxy` sets it |
-| `GARETH_BIND_ADDRESS` * | every address | Where the server's port listens. Behind a proxy, `127.0.0.1`, so only the proxy reaches it |
-| `GARETH_TRUSTED_PROXIES` * | none | The networks whose `X-Forwarded-For` and `X-Forwarded-Proto` headers the server believes. Behind a proxy, the private networks |
+| `GARETH_BIND_ADDRESS` * | every address | Where the server's port listens. Behind a proxy, `start` sets `127.0.0.1`, so only a proxy on this computer reaches it. For your own proxy on another machine, set this computer's network address instead: `start` keeps a value you set |
+| `GARETH_TRUSTED_PROXIES` * | none | The networks whose `X-Forwarded-For` and `X-Forwarded-Proto` headers the server believes. Behind a proxy, `start` sets the private networks, and keeps a value you set, such as your proxy's own address |
 | `GARETH_DATA` | `./data/server` | The server's data folder, which also holds its key |
 | `GARETH_VERSION` | the release the file came with | The release to run |
 | `GARETH_DASHBOARD_PORT` | `5107` | The dashboard's port. Only this computer can reach it |

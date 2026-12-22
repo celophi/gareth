@@ -523,6 +523,45 @@ public sealed class StartCommandTests : IDisposable
         (await SettingsAsync()).Should().Contain("GARETH_PORT=8910");
     }
 
+    [Fact(DisplayName = "Start should keep the bind address and trusted networks the operator set, and check the server there, when their own proxy is on another machine")]
+    public async Task Test29()
+    {
+        Given("a server behind the operator's own proxy, whose settings name a network address and the proxy's network");
+        await StartAsync("--address", Domain, "--own-proxy", "--apk", _apk, "--device-data", _deviceData);
+        var lines = (await SettingsAsync())
+            .Select(line => line.StartsWith("GARETH_BIND_ADDRESS=", StringComparison.Ordinal) ? "GARETH_BIND_ADDRESS=192.168.1.20"
+                : line.StartsWith("GARETH_TRUSTED_PROXIES=", StringComparison.Ordinal) ? "GARETH_TRUSTED_PROXIES=192.168.1.5/32"
+                : line);
+        await File.WriteAllLinesAsync(_settings, lines, TestContext.Current.CancellationToken);
+        var web = new StubWebProvider(url => !url.StartsWith("http://127.0.0.1:8900", StringComparison.Ordinal));
+
+        When("I start it again");
+        var (exitCode, output) = await StartAsync(_docker, web);
+
+        Then("I expect both settings kept, the server checked at that address, and the proxy told to use it");
+        exitCode.Should().Be(0, output);
+        (await SettingsAsync()).Should().Contain("GARETH_BIND_ADDRESS=192.168.1.20").And.Contain("GARETH_TRUSTED_PROXIES=192.168.1.5/32");
+        output.Should().Contain($"  Proxy       yours: pass requests for {Domain} to http://192.168.1.20:8900, keeping their Host header");
+    }
+
+    [Fact(DisplayName = "Start should keep a bind address the operator set when a server behind a proxy moves to an http address")]
+    public async Task Test30()
+    {
+        Given("a server at an https address whose settings name a network address");
+        await StartAsync("--address", Domain, "--apk", _apk, "--device-data", _deviceData);
+        var lines = (await SettingsAsync())
+            .Select(line => line.StartsWith("GARETH_BIND_ADDRESS=", StringComparison.Ordinal) ? "GARETH_BIND_ADDRESS=192.168.1.20" : line);
+        await File.WriteAllLinesAsync(_settings, lines, TestContext.Current.CancellationToken);
+
+        When("I start it at an http address");
+        var (exitCode, output) = await StartAsync("--address", Address);
+
+        Then("I expect the operator's bind address kept and start's own trusted networks removed");
+        exitCode.Should().Be(0, output);
+        (await SettingsAsync()).Should().Contain("GARETH_BIND_ADDRESS=192.168.1.20")
+            .And.NotContain(line => line.StartsWith("GARETH_TRUSTED_PROXIES=", StringComparison.Ordinal));
+    }
+
     public void Dispose() => _directory.Dispose();
 
     private string DataFile(params string[] path) => Path.Combine([_directory.Path, "data", "server", .. path]);
