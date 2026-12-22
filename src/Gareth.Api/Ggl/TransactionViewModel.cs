@@ -3,7 +3,6 @@ using Gareth.Domain.Inventories;
 
 namespace Gareth.Api.Ggl;
 
-// The Unity client only reads the balance changes when these JSON values are strings.
 public sealed record TransactionViewModel(
     int TransactionType,
     string Date,
