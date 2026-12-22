@@ -6,6 +6,9 @@
 #   docker compose up -d mongodb   only the database, to run the rest from source
 #
 # docs/configuration.md lists what .env can hold.
+#
+# With an https:// address, start also runs the proxy below: it answers on ports 80 and 443, gets the address a
+# certificate, and passes game requests to the server, whose own port then stays on this computer.
 
 name: gareth
 
@@ -13,6 +16,10 @@ services:
   mongodb:
     image: mongo:8.0
     restart: unless-stopped
+    # With a password in .env, the database needs it. start adds the user it signs in as.
+    command: ${GARETH_DATABASE_PASSWORD:+--auth}
+    environment:
+      GARETH_DATABASE_PASSWORD: ${GARETH_DATABASE_PASSWORD:-}
     ports:
       - "127.0.0.1:${GARETH_DATABASE_PORT:-27017}:27017"
     volumes:
@@ -33,11 +40,16 @@ services:
       mongodb:
         condition: service_healthy
     ports:
-      - "${GARETH_PORT:-8900}:8900"
+      - "${GARETH_BIND_ADDRESS:+${GARETH_BIND_ADDRESS}:}${GARETH_PORT:-8900}:8900"
+      # The admin API, for start and the dashboard. Never forward this port.
+      - "127.0.0.1:${GARETH_ADMIN_PORT:-8901}:8901"
     environment:
-      ConnectionStrings__Gareth: mongodb://mongodb:27017/gareth
+      ConnectionStrings__Gareth: mongodb://${GARETH_DATABASE_PASSWORD:+gareth:${GARETH_DATABASE_PASSWORD}@}mongodb:27017/gareth${GARETH_DATABASE_PASSWORD:+?authSource=admin}
       Game__CatalogHash: ${GARETH_CATALOG_HASH:-8b15e1f81b5f6b218e99abd024476b40}
       Admin__ApiKey: ${GARETH_ADMIN_KEY:-}
+      Proxy__TrustedNetworks: ${GARETH_TRUSTED_PROXIES:-}
+      Limits__NewAccountsPerHour: ${GARETH_NEW_ACCOUNTS_PER_HOUR:-10}
+      Limits__RequestsPerMinute: ${GARETH_REQUESTS_PER_MINUTE:-600}
       Gameplay__ChargeStamina: ${GARETH_CHARGE_STAMINA:-true}
     volumes:
       - type: bind
@@ -59,8 +71,39 @@ services:
     ports:
       - "127.0.0.1:${GARETH_DASHBOARD_PORT:-5107}:5107"
     environment:
-      Api__BaseUrl: http://server:8900/
+      Api__BaseUrl: http://server:8901/
       Api__AdminKey: ${GARETH_ADMIN_KEY:-}
+
+  proxy:
+    image: caddy:2
+    profiles: [https]
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "80:80"
+      - "443:443"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - gareth-caddy-data:/data
+      - gareth-caddy-config:/config
+
+configs:
+  caddyfile:
+    content: |
+      {
+        admin off
+      }
+
+      ${GARETH_DOMAIN:-localhost} {
+        @admin path /admin /admin/* /openapi /openapi/*
+        respond @admin 404
+        reverse_proxy server:8900
+      }
 
 volumes:
   gareth-mongodb:
+  gareth-caddy-data:
+  gareth-caddy-config:

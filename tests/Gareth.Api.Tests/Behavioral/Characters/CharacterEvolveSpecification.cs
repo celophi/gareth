@@ -1,3 +1,4 @@
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -111,5 +112,18 @@ public class CharacterEvolveSpecification : IClassFixture<WebApplicationFactoryF
 
         Then("I expect a lucre refusal");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync("LucreInsufficient", "The player does not have enough lucre.");
+    }
+
+    [Fact(DisplayName = "Character evolve should send the progress of the evolve missions")]
+    public async Task Test4()
+    {
+        Given("a mission for evolving characters");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.EvolveCharacter);
+
+        When("I send the request");
+        var response = await _httpClient.PostGameAsync("/api/character/evolve", _request, Defaults.PlayerId);
+
+        Then("I expect the mission's new progress in the reply");
+        await response.ShouldReportCountedMissionAsync(1);
     }
 }

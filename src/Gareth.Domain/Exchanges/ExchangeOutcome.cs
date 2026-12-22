@@ -15,5 +15,7 @@ public sealed record ExchangeOutcome(
 {
     public IReadOnlyList<PlayerWeapon> Weapons { get; init; } = [];
 
+    public OwnedWeapons OwnedWeapons { get; init; } = OwnedWeapons.None;
+
     public IReadOnlyList<MemoryGemRecord> MemoryGems { get; init; } = [];
 }

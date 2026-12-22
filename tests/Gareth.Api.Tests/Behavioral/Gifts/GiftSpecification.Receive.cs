@@ -21,10 +21,10 @@ public partial class GiftSpecification
         reward.GetProperty("weapons").EnumerateArray().Should().Contain(weapon => weapon.GetProperty("masterWeaponId").GetInt64() == GiftedWeaponId);
         body.ShouldContainNoNulls();
 
-        Then("I expect the player saved with the character, the tickets and every gift received");
+        Then("I expect the player saved with the character, the tickets and an empty gift box");
         _player!.Characters.Should().ContainSingle(character => character.MasterCharacterId == GiftedMasterCharacterId);
         _player.Items.Should().ContainSingle(item => item.MasterId == TicketId && item.Quantity == 2);
-        _player.Gifts.Should().OnlyContain(gift => gift.ReceivedAt != null);
+        _player.Gifts.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Gift receive should keep a character gift in the box while the character box is full")]
@@ -39,7 +39,7 @@ public partial class GiftSpecification
         Then("I expect only the tickets received, and the character gift still waiting");
         var body = await response.ReadGameJsonAsync();
         body.GetProperty("gifts").EnumerateArray().Select(gift => gift.GetProperty("giftId").GetString()).Should().Equal("g00000002");
-        _player!.Gifts.Single(gift => gift.GiftId == "g00000001").ReceivedAt.Should().BeNull();
+        _player!.Gifts.Select(gift => gift.GiftId).Should().Equal("g00000001");
     }
 
     [Theory(DisplayName = "Gift receive should refuse a gift the player cannot receive, for ")]
@@ -82,6 +82,6 @@ public partial class GiftSpecification
         body.GetProperty("gifts").EnumerateArray().Select(gift => gift.GetProperty("giftId").GetString()).Should().Equal("g00000004");
         body.GetProperty("reward").GetProperty("memoryGems").EnumerateArray().Single().GetProperty("masterMemoryGemId").GetInt64().Should().Be(4001110001);
         _player!.MemoryGems.Should().ContainSingle();
-        _player.Gifts.Single(gift => gift.GiftId == "g00000005").ReceivedAt.Should().BeNull();
+        _player.Gifts.Select(gift => gift.GiftId).Should().Equal("g00000005");
     }
 }

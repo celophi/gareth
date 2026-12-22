@@ -8,7 +8,7 @@ public static class MemoryGemEndpoints
 {
     public static IEndpointRouteBuilder MapMemoryGemEndpoints(this IEndpointRouteBuilder app)
     {
-        var memoryGem = app.MapGroup("/api/memorygem").WithTags("MemoryGem");
+        var memoryGem = app.MapGameGroup("/memorygem").WithTags("MemoryGem");
 
         memoryGem.MapPost("/sets", SetLockAsync).WithName("MemoryGemSets");
         memoryGem.MapPost("/equip", EquipAsync).WithName("MemoryGemEquip");

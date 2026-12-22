@@ -1,4 +1,5 @@
 using Gareth.Domain.Inventories;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -114,5 +115,18 @@ public class CharacterAwakeSpecification : IClassFixture<WebApplicationFactoryFi
 
         Then("I expect an items refusal");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync("ItemsInsufficient", "The player does not have enough of these items.");
+    }
+
+    [Fact(DisplayName = "Character awake should send the progress of the awake missions")]
+    public async Task Test4()
+    {
+        Given("a mission for awakening characters");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.AwakeCharacter);
+
+        When("I send the request");
+        var response = await _httpClient.PostGameAsync("/api/character/awake", _request, Defaults.PlayerId);
+
+        Then("I expect the mission's new progress in the reply");
+        await response.ShouldReportCountedMissionAsync(1);
     }
 }

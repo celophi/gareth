@@ -26,6 +26,7 @@ public static class TestMissionMasterData
     public const long SpecialAttackMissionId = 8001013302;
     public const long MaxComboMissionId = 8001013305;
     public const long SkillMissionId = 8001031116;
+    public const long CountedMissionId = 8001019001;
 
     public const long ClearedChapterId = 210010001109;
 
@@ -90,6 +91,22 @@ public static class TestMissionMasterData
             3004010101,
             [new(3006030102, 10620, 2), new(3006030611, 10230, 0)]));
         mock.Setup(a => a.EquipmentLevels).Returns([new(1, 0, false, 0, 0), new(12, 1100, false, 0, 0)]);
+    }
+
+    public static void SetUpCountedMission(this Mock<IMasterDataProvider> mock, int missionType, string conditionA = "")
+    {
+        mock.SetUpMissionList();
+        IReadOnlyList<MissionMasterInfo> missions = [.. Missions, Mission(CountedMissionId, missionType, 100, conditionA: conditionA)];
+        mock.Setup(a => a.Missions).Returns(missions);
+        mock.Setup(a => a.FindMission(It.IsAny<long>()))
+            .Returns((long id) => missions.FirstOrDefault(mission => mission.MasterMissionId == id));
+    }
+
+    public static async Task ShouldReportCountedMissionAsync(this HttpResponseMessage response, int progress)
+    {
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).Should().Contain(
+            $$"""{"masterMissionId":{{CountedMissionId}},"progress":{{progress}},"status":1}""");
     }
 
     public static void SetUpMissionList(this Mock<IMasterDataProvider> mock)

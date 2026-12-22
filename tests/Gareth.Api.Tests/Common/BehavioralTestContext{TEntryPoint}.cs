@@ -1,3 +1,4 @@
+using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Signing;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -60,6 +61,7 @@ public sealed class BehavioralTestContext<TEntryPoint>(Dictionary<string, object
         {
             services.ReplaceAllWithSingleton(new Mock<IGameDatabaseProvider>(MockBehavior.Strict).Object);
             services.ReplaceAllWithSingleton(new Mock<IResponseSigningProvider>(MockBehavior.Strict).Object);
+            services.ReplaceAllWithSingleton<IReceivedRequestProvider>(new InMemoryReceivedRequestProvider());
         });
 
         return factory;

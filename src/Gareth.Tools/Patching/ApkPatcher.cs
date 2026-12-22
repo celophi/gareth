@@ -23,9 +23,19 @@ public static class ApkPatcher
         BytePatcher.Apply(dex, patches.Dex, ClientPatches.DexEntry);
         DexHeader.Fix(dex);
 
-        var manifest = AndroidBinaryXml.Parse(reader.Read(reader.Entry(ClientPatches.ManifestEntry)));
-        var cleartext = patches.Manifest;
-        manifest.SetBooleanAttribute(cleartext.Element, AndroidNamespace, cleartext.Attribute, cleartext.ResourceId, cleartext.Value);
+        var replacements = new Dictionary<string, byte[]>
+        {
+            [ClientPatches.LibIl2CppEntry] = code,
+            [ClientPatches.MetadataEntry] = metadata,
+            [ClientPatches.BootConfigEntry] = bootConfig,
+            [ClientPatches.DexEntry] = dex,
+        };
+        if (patches.ManifestFor(settings) is { } cleartext)
+        {
+            var manifest = AndroidBinaryXml.Parse(reader.Read(reader.Entry(ClientPatches.ManifestEntry)));
+            manifest.SetBooleanAttribute(cleartext.Element, AndroidNamespace, cleartext.Attribute, cleartext.ResourceId, cleartext.Value);
+            replacements[ClientPatches.ManifestEntry] = manifest.ToBytes();
+        }
 
         var removals = reader.Entries.Any(entry => entry.Name == ClientPatches.SourceStampEntry)
             ? new HashSet<string> { ClientPatches.SourceStampEntry }
@@ -33,14 +43,7 @@ public static class ApkPatcher
 
         ApkRebuilder.Rebuild(
             reader,
-            new Dictionary<string, byte[]>
-            {
-                [ClientPatches.LibIl2CppEntry] = code,
-                [ClientPatches.MetadataEntry] = metadata,
-                [ClientPatches.BootConfigEntry] = bootConfig,
-                [ClientPatches.DexEntry] = dex,
-                [ClientPatches.ManifestEntry] = manifest.ToBytes(),
-            },
+            replacements,
             removals,
             output,
             key);

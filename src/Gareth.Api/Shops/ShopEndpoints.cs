@@ -1,7 +1,6 @@
 using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Application.Exchanges;
-using Gareth.Application.Players;
 
 namespace Gareth.Api.Shops;
 
@@ -9,7 +8,7 @@ public static class ShopEndpoints
 {
     public static IEndpointRouteBuilder MapShopEndpoints(this IEndpointRouteBuilder app)
     {
-        var shop = app.MapGroup("/api/shop").WithTags("Shop");
+        var shop = app.MapGameGroup("/shop").WithTags("Shop");
 
         shop.MapPost("/exchange", ExchangeAsync).WithName("ShopExchange");
 
@@ -19,8 +18,7 @@ public static class ShopEndpoints
     private static async Task<GameResult> ExchangeAsync(
         GameRequest<ShopExchangeRequestViewModel> request,
         HttpRequest httpRequest,
-        IExchangeService exchangeService,
-        IPlayerService playerService)
+        IExchangeService exchangeService)
     {
         var userId = httpRequest.PlayerId();
         var outcome = await exchangeService.ExchangeAsync(userId, request.Payload.MasterExchangeItemId, request.Payload.Count);
@@ -33,11 +31,7 @@ public static class ShopEndpoints
             MemoryGems = [.. outcome.MemoryGems.Select(MemoryGemStructViewModel.From)],
         };
 
-        if (outcome.GrantedCharacters.Count > 0)
-        {
-            var player = await playerService.GetAsync(userId);
-            reward = reward.WithGrantedCharacters(outcome.GrantedCharacters, playerService.WeaponsOf(player), playerService.WeaponLevelsOf(player));
-        }
+        reward = reward.WithGrantedCharacters(outcome.GrantedCharacters, outcome.OwnedWeapons);
 
         return new GameResult(new ShopExchangeResponseViewModel(0, reward, ExchangeStructViewModel.From(outcome.Exchange)));
     }

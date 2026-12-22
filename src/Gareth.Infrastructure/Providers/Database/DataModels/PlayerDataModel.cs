@@ -66,6 +66,8 @@ internal sealed record PlayerDataModel
 
     public List<GiftDataModel> Gifts { get; init; } = [];
 
+    public int GiftSequence { get; init; }
+
     public List<CharacterDataModel> StarterCharacters { get; init; } = [];
 
     public long RankExp { get; init; }

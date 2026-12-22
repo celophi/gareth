@@ -84,21 +84,11 @@ internal class PlayerService(
     public Task<QuestFinishOutcome> FinishQuestAsync(UserId userId, QuestPlay play) =>
         playerChanges.ApplyAsync(userId, player => player.FinishQuest(play, masterDataProvider, equipmentLotteryService, timeProvider.GetUtcNow()));
 
-    public Task<(UserStatus UserStatus, IReadOnlyList<Party> Parties)> SetPartiesAsync(
-        UserId userId, IReadOnlyList<Party> parties, int? selectedPartyId) =>
-        playerChanges.ApplyAsync(userId, player =>
-        {
-            player.SetParties(parties, selectedPartyId);
-
-            return (StatusOf(player), player.PartiesOrStarter());
-        });
-
-    public async Task<CharacterRecord> GrantTutorialCharacterAsync(UserId userId, long masterCharacterId) =>
-        (await playerChanges.ApplyAsync(
+    public Task<TutorialCharacterChoice> GrantTutorialCharacterAsync(UserId userId, long masterCharacterId) =>
+        playerChanges.ApplyAsync(
             userId,
             player => player.ChooseTutorialCharacter(masterCharacterId, masterDataProvider, timeProvider.GetUtcNow()),
-            choice => choice.IsNewlyConfirmed))
-            .Character;
+            choice => choice.IsNewlyConfirmed);
 
     public IReadOnlyList<PlayerWeapon> WeaponsOf(Player player) => player.Weapons;
 

@@ -12,8 +12,6 @@ public sealed partial class Player
 {
     public const long RankingRewardReasonId = 430000540000;
 
-    private readonly RankingLog _rankingLog;
-
     public IReadOnlyList<RankingRecord> RankingRecords => _rankingLog.Records;
 
     public IReadOnlyList<RankingParty> StoredRankingParties => _partyBook.RankingParties;
@@ -52,11 +50,13 @@ public sealed partial class Player
         return _rankingLog.Report(masterEventId, targetUserId, now);
     }
 
+    public IReadOnlyList<EventMasterInfo> RankingRewardsDue(IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+        [.. masterDataProvider.Events().Where(rankingEvent => IsRankingRewardDue(rankingEvent, now))];
+
     public IReadOnlyList<GiftRecord> ClaimRankingReward(
         EventMasterInfo rankingEvent, int rank, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
-        var record = _rankingLog.RecordOf(rankingEvent.MasterEventId);
-        if (record.IsRewarded || record.Best is null)
+        if (!IsRankingRewardDue(rankingEvent, now))
         {
             return [];
         }
@@ -71,6 +71,11 @@ public sealed partial class Player
                     .Select(row => _giftBox.Send(row.RewardType, row.RewardItemId, row.Quantity, RankingRewardReasonId, now)),
             ];
     }
+
+    private bool IsRankingRewardDue(EventMasterInfo rankingEvent, DateTimeOffset now) =>
+        rankingEvent.IsRanking
+        && rankingEvent.ResultRelease.HasOpenedBy(now, Region)
+        && _rankingLog.RecordOf(rankingEvent.MasterEventId) is { Best: not null, IsRewarded: false };
 
     private IReadOnlyList<QuestPartyMember> MembersFor(EventMasterInfo? rankingEvent) =>
         rankingEvent is null ? PartyCharacters() : _partyBook.RankingMembers(rankingEvent, AllCharacters());
@@ -91,7 +96,7 @@ public sealed partial class Player
         var run = new RankingRun(
             chapter.MasterQuestEpisodeId,
             chapter.MasterQuestChapterId,
-            score with { TotalScore = Math.Max(score.TotalScore, 0) },
+            score.BoundedBy(masterDataProvider.FindRankingScore(chapter.MasterQuestChapterId)),
             play.ClearTime,
             [.. party.Select(slot => new RankingSlot(
                 UnitOf(slot.MainCharacterId),

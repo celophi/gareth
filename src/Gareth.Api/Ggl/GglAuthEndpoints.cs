@@ -1,3 +1,5 @@
+using Gareth.Api.Limits;
+using Gareth.Api.Protocol;
 using Gareth.Application.Identity;
 using Gareth.Domain.Identity;
 using Microsoft.Extensions.Options;
@@ -9,9 +11,10 @@ public static class GglAuthEndpoints
 {
     public static IEndpointRouteBuilder MapGglAuthEndpoints(this IEndpointRouteBuilder app)
     {
-        var auth = app.MapGroup("/v1.0/auth").WithTags("GGL");
+        var auth = app.MapGglGroup("/auth").WithTags("GGL");
 
-        auth.MapMethods("/initialize", [HttpMethods.Get, HttpMethods.Post], InitializeAsync).WithName("GglInitialize");
+        auth.MapMethods("/initialize", [HttpMethods.Get, HttpMethods.Post], InitializeAsync).WithName("GglInitialize")
+            .RequireRateLimiting(RequestLimits.NewAccountsPolicy);
         auth.MapMethods("/authorize", [HttpMethods.Get, HttpMethods.Post], AuthorizeAsync).WithName("GglAuthorize");
         auth.MapMethods("/x_uid", [HttpMethods.Get, HttpMethods.Post], GetXUidAsync).WithName("GglXUid");
 

@@ -7,24 +7,24 @@ namespace Gareth.Services;
 public class GarethApiClient(HttpClient httpClient) : IGarethApiClient
 {
     public async Task<ServerStatus> GetStatusAsync(CancellationToken cancellationToken = default) =>
-        await httpClient.GetFromJsonAsync<ServerStatus>("admin/status", cancellationToken)
+        await httpClient.GetFromJsonAsync<ServerStatus>(AdminRoutes.Status, cancellationToken)
             ?? throw new HttpRequestException("The API returned no server status.");
 
     public async Task<IReadOnlyList<AccountSummary>> ListAccountsAsync(CancellationToken cancellationToken = default) =>
-        await httpClient.GetFromJsonAsync<List<AccountSummary>>("admin/accounts", cancellationToken) ?? [];
+        await httpClient.GetFromJsonAsync<List<AccountSummary>>(AdminRoutes.Accounts, cancellationToken) ?? [];
 
     public async Task<IReadOnlyList<RequestLogEntry>> ListRequestsAsync(int count, CancellationToken cancellationToken = default) =>
-        await httpClient.GetFromJsonAsync<List<RequestLogEntry>>($"admin/requests?count={count}", cancellationToken) ?? [];
+        await httpClient.GetFromJsonAsync<List<RequestLogEntry>>($"{AdminRoutes.Requests}?count={count}", cancellationToken) ?? [];
 
     public async Task<GameCalendarStatus> GetCalendarAsync(CancellationToken cancellationToken = default) =>
-        await httpClient.GetFromJsonAsync<GameCalendarStatus>("admin/calendar", cancellationToken)
+        await httpClient.GetFromJsonAsync<GameCalendarStatus>(AdminRoutes.Calendar, cancellationToken)
             ?? throw new HttpRequestException("The API returned no game date.");
 
     public Task<GameCalendarStatus> ChangeGameDateAsync(string gameDate, CancellationToken cancellationToken = default) =>
-        PutAsync("admin/calendar", new GameDateChange(gameDate), cancellationToken);
+        PutAsync(AdminRoutes.Calendar, new GameDateChange(gameDate), cancellationToken);
 
     public Task<GameCalendarStatus> OpenEventAsync(long masterQuestEpisodeId, CancellationToken cancellationToken = default) =>
-        PutAsync("admin/calendar/event", new EventOpening(masterQuestEpisodeId), cancellationToken);
+        PutAsync(AdminRoutes.CalendarEvent, new EventOpening(masterQuestEpisodeId), cancellationToken);
 
     private async Task<GameCalendarStatus> PutAsync<T>(string path, T body, CancellationToken cancellationToken)
     {

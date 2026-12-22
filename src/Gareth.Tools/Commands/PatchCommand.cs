@@ -21,7 +21,7 @@ public static class PatchCommand
     {
         var serverOption = new Option<string?>("--server")
         {
-            Description = "The address phones reach the server at, such as http://203.0.113.7:8900. At most 34 characters. By default, the one given to start.",
+            Description = "The address phones reach the server at, such as http://203.0.113.7:8900 or https://play.example.net. At most 34 characters. By default, the one given to start.",
         };
         var apkOption = new Option<string?>("--apk")
         {
@@ -168,7 +168,9 @@ public static class PatchCommand
                 await output.WriteLineAsync($"  literal   {literal.Name}");
             }
 
-            await output.WriteLineAsync($"  manifest  {patches.Manifest.Name}");
+            await output.WriteLineAsync(patches.ManifestFor(settings) is { } manifest
+                ? $"  manifest  {manifest.Name}"
+                : "  manifest  not changed: https:// needs no cleartext patch");
             await output.WriteLineAsync($"  boot      {BootConfig.BuildDateKey}");
 
             string sha256;

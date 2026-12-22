@@ -1,4 +1,4 @@
-using Gareth.Application.Identity;
+using Gareth.Domain.Identity;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
@@ -12,7 +12,7 @@ internal class CalendarService(
     public GameCalendar Current => calendarProvider.Calendar.Current;
 
     public GameCalendar? ClockOf(DateTimeOffset shownSentAt) =>
-        calendarProvider.Calendar.ClockOf(shownSentAt, timeProvider.GetUtcNow(), IdentityService.ClockTolerance);
+        calendarProvider.Calendar.ClockOf(shownSentAt, timeProvider.GetUtcNow(), RequestSignature.ClockTolerance);
 
     public CalendarOverview Overview() => OverviewOf(Current);
 
@@ -49,7 +49,7 @@ internal class CalendarService(
             shownNow,
             [.. masterDataProvider.EventSchedule().Select(scheduled => new ScheduledEvent(
                 scheduled,
-                scheduled.OpenAt <= shownNow && (scheduled.CloseAt is not { } close || shownNow <= close),
+                scheduled.IsOpenAt(shownNow),
                 GameCalendar.Opening(scheduled.OpenAt, scheduled.CloseAt, now)))]);
     }
 }

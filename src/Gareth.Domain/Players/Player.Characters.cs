@@ -10,6 +10,9 @@ public sealed partial class Player
 {
     public IReadOnlyCollection<CharacterProgress> StarterProgress => _roster.StarterProgress;
 
+    public CharacterSet SetCharacters(IReadOnlyList<CharacterChange> changes, IMasterDataProvider masterDataProvider) =>
+        new([.. _roster.SetCharacters(changes, Profile.Gender, RegisteredAt, masterDataProvider).Select(CharacterOf).Select(ViewOf)]);
+
     public CharacterRefine RefineCharacter(
         string characterId, IReadOnlyList<Balance> tomes, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {

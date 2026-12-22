@@ -17,7 +17,7 @@ public sealed class GameSignatureMiddleware(RequestDelegate next)
         {
             await dataTransferService.EnsureVerifiedAsync(GameSender.AccountNumberOf(context.Request));
         }
-        else if (context.Request.Path.StartsWithSegments("/api"))
+        else if (GameRoutes.IsGame(context.Request.Path))
         {
             await AuthenticateAsync(context, identityService, calendarService, requestCalendar);
         }

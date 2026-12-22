@@ -490,6 +490,7 @@ keys/
 
 # Exclude game files and assets under copyright
 /data/
+/backups/
 /UnityCache/
 /*.zip
 /*.archive

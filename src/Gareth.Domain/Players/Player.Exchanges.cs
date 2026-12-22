@@ -36,6 +36,7 @@ public sealed partial class Player
             granted.Gems ?? (item.ConsumeType == ExchangeItemMasterInfo.GemConsumeType ? Gems : null))
         {
             Weapons = granted.Weapons,
+            OwnedWeapons = granted.OwnedWeapons,
             MemoryGems = granted.MemoryGems,
         };
     }

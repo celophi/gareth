@@ -187,10 +187,10 @@ The game has to know your server's address before you install it, so decide now 
 | To play | The address |
 | --- | --- |
 | At home, over Wi-Fi | Your computer's address on your network, such as `http://192.168.1.20:8900`. Give the computer a fixed address in your router's settings |
-| Anywhere, over the internet | Your public address or a name of your own, such as `http://203.0.113.7:8900` or `http://mana.example.com:8900`. [Playing over the internet](#playing-over-the-internet) explains what else it takes |
+| Anywhere, over the internet | A domain name that points at your server, such as `https://mana.example.com`. [Playing over the internet](#playing-over-the-internet) explains what else it takes |
 | On one phone, over a USB cable | `http://127.0.0.1:8900`, exactly like that |
 
-The whole address can be at most 34 characters. At 33 or fewer, the game also tells the server its player's region, so
+The whole address can be at most 34 characters, so with `https://` and no port, the name can be at most 26. At 33 or fewer, the game also tells the server its player's region, so
 daily rewards change at 4 am where the player is. A longer address works, but everyone gets the Americas' day.
 
 ## 5. Start the server
@@ -273,37 +273,74 @@ installing apps from that source.
 > game's owners.
 
 > [!CAUTION]
-> **Gareth is not safe to open to the internet. It has serious, known security holes.**
+> **Gareth has known security holes. Open it to the internet only for people you trust.**
 >
 > - **The login check is weak.** Each phone signs its requests with a key of its own, and the server refuses a request
 >   that the player's phone didn't sign. But the game makes these keys only 512 bits long, which is short enough to
->   break. Someone who watches a player's traffic could work out the key and then act as that player.
-> - **Cheating is easy.** The server believes the quest results that a player's phone sends.
-> - **Nothing is encrypted.** Everything travels over plain HTTP, so others on the way can read it, and can change what
->   isn't signed.
-> - **Nothing limits what visitors do.** Anyone can create accounts, download the game's assets from you, or send
->   requests until your server, your disk or your connection is overloaded.
-> - **The admin API is on the same port as the game.** A single key protects it.
+>   break. Over HTTPS nobody on the way can read the requests, which makes the key much harder to get. Over plain HTTP,
+>   someone who watches a player's traffic could work it out and then act as that player.
+> - **Cheating is easy.** The phone works out quest results itself. The server checks them against the game's data
+>   where it can, but a player who changes their game can still win more than they should.
+> - **The limits are rough.** Each address can make only so many requests and accounts, but anyone can download the
+>   game's assets from you as often as they like, and someone with many addresses gets around the limits.
 > - **Nobody has reviewed Gareth's security.** Expect holes that aren't listed here.
 >
 > A port you open can be found by anyone, even if you never share the address. If you go ahead, you do so at your own
-> risk: open it only for as long as you play, never on a computer or network that holds anything important, and run
-> `docker compose down` and remove the port forward afterwards.
+> risk, never on a computer or network that holds anything important.
 
-Phones away from home can play when your server has an address they can reach. I have been able to do this with my own phone and server at home, but there could still be issues that I've missed. Fair warning.
+Phones away from home can play when your server has an address they can reach. The best one is a domain name with
+HTTPS, which keeps others from reading or changing what phones send. Plain HTTP on your public address works too, but
+everything then travels unencrypted.
 
-There are two ways to get such an address:
+### Hosting on a domain
 
-- **Your own computer.** In your router's settings, forward TCP port 8900 to the computer, and allow it through the
-  computer's firewall. Your public address is the one your router shows for its internet connection. If it changes from
-  time to time, use a dynamic DNS name instead, so that you don't have to patch the game again. Some providers share
-  one public address between customers (carrier-grade NAT). If your router's address differs from the one a "what is my
-  IP" site shows, yours probably does, and forwarding won't work.
-- **A rented server** with a public address. It needs Docker and about 20 GB of free space. Do steps 2 to 5 there, with
-  your own files copied to it. To patch on your own computer instead, copy `data/server/keys` from the server and run
-  `./gareth patch --server <address>`. Keep the key private while you move it.
+You need:
 
-Give `start` that address, then patch and deploy as above:
+- **A computer the internet can reach.** Either a rented server with a public address, Docker and about 20 GB of free
+  space, or your own computer, with TCP ports 80 and 443 forwarded to it in your router's settings and allowed through
+  its firewall. Some providers share one public address between customers (carrier-grade NAT). If your router's address
+  differs from the one a "what is my IP" site shows, yours probably does, and forwarding won't work.
+- **A name that points at it**, with at most 26 characters. Add an `A` record for it at your domain's DNS provider. A
+  dynamic DNS name works too, if your public address changes from time to time. Without a domain of your own, a name
+  from [sslip.io](https://sslip.io) points at the address written in it: `203-0-113-7.sslip.io` is `203.0.113.7`.
+
+On a rented server, do steps 2 to 5 there, with your own files copied to it. Then:
+
+```bash
+./gareth start --address https://mana.example.com
+./gareth patch
+./gareth deploy
+```
+
+`start` also runs a proxy that answers on ports 80 and 443. The first time, it gets a certificate for the name from
+Let's Encrypt, which takes up to a minute, and it renews it by itself. The server's own port then only answers on this
+computer, so there is nothing else to open. `start` prints the proxy on the line under the address:
+
+```
+The server is running.
+  For phones  https://mana.example.com
+  Dashboard   http://localhost:5107 (only on this computer)
+  Proxy       Gareth's own, with a certificate for mana.example.com
+```
+
+If it warns that the address does not answer, `docker compose logs proxy` says why the certificate failed: usually the
+name does not point at this computer yet, or port 80 does not reach it.
+
+To patch on your own computer instead of the server, copy `data/server/keys` from the server and run
+`./gareth patch --server https://mana.example.com`. Keep the key private while you move it.
+
+**A proxy or tunnel of your own.** If something else already answers on ports 80 and 443, or you use a tunnel, run
+`./gareth start --address https://mana.example.com --own-proxy`. Gareth then runs no proxy, and `start` prints where to
+pass requests to: `http://127.0.0.1:8900`. If your proxy runs on another machine, set `GARETH_BIND_ADDRESS` in `.env` to
+this computer's network address, and `GARETH_TRUSTED_PROXIES` to the proxy's, then run `start` again. Your proxy must keep the `Host` header and the path exactly as the phone sent
+them, repeated slashes included, or the server refuses the phones. Nobody has tried a tunnel yet.
+
+**Moving from `http://` to `https://`.** Run `start` with the new address, then `patch` and `deploy`. The game installs
+over the old one, and players keep their data.
+
+### Plain HTTP
+
+Forward TCP port 8900 to the computer instead, and give `start` your public address:
 
 ```bash
 ./gareth start --address http://203.0.113.7:8900
@@ -311,18 +348,19 @@ Give `start` that address, then patch and deploy as above:
 ./gareth deploy
 ```
 
-To check it, turn off Wi-Fi on the phone and open the address with `/maintenance` at the end in its browser. If it
-downloads a small file, the server can be reached.
+### Check it
+
+Turn off Wi-Fi on the phone and open the address with `/maintenance` at the end in its browser. If it downloads a small
+file, the server can be reached.
 
 **Before you open your server to the internet:**
 
 - Read the two warnings at the start of this section.
-- Forward only the game's port. The dashboard and the database have no password, and only the computer they run on can
-  reach them. Keep it that way.
-- [Configuration](configuration.md#before-you-let-others-in) says how HTTPS could work, though nobody has tried it yet.
-  It would encrypt the connection, which also keeps others from watching for a player's key, but fix none of the other
-  problems.
+- Forward only ports 80 and 443, or 8900 for plain HTTP. The dashboard, the admin API and the database only answer on
+  the computer they run on. Keep it that way: the dashboard has no sign-in.
 - Every new phone downloads several GB from you. Check your connection's upload speed and data limits.
+- Back up the players now and then with `./gareth dump`.
+- [Configuration](configuration.md#before-you-let-others-in) says what protects the server, and which limits you can change.
 
 ## Later
 
@@ -330,8 +368,8 @@ downloads a small file, the server can be reached.
 | --- | --- |
 | Stop the server | `docker compose down`. Players are kept. Don't add `-v`, which deletes them |
 | Start it again | `./gareth start` |
-| Back up the players | `docker compose exec -T mongodb mongodump --quiet --db gareth --archive=/tmp/players`, then `docker compose cp mongodb:/tmp/players data/players.archive` |
-| Put that backup back | `docker compose cp data/players.archive mongodb:/tmp/players`, then `docker compose exec -T mongodb mongorestore --drop --archive=/tmp/players`. This replaces the players the server has now |
+| Back up the players | `./gareth dump`, which saves them in `backups/` while the server runs. Copy that file somewhere safe |
+| Put that backup back | `./gareth restore backups/<file> --yes`. This replaces the players the server has now, so it saves them in `backups/` first |
 | Update Gareth | `git pull`, or download the new `compose.yaml` and `gareth-tools`. Then `./gareth start`. If the new version needs more of the game's data, `start` reads it from your APK, so keep the APK where it was or in `data/originals`. The release notes say if you need to patch the game again |
 | Change the server's address | `./gareth start --address <new address>`, then `patch` and `deploy`. Players keep their data |
 
@@ -341,6 +379,8 @@ downloads a small file, the server can be reached.
 | --- | --- |
 | `start` says that Docker could not start the server | Make sure Docker is running. If its message says a port is already in use, another program has it: stop that program, or choose another port with `--port` and in `--address` |
 | `start` says that the server does not answer | `docker compose logs server` says why |
+| `start` says that the database has another password than the one in `.env` | Someone changed or removed `GARETH_DATABASE_PASSWORD`. Put back the line it had |
+| An `https://` address does not answer | `docker compose logs proxy` says why. The name must point at this computer, and ports 80 and 443 must reach it, for the proxy to get a certificate |
 | The dashboard says it can't reach the server | Run `./gareth start` again, which sets the key they share |
 | The game says it can't connect | Open the server's address with `/maintenance` at the end in the phone's browser. If that fails too, the address, the firewall or the router is the problem, or the cable when you play over USB. If it downloads a small file, the server can be reached: run `patch` and `deploy` again, in case the game was made for another address |
 | The address works at home, but not over mobile data | Check that the router forwards TCP port 8900 to this computer. On Linux, the firewall may block outside connections to Docker even though home ones work. If you use `ufw` with the `ufw-docker` rules, run `sudo ufw route allow proto tcp from any to any port 8900` |

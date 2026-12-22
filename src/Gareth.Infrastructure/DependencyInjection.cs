@@ -38,7 +38,10 @@ public static class DependencyInjection
             provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
         services.AddHostedService<DatabaseInitializer>();
 
-        services.AddSingleton<IReceivedRequestProvider, InMemoryReceivedRequestProvider>();
+        services.AddSingleton(provider => new MongoReceivedRequestProvider(
+            provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
+        services.AddSingleton<IReceivedRequestProvider>(provider => provider.GetRequiredService<MongoReceivedRequestProvider>());
+        services.AddHostedService<ReceivedRequestsInitializer>();
         services.AddSingleton<IRandomProvider, RandomProvider>();
         services.AddSingleton(provider =>
         {

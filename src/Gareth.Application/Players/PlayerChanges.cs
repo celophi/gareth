@@ -46,13 +46,8 @@ internal class PlayerChanges(IPlayerRepository playerRepository, IMasterDataProv
 
     private T Settle<T>(Player player, T result)
     {
-        if (result is IReportsMissions<T> report)
-        {
-            return report.WithMissions(player.SettleMissions(masterDataProvider, timeProvider.GetUtcNow()));
-        }
+        var missions = player.SettleMissions(masterDataProvider, timeProvider.GetUtcNow());
 
-        return player.HasMissionsToSettle
-            ? throw new InvalidOperationException($"{typeof(T).Name} counts toward missions, so it must report them: implement IReportsMissions.")
-            : result;
+        return result is IReportsMissions<T> report ? report.WithMissions(missions) : result;
     }
 }

@@ -47,7 +47,7 @@ public class ListAccountsSpecification : IClassFixture<WebApplicationFactoryFixt
             .Setup(a => a.ListAccountsAsync())
             .ReturnsAsync(() => _accounts);
         _gameDatabaseProviderMock
-            .Setup(a => a.ListPlayersAsync())
+            .Setup(a => a.ListPlayerNamesAsync())
             .ReturnsAsync(() => _players);
 
         _httpClient = webApplicationFactory.CreateClient();

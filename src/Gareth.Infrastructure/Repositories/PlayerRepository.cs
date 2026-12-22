@@ -26,8 +26,8 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
 
     public async Task<bool> TryUpdateAsync(Player player) => await database.UpdatePlayerAsync(Map(player)) == PlayerSave.Saved;
 
-    public async Task<IReadOnlyList<Player>> ListAsync() =>
-        [.. (await database.ListPlayersAsync()).Select(Unmap)];
+    public async Task<IReadOnlyList<PlayerName>> ListNamesAsync() =>
+        [.. (await database.ListPlayerNamesAsync()).Select(data => new PlayerName(AccountNumber.From(data.Number), data.Name))];
 
     public async Task<IReadOnlyList<RankingEntrant>> ListRankingEntrantsAsync(long masterEventId) =>
         [
@@ -44,7 +44,12 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
                 .OfType<RankingEntrant>(),
         ];
 
-    private static PlayerDataModel Map(Player player) => new PlayerDataModel
+    private static PlayerDataModel Map(Player player) => player.HasMissionsToSettle
+        ? throw new InvalidOperationException(
+            $"Player {player.Number.Value} has mission counts nobody settled. Change players through IPlayerChanges, which settles them before it saves.")
+        : DataOf(player);
+
+    private static PlayerDataModel DataOf(Player player) => new PlayerDataModel
     {
         Number = player.Number.Value,
         Name = player.Profile.Name,

@@ -8,7 +8,7 @@ public static class AbyssEndpoints
 {
     public static IEndpointRouteBuilder MapAbyssEndpoints(this IEndpointRouteBuilder app)
     {
-        var abyss = app.MapGroup("/api/abyss").WithTags("Abyss");
+        var abyss = app.MapGameGroup("/abyss").WithTags("Abyss");
 
         abyss.MapPost("/start", StartAsync).WithName("AbyssStart");
         abyss.MapPost("/giveup", GiveUpAsync).WithName("AbyssGiveup").WithMetadata(new FinishesBattleMetadata());

@@ -19,6 +19,7 @@ internal static class GiftBoxMapping
             RegisteredAt = gift.RegisteredAt.ToUnixTimeSeconds(),
             ReceivedAt = gift.ReceivedAt?.ToUnixTimeSeconds(),
         })],
+        GiftSequence = player.LastGiftNumber,
         ExtendCharacterCount = player.Extensions.Characters,
         ExtendMemoryGemCount = player.Extensions.MemoryGems,
         ExtendEquipmentCount = player.Extensions.Equipments,
@@ -33,5 +34,6 @@ internal static class GiftBoxMapping
             gift.MasterReasonId,
             UnixTime.From(gift.RegisteredAt),
             UnixTime.FromOrNull(gift.ReceivedAt))),
-        new PossessionExtensions(data.ExtendCharacterCount, data.ExtendMemoryGemCount, data.ExtendEquipmentCount));
+        new PossessionExtensions(data.ExtendCharacterCount, data.ExtendMemoryGemCount, data.ExtendEquipmentCount),
+        data.GiftSequence);
 }

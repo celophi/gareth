@@ -44,15 +44,18 @@ public class PlayerChangesTests
         _playerRepositoryMock.Verify(a => a.TryUpdateAsync(_player), Times.Once());
     }
 
-    [Fact(DisplayName = "Player changes should refuse a change that counts toward missions but whose outcome cannot report them, and save nothing")]
+    [Fact(DisplayName = "Player changes should count and save a change's missions even when its outcome cannot report them")]
     public async Task Test2()
     {
         When("I apply a lottery draw but keep only its number of results");
-        var apply = () => _changes.ApplyAsync(UserId.Parse(Defaults.PlayerId), player => Draw(player).Results.Count);
+        var results = await _changes.ApplyAsync(UserId.Parse(Defaults.PlayerId), player => Draw(player).Results.Count);
 
-        Then("I expect it refused as a programming error, and nothing saved");
-        await apply.Should().ThrowAsync<InvalidOperationException>().WithMessage("*IReportsMissions*");
-        _playerRepositoryMock.Verify(a => a.TryUpdateAsync(It.IsAny<Player>()), Times.Never());
+        Then("I expect the draw's result, the lottery mission counted once, and the player saved");
+        results.Should().Be(1);
+        _player.HasMissionsToSettle.Should().BeFalse();
+        _player.MissionRecords.Should().ContainSingle(record => record.MasterMissionId == TestMissionMasterData.LotteryMissionId)
+            .Which.Count.Should().Be(1);
+        _playerRepositoryMock.Verify(a => a.TryUpdateAsync(_player), Times.Once());
     }
 
     private LotteryDrawOutcome Draw(Player player) =>

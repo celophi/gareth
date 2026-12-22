@@ -8,4 +8,7 @@ public sealed record ClientPatchSet(
 {
     public IReadOnlyList<LiteralPatch> LiteralsFor(PatchSettings settings) =>
         Literals.Select(literal => literal.For(settings)).ToList();
+
+    public ManifestAttributePatch? ManifestFor(PatchSettings settings) =>
+        settings.Server.IsHttps ? null : Manifest;
 }

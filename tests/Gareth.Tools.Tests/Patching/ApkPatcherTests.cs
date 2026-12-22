@@ -8,6 +8,7 @@ public sealed class ApkPatcherTests : IDisposable
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
     private static readonly PatchSettings Settings = new(ServerAddress.Parse("http://10.0.0.2:8899"), SyntheticApk.NewPublicKey());
+    private static readonly PatchSettings HttpsSettings = Settings with { Server = ServerAddress.Parse("https://play.example.net") };
 
     private readonly byte[] _original = SyntheticApk.Create();
     private readonly ApkSigningKey _key = ApkSigningKey.Create(new FixedTimeProvider(Now)).Key;
@@ -94,12 +95,39 @@ public sealed class ApkPatcherTests : IDisposable
         errors.Should().ContainSingle().Which.Should().StartWith("The APK signature does not verify:");
     }
 
+    [Fact(DisplayName = "Apk patcher should leave the manifest as it was when the address is https")]
+    public void Test5()
+    {
+        When("I patch the APK for an https address");
+        var patched = Patch(HttpsSettings);
+
+        Then("I expect the original manifest, with no cleartext attribute");
+        var reader = new ZipReader(new MemoryStream(patched));
+        reader.Read(reader.Entry(ClientPatches.ManifestEntry)).Should().Equal(SyntheticApk.Entries()[ClientPatches.ManifestEntry]);
+
+        Then("I expect the check to find nothing wrong");
+        ApkCheck.Compare(new MemoryStream(_original), new MemoryStream(patched), SyntheticApk.Patches, HttpsSettings, _key).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Apk check should report a changed manifest when the address is https")]
+    public void Test6()
+    {
+        Given("an APK patched with the cleartext attribute");
+        var patched = Patch();
+
+        When("I check it as if it were patched for an https address");
+        var errors = ApkCheck.Compare(new MemoryStream(_original), new MemoryStream(patched), SyntheticApk.Patches, HttpsSettings, _key);
+
+        Then("I expect the manifest reported");
+        errors.Should().Contain("AndroidManifest.xml: changed, but an https:// address needs no manifest patch.");
+    }
+
     public void Dispose() => _key.Dispose();
 
-    private byte[] Patch()
+    private byte[] Patch(PatchSettings? settings = null)
     {
         using var output = new MemoryStream();
-        ApkPatcher.Patch(new MemoryStream(_original), output, SyntheticApk.Patches, Settings, _key);
+        ApkPatcher.Patch(new MemoryStream(_original), output, SyntheticApk.Patches, settings ?? Settings, _key);
         return output.ToArray();
     }
 

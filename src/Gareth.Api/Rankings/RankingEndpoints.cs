@@ -8,7 +8,7 @@ public static class RankingEndpoints
 {
     public static IEndpointRouteBuilder MapRankingEndpoints(this IEndpointRouteBuilder app)
     {
-        var ranking = app.MapGroup("/api").WithTags("Ranking");
+        var ranking = app.MapGameGroup(string.Empty).WithTags("Ranking");
 
         ranking.MapPost("/quest/event/ranking/list", ListAsync).WithName("QuestEventRankingList");
         ranking.MapPost("/quest/event/report", ReportAsync).WithName("QuestEventReport").WithMetadata(new FinishesBattleMetadata());

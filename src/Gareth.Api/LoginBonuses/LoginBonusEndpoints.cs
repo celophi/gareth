@@ -8,7 +8,7 @@ public static class LoginBonusEndpoints
 {
     public static IEndpointRouteBuilder MapLoginBonusEndpoints(this IEndpointRouteBuilder app)
     {
-        var loginBonus = app.MapGroup("/api/loginbonus").WithTags("LoginBonus");
+        var loginBonus = app.MapGameGroup("/loginbonus").WithTags("LoginBonus");
 
         loginBonus.MapPost("/receive", ReceiveAsync).WithName("LoginBonusReceive");
 

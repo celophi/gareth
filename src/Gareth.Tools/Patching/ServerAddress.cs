@@ -4,11 +4,15 @@ public sealed record ServerAddress
 {
     public const int MaximumLength = 34;
 
+    private const string HttpsPrefix = "https://";
+
     private ServerAddress(string baseUrl) => BaseUrl = baseUrl;
 
     public string BaseUrl { get; }
 
     public bool IsThePhoneItself => new Uri(BaseUrl).IsLoopback;
+
+    public bool IsHttps => new Uri(BaseUrl).Scheme == Uri.UriSchemeHttps;
 
     public static ServerAddress Parse(string value)
     {
@@ -27,7 +31,8 @@ public sealed record ServerAddress
         if (baseUrl.Length > MaximumLength)
         {
             throw new OperatorException(
-                $"The server address '{baseUrl}' is {baseUrl.Length} characters. It must fit in the shortest address it replaces: {MaximumLength} characters.");
+                $"The server address '{baseUrl}' is {baseUrl.Length} characters. It must fit in the shortest address it replaces: {MaximumLength} characters."
+                + (uri.Scheme == Uri.UriSchemeHttps ? $" With https:// and no port, that leaves {MaximumLength - HttpsPrefix.Length} for the host name." : string.Empty));
         }
 
         return new ServerAddress(baseUrl);

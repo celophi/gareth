@@ -11,6 +11,7 @@ public static class ClientErrorCodes
     public const int ItemIsNotEnough = 10000013;
     public const int PointIsNotEnough = 10000014;
     public const int StaminaRecoverInvalid = 10000031;
+    public const int MultiJoinNotFound = 11010001;
     public const int ExpiredEventStart = 11020001;
     public const int ReportAlreadyExist = 11020003;
     public const int PartyIsInvalid = 12000001;

@@ -6,8 +6,6 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    private readonly AbyssLog _abyssLog;
-
     public IReadOnlyList<AbyssRecord> StoredAbyssRecords => _abyssLog.Records;
 
     public IReadOnlyList<AbyssRecord> AbyssRecords(IMasterDataProvider masterDataProvider, DateTimeOffset now) =>

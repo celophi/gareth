@@ -4,7 +4,7 @@ public sealed class PlayerTurnMiddleware(RequestDelegate next, PlayerTurns turns
 {
     public async Task InvokeAsync(HttpContext context)
     {
-        if (!context.Request.Path.StartsWithSegments("/api"))
+        if (!GameRoutes.IsGame(context.Request.Path))
         {
             await next(context);
             return;

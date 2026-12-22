@@ -31,7 +31,7 @@ public sealed partial class Player
                     GameErrorType.TutorialLotteryInvalid,
                     $"The tutorial lottery is already confirmed; {masterCharacterId} was not granted.");
 
-            return new TutorialCharacterChoice(owned, false);
+            return new TutorialCharacterChoice(owned, false) { OwnedWeapons = OwnedWeaponsOf(masterDataProvider) };
         }
 
         if (!IsInTutorialLotteryPool(masterCharacterId, masterDataProvider))
@@ -49,7 +49,10 @@ public sealed partial class Player
 
         ConfirmTutorialLottery(TutorialLotteryId, now);
 
-        return new TutorialCharacterChoice(AllCharacters().First(character => character.HasMasterCharacter(masterCharacterId)), true);
+        return new TutorialCharacterChoice(AllCharacters().First(character => character.HasMasterCharacter(masterCharacterId)), true)
+        {
+            OwnedWeapons = OwnedWeaponsOf(masterDataProvider),
+        };
     }
 
     private static bool IsInTutorialLotteryPool(long masterCharacterId, IMasterDataProvider masterDataProvider) =>

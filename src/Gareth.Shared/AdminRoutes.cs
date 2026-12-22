@@ -1,0 +1,12 @@
+namespace Gareth.Shared;
+
+public static class AdminRoutes
+{
+    public const string Prefix = "admin";
+    public const string Status = Prefix + "/status";
+    public const string Accounts = Prefix + "/accounts";
+    public const string Requests = Prefix + "/requests";
+    public const string Imports = Prefix + "/imports";
+    public const string Calendar = Prefix + "/calendar";
+    public const string CalendarEvent = Prefix + "/calendar/event";
+}

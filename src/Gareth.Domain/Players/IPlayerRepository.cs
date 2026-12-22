@@ -11,7 +11,7 @@ public interface IPlayerRepository
 
     Task<bool> TryUpdateAsync(Player player);
 
-    Task<IReadOnlyList<Player>> ListAsync();
+    Task<IReadOnlyList<PlayerName>> ListNamesAsync();
 
     Task<IReadOnlyList<RankingEntrant>> ListRankingEntrantsAsync(long masterEventId);
 }

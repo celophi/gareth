@@ -15,6 +15,9 @@ public sealed record DevicePublicKey
     public static DevicePublicKey Parse(string? pem) =>
         string.IsNullOrWhiteSpace(pem) ? throw new GameException(GameErrorType.DevicePublicKeyMissing) : new DevicePublicKey(pem);
 
+    public static DevicePublicKey ParseVerifiable(string? pem) =>
+        Parse(pem) is var key && key.CanVerify() ? key : throw new GameException(GameErrorType.DevicePublicKeyInvalid);
+
     public bool CanVerify()
     {
         using var rsa = RSA.Create();

@@ -15,4 +15,6 @@ internal sealed record RequestLogDataModel
     public string? PlayerId { get; init; }
 
     public string? Body { get; init; }
+
+    public string? ClientAddress { get; init; }
 }

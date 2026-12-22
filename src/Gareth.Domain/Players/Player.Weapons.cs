@@ -14,8 +14,7 @@ public sealed partial class Player
     public IReadOnlyList<WeaponLevel> WeaponLevels(IMasterDataProvider masterDataProvider) =>
         _weaponLevelBook.All(Weapons.Select(weapon => masterDataProvider.WeaponTypeOf(weapon.MasterWeaponId)).Union(masterDataProvider.WeaponTypes()));
 
-    public CharacterSet SetCharacters(IReadOnlyList<CharacterChange> changes, IMasterDataProvider masterDataProvider) =>
-        new([.. _roster.SetCharacters(changes, Profile.Gender, RegisteredAt, masterDataProvider).Select(CharacterOf).Select(ViewOf)]);
+    public OwnedWeapons OwnedWeaponsOf(IMasterDataProvider masterDataProvider) => new(Weapons, WeaponLevels(masterDataProvider));
 
     private IReadOnlyList<PlayerWeapon> KeepWeapons(IEnumerable<long> masterWeaponIds, DateTimeOffset now) =>
         _roster.KeepWeapons(masterWeaponIds, now, Profile.Gender, RegisteredAt);

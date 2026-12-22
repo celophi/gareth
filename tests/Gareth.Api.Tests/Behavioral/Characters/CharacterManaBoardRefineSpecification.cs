@@ -1,8 +1,9 @@
 using System.Text.Json;
 using Gareth.Domain.Characters;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Characters;
 
@@ -241,6 +242,19 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
 
         Then("I expect nothing to have been saved");
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "Mana board refine should send the progress of the mana board missions, one for each panel")]
+    public async Task Test10()
+    {
+        Given("a mission for unlocking mana board panels");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.RefineManaBoard);
+
+        When("I send the request");
+        var response = await UnlockAsync();
+
+        Then("I expect the mission's new progress in the reply");
+        await response.ShouldReportCountedMissionAsync(1);
     }
 
     #region Helpers

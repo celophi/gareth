@@ -74,6 +74,8 @@ public sealed partial class Player
             gifts)
         {
             MemoryGems = memoryGems,
+            OwnedWeapons = OwnedWeaponsOf(masterDataProvider),
+            Region = Region,
         };
     }
 

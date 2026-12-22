@@ -62,11 +62,7 @@ internal class DataTransferService(
         var now = timeProvider.GetUtcNow();
         var verification = transfer.Completing(token, uuid, now);
 
-        var publicKey = DevicePublicKey.Parse(devicePublicKey);
-        if (!publicKey.CanVerify())
-        {
-            throw new GameException(GameErrorType.DevicePublicKeyInvalid);
-        }
+        var publicKey = DevicePublicKey.ParseVerifiable(devicePublicKey);
 
         var account = await deviceAccountRepository.GetByNumberAsync(transfer.Number) is { } existing
             ? existing.TransferredTo(verification.Uuid, deviceId, publicKey)

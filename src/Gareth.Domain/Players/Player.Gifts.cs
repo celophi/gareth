@@ -16,7 +16,7 @@ public sealed partial class Player
 
     public IReadOnlyList<GiftRecord> Gifts => _giftBox.Gifts;
 
-    public IReadOnlyList<GiftRecord> UnreceivedGifts => _giftBox.Unreceived;
+    public int LastGiftNumber => _giftBox.LastGiftNumber;
 
     public int CharacterLimit(IMasterDataProvider masterDataProvider) => _giftBox.LimitOf(CharacterExtendsType, masterDataProvider);
 
@@ -38,7 +38,7 @@ public sealed partial class Player
 
         foreach (var giftId in giftIds.Distinct())
         {
-            var gift = _giftBox.UnreceivedGift(giftId);
+            var gift = _giftBox.GiftOf(giftId);
             if (gift.RewardType == RewardType.MemoryGem)
             {
                 if (gift.ItemCount > memoryGemRoom)
@@ -59,7 +59,7 @@ public sealed partial class Player
             }
 
             rewards.Add(new Reward(gift.RewardType, gift.ItemId, gift.ItemCount));
-            received.Add(_giftBox.MarkReceived(gift, now));
+            received.Add(_giftBox.TakeOut(gift, now));
         }
 
         return new GiftReceipt(received, Grant(rewards, 0, masterDataProvider, now) with { TitleIds = [] });

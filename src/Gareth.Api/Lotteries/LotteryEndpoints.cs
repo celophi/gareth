@@ -9,7 +9,7 @@ public static class LotteryEndpoints
 {
     public static IEndpointRouteBuilder MapLotteryEndpoints(this IEndpointRouteBuilder app)
     {
-        var lottery = app.MapGroup("/api/lottery").WithTags("Lottery");
+        var lottery = app.MapGameGroup("/lottery").WithTags("Lottery");
 
         lottery.MapPost("/gets", GetLotteriesAsync).WithName("LotteryGets");
         lottery.MapPost("/draw", DrawAsync).WithName("LotteryDraw");
@@ -45,17 +45,12 @@ public static class LotteryEndpoints
         GameRequest<LotteryDrawRequestViewModel> request,
         HttpRequest httpRequest,
         ILotteryService lotteryService,
-        IPlayerService playerService,
         TimeProvider timeProvider)
     {
         var userId = httpRequest.PlayerId();
         var outcome = await lotteryService.DrawAsync(userId, request.Payload.MasterLotteryId);
-        var player = await playerService.GetAsync(userId);
 
-        var reward = RewardStructViewModel.Empty.WithGranted(
-            [.. outcome.GrantedCharacters.Select(CharacterStructViewModel.From)],
-            [.. playerService.WeaponsOf(player).Select(WeaponStructViewModel.From)],
-            [.. playerService.WeaponLevelsOf(player).Select(WeaponLevelStructViewModel.From)]) with
+        var reward = RewardStructViewModel.Empty.WithGranted(outcome.GrantedCharacters, outcome.OwnedWeapons) with
         {
             Gifts = [.. outcome.Gifts.Select(GiftStructViewModel.From)],
             MemoryGems = [.. outcome.MemoryGems.Select(MemoryGemStructViewModel.From)],
@@ -64,7 +59,7 @@ public static class LotteryEndpoints
         return new GameResult(new LotteryDrawResponseViewModel
         {
             Code = 0,
-            Lottery = LotteryStructViewModel.From(outcome.Lottery, timeProvider.GetUtcNow(), player.Region),
+            Lottery = LotteryStructViewModel.From(outcome.Lottery, timeProvider.GetUtcNow(), outcome.Region),
             LotteryResults = [.. outcome.Results.Select(result => new LotteryResultStructViewModel(
                 result.LotteryRewardId, result.LotteryRewardType, result.IsNewGained))],
             Reward = reward,

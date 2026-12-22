@@ -11,7 +11,7 @@ public static class CharacterEndpoints
 {
     public static IEndpointRouteBuilder MapCharacterEndpoints(this IEndpointRouteBuilder app)
     {
-        var character = app.MapGroup("/api/character").WithTags("Character");
+        var character = app.MapGameGroup("/character").WithTags("Character");
 
         character.MapPost("/awake", AwakeAsync).WithName("CharacterAwake");
         character.MapPost("/equip", EquipAsync).WithName("CharacterEquip");

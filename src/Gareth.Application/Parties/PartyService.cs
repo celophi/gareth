@@ -10,6 +10,15 @@ internal class PartyService(
     IMasterDataProvider masterDataProvider,
     TimeProvider timeProvider) : IPartyService
 {
+    public Task<(UserStatus UserStatus, IReadOnlyList<Party> Parties)> SetPartiesAsync(
+        UserId userId, IReadOnlyList<Party> parties, int? selectedPartyId) =>
+        playerChanges.ApplyAsync(userId, player =>
+        {
+            player.SetParties(parties, selectedPartyId);
+
+            return (player.StatusAt(timeProvider.GetUtcNow(), masterDataProvider), player.PartiesOrStarter());
+        });
+
     public Task<(UserStatus UserStatus, IReadOnlyList<MultiParty> MultiParties)> SetMultiPartiesAsync(
         UserId userId, IReadOnlyList<MultiParty> parties, int? selectedPartyId) =>
         playerChanges.ApplyAsync(userId, player =>

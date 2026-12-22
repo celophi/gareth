@@ -9,7 +9,7 @@ public static class HomeEndpoints
 {
     public static IEndpointRouteBuilder MapHomeEndpoints(this IEndpointRouteBuilder app)
     {
-        var home = app.MapGroup("/api/home").WithTags("Home");
+        var home = app.MapGameGroup("/home").WithTags("Home");
 
         home.MapPost("/update", UpdateHomeAsync).WithName("HomeUpdate");
         home.MapPost("/talk", TalkAsync).WithName("HomeTalk");
@@ -26,7 +26,7 @@ public static class HomeEndpoints
         return new GameResult(new HomeUpdateResponseViewModel(
             0,
             UserStatusStructViewModel.From(playerService.StatusOf(player)),
-            [.. player.UnreceivedGifts.Select(GiftStructViewModel.From)],
+            [.. player.Gifts.Select(GiftStructViewModel.From)],
             [],
             0));
     }

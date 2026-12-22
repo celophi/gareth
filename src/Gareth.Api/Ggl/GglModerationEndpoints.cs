@@ -1,4 +1,5 @@
 using System.Globalization;
+using Gareth.Api.Protocol;
 using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Ggl;
@@ -10,7 +11,7 @@ public static class GglModerationEndpoints
 
     public static IEndpointRouteBuilder MapGglModerationEndpoints(this IEndpointRouteBuilder app)
     {
-        var moderate = app.MapGroup("/v1.0/moderate").WithTags("GGL");
+        var moderate = app.MapGglGroup("/moderate").WithTags("GGL");
 
         moderate.MapMethods("/keywordlist", [HttpMethods.Get, HttpMethods.Post], GetKeywordList).WithName("GglKeywordList");
         moderate.MapMethods("/restriction", [HttpMethods.Get, HttpMethods.Post], GetRestriction).WithName("GglRestriction");

@@ -179,7 +179,8 @@ jobs:
       - name: Ask the server and the dashboard for a page
         run: |
           curl --fail --silent --show-error --output /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8900/maintenance
-          curl --fail --silent --show-error --header "X-Admin-Key: ci-admin-key" http://localhost:8900/admin/status
+          curl --fail --silent --show-error --header "X-Admin-Key: ci-admin-key" http://localhost:8901/admin/status
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' --header "X-Admin-Key: ci-admin-key" http://localhost:8900/admin/status)" = 404
           curl --fail --silent --show-error --output /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://localhost:5107/
 
       - name: Show the logs

@@ -35,7 +35,7 @@ the game's own code, in libraries such as `Gareth.Master.dll` and `Gareth.Sound.
 | --- | --- | --- |
 | **Client** | Android, version 1.13.1 (7542) | iOS |
 | **Language** | English | |
-| **Hosting** | Your own computer or a rented server, with Docker, over plain HTTP | HTTPS on a domain of your own |
+| **Hosting** | Your own computer or a rented server, with Docker, on a domain of your own with HTTPS, or over plain HTTP | |
 
 ## Project status
 
@@ -113,9 +113,9 @@ Little beyond that has been tested.
 - **Boss damage in the abyss.** In testing, the game reported no damage after a lost boss stage, so a boss may start
   again at full health on the next try.
 - **Buying gems.** Gems can't be bought; players get them from login bonuses and quests.
-- **Security.** The server checks that each request comes from the phone its player signed up on, but it believes the
-  quest results that phone reports, so players can cheat. Nothing is encrypted, and nobody has reviewed Gareth's security.
-  Only let people you trust reach your server.
+- **Security.** The server checks that each request comes from the phone its player signed up on, but the phone works
+  out its own quest results, and the server can only check some of them, so players can cheat. Nobody has reviewed
+  Gareth's security. Only let people you trust reach your server.
 
 This list covers the known gaps. Features of the game that it doesn't mention may not work either.
 
@@ -146,7 +146,8 @@ cd gareth
 
 - `backup` copies the game's files off the phone connected to your computer, and checks them.
 - `start` builds the server's data from your files and starts the server and the dashboard. `--address` is where phones
-  reach the server: your computer's address on your own network, or a public address for the internet.
+  reach the server: your computer's address on your own network, or a domain name such as `https://mana.example.com`
+  for the internet.
 - `patch` makes a copy of the game that connects to that address.
 - `deploy` installs it on the phone connected to your computer.
 

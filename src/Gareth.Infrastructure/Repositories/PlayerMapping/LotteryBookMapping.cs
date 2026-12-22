@@ -20,9 +20,8 @@ internal static class LotteryBookMapping
         })],
     };
 
-    public static LotteryBook LotteryBookOf(PlayerDataModel data)
-    {
-        var book = new LotteryBook(
+    public static LotteryBook LotteryBookOf(PlayerDataModel data) =>
+        new(
             data.Lotteries.Select(lottery => new LotteryRecord(
                 lottery.MasterLotteryId,
                 lottery.DrawCount,
@@ -31,8 +30,4 @@ internal static class LotteryBookMapping
                 lottery.DailyDrawCount,
                 lottery.Step,
                 lottery.Point)));
-        book.RestoreTutorial(data.CompletedTutorialIds.Contains(Player.TutorialLotteryStepId), UnixTime.From(data.RegisteredAt));
-
-        return book;
-    }
 }

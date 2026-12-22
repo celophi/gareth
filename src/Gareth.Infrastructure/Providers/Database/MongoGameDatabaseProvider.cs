@@ -151,8 +151,11 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         return result.MatchedCount == 1 ? PlayerSave.Saved : PlayerSave.Conflict;
     }
 
-    public Task<List<PlayerDataModel>> ListPlayersAsync() =>
-        _players.Find(FilterDefinition<PlayerDataModel>.Empty).SortBy(player => player.Number).ToListAsync();
+    public Task<List<PlayerDataModel>> ListPlayerNamesAsync() =>
+        _players.Find(FilterDefinition<PlayerDataModel>.Empty)
+            .Project<PlayerDataModel>(Builders<PlayerDataModel>.Projection.Include(player => player.Name))
+            .SortBy(player => player.Number)
+            .ToListAsync();
 
     public Task<List<PlayerDataModel>> ListRankedPlayersAsync(long masterEventId)
     {

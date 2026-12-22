@@ -8,7 +8,7 @@ public static class TutorialEndpoints
 {
     public static IEndpointRouteBuilder MapTutorialEndpoints(this IEndpointRouteBuilder app)
     {
-        var tutorial = app.MapGroup("/api/tutorial").WithTags("Tutorial");
+        var tutorial = app.MapGameGroup("/tutorial").WithTags("Tutorial");
 
         tutorial.MapPost("/sets", SetTutorialsAsync).WithName("TutorialSets");
         tutorial.MapPost("/lottery/sets", SetTutorialLotteryAsync).WithName("TutorialLotterySets");
@@ -37,14 +37,10 @@ public static class TutorialEndpoints
         HttpRequest httpRequest,
         IPlayerService playerService)
     {
-        var granted = await playerService.GrantTutorialCharacterAsync(
+        var choice = await playerService.GrantTutorialCharacterAsync(
             httpRequest.PlayerId(), request.Payload.MasterCharacterId);
-        var player = await playerService.GetAsync(httpRequest.PlayerId());
 
-        var reward = RewardStructViewModel.Empty.WithGranted(
-            [CharacterStructViewModel.From(granted)],
-            [.. playerService.WeaponsOf(player).Select(WeaponStructViewModel.From)],
-            [.. playerService.WeaponLevelsOf(player).Select(WeaponLevelStructViewModel.From)]);
+        var reward = RewardStructViewModel.Empty.WithGranted([choice.Character], choice.OwnedWeapons);
 
         return new GameResult(new TutorialLotterySetsResponseViewModel(0, reward));
     }
