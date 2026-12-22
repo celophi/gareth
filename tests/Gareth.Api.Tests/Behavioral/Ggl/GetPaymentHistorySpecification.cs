@@ -81,9 +81,9 @@ public class GetPaymentHistorySpecification : IClassFixture<WebApplicationFactor
 
         Then("I expect the newer free-crystal debit first, followed by the other recent debit");
         await first.ShouldBeOkWithJsonAsync(
-            """{"result":"OK","code":0,"message":"","entry":{"offset":0,"limit":1,"has_next":true,"transactions":[{"transaction_type":1,"date":"2026-12-13T09:00:00Z","reason":"A stamina refill","balance_change_charge":"0","balance_change_free":"30"}]}}""");
+            """{"result":"OK","code":0,"message":"","entry":{"offset":0,"limit":1,"has_next":true,"transactions":[{"transaction_type":"1","date":"2026-12-13T09:00:00Z","reason":"A stamina refill","balance_change_charge":"0","balance_change_free":"30"}]}}""");
         await second.ShouldBeOkWithJsonAsync(
-            """{"result":"OK","code":0,"message":"","entry":{"offset":1,"limit":1,"has_next":false,"transactions":[{"transaction_type":1,"date":"2026-12-12T10:00:00Z","reason":"Lottery 123","balance_change_charge":"0","balance_change_free":"300"}]}}""");
+            """{"result":"OK","code":0,"message":"","entry":{"offset":1,"limit":1,"has_next":false,"transactions":[{"transaction_type":"1","date":"2026-12-12T10:00:00Z","reason":"Lottery 123","balance_change_charge":"0","balance_change_free":"300"}]}}""");
     }
 
     [Fact(DisplayName = "Get payment history should reject an unsigned request")]

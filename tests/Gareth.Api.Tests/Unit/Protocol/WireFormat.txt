@@ -154,7 +154,7 @@ TransactionViewModel.balance_change_charge: String
 TransactionViewModel.balance_change_free: String
 TransactionViewModel.date: String
 TransactionViewModel.reason: String
-TransactionViewModel.transaction_type: Int32
+TransactionViewModel.transaction_type: String
 GiftGetsResponseViewModel.code: Int32
 GiftGetsResponseViewModel.gifts: IReadOnlyList<GiftStructViewModel>
 GiftReceiveRequestViewModel.giftIds: IReadOnlyList<String>
