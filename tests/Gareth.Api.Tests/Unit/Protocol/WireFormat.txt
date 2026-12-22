@@ -146,6 +146,10 @@ RefundBalanceEntryViewModel.balance_free_gem: Int64
 RefundBalanceEntryViewModel.balance_total_gem: Int64
 RefundBalanceEntryViewModel.payback_code: String
 RestrictionEntryViewModel.restriction: IReadOnlyList<String>
+TransactionHistoryEntryViewModel.has_next: Boolean
+TransactionHistoryEntryViewModel.limit: Int32
+TransactionHistoryEntryViewModel.offset: Int32
+TransactionHistoryEntryViewModel.transactions: IReadOnlyList<Object>
 GiftGetsResponseViewModel.code: Int32
 GiftGetsResponseViewModel.gifts: IReadOnlyList<GiftStructViewModel>
 GiftReceiveRequestViewModel.giftIds: IReadOnlyList<String>
