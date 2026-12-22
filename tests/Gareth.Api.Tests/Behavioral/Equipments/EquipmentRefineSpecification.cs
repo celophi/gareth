@@ -1,9 +1,10 @@
 using Gareth.Api.Equipments;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Characters;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestEquipmentMasterData;
 
 namespace Gareth.Api.Tests.Behavioral.Equipments;
@@ -305,6 +306,19 @@ public class EquipmentRefineSpecification : IClassFixture<WebApplicationFactoryF
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "MasterDataMissing",
             "The server does not have the game data for this. Data built by an older version of Gareth has to be updated.");
+    }
+
+    [Fact(DisplayName = "Equipment refine should send the progress of the equipment upgrade missions")]
+    public async Task Test10()
+    {
+        Given("a mission for upgrading equipment");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.RefineEquipment);
+
+        When("I send the request");
+        var response = await UpgradeAsync();
+
+        Then("I expect the mission's new progress in the reply");
+        await response.ShouldReportCountedMissionAsync(1);
     }
 
     #region Helpers

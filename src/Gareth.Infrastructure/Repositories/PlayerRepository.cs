@@ -44,7 +44,12 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
                 .OfType<RankingEntrant>(),
         ];
 
-    private static PlayerDataModel Map(Player player) => new PlayerDataModel
+    private static PlayerDataModel Map(Player player) => player.HasMissionsToSettle
+        ? throw new InvalidOperationException(
+            $"Player {player.Number.Value} has mission counts nobody settled. Change players through IPlayerChanges, which settles them before it saves.")
+        : DataOf(player);
+
+    private static PlayerDataModel DataOf(Player player) => new PlayerDataModel
     {
         Number = player.Number.Value,
         Name = player.Profile.Name,

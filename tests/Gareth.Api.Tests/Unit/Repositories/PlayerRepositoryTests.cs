@@ -1,4 +1,5 @@
 using Gareth.Domain.Players;
+using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -94,6 +95,29 @@ public class PlayerRepositoryTests
         Then("I expect only the gift still to receive, and the counter at its last gift");
         saved!.Gifts.Select(gift => gift.GiftId).Should().Equal("g00000002");
         saved.GiftSequence.Should().Be(2);
+    }
+
+    [Fact(DisplayName = "Player repository should refuse to save a player whose mission counts nobody settled")]
+    public async Task Test5()
+    {
+        Given("a player who drew a lottery outside the player changes, so its mission count was never settled");
+        var masterDataProvider = new Mock<IMasterDataProvider> { DefaultValueProvider = EmptyListDefaultValueProvider.Instance };
+        masterDataProvider.Setup(a => a.RateGroupsOf(It.IsAny<long>())).Returns([new LotteryRateGroup(8, 10000)]);
+        masterDataProvider.Setup(a => a.RewardsOf(It.IsAny<long>())).Returns([new LotteryRewardMasterInfo(1, 2, 999)]);
+        var player = Player.Enroll(AccountNumber.From(Number), Defaults.RegisteredAt);
+        player.DrawLottery(
+            new LotteryMasterInfo(6002300101, 6001003001, 3, 1, 0, 1, 0, 0, 0, 0, 0),
+            masterDataProvider.Object,
+            Mock.Of<IRandomProvider>(),
+            Defaults.UtcNow);
+        var repository = new PlayerRepository(_databaseMock.Object);
+
+        When("I save the player");
+        var save = () => repository.TryUpdateAsync(player);
+
+        Then("I expect it refused as a programming error, and nothing written");
+        await save.Should().ThrowAsync<InvalidOperationException>().WithMessage("*mission counts nobody settled*");
+        _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
     #region Helpers

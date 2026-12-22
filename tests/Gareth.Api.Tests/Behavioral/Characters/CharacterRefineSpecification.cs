@@ -1,7 +1,8 @@
 using Gareth.Domain.Characters;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Characters;
 
@@ -176,5 +177,18 @@ public class CharacterRefineSpecification : IClassFixture<WebApplicationFactoryF
 
         Then("I expect it saved at level 5 with 80 exp");
         _player.Characters.Single().Should().Match<CharacterDataModel>(character => character.Level == 5 && character.Exp == 80);
+    }
+
+    [Fact(DisplayName = "Character refine should send the progress of the missions for refining with those tomes")]
+    public async Task Test6()
+    {
+        Given("a mission for refining with the small tome");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.RefineCharacterWithItem, $"{SmallTomeId}");
+
+        When("I send the request");
+        var response = await _httpClient.PostGameAsync("/api/character/refine", _request, Defaults.PlayerId);
+
+        Then("I expect the mission's new progress in the reply");
+        await response.ShouldReportCountedMissionAsync(3);
     }
 }

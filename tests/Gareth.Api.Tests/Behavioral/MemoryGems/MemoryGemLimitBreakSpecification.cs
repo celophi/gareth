@@ -1,9 +1,10 @@
 using Gareth.Api.MemoryGems;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Characters;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestMemoryGemMasterData;
 
 namespace Gareth.Api.Tests.Behavioral.MemoryGems;
@@ -157,6 +158,19 @@ public class MemoryGemLimitBreakSpecification : IClassFixture<WebApplicationFact
         Then("I expect the following error, and nothing saved");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(expectedError, expectedTitle, expectedDetail);
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "Memory gem limit break should send the progress of the gem limit break missions")]
+    public async Task Test6()
+    {
+        Given("a mission for limit breaking gems");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.LimitBreakMemoryGem);
+
+        When("I send the request");
+        var response = await LimitBreakAsync();
+
+        Then("I expect the mission's new progress in the reply");
+        await response.ShouldReportCountedMissionAsync(1);
     }
 
     #region Helpers

@@ -1,3 +1,4 @@
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -182,4 +183,16 @@ public partial class CharacterLimitBreakSpecification : IClassFixture<WebApplica
         _player.Characters.Should().HaveCount(7);
     }
 
+    [Fact(DisplayName = "Character limit break should send the progress of the limit break missions, one for each material")]
+    public async Task Test9()
+    {
+        Given("a mission for limit breaking characters");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.LimitBreakCharacter);
+
+        When("I send the request");
+        var response = await _httpClient.PostGameAsync("/api/character/limitbreak", _request, Defaults.PlayerId);
+
+        Then("I expect the mission's new progress in the reply");
+        await response.ShouldReportCountedMissionAsync(2);
+    }
 }
