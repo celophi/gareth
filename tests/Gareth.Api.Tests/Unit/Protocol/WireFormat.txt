@@ -150,8 +150,8 @@ TransactionHistoryEntryViewModel.has_next: Boolean
 TransactionHistoryEntryViewModel.limit: Int32
 TransactionHistoryEntryViewModel.offset: Int32
 TransactionHistoryEntryViewModel.transactions: IReadOnlyList<TransactionViewModel>
-TransactionViewModel.balance_change_charge: Int64
-TransactionViewModel.balance_change_free: Int64
+TransactionViewModel.balance_change_charge: String
+TransactionViewModel.balance_change_free: String
 TransactionViewModel.date: String
 TransactionViewModel.reason: String
 TransactionViewModel.transaction_type: Int32
