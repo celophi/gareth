@@ -32,6 +32,7 @@ public static class MissionTypes
     public const int LinkLevel = 83;
     public const int EquipmentCollection = 86;
     public const int LotteryCount = 91;
+    public const int FriendCount = 92;
     public const int MissionClear = 94;
     public const int QuestEpisodeTypeClear = 95;
     public const int QuestClearMemoryGem = 96;

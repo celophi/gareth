@@ -1,3 +1,4 @@
+using System.Globalization;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using MongoDB.Bson;
@@ -221,7 +222,7 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
             "parties", "selectedPartyId", "multiParties", "selectedMultiPartyId", "supportSlots", "questChapters", "lotteries", "characterSequence", "equipments", "equipmentSequence",
             "memoryGems", "memoryGemSequence", "items", "points", "manaBoards", "questBattle", "lastPaidQuestDrops", "loginBonuses", "gems", "exchanges", "region", "extendCharacterCount",
             "extendMemoryGemCount", "extendEquipmentCount", "gifts", "giftSequence", "starterCharacters", "rankExp", "rankLevel", "weapons", "stamina", "eventStamina", "registeredAt", "missions", "bingoSheets", "missionsSeenAt",
-            "titleIds", "abysses", "episodeTickets", "rankings", "rankingParties", "linkLevels", "weaponLevels", "version");
+            "titleIds", "abysses", "episodeTickets", "rankings", "rankingParties", "linkLevels", "weaponLevels", "helperUses", "version");
         document["_id"].AsInt64.Should().Be(1);
         document["items"].AsBsonArray.Single().AsBsonDocument.Names.Should().Equal("masterId", "quantity");
     }
@@ -438,6 +439,207 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         (await _database.GetDataTransferByCodeAsync("OLDCODE00000")).Should().BeNull();
         (await _database.GetDataTransferByNumberAsync(3))!.Code.Should().Be("NEWCODE00000");
     }
+
+    [Fact(DisplayName = "Mongo game database provider should store a friendship under its id and refuse a second one for the same pair")]
+    public async Task Test26()
+    {
+        Given("player 1 applied to player 2");
+        var first = await _database.InsertFriendshipAsync(Friendship("one", 1, 2));
+
+        When("player 2 applies to player 1 too");
+        var second = await _database.InsertFriendshipAsync(Friendship("two", 2, 1));
+
+        Then("I expect only the first stored, with camel case fields");
+        first.Should().BeTrue();
+        second.Should().BeFalse();
+        var document = await ReadSingleDocumentAsync("friendships");
+        document.Names.Should().Equal("_id", "pair", "applicant", "target", "appliedAt", "approvedAt");
+        document["_id"].AsString.Should().Be("one");
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should list a player's friendships both ways, approve a waiting one once and delete one once")]
+    public async Task Test27()
+    {
+        Given("player 1 applied to player 2, player 3 applied to player 1, and players 2 and 3 are unrelated to it");
+        await _database.InsertFriendshipAsync(Friendship("one", 1, 2));
+        await _database.InsertFriendshipAsync(Friendship("two", 3, 1));
+        await _database.InsertFriendshipAsync(Friendship("three", 2, 3));
+
+        When("I approve the second twice and delete the first twice");
+        var approved = await _database.ApproveFriendshipAsync("two", Defaults.UtcNowUnixSeconds);
+        var approvedAgain = await _database.ApproveFriendshipAsync("two", Defaults.UtcNowUnixSeconds + 1);
+        var deleted = await _database.DeleteFriendshipAsync("one");
+        var deletedAgain = await _database.DeleteFriendshipAsync("one");
+
+        Then("I expect each to work once, and player 1's list to hold only the approved friendship");
+        (approved, approvedAgain, deleted, deletedAgain).Should().Be((true, false, true, false));
+        var friendships = await _database.ListFriendshipsAsync(1);
+        friendships.Should().ContainSingle().Which.Should().Be(Friendship("two", 3, 1) with { ApprovedAt = Defaults.UtcNowUnixSeconds });
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should load player cards with only the fields a profile shows")]
+    public async Task Test28()
+    {
+        Given("three players, the second with a titled party and a time last seen");
+        await InsertPlayingAsync(_player);
+        await InsertPlayingAsync(_player with
+        {
+            Number = 2,
+            Name = "Quilto",
+            RankLevel = 7,
+            Parties = [new PartyDataModel { PartyId = 2, MasterUserTitleId = 15001010002 }],
+            SelectedPartyId = 2,
+            MissionsSeenAt = Defaults.UtcNowUnixSeconds,
+        });
+        await InsertPlayingAsync(_player with { Number = 3, Name = "Quilte" });
+
+        When("I load the cards of players 2 and 3");
+        var some = await _database.ListPlayerCardsAsync([3, 2]);
+
+        Then("I expect the asked players in number order, with their party and last seen time, and no equipment");
+        some.Select(player => player.Name).Should().Equal("Quilto", "Quilte");
+        some[0].RankLevel.Should().Be(7);
+        some[0].Parties!.Single().MasterUserTitleId.Should().Be(15001010002);
+        some[0].SelectedPartyId.Should().Be(2);
+        some[0].MissionsSeenAt.Should().Be(Defaults.UtcNowUnixSeconds);
+        some.Should().OnlyContain(player => player.Equipments.Count == 0 && player.Items.Count == 0);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should suggest players nearest a rank, then seen most recently, leaving out the excluded and stopping at the limit")]
+    public async Task Test29()
+    {
+        Given("players at ranks 1 (none stored), 3, 5, 5 and 9, seen at different times, one never seen since it registered");
+        await InsertPlayingAsync(_player with { Number = 1, RankLevel = 0, MissionsSeenAt = null });
+        await InsertPlayingAsync(_player with { Number = 2, Name = "Three", RankLevel = 3, MissionsSeenAt = SeenDaysAgo(1) });
+        await InsertPlayingAsync(_player with { Number = 3, Name = "FiveOld", RankLevel = 5, MissionsSeenAt = SeenDaysAgo(9) });
+        await InsertPlayingAsync(_player with { Number = 4, Name = "FiveNew", RankLevel = 5, MissionsSeenAt = SeenDaysAgo(2) });
+        await InsertPlayingAsync(_player with { Number = 5, Name = "Nine", RankLevel = 9, MissionsSeenAt = SeenDaysAgo(0) });
+
+        When("I ask for three players near rank 4 and three seen recently, leaving out player 2, and for players near rank 1");
+        var near = await _database.ListSuggestedPlayerCardsAsync([2], 4, 3);
+        var recent = await _database.ListSuggestedPlayerCardsAsync([2], null, 3);
+        var nearOne = await _database.ListSuggestedPlayerCardsAsync([], 1, 1);
+
+        Then("I expect the two rank 5 players, the more recently seen first, then the one with no rank stored before rank 9; the most recently seen; and the one with no rank stored");
+        near.Select(player => player.Number).Should().Equal(4L, 3L, 1L);
+        recent.Select(player => player.Number).Should().Equal(5L, 4L, 3L);
+        nearOne.Select(player => player.Number).Should().Equal(1L);
+
+        Then("I expect only the card fields loaded");
+        near[0].Name.Should().Be("FiveNew");
+        near[0].MissionsSeenAt.Should().Be(SeenDaysAgo(2));
+        near.Should().OnlyContain(player => player.Equipments.Count == 0 && player.Items.Count == 0);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should load friend helpers with their support slots, characters, equipment and memory gems, and nothing else")]
+    public async Task Test30()
+    {
+        Given("two players, the first with a support slot, a character, a memory gem and stamina");
+        await InsertPlayingAsync(_player with
+        {
+            SupportSlots = [new SupportPartySlotDataModel { Attribute = 4, CharacterId = "c00000003" }],
+            Characters = [new CharacterDataModel { CharacterId = "c00000003", MasterCharacterId = 600100011101, Rarity = 3 }],
+            MemoryGems = [new MemoryGemDataModel { MemoryGemId = "m00000001", MasterMemoryGemId = 61, CharacterId = "c00000003" }],
+            MemoryGemSequence = 1,
+            Stamina = new StaminaDataModel { Quantity = 12, LastUpdatedAt = Defaults.UtcNowUnixSeconds },
+            RankLevel = 6,
+            Region = "eu",
+        });
+        await InsertPlayingAsync(_player with { Number = 2, Name = "Quilto" });
+
+        When("I load the helpers of players 2 and 1");
+        var helpers = await _database.ListFriendHelpersAsync([2, 1]);
+
+        Then("I expect both in number order with what a helper needs, and without items, points or tutorials");
+        helpers.Select(player => player.Number).Should().Equal(1L, 2L);
+        helpers[0].Name.Should().Be("Quilta");
+        helpers[0].Gender.Should().Be(2);
+        helpers[0].RankLevel.Should().Be(6);
+        helpers[0].Region.Should().Be("eu");
+        helpers[0].Stamina!.Quantity.Should().Be(12);
+        helpers[0].SupportSlots!.Single().CharacterId.Should().Be("c00000003");
+        helpers[0].Characters.Single().MasterCharacterId.Should().Be(600100011101);
+        helpers[0].MemoryGems.Single().MemoryGemId.Should().Be("m00000001");
+        helpers[0].MemoryGemSequence.Should().Be(1);
+        helpers[0].Equipments.Single().EquipmentId.Should().Be("e00000001");
+        helpers[0].EquipmentSequence.Should().Be(1);
+        helpers.Should().OnlyContain(player => player.Items.Count == 0 && player.Points.Count == 0 && player.CompletedTutorialIds.Count == 0);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should leave players with no device account out of cards and suggestions, and unnamed ones out of suggestions")]
+    public async Task Test31()
+    {
+        Given("a playing player, one whose device left by Delete User Data, and one who never chose a name");
+        await InsertPlayingAsync(_player);
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 2, Name = "Gone" });
+        await InsertPlayingAsync(_player with { Number = 3, Name = string.Empty });
+
+        When("I load all three cards and ask for suggestions both ways");
+        var cards = await _database.ListPlayerCardsAsync([1, 2, 3]);
+        var near = await _database.ListSuggestedPlayerCardsAsync([], 1, 10);
+        var recent = await _database.ListSuggestedPlayerCardsAsync([], null, 10);
+
+        Then("I expect the cards of the two who still play, and only the named one suggested");
+        cards.Select(player => player.Number).Should().Equal(1L, 3L);
+        near.Select(player => player.Number).Should().Equal(1L);
+        recent.Select(player => player.Number).Should().Equal(1L);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should delete every friendship and application of one player, and no others")]
+    public async Task Test32()
+    {
+        Given("player 1 is friends with player 2, applied to player 3, has an application from player 4, and players 2 and 3 are friends");
+        await _database.InsertFriendshipAsync(Friendship("one", 1, 2) with { ApprovedAt = Defaults.UtcNowUnixSeconds });
+        await _database.InsertFriendshipAsync(Friendship("two", 1, 3));
+        await _database.InsertFriendshipAsync(Friendship("three", 4, 1));
+        await _database.InsertFriendshipAsync(Friendship("four", 2, 3) with { ApprovedAt = Defaults.UtcNowUnixSeconds });
+
+        When("I delete player 1's friendships");
+        await _database.DeleteFriendshipsOfAsync(1);
+
+        Then("I expect player 1 to have none left, and players 2 and 3 still friends");
+        (await _database.ListFriendshipsAsync(1)).Should().BeEmpty();
+        (await _database.ListFriendshipsAsync(2)).Select(friendship => friendship.Id).Should().Equal("four");
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should load only a player's region and helper uses for the helper picker, and nothing for an unknown player")]
+    public async Task Test33()
+    {
+        Given("a player in Europe who used player 2's helper");
+        await _database.InsertPlayerIfAbsentAsync(_player with
+        {
+            Region = "eu",
+            HelperUses = [new HelperUseDataModel { Friend = 2, Count = 1, LastUsedAt = Defaults.UtcNowUnixSeconds }],
+        });
+
+        When("I load the helper uses of that player and of player 9");
+        var known = await _database.GetHelperUsesAsync(1);
+        var unknown = await _database.GetHelperUsesAsync(9);
+
+        Then("I expect the region and the one use, without the player's name, items or equipment, and nothing for player 9");
+        known!.Region.Should().Be("eu");
+        known.HelperUses.Should().ContainSingle().Which.Should().Be(new HelperUseDataModel { Friend = 2, Count = 1, LastUsedAt = Defaults.UtcNowUnixSeconds });
+        known.Name.Should().BeEmpty();
+        (known.Items.Count, known.Equipments.Count).Should().Be((0, 0));
+        unknown.Should().BeNull();
+    }
+
+    private async Task InsertPlayingAsync(PlayerDataModel player)
+    {
+        await _database.InsertAccountAsync(_account with { Number = player.Number, Uuid = player.Number.ToString("x32", CultureInfo.InvariantCulture) });
+        await _database.InsertPlayerIfAbsentAsync(player);
+    }
+
+    private static long SeenDaysAgo(int days) => Defaults.UtcNow.AddDays(-days).ToUnixTimeSeconds();
+
+    private static FriendshipDataModel Friendship(string id, long applicant, long target) => new()
+    {
+        Id = id,
+        Pair = $"{Math.Min(applicant, target)}:{Math.Max(applicant, target)}",
+        Applicant = applicant,
+        Target = target,
+        AppliedAt = Defaults.RegisteredAtUnixSeconds,
+    };
 
     private IMongoCollection<BsonDocument> PlayersCollection()
     {

@@ -66,11 +66,12 @@ internal class PlayerService(
         playerChanges.ApplyAsync(userId, player => player.CompleteTutorials(masterTutorialIds, masterDataProvider, equipmentLotteryService, timeProvider.GetUtcNow()));
 
     public Task<(Player Player, QuestChapterView QuestChapter, QuestBattle Battle)> StartQuestAsync(
-        UserId userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, bool isRetry, bool chargesStamina) =>
+        UserId userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, IReadOnlyList<AccountNumber> helpers, bool isRetry, bool chargesStamina) =>
         playerChanges.ApplyAsync(userId, player =>
         {
-            var battle = player.StartQuest(
-                masterQuestChapterId, enemies, masterDataProvider, randomProvider, isRetry, chargesStamina, timeProvider.GetUtcNow());
+            var now = timeProvider.GetUtcNow();
+            var battle = player.StartQuest(masterQuestChapterId, enemies, masterDataProvider, randomProvider, isRetry, chargesStamina, now);
+            player.UseHelpers(helpers, now);
 
             return (player, ViewOf(player, masterQuestChapterId), battle);
         });

@@ -3,8 +3,10 @@ using System.Text.Json;
 using Gareth.Api.ErrorHandling;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
+using Gareth.Application.Friends;
 using Gareth.Application.Players;
 using Gareth.Application.Rankings;
+using Gareth.Domain.Players;
 using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
 using Microsoft.Extensions.Options;
@@ -45,13 +47,21 @@ public static class QuestEndpoints
         GameRequest<QuestStartRequestViewModel> request,
         HttpRequest httpRequest,
         IPlayerService playerService,
+        IFriendService friendService,
         IOptions<GameplayOptions> gameplayOptions)
     {
         var enemies = request.Payload.Enemies ?? [];
+        var helpers = await friendService.FriendsAmongAsync(
+            httpRequest.PlayerId(),
+            [.. (request.Payload.FriendSupporters ?? [])
+                .Select(supporter => UserId.From(NumberOf(supporter, "userId")))
+                .OfType<UserId>()
+                .Select(helper => helper.AccountNumber)]);
         var (player, chapter, battle) = await playerService.StartQuestAsync(
             httpRequest.PlayerId(),
             request.Payload.MasterQuestChapterId,
             [.. enemies.Select(enemy => new QuestEnemy(NumberOf(enemy, "enemyId"), NumberOf(enemy, "masterQuestDropGroupId")))],
+            helpers,
             request.Payload.IsRetry ?? false,
             gameplayOptions.Value.ChargeStamina);
 
@@ -164,8 +174,15 @@ public static class QuestEndpoints
         });
     }
 
-    private static Task<GameResult> GetSupportersAsync() =>
-        Task.FromResult(new GameResult(new QuestSupporterGetsResponseViewModel(0, [])));
+    private static async Task<GameResult> GetSupportersAsync(
+        GameRequest<QuestSupporterGetsRequestViewModel> request,
+        HttpRequest httpRequest,
+        IFriendService friendService)
+    {
+        var helpers = await friendService.GetHelpersAsync(httpRequest.PlayerId(), request.Payload.Attribute ?? 0);
+
+        return new GameResult(new QuestSupporterGetsResponseViewModel(0, [.. helpers.Select(QuestFriendSupporterStructViewModel.From)]));
+    }
 
     private static long NumberOf(JsonElement enemy, string propertyName) =>
         enemy.ValueKind == JsonValueKind.Object

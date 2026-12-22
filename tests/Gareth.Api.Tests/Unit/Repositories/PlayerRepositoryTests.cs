@@ -372,6 +372,7 @@ public class PlayerRepositoryTests
             new EpisodeTicketDataModel { MasterQuestEpisodeId = 200000031003, ConsumedCount = 2, LastConsumedAt = LaterAt },
             new EpisodeTicketDataModel { MasterQuestEpisodeId = 200000031004 },
         ],
+        HelperUses = [new HelperUseDataModel { Friend = 2, Count = 1, LastUsedAt = LaterAt }],
         Rankings =
         [
             new RankingDataModel

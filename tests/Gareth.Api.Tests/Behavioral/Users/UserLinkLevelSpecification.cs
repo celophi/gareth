@@ -1,6 +1,5 @@
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
-using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestCharacterGrowthMasterData;
 
@@ -29,13 +28,7 @@ public class UserLinkLevelSpecification : IClassFixture<WebApplicationFactoryFix
     public UserLinkLevelSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
         var mocks = webApplicationFactory.MockSignedRequests();
-        mocks.Database
-            .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => _player);
-        mocks.Database
-            .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
-            .Callback((PlayerDataModel saved) => _player = saved)
-            .ReturnsAsync(PlayerSave.Saved);
+        mocks.Database.MockPlayerStore(() => _player, saved => _player = saved);
 
         var masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         masterDataProviderMock

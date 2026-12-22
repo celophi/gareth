@@ -237,6 +237,7 @@ public sealed partial class Player
         MissionTypes.WeaponLevelWeaponType =>
             WeaponLevels(masterDataProvider).FirstOrDefault(level => level.WeaponType == mission.ConditionA)?.Level ?? 0,
         MissionTypes.LinkLevel => LinkLevels(masterDataProvider).Count(level => level.Level >= mission.ConditionA),
+        MissionTypes.FriendCount => _friendCount,
         _ => null,
     };
 

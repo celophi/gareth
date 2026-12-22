@@ -43,13 +43,7 @@ public class MemoryGemEquipSpecification : IClassFixture<WebApplicationFactoryFi
     {
         var mocks = webApplicationFactory.MockSignedRequests();
         _gameDatabaseProviderMock = mocks.Database;
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => _player);
-        _gameDatabaseProviderMock
-            .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
-            .Callback((PlayerDataModel saved) => _player = saved)
-            .ReturnsAsync(PlayerSave.Saved);
+        _gameDatabaseProviderMock.MockPlayerStore(() => _player, saved => _player = saved);
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpMemoryGems();
