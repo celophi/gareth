@@ -11,6 +11,7 @@ public static class GglPaymentEndpoints
         var payment = app.MapGglGroup("/payment").WithTags("GGL");
 
         payment.MapMethods("/balance", [HttpMethods.Get, HttpMethods.Post], GetBalanceAsync).WithName("GglPaymentBalance");
+        payment.MapMethods("/productlist", [HttpMethods.Get, HttpMethods.Post], GetProductList).WithName("GglPaymentProductList");
         payment.MapMethods("/refund/balance", [HttpMethods.Get, HttpMethods.Post], GetRefundBalance).WithName("GglRefundBalance");
 
         return app;
@@ -28,5 +29,10 @@ public static class GglPaymentEndpoints
     private static IResult GetRefundBalance() =>
         TypedResults.Json(
             new GglEntryResponseViewModel<RefundBalanceEntryViewModel>(new RefundBalanceEntryViewModel(0, 0, 0, string.Empty)),
+            GglJson.Options);
+
+    private static IResult GetProductList() =>
+        TypedResults.Json(
+            new GglEntryResponseViewModel<ProductListEntryViewModel>(new ProductListEntryViewModel([], 0)),
             GglJson.Options);
 }

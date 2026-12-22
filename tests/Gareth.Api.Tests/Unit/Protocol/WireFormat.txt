@@ -139,6 +139,8 @@ KeywordViewModel.id: Int32
 KeywordViewModel.keyword: String
 KeywordViewModel.rank: Int32
 KeywordViewModel.type: Int32
+ProductListEntryViewModel.products: IReadOnlyList<Object>
+ProductListEntryViewModel.welcome: Int32
 RefundBalanceEntryViewModel.balance_charge_gem: Int64
 RefundBalanceEntryViewModel.balance_free_gem: Int64
 RefundBalanceEntryViewModel.balance_total_gem: Int64
