@@ -63,7 +63,7 @@ public class PlayerGiftsTests
         outcome.Gifts.Should().Equal(
             new GiftRecord("g00000001", RewardType.Character, TraderCharacterId, 1, 430000000001, Defaults.UtcNow),
             new GiftRecord("g00000002", RewardType.Character, TraderCharacterId, 1, 430000000001, Defaults.UtcNow));
-        _player.UnreceivedGifts.Should().HaveCount(2);
+        _player.Gifts.Should().HaveCount(2);
     }
 
     [Fact(DisplayName = "Player should keep every character when the game data sets no box limit")]
@@ -102,6 +102,30 @@ public class PlayerGiftsTests
         Then("I expect the character granted once and the gift received");
         receipt.Rewards.Characters.Should().ContainSingle(character => character.MasterCharacterId == TraderCharacterId);
         receipt.ReceivedGifts.Should().ContainSingle().Which.ReceivedAt.Should().Be(Defaults.UtcNow.AddHours(1));
-        _player.UnreceivedGifts.Should().BeEmpty();
+        _player.Gifts.Should().BeEmpty();
     }
+
+    [Fact(DisplayName = "Player should take a received gift out of the box and never give its id to a later gift")]
+    public void Test5()
+    {
+        Given("two character gifts sent while the box was full, the first received after an extension");
+        _player.Exchange(TraderItem, 2, _masterDataProviderMock.Object, Defaults.UtcNow);
+        _characterLimit = 4;
+        _player.ReceiveGifts(["g00000001"], _masterDataProviderMock.Object, Defaults.UtcNow);
+
+        When("the player trades for another character while the box is full again");
+        var outcome = _player.Exchange(TraderItem, 1, _masterDataProviderMock.Object, Defaults.UtcNow);
+
+        Then("I expect the new gift to take the next id, and only the gifts still to receive in the box");
+        outcome.Gifts.Should().ContainSingle().Which.GiftId.Should().Be("g00000003");
+        _player.Gifts.Select(gift => gift.GiftId).Should().Equal("g00000002", "g00000003");
+        _player.LastGiftNumber.Should().Be(3);
+    }
+
+    #region Helpers
+
+    private static ExchangeItemMasterInfo TraderItem =>
+        new(42030001001, ExchangeItemMasterInfo.PointConsumeType, 401010001, 0, TraderRewardGroupId, 0, 0, 0);
+
+    #endregion
 }

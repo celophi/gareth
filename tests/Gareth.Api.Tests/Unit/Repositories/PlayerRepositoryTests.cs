@@ -18,6 +18,11 @@ public class PlayerRepositoryTests
         "PlayerDataModel.StarterCharacters[0].RegisteredAt",
     ];
 
+    private static readonly string[] OnlyReadFromOldPlayers =
+    [
+        "PlayerDataModel.Gifts[0].ReceivedAt",
+    ];
+
     private readonly Mock<IGameDatabaseProvider> _databaseMock = new();
 
     [Fact(DisplayName = "Player repository should save every stored field unchanged when a player is loaded and saved again")]
@@ -63,6 +68,34 @@ public class PlayerRepositoryTests
         player.HasConfirmedTutorialLottery.Should().Be(stepDone);
     }
 
+    [Fact(DisplayName = "Player repository should save a player stored before the gift counter without its received gifts, counting on from its last gift")]
+    public async Task Test4()
+    {
+        Given("a stored player with a received gift and a gift still to receive, and no gift counter");
+        _databaseMock.Setup(database => database.GetPlayerByNumberAsync(Number)).ReturnsAsync(new PlayerDataModel
+        {
+            Number = Number,
+            RegisteredAt = RegisteredAt,
+            Gifts =
+            [
+                new GiftDataModel { GiftId = "g00000001", RewardType = 2, ItemId = 1050001, ItemCount = 1, RegisteredAt = RegisteredAt, ReceivedAt = LaterAt },
+                new GiftDataModel { GiftId = "g00000002", RewardType = 2, ItemId = 1050001, ItemCount = 1, RegisteredAt = RegisteredAt },
+            ],
+        });
+        PlayerDataModel? saved = null;
+        _databaseMock.Setup(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
+            .Callback<PlayerDataModel>(data => saved = data)
+            .ReturnsAsync(PlayerSave.Saved);
+        var repository = new PlayerRepository(_databaseMock.Object);
+
+        When("I load the player and save it again");
+        await repository.TryUpdateAsync((await repository.GetByNumberAsync(AccountNumber.From(Number)))!);
+
+        Then("I expect only the gift still to receive, and the counter at its last gift");
+        saved!.Gifts.Select(gift => gift.GiftId).Should().Equal("g00000002");
+        saved.GiftSequence.Should().Be(2);
+    }
+
     #region Helpers
 
     [Fact(DisplayName = "Player repository's round trip should start from a stored player with a value in every field, so a new field cannot be left out of it")]
@@ -72,7 +105,7 @@ public class PlayerRepositoryTests
         var stored = StoredPlayer();
 
         When("I look for fields still at their default, in it and in everything it holds");
-        var unset = UnsetFieldsOf(stored, nameof(PlayerDataModel)).Except(NotStoredForStarters).ToList();
+        var unset = UnsetFieldsOf(stored, nameof(PlayerDataModel)).Except(NotStoredForStarters).Except(OnlyReadFromOldPlayers).ToList();
 
         Then("I expect none, so the round trip checks every field");
         string.Join(", ", unset).Should().BeEmpty("a field left at its default would round-trip even if the repository dropped it");
@@ -246,9 +279,9 @@ public class PlayerRepositoryTests
                 ItemCount = 3,
                 MasterReasonId = 1,
                 RegisteredAt = RegisteredAt,
-                ReceivedAt = LaterAt,
             },
         ],
+        GiftSequence = 4,
         ExtendCharacterCount = 5,
         ExtendMemoryGemCount = 6,
         ExtendEquipmentCount = 7,

@@ -1,9 +1,10 @@
+using System.Globalization;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Gifts;
 
-public sealed class GiftBox(IEnumerable<GiftRecord> gifts, PossessionExtensions extensions)
+public sealed class GiftBox
 {
     public const int CharacterExtendsType = 1;
     public const int MemoryGemExtendsType = 2;
@@ -16,15 +17,25 @@ public sealed class GiftBox(IEnumerable<GiftRecord> gifts, PossessionExtensions 
         [EquipmentExtendsType] = ("equipment", "EQUIPMENT"),
     };
 
-    private readonly List<GiftRecord> _gifts = [.. gifts];
+    private const string GiftIdPrefix = "g";
 
-    public static GiftBox Empty => new([], PossessionExtensions.None);
+    private readonly List<GiftRecord> _gifts;
 
-    public PossessionExtensions Extensions { get; private set; } = extensions;
+    public GiftBox(IEnumerable<GiftRecord> gifts, PossessionExtensions extensions, int lastGiftNumber)
+    {
+        List<GiftRecord> all = [.. gifts];
+        _gifts = [.. all.Where(gift => !gift.IsReceived)];
+        Extensions = extensions;
+        LastGiftNumber = all.Select(gift => NumberOf(gift.GiftId)).Append(lastGiftNumber).Max();
+    }
+
+    public static GiftBox Empty => new([], PossessionExtensions.None, 0);
+
+    public PossessionExtensions Extensions { get; private set; }
+
+    public int LastGiftNumber { get; private set; }
 
     public IReadOnlyList<GiftRecord> Gifts => _gifts;
-
-    public IReadOnlyList<GiftRecord> Unreceived => [.. _gifts.Where(gift => !gift.IsReceived)];
 
     internal int LimitOf(int extendsType, IMasterDataProvider masterDataProvider)
     {
@@ -64,16 +75,15 @@ public sealed class GiftBox(IEnumerable<GiftRecord> gifts, PossessionExtensions 
             _ => Extensions with { Equipments = Extensions.Equipments + 1 },
         };
 
-    internal GiftRecord UnreceivedGift(string giftId) =>
-        _gifts.FirstOrDefault(gift => gift.GiftId == giftId && !gift.IsReceived)
+    internal GiftRecord GiftOf(string giftId) =>
+        _gifts.FirstOrDefault(gift => gift.GiftId == giftId)
             ?? throw new GameException(GameErrorType.GiftNotFound, $"The player has no gift {giftId} to receive.");
 
-    internal GiftRecord MarkReceived(GiftRecord gift, DateTimeOffset now)
+    internal GiftRecord TakeOut(GiftRecord gift, DateTimeOffset now)
     {
-        var index = _gifts.IndexOf(gift);
-        _gifts[index] = gift with { ReceivedAt = now };
+        _gifts.Remove(gift);
 
-        return _gifts[index];
+        return gift with { ReceivedAt = now };
     }
 
     internal GiftRecord Hold(RewardType rewardType, long itemId, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
@@ -81,9 +91,16 @@ public sealed class GiftBox(IEnumerable<GiftRecord> gifts, PossessionExtensions 
 
     internal GiftRecord Send(RewardType rewardType, long itemId, int itemCount, long masterReasonId, DateTimeOffset now)
     {
-        var gift = new GiftRecord($"g{_gifts.Count + 1:D8}", rewardType, itemId, itemCount, masterReasonId, now);
+        LastGiftNumber++;
+        var gift = new GiftRecord($"{GiftIdPrefix}{LastGiftNumber:D8}", rewardType, itemId, itemCount, masterReasonId, now);
         _gifts.Add(gift);
 
         return gift;
     }
+
+    private static int NumberOf(string giftId) =>
+        giftId.StartsWith(GiftIdPrefix, StringComparison.Ordinal)
+        && int.TryParse(giftId.AsSpan(GiftIdPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            ? number
+            : 0;
 }
