@@ -49,6 +49,7 @@ public sealed partial class Player
     private readonly WeaponLevelBook _weaponLevelBook;
     private readonly List<MissionCount> _missionCounts = [];
     private bool _missionsDue;
+    private int? _friendCount;
 
     private Player(PlayerParts parts)
     {

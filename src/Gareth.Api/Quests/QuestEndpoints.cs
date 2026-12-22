@@ -3,6 +3,7 @@ using System.Text.Json;
 using Gareth.Api.ErrorHandling;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
+using Gareth.Application.Friends;
 using Gareth.Application.Players;
 using Gareth.Application.Rankings;
 using Gareth.Domain.Quests;
@@ -164,8 +165,15 @@ public static class QuestEndpoints
         });
     }
 
-    private static Task<GameResult> GetSupportersAsync() =>
-        Task.FromResult(new GameResult(new QuestSupporterGetsResponseViewModel(0, [])));
+    private static async Task<GameResult> GetSupportersAsync(
+        GameRequest<QuestSupporterGetsRequestViewModel> request,
+        HttpRequest httpRequest,
+        IFriendService friendService)
+    {
+        var helpers = await friendService.GetHelpersAsync(httpRequest.PlayerId(), request.Payload.Attribute ?? 0);
+
+        return new GameResult(new QuestSupporterGetsResponseViewModel(0, [.. helpers.Select(QuestFriendSupporterStructViewModel.From)]));
+    }
 
     private static long NumberOf(JsonElement enemy, string propertyName) =>
         enemy.ValueKind == JsonValueKind.Object

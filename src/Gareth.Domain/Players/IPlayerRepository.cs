@@ -13,5 +13,9 @@ public interface IPlayerRepository
 
     Task<IReadOnlyList<PlayerName>> ListNamesAsync();
 
+    Task<IReadOnlyList<PlayerCard>> GetCardsAsync(IReadOnlyCollection<AccountNumber> numbers);
+
+    Task<IReadOnlyList<PlayerCard>> ListCardsAsync();
+
     Task<IReadOnlyList<RankingEntrant>> ListRankingEntrantsAsync(long masterEventId);
 }

@@ -439,6 +439,82 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         (await _database.GetDataTransferByNumberAsync(3))!.Code.Should().Be("NEWCODE00000");
     }
 
+    [Fact(DisplayName = "Mongo game database provider should store a friendship under its id and refuse a second one for the same pair")]
+    public async Task Test26()
+    {
+        Given("player 1 applied to player 2");
+        var first = await _database.InsertFriendshipAsync(Friendship("one", 1, 2));
+
+        When("player 2 applies to player 1 too");
+        var second = await _database.InsertFriendshipAsync(Friendship("two", 2, 1));
+
+        Then("I expect only the first stored, with camel case fields");
+        first.Should().BeTrue();
+        second.Should().BeFalse();
+        var document = await ReadSingleDocumentAsync("friendships");
+        document.Names.Should().Equal("_id", "pair", "applicant", "target", "appliedAt", "approvedAt");
+        document["_id"].AsString.Should().Be("one");
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should list a player's friendships both ways, approve a waiting one once and delete one once")]
+    public async Task Test27()
+    {
+        Given("player 1 applied to player 2, player 3 applied to player 1, and players 2 and 3 are unrelated to it");
+        await _database.InsertFriendshipAsync(Friendship("one", 1, 2));
+        await _database.InsertFriendshipAsync(Friendship("two", 3, 1));
+        await _database.InsertFriendshipAsync(Friendship("three", 2, 3));
+
+        When("I approve the second twice and delete the first twice");
+        var approved = await _database.ApproveFriendshipAsync("two", Defaults.UtcNowUnixSeconds);
+        var approvedAgain = await _database.ApproveFriendshipAsync("two", Defaults.UtcNowUnixSeconds + 1);
+        var deleted = await _database.DeleteFriendshipAsync("one");
+        var deletedAgain = await _database.DeleteFriendshipAsync("one");
+
+        Then("I expect each to work once, and player 1's list to hold only the approved friendship");
+        (approved, approvedAgain, deleted, deletedAgain).Should().Be((true, false, true, false));
+        var friendships = await _database.ListFriendshipsAsync(1);
+        friendships.Should().ContainSingle().Which.Should().Be(Friendship("two", 3, 1) with { ApprovedAt = Defaults.UtcNowUnixSeconds });
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should load player cards with only the fields a profile shows")]
+    public async Task Test28()
+    {
+        Given("three players, the second with a titled party and a time last seen");
+        await _database.InsertPlayerIfAbsentAsync(_player);
+        await _database.InsertPlayerIfAbsentAsync(_player with
+        {
+            Number = 2,
+            Name = "Quilto",
+            RankLevel = 7,
+            Parties = [new PartyDataModel { PartyId = 2, MasterUserTitleId = 15001010002 }],
+            SelectedPartyId = 2,
+            MissionsSeenAt = Defaults.UtcNowUnixSeconds,
+        });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 3, Name = "Quilte" });
+
+        When("I load the cards of players 2 and 3, and then of everyone");
+        var some = await _database.ListPlayerCardsAsync([3, 2]);
+        var all = await _database.ListPlayerCardsAsync(null);
+
+        Then("I expect the asked players in number order, with their party and last seen time, and no equipment");
+        some.Select(player => player.Name).Should().Equal("Quilto", "Quilte");
+        all.Select(player => player.Number).Should().Equal(1L, 2L, 3L);
+        some[0].RankLevel.Should().Be(7);
+        some[0].Parties!.Single().MasterUserTitleId.Should().Be(15001010002);
+        some[0].SelectedPartyId.Should().Be(2);
+        some[0].MissionsSeenAt.Should().Be(Defaults.UtcNowUnixSeconds);
+        all.Should().OnlyContain(player => player.Equipments.Count == 0 && player.Items.Count == 0);
+    }
+
+    private static FriendshipDataModel Friendship(string id, long applicant, long target) => new()
+    {
+        Id = id,
+        Pair = $"{Math.Min(applicant, target)}:{Math.Max(applicant, target)}",
+        Applicant = applicant,
+        Target = target,
+        AppliedAt = Defaults.RegisteredAtUnixSeconds,
+    };
+
     private IMongoCollection<BsonDocument> PlayersCollection()
     {
         var client = new MongoClient(_connectionString);

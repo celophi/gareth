@@ -27,6 +27,12 @@ public static class ClientErrorCodes
     public const int Mission = 18000001;
     public const int Exchange = 19000001;
     public const int UserNotFound = 20000001;
+    public const int FriendApplicationNotFound = 20000002;
+    public const int FriendApplicationDuplicated = 20000003;
+    public const int FriendMaxSelf = 20000005;
+    public const int FriendApplicationMaxSelf = 20000006;
+    public const int FriendApplicationMaxTarget = 20000007;
+    public const int FriendMaxTarget = 20000008;
     public const int GiftDoesNotExists = 21000001;
     public const int CodeNotExists = 22000001;
     public const int Abyss = 24000001;
@@ -68,6 +74,13 @@ public static class ClientErrorCodes
         [GameErrorType.AbyssRecoveryLimit] = Abyss,
         [GameErrorType.GameDateChanged] = TitleBack,
         [GameErrorType.ProfileNotFound] = UserNotFound,
+        [GameErrorType.FriendPlayerNotFound] = UserNotFound,
+        [GameErrorType.FriendApplicationNotFound] = FriendApplicationNotFound,
+        [GameErrorType.FriendApplicationDuplicated] = FriendApplicationDuplicated,
+        [GameErrorType.FriendListFull] = FriendMaxSelf,
+        [GameErrorType.FriendApplicationsFull] = FriendApplicationMaxSelf,
+        [GameErrorType.FriendTargetApplicationsFull] = FriendApplicationMaxTarget,
+        [GameErrorType.FriendTargetListFull] = FriendMaxTarget,
         [GameErrorType.SerialCodeNotFound] = CodeNotExists,
     }.ToFrozenDictionary();
 

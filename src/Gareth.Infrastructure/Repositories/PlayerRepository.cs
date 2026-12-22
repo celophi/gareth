@@ -29,6 +29,11 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
     public async Task<IReadOnlyList<PlayerName>> ListNamesAsync() =>
         [.. (await database.ListPlayerNamesAsync()).Select(data => new PlayerName(AccountNumber.From(data.Number), data.Name))];
 
+    public async Task<IReadOnlyList<PlayerCard>> GetCardsAsync(IReadOnlyCollection<AccountNumber> numbers) =>
+        [.. (await database.ListPlayerCardsAsync([.. numbers.Select(number => number.Value)])).Select(CardOf)];
+
+    public async Task<IReadOnlyList<PlayerCard>> ListCardsAsync() => [.. (await database.ListPlayerCardsAsync(null)).Select(CardOf)];
+
     public async Task<IReadOnlyList<RankingEntrant>> ListRankingEntrantsAsync(long masterEventId) =>
         [
             .. (await database.ListRankedPlayersAsync(masterEventId))
@@ -43,6 +48,20 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
                     : null)
                 .OfType<RankingEntrant>(),
         ];
+
+    private static PlayerCard CardOf(PlayerDataModel data)
+    {
+        var registeredAt = UnixTime.From(data.RegisteredAt);
+
+        return new PlayerCard(
+            AccountNumber.From(data.Number),
+            data.Name,
+            new UserRank(data.RankExp, Math.Max(1, data.RankLevel)),
+            data.FavoriteMasterCharacterId,
+            PartyBookMapping.PartyBookOf(data).SelectedTitleId,
+            registeredAt,
+            data.MissionsSeenAt is { } seenAt ? UnixTime.From(seenAt) : registeredAt);
+    }
 
     private static PlayerDataModel Map(Player player) => player.HasMissionsToSettle
         ? throw new InvalidOperationException(

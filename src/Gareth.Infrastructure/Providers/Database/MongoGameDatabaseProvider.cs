@@ -17,6 +17,10 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public const string DataTransfersCollectionName = "transfers";
     public const string TransferCodeIndexName = "code_unique";
     public const string TransferTokenIndexName = "token";
+    public const string FriendshipsCollectionName = "friendships";
+    public const string FriendshipPairIndexName = "pair_unique";
+    public const string FriendshipApplicantIndexName = "applicant";
+    public const string FriendshipTargetIndexName = "target";
 
     private readonly MongoClient _client;
     private readonly IMongoCollection<AccountDataModel> _accounts;
@@ -24,6 +28,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     private readonly IMongoCollection<CounterDataModel> _counters;
     private readonly IMongoCollection<CalendarDataModel> _settings;
     private readonly IMongoCollection<DataTransferDataModel> _transfers;
+    private readonly IMongoCollection<FriendshipDataModel> _friendships;
 
     public MongoGameDatabaseProvider(string connectionString)
     {
@@ -38,6 +43,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         _counters = database.GetCollection<CounterDataModel>(CountersCollectionName);
         _settings = database.GetCollection<CalendarDataModel>(SettingsCollectionName);
         _transfers = database.GetCollection<DataTransferDataModel>(DataTransfersCollectionName);
+        _friendships = database.GetCollection<FriendshipDataModel>(FriendshipsCollectionName);
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -55,6 +61,19 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
                 new CreateIndexModel<DataTransferDataModel>(
                     Builders<DataTransferDataModel>.IndexKeys.Ascending(transfer => transfer.Token),
                     new CreateIndexOptions { Name = TransferTokenIndexName }),
+            ],
+            cancellationToken);
+        await _friendships.Indexes.CreateManyAsync(
+            [
+                new CreateIndexModel<FriendshipDataModel>(
+                    Builders<FriendshipDataModel>.IndexKeys.Ascending(friendship => friendship.Pair),
+                    new CreateIndexOptions { Unique = true, Name = FriendshipPairIndexName }),
+                new CreateIndexModel<FriendshipDataModel>(
+                    Builders<FriendshipDataModel>.IndexKeys.Ascending(friendship => friendship.Applicant),
+                    new CreateIndexOptions { Name = FriendshipApplicantIndexName }),
+                new CreateIndexModel<FriendshipDataModel>(
+                    Builders<FriendshipDataModel>.IndexKeys.Ascending(friendship => friendship.Target),
+                    new CreateIndexOptions { Name = FriendshipTargetIndexName }),
             ],
             cancellationToken);
     }
@@ -175,6 +194,53 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
             .SortBy(player => player.Number)
             .ToListAsync();
     }
+
+    public Task<List<PlayerDataModel>> ListPlayerCardsAsync(IReadOnlyCollection<long>? numbers) =>
+        _players
+            .Find(numbers is null ? FilterDefinition<PlayerDataModel>.Empty : Builders<PlayerDataModel>.Filter.In(player => player.Number, numbers))
+            .Project<PlayerDataModel>(Builders<PlayerDataModel>.Projection
+                .Include(player => player.Name)
+                .Include(player => player.FavoriteMasterCharacterId)
+                .Include(player => player.RankExp)
+                .Include(player => player.RankLevel)
+                .Include(player => player.RegisteredAt)
+                .Include(player => player.MissionsSeenAt)
+                .Include(player => player.Parties)
+                .Include(player => player.SelectedPartyId))
+            .SortBy(player => player.Number)
+            .ToListAsync();
+
+    public Task<List<FriendshipDataModel>> ListFriendshipsAsync(long number) =>
+        _friendships
+            .Find(Builders<FriendshipDataModel>.Filter.Or(
+                Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.Applicant, number),
+                Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.Target, number)))
+            .SortBy(friendship => friendship.AppliedAt)
+            .ToListAsync();
+
+    public async Task<bool> InsertFriendshipAsync(FriendshipDataModel friendship)
+    {
+        try
+        {
+            await _friendships.InsertOneAsync(friendship);
+
+            return true;
+        }
+        catch (MongoWriteException exception) when (exception.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        {
+            return false;
+        }
+    }
+
+    public async Task<bool> ApproveFriendshipAsync(string id, long approvedAt) =>
+        (await _friendships.UpdateOneAsync(
+            Builders<FriendshipDataModel>.Filter.And(
+                Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.Id, id),
+                Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.ApprovedAt, null)),
+            Builders<FriendshipDataModel>.Update.Set(friendship => friendship.ApprovedAt, approvedAt))).ModifiedCount == 1;
+
+    public async Task<bool> DeleteFriendshipAsync(string id) =>
+        (await _friendships.DeleteOneAsync(friendship => friendship.Id == id)).DeletedCount == 1;
 
     public async Task<CalendarDataModel?> GetCalendarAsync() =>
         await _settings.Find(calendar => calendar.Id == CalendarSettingId).FirstOrDefaultAsync();

@@ -6,6 +6,8 @@ public partial interface IMasterDataProvider
 
     int MaxStaminaOf(int rankLevel, bool isEvent);
 
+    int MaxFriendCountOf(int rankLevel);
+
     StaminaItemMasterInfo? FindStaminaItem(long masterItemId);
 
     int StaminaGemPriceOf(int staminaType, int sortOrder);

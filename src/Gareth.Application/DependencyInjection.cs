@@ -3,6 +3,7 @@ using Gareth.Application.Calendars;
 using Gareth.Application.Characters;
 using Gareth.Application.Equipments;
 using Gareth.Application.Exchanges;
+using Gareth.Application.Friends;
 using Gareth.Application.Gifts;
 using Gareth.Application.Identity;
 using Gareth.Application.Inventories;
@@ -41,6 +42,7 @@ public static class DependencyInjection
             .AddTransient<ILoginBonusService, LoginBonusService>()
             .AddTransient<IMissionService, MissionService>()
             .AddTransient<IPartyService, PartyService>()
+            .AddTransient<IFriendService, FriendService>()
             .AddTransient<IAbyssService, AbyssService>()
             .AddTransient<IRankingService, RankingService>()
             .AddTransient<IAccountOverviewService, AccountOverviewService>()

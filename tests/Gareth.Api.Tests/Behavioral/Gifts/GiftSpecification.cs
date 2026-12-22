@@ -61,6 +61,9 @@ public partial class GiftSpecification : IClassFixture<WebApplicationFactoryFixt
             .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
             .Callback((PlayerDataModel saved) => _player = saved)
             .ReturnsAsync(PlayerSave.Saved);
+        _gameDatabaseProviderMock
+            .Setup(a => a.ListFriendshipsAsync(It.IsAny<long>()))
+            .ReturnsAsync([]);
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock

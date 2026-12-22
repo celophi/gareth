@@ -1,5 +1,6 @@
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
+using Gareth.Application.Friends;
 using Gareth.Application.Missions;
 using Gareth.Application.Players;
 
@@ -19,7 +20,8 @@ public static class HomeEndpoints
 
     private static async Task<GameResult> UpdateHomeAsync(
         HttpRequest httpRequest,
-        IPlayerService playerService)
+        IPlayerService playerService,
+        IFriendService friendService)
     {
         var player = await playerService.GetAsync(httpRequest.PlayerId());
 
@@ -28,7 +30,7 @@ public static class HomeEndpoints
             UserStatusStructViewModel.From(playerService.StatusOf(player)),
             [.. player.Gifts.Select(GiftStructViewModel.From)],
             [],
-            0));
+            await friendService.CountReceivedAsync(httpRequest.PlayerId())));
     }
 
     private static async Task<GameResult> TalkAsync(HttpRequest httpRequest, IMissionService missionService)

@@ -1,31 +1,23 @@
-namespace Gareth.Api.Tests.Behavioral.Friends;
+namespace Gareth.Api.Tests.Behavioral.Quests;
 
-public class OfflineSocialSpecification : IClassFixture<WebApplicationFactoryFixture>
+public class OfflineCoopSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
     private readonly HttpClient _httpClient;
-
 
     private readonly TestUserGetsRequestViewModel _request = new()
     {
         Hdr = Defaults.Hdr,
     };
 
-    public OfflineSocialSpecification(WebApplicationFactoryFixture webApplicationFactory)
+    public OfflineCoopSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
         webApplicationFactory.MockSignedRequests();
-
 
 
         _httpClient = webApplicationFactory.CreateClient();
     }
 
-    [Theory(DisplayName = "Social calls should answer with nothing found, since a private server has no other players, when the client calls ")]
-    [InlineData("/api/friend/gets", """{"code":0,"userProfiles":[]}""")]
-    [InlineData("/api/friend/near", """{"code":0,"userProfiles":[]}""")]
-    [InlineData("/api/friend/recommend", """{"code":0,"userProfiles":[]}""")]
-    [InlineData("/api/friend/application/received", """{"code":0,"applications":[]}""")]
-    [InlineData("/api/friend/application/sent", """{"code":0,"applications":[]}""")]
-    [InlineData("/api/friend/search", """{"code":20000001,"userProfile":null}""")]
+    [Theory(DisplayName = "Co-op and email calls should answer with nothing found, since Gareth has no co-op rooms or email linking, when the client calls ")]
     [InlineData("/api/quest/multi/gets", """{"code":0,"rooms":[]}""")]
     [InlineData("/api/quest/multi/join", """{"code":11010001,"room":null}""")]
     [InlineData("/api/user/bridge", """{"code":0,"token":"","missions":[]}""")]
