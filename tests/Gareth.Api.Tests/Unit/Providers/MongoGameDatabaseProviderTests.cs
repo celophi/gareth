@@ -492,19 +492,80 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         });
         await _database.InsertPlayerIfAbsentAsync(_player with { Number = 3, Name = "Quilte" });
 
-        When("I load the cards of players 2 and 3, and then of everyone");
+        When("I load the cards of players 2 and 3");
         var some = await _database.ListPlayerCardsAsync([3, 2]);
-        var all = await _database.ListPlayerCardsAsync(null);
 
         Then("I expect the asked players in number order, with their party and last seen time, and no equipment");
         some.Select(player => player.Name).Should().Equal("Quilto", "Quilte");
-        all.Select(player => player.Number).Should().Equal(1L, 2L, 3L);
         some[0].RankLevel.Should().Be(7);
         some[0].Parties!.Single().MasterUserTitleId.Should().Be(15001010002);
         some[0].SelectedPartyId.Should().Be(2);
         some[0].MissionsSeenAt.Should().Be(Defaults.UtcNowUnixSeconds);
-        all.Should().OnlyContain(player => player.Equipments.Count == 0 && player.Items.Count == 0);
+        some.Should().OnlyContain(player => player.Equipments.Count == 0 && player.Items.Count == 0);
     }
+
+    [Fact(DisplayName = "Mongo game database provider should suggest players nearest a rank, then seen most recently, leaving out the excluded and stopping at the limit")]
+    public async Task Test29()
+    {
+        Given("players at ranks 1 (none stored), 3, 5, 5 and 9, seen at different times, one never seen since it registered");
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 1, RankLevel = 0, MissionsSeenAt = null });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 2, Name = "Three", RankLevel = 3, MissionsSeenAt = SeenDaysAgo(1) });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 3, Name = "FiveOld", RankLevel = 5, MissionsSeenAt = SeenDaysAgo(9) });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 4, Name = "FiveNew", RankLevel = 5, MissionsSeenAt = SeenDaysAgo(2) });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 5, Name = "Nine", RankLevel = 9, MissionsSeenAt = SeenDaysAgo(0) });
+
+        When("I ask for three players near rank 4 and three seen recently, leaving out player 2, and for players near rank 1");
+        var near = await _database.ListSuggestedPlayerCardsAsync([2], 4, 3);
+        var recent = await _database.ListSuggestedPlayerCardsAsync([2], null, 3);
+        var nearOne = await _database.ListSuggestedPlayerCardsAsync([], 1, 1);
+
+        Then("I expect the two rank 5 players, the more recently seen first, then the one with no rank stored before rank 9; the most recently seen; and the one with no rank stored");
+        near.Select(player => player.Number).Should().Equal(4L, 3L, 1L);
+        recent.Select(player => player.Number).Should().Equal(5L, 4L, 3L);
+        nearOne.Select(player => player.Number).Should().Equal(1L);
+
+        Then("I expect only the card fields loaded");
+        near[0].Name.Should().Be("FiveNew");
+        near[0].MissionsSeenAt.Should().Be(SeenDaysAgo(2));
+        near.Should().OnlyContain(player => player.Equipments.Count == 0 && player.Items.Count == 0);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should load friend helpers with their support slots, characters, equipment and memory gems, and nothing else")]
+    public async Task Test30()
+    {
+        Given("two players, the first with a support slot, a character, a memory gem and stamina");
+        await _database.InsertPlayerIfAbsentAsync(_player with
+        {
+            SupportSlots = [new SupportPartySlotDataModel { Attribute = 4, CharacterId = "c00000003" }],
+            Characters = [new CharacterDataModel { CharacterId = "c00000003", MasterCharacterId = 600100011101, Rarity = 3 }],
+            MemoryGems = [new MemoryGemDataModel { MemoryGemId = "m00000001", MasterMemoryGemId = 61, CharacterId = "c00000003" }],
+            MemoryGemSequence = 1,
+            Stamina = new StaminaDataModel { Quantity = 12, LastUpdatedAt = Defaults.UtcNowUnixSeconds },
+            RankLevel = 6,
+            Region = "eu",
+        });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 2, Name = "Quilto" });
+
+        When("I load the helpers of players 2 and 1");
+        var helpers = await _database.ListFriendHelpersAsync([2, 1]);
+
+        Then("I expect both in number order with what a helper needs, and without items, points or tutorials");
+        helpers.Select(player => player.Number).Should().Equal(1L, 2L);
+        helpers[0].Name.Should().Be("Quilta");
+        helpers[0].Gender.Should().Be(2);
+        helpers[0].RankLevel.Should().Be(6);
+        helpers[0].Region.Should().Be("eu");
+        helpers[0].Stamina!.Quantity.Should().Be(12);
+        helpers[0].SupportSlots!.Single().CharacterId.Should().Be("c00000003");
+        helpers[0].Characters.Single().MasterCharacterId.Should().Be(600100011101);
+        helpers[0].MemoryGems.Single().MemoryGemId.Should().Be("m00000001");
+        helpers[0].MemoryGemSequence.Should().Be(1);
+        helpers[0].Equipments.Single().EquipmentId.Should().Be("e00000001");
+        helpers[0].EquipmentSequence.Should().Be(1);
+        helpers.Should().OnlyContain(player => player.Items.Count == 0 && player.Points.Count == 0 && player.CompletedTutorialIds.Count == 0);
+    }
+
+    private static long SeenDaysAgo(int days) => Defaults.UtcNow.AddDays(-days).ToUnixTimeSeconds();
 
     private static FriendshipDataModel Friendship(string id, long applicant, long target) => new()
     {

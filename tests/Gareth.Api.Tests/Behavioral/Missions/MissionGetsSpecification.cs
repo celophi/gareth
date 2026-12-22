@@ -38,13 +38,7 @@ public class MissionGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         _gameDatabaseProviderMock
             .Setup(a => a.GetAccountByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync(() => TestDevice.Account);
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => _player);
-        _gameDatabaseProviderMock
-            .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
-            .Callback((PlayerDataModel saved) => _player = saved)
-            .ReturnsAsync(PlayerSave.Saved);
+        _gameDatabaseProviderMock.MockPlayerStore(() => _player, saved => _player = saved);
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpMissions();

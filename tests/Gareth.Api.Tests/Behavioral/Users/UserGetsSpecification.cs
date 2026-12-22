@@ -43,9 +43,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var mocks = webApplicationFactory.MockSignedRequests();
         _gameDatabaseProviderMock = mocks.Database;
 
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => _player);
+        _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.Setup(a => a.WeaponTypeOf(AvatarWeaponId)).Returns(LanceWeaponType);

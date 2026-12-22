@@ -35,21 +35,14 @@ internal class FriendService(
 
     public async Task<IReadOnlyList<PlayerCard>> NearRankAsync(UserId userId)
     {
-        var (own, strangers) = await StrangersOfAsync(userId);
-        var rank = own?.Rank.Level ?? 1;
+        var known = (await ListOfAsync(userId.AccountNumber)).KnownNumbers;
+        var own = await playerRepository.GetCardsAsync([userId.AccountNumber]);
 
-        return [.. strangers
-            .OrderBy(card => Math.Abs(card.Rank.Level - rank))
-            .ThenByDescending(card => card.LastSeenAt)
-            .Take(SuggestionCount)];
+        return await playerRepository.ListCardsNearRankAsync(own.Count > 0 ? own[0].Rank.Level : 1, known, SuggestionCount);
     }
 
-    public async Task<IReadOnlyList<PlayerCard>> RecommendAsync(UserId userId)
-    {
-        var (_, strangers) = await StrangersOfAsync(userId);
-
-        return [.. strangers.OrderByDescending(card => card.LastSeenAt).Take(SuggestionCount)];
-    }
+    public async Task<IReadOnlyList<PlayerCard>> RecommendAsync(UserId userId) =>
+        await playerRepository.ListRecentCardsAsync((await ListOfAsync(userId.AccountNumber)).KnownNumbers, SuggestionCount);
 
     public async Task<PlayerCard> SearchAsync(UserId userId, long targetUserId)
     {
@@ -121,17 +114,16 @@ internal class FriendService(
 
     public async Task<IReadOnlyList<FriendHelper>> GetHelpersAsync(UserId userId, int attribute)
     {
-        var helpers = new List<FriendHelper>();
-        var now = timeProvider.GetUtcNow();
-        foreach (var number in (await ListOfAsync(userId.AccountNumber)).FriendNumbers)
+        var friends = (await ListOfAsync(userId.AccountNumber)).FriendNumbers;
+        if (friends.Count == 0)
         {
-            if (await playerRepository.GetByNumberAsync(number) is { } friend)
-            {
-                helpers.Add(new FriendHelper(friend.UserId, friend.StatusAt(now, masterDataProvider), friend.SupporterFor(attribute)));
-            }
+            return [];
         }
 
-        return helpers;
+        var now = timeProvider.GetUtcNow();
+
+        return [.. (await playerRepository.GetHelperSheetsAsync(friends))
+            .Select(friend => new FriendHelper(friend.UserId, friend.StatusAt(now, masterDataProvider), friend.SupporterFor(attribute)))];
     }
 
     private static AccountNumber OtherPlayer(UserId userId, long targetUserId) =>
@@ -175,13 +167,5 @@ internal class FriendService(
             .Where(application => cards.ContainsKey(otherOf(application)))
             .OrderByDescending(application => application.AppliedAt)
             .Select(application => new FriendApplication(application.Id, cards[otherOf(application)]))];
-    }
-
-    private async Task<(PlayerCard? Own, IReadOnlyList<PlayerCard> Strangers)> StrangersOfAsync(UserId userId)
-    {
-        var friends = await ListOfAsync(userId.AccountNumber);
-        var cards = await playerRepository.ListCardsAsync();
-
-        return (cards.FirstOrDefault(card => card.Number == userId.AccountNumber), [.. cards.Where(card => !friends.Knows(card.Number))]);
     }
 }

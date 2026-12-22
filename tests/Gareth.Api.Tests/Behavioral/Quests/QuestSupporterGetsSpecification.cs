@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestFriends;
 
@@ -11,6 +12,7 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
     private const long HelperMasterCharacterId = 600100140001;
 
     private readonly HttpClient _httpClient;
+    private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
 
     private readonly List<PlayerDataModel> _players = Players();
     private List<FriendshipDataModel> _friendships = Friendships();
@@ -18,7 +20,8 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
     public QuestSupporterGetsSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
         var mocks = webApplicationFactory.MockSignedRequests();
-        mocks.Database.SetUpFriends(() => _players, () => _friendships);
+        _gameDatabaseProviderMock = mocks.Database;
+        _gameDatabaseProviderMock.SetUpFriends(() => _players, () => _friendships);
 
         var riesz = _players.FindIndex(player => player.Number == Riesz);
         _players[riesz] = _players[riesz] with
@@ -100,6 +103,22 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
         Then("I expect an empty list");
         response.ShouldBeOk();
         (await response.ReadGameJsonAsync()).GetRawText().Should().Be("""{"code":0,"supporters":[]}""");
+    }
+
+    [Fact(DisplayName = "Quest supporter gets should offer for any attribute each friend's first chosen support character, read in one go without loading the friends")]
+    public async Task Test4()
+    {
+        When("I ask for helpers of any attribute, as the picker's ALL filter does");
+        var response = await GetSupportersAsync(0);
+
+        Then("I expect Riesz's Fire character, for any attribute");
+        var supporter = (await response.ReadGameJsonAsync()).GetProperty("supporters")[0];
+        supporter.GetProperty("attribute").GetInt32().Should().Be(0);
+        IdsOf(supporter, "characters", "characterId").Should().Equal(HelperCharacterId);
+
+        Then("I expect the helpers read once for Riesz, and no friend loaded whole");
+        _gameDatabaseProviderMock.Verify(a => a.ListFriendHelpersAsync(It.Is<IReadOnlyCollection<long>>(numbers => numbers.SequenceEqual(new[] { Riesz }))), Times.Once());
+        _gameDatabaseProviderMock.Verify(a => a.GetPlayerByNumberAsync(Riesz), Times.Never());
     }
 
     #region Helpers

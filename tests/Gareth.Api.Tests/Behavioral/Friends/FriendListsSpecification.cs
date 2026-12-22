@@ -72,26 +72,36 @@ public class FriendListsSpecification : IClassFixture<WebApplicationFactoryFixtu
             0, [new FriendApplicationStructViewModel(SentId, Profile(Angela, "Angela", 3, seenDaysAgo: 3))]));
     }
 
-    [Fact(DisplayName = "Friend near should suggest the other players closest to the player's rank, leaving out friends and applications")]
+    [Fact(DisplayName = "Friend near should ask for up to ten players closest to the player's rank, leaving out the player, friends and applications")]
     public async Task Test4()
     {
         When("I look for players near my rank 4");
         var response = await _httpClient.PostGameAsync("/api/friend/near", _request, Defaults.PlayerId);
 
-        Then("I expect Hawk at rank 2 before Lise at rank 10, and nobody I already know");
+        Then("I expect the players found, in the order found");
         await response.ShouldBeOkWithGameResponseAsync(new FriendProfilesResponseViewModel(
             0, [Profile(Hawk, "Hawk", 2, seenDaysAgo: 5), Profile(Lise, "Lise", 10, seenDaysAgo: 4)]));
+
+        Then("I expect them asked near rank 4, without me, Riesz, Duran or Angela");
+        _gameDatabaseProviderMock.Verify(
+            a => a.ListSuggestedPlayerCardsAsync(It.Is<IReadOnlyCollection<long>>(excluded => IsEveryoneKnown(excluded)), 4, 10),
+            Times.Once());
     }
 
-    [Fact(DisplayName = "Friend recommend should suggest the other players seen most recently, leaving out friends and applications")]
+    [Fact(DisplayName = "Friend recommend should ask for up to ten players seen most recently, leaving out the player, friends and applications")]
     public async Task Test5()
     {
         When("I look at the recommended players");
         var response = await _httpClient.PostGameAsync("/api/friend/recommend", _request, Defaults.PlayerId);
 
-        Then("I expect Lise, seen 4 days ago, before Hawk, seen 5 days ago");
+        Then("I expect the players found, in the order found");
         await response.ShouldBeOkWithGameResponseAsync(new FriendProfilesResponseViewModel(
-            0, [Profile(Lise, "Lise", 10, seenDaysAgo: 4), Profile(Hawk, "Hawk", 2, seenDaysAgo: 5)]));
+            0, [Profile(Hawk, "Hawk", 2, seenDaysAgo: 5), Profile(Lise, "Lise", 10, seenDaysAgo: 4)]));
+
+        Then("I expect them asked without a rank, and without me, Riesz, Duran or Angela");
+        _gameDatabaseProviderMock.Verify(
+            a => a.ListSuggestedPlayerCardsAsync(It.Is<IReadOnlyCollection<long>>(excluded => IsEveryoneKnown(excluded)), null, 10),
+            Times.Once());
     }
 
     [Fact(DisplayName = "Friend search should find another player by user id")]
@@ -138,7 +148,26 @@ public class FriendListsSpecification : IClassFixture<WebApplicationFactoryFixtu
         (await response.ReadGameJsonAsync()).GetProperty("userProfile").GetProperty("masterUserTitleId").GetInt64().Should().Be(TitleId);
     }
 
+    [Fact(DisplayName = "Friend near should ask for players near rank 1 when the player has no card yet")]
+    public async Task Test9()
+    {
+        Given("my player is not stored yet");
+        _players.RemoveAll(player => player.Number == Defaults.AccountNumber);
+
+        When("I look for players near my rank");
+        var response = await _httpClient.PostGameAsync("/api/friend/near", _request, Defaults.PlayerId);
+
+        Then("I expect them asked near rank 1");
+        response.ShouldBeOk();
+        _gameDatabaseProviderMock.Verify(
+            a => a.ListSuggestedPlayerCardsAsync(It.IsAny<IReadOnlyCollection<long>>(), 1, 10),
+            Times.Once());
+    }
+
     #region Helpers
+
+    private static bool IsEveryoneKnown(IReadOnlyCollection<long> excluded) =>
+        excluded.Order().SequenceEqual([Defaults.AccountNumber, Riesz, Duran, Angela]);
 
     private static UserProfileStructViewModel Profile(long number, string name, int rank, int seenDaysAgo) => new(
         UserIdOf(number),

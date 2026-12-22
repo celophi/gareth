@@ -61,9 +61,13 @@ internal static class TestFriends
     {
         mock.Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
             .ReturnsAsync((long number) => players().FirstOrDefault(player => player.Number == number));
-        mock.Setup(a => a.ListPlayerCardsAsync(It.IsAny<IReadOnlyCollection<long>?>()))
-            .ReturnsAsync((IReadOnlyCollection<long>? numbers) =>
-                [.. players().Where(player => numbers is null || numbers.Contains(player.Number)).OrderBy(player => player.Number)]);
+        mock.Setup(a => a.ListPlayerCardsAsync(It.IsAny<IReadOnlyCollection<long>>()))
+            .ReturnsAsync((IReadOnlyCollection<long> numbers) => [.. players().Where(player => numbers.Contains(player.Number)).OrderBy(player => player.Number)]);
+        mock.Setup(a => a.ListSuggestedPlayerCardsAsync(It.IsAny<IReadOnlyCollection<long>>(), It.IsAny<int?>(), It.IsAny<int>()))
+            .ReturnsAsync((IReadOnlyCollection<long> excluded, int? _, int limit) =>
+                [.. players().Where(player => !excluded.Contains(player.Number)).OrderBy(player => player.Number).Take(limit)]);
+        mock.Setup(a => a.ListFriendHelpersAsync(It.IsAny<IReadOnlyCollection<long>>()))
+            .ReturnsAsync((IReadOnlyCollection<long> numbers) => [.. players().Where(player => numbers.Contains(player.Number)).OrderBy(player => player.Number)]);
         mock.Setup(a => a.ListFriendshipsAsync(It.IsAny<long>()))
             .ReturnsAsync((long number) => [.. friendships().Where(friendship => friendship.Applicant == number || friendship.Target == number)]);
     }

@@ -27,9 +27,7 @@ public class GetPaymentBalanceSpecification : IClassFixture<WebApplicationFactor
         _gameDatabaseProviderMock
             .Setup(a => a.GetAccountByUuidAsync(It.IsAny<string>()))
             .ReturnsAsync(() => _account);
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => _player);
+        _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
         _httpClient = webApplicationFactory.CreateClient();
     }

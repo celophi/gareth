@@ -1,3 +1,4 @@
+using Gareth.Domain.Friends;
 using Gareth.Domain.Players;
 using Gareth.Domain.Rankings;
 using Gareth.Domain.SharedKernel;
@@ -30,9 +31,16 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         [.. (await database.ListPlayerNamesAsync()).Select(data => new PlayerName(AccountNumber.From(data.Number), data.Name))];
 
     public async Task<IReadOnlyList<PlayerCard>> GetCardsAsync(IReadOnlyCollection<AccountNumber> numbers) =>
-        [.. (await database.ListPlayerCardsAsync([.. numbers.Select(number => number.Value)])).Select(CardOf)];
+        [.. (await database.ListPlayerCardsAsync(NumbersOf(numbers))).Select(CardOf)];
 
-    public async Task<IReadOnlyList<PlayerCard>> ListCardsAsync() => [.. (await database.ListPlayerCardsAsync(null)).Select(CardOf)];
+    public async Task<IReadOnlyList<PlayerCard>> ListRecentCardsAsync(IReadOnlyCollection<AccountNumber> excluded, int count) =>
+        [.. (await database.ListSuggestedPlayerCardsAsync(NumbersOf(excluded), null, count)).Select(CardOf)];
+
+    public async Task<IReadOnlyList<PlayerCard>> ListCardsNearRankAsync(int rankLevel, IReadOnlyCollection<AccountNumber> excluded, int count) =>
+        [.. (await database.ListSuggestedPlayerCardsAsync(NumbersOf(excluded), rankLevel, count)).Select(CardOf)];
+
+    public async Task<IReadOnlyList<FriendHelperSheet>> GetHelperSheetsAsync(IReadOnlyCollection<AccountNumber> numbers) =>
+        [.. (await database.ListFriendHelpersAsync(NumbersOf(numbers))).Select(HelperSheetOf)];
 
     public async Task<IReadOnlyList<RankingEntrant>> ListRankingEntrantsAsync(long masterEventId) =>
         [
@@ -49,6 +57,27 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
                 .OfType<RankingEntrant>(),
         ];
 
+    private static long[] NumbersOf(IReadOnlyCollection<AccountNumber> numbers) => [.. numbers.Select(number => number.Value)];
+
+    private static FriendHelperSheet HelperSheetOf(PlayerDataModel data) => new(
+        AccountNumber.From(data.Number),
+        ProfileOf(data),
+        RankOf(data),
+        RegionOf(data),
+        UnixTime.From(data.RegisteredAt),
+        StaminaBarsMapping.StaminaBarsOf(data),
+        PartyBookMapping.PartyBookOf(data),
+        RosterMapping.RosterOf(data),
+        ArmoryMapping.ArmoryOf(data),
+        MemoryGemCaseMapping.MemoryGemCaseOf(data));
+
+    private static PlayerProfile ProfileOf(PlayerDataModel data) =>
+        new(data.Name, data.Comment, (Gender)data.Gender, data.FavoriteMasterCharacterId) { TitleIds = data.TitleIds };
+
+    private static UserRank RankOf(PlayerDataModel data) => new(data.RankExp, Math.Max(1, data.RankLevel));
+
+    private static GameRegion RegionOf(PlayerDataModel data) => GameRegion.FromCode(data.Region) ?? GameRegion.Americas;
+
     private static PlayerCard CardOf(PlayerDataModel data)
     {
         var registeredAt = UnixTime.From(data.RegisteredAt);
@@ -56,7 +85,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         return new PlayerCard(
             AccountNumber.From(data.Number),
             data.Name,
-            new UserRank(data.RankExp, Math.Max(1, data.RankLevel)),
+            RankOf(data),
             data.FavoriteMasterCharacterId,
             PartyBookMapping.PartyBookOf(data).SelectedTitleId,
             registeredAt,
@@ -105,9 +134,9 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         Number = AccountNumber.From(data.Number),
         Version = data.Version,
         RegisteredAt = UnixTime.From(data.RegisteredAt),
-        Profile = new PlayerProfile(data.Name, data.Comment, (Gender)data.Gender, data.FavoriteMasterCharacterId) { TitleIds = data.TitleIds },
-        Region = GameRegion.FromCode(data.Region) ?? GameRegion.Americas,
-        Rank = new UserRank(data.RankExp, Math.Max(1, data.RankLevel)),
+        Profile = ProfileOf(data),
+        Region = RegionOf(data),
+        Rank = RankOf(data),
         TutorialLog = new TutorialLog(data.CompletedTutorialIds),
         Wallet = WalletMapping.WalletOf(data),
         Armory = ArmoryMapping.ArmoryOf(data),

@@ -16,6 +16,8 @@ public sealed class FriendList(AccountNumber owner, IEnumerable<Friendship> frie
 
     public IReadOnlyList<AccountNumber> FriendNumbers => [.. Friends.Select(friendship => friendship.OtherThan(Owner))];
 
+    public IReadOnlyList<AccountNumber> KnownNumbers => [Owner, .. _friendships.Select(friendship => friendship.OtherThan(Owner))];
+
     public bool Knows(AccountNumber number) => number == Owner || _friendships.Any(friendship => friendship.OtherThan(Owner) == number);
 
     public Friendship Apply(FriendList target, FriendLimits ownLimits, FriendLimits targetLimits, string id, DateTimeOffset now)
