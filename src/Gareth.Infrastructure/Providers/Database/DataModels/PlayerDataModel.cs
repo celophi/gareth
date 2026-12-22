@@ -54,6 +54,8 @@ internal sealed record PlayerDataModel
 
     public int Gems { get; init; }
 
+    public List<GemSpendDataModel> GemSpends { get; init; } = [];
+
     public List<ExchangeDataModel> Exchanges { get; init; } = [];
 
     public string? Region { get; init; }

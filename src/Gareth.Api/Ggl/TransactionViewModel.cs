@@ -1,0 +1,19 @@
+using System.Globalization;
+using Gareth.Domain.Inventories;
+
+namespace Gareth.Api.Ggl;
+
+public sealed record TransactionViewModel(
+    int TransactionType,
+    string Date,
+    string Reason,
+    long BalanceChangeCharge,
+    long BalanceChangeFree)
+{
+    public static TransactionViewModel From(GemSpend spend) => new(
+        1,
+        spend.SpentAt.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+        spend.Purpose,
+        0,
+        -spend.Amount);
+}

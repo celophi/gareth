@@ -22,7 +22,7 @@ public sealed partial class Player
         var priced = steps.FirstOrDefault(row => row.Step == step) is { } stepRow ? lottery.At(stepRow) : lottery;
 
         var items = SpendTicket(priced);
-        int? gems = priced.IsPaidWithGems ? _wallet.SpendGems(priced.GemCost, $"Lottery {lottery.MasterLotteryId}") : null;
+        int? gems = priced.IsPaidWithGems ? _wallet.SpendGems(priced.GemCost, $"Lottery {lottery.MasterLotteryId}", now) : null;
         var isTutorial = lottery.MasterLotteryId == TutorialLotteryId;
         var results = new List<LotteryDrawItem>();
         var grantedCharacters = new List<CharacterRecord>();

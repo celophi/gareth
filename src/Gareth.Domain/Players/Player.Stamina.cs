@@ -27,7 +27,7 @@ public sealed partial class Player
         if (recovery.UsesGems)
         {
             _wallet.SpendGems(
-                _staminaBars.GemPriceOfNextRefill(recovery.IsEvent, Rank.Level, Region, masterDataProvider, now), "A stamina refill");
+                _staminaBars.GemPriceOfNextRefill(recovery.IsEvent, Rank.Level, Region, masterDataProvider, now), "A stamina refill", now);
             _staminaBars.RefillWithGems(recovery.IsEvent, Rank.Level, Region, masterDataProvider, now);
         }
         else
