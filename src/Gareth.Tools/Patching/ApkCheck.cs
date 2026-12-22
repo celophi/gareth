@@ -38,7 +38,7 @@ public static class ApkCheck
 
         CheckLiterals(before, after, patches.LiteralsFor(settings), errors);
         CheckBootConfig(before, after, errors);
-        CheckManifest(before, after, patches.Manifest, errors);
+        CheckManifest(before, after, patches.ManifestFor(settings), errors);
         CheckSignature(patched, key, errors);
 
         return errors;
@@ -112,8 +112,18 @@ public static class ApkCheck
         }
     }
 
-    private static void CheckManifest(ZipReader before, ZipReader after, ManifestAttributePatch cleartext, List<string> errors)
+    private static void CheckManifest(ZipReader before, ZipReader after, ManifestAttributePatch? cleartext, List<string> errors)
     {
+        if (cleartext is null)
+        {
+            if (!before.Read(before.Entry(ClientPatches.ManifestEntry)).AsSpan().SequenceEqual(after.Read(after.Entry(ClientPatches.ManifestEntry))))
+            {
+                errors.Add($"{ClientPatches.ManifestEntry}: changed, but an https:// address needs no manifest patch.");
+            }
+
+            return;
+        }
+
         var original = AndroidBinaryXml.Parse(before.Read(before.Entry(ClientPatches.ManifestEntry))).Elements();
         var patched = AndroidBinaryXml.Parse(after.Read(after.Entry(ClientPatches.ManifestEntry))).Elements();
         var added = new BinaryXmlAttributeEntry(

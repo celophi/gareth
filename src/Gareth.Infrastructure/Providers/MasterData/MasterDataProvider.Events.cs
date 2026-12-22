@@ -22,6 +22,11 @@ internal sealed partial class MasterDataProvider
                     .OrderBy(reward => reward.HighestRank)
                     .ToList()),
         options.Directory);
+    private readonly Dictionary<long, RankingScoreMasterInfo> rankingScores = Load(
+        "MasterEventRankingScore.json",
+        stream => JsonSerializer.Deserialize<List<RankingScoreMasterInfo>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.MasterQuestChapterId),
+        options.Directory);
     private readonly Dictionary<long, EpisodePlayLimitMasterInfo> playLimits = Load(
         "MasterQuestEpisode.json",
         stream => JsonSerializer.Deserialize<List<PlayLimitRow>>(stream, SerializationOptions)!
@@ -47,6 +52,8 @@ internal sealed partial class MasterDataProvider
 
     public IReadOnlyList<RankingRewardMasterInfo> RankingRewardsOf(long masterEventId) =>
         rankingRewards.TryGetValue(masterEventId, out var rewards) ? rewards : [];
+
+    public RankingScoreMasterInfo? FindRankingScore(long masterQuestChapterId) => rankingScores.GetValueOrDefault(masterQuestChapterId);
 
     public EpisodePlayLimitMasterInfo? FindPlayLimit(long masterQuestEpisodeId) => playLimits.GetValueOrDefault(masterQuestEpisodeId);
 

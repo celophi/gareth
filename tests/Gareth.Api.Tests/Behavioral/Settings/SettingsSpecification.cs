@@ -1,7 +1,10 @@
+using Gareth.Api.Admin;
 using Gareth.Api.Cdn;
 using Gareth.Api.Ggl;
+using Gareth.Api.Limits;
 using Gareth.Api.Maintenance;
 using Gareth.Api.Protocol;
+using Gareth.Api.Proxies;
 using Gareth.Api.Quests;
 using Gareth.Domain.Calendars;
 using Gareth.Domain.Providers;
@@ -25,6 +28,9 @@ public sealed class SettingsSpecification
     [InlineData("the server hash is empty", "Game:ServerHash", "")]
     [InlineData("the catalog hash is not a hash", "Game:CatalogHash", "not-a-catalog-hash")]
     [InlineData("the app id is empty", "Ggl:AppId", "")]
+    [InlineData("a trusted proxy network is not a network", "Proxy:TrustedNetworks", "172.16.0.0/12, the-proxy")]
+    [InlineData("the request limit is below 0", "Limits:RequestsPerMinute", "-1")]
+    [InlineData("the new account limit is below 0", "Limits:NewAccountsPerHour", "-1")]
     public void Test1(string _, string setting, string value)
     {
         Given("the setting has a value it can't use");
@@ -106,6 +112,13 @@ public sealed class SettingsSpecification
         {
             ChargeStamina = true,
         });
+        services.GetRequiredService<IOptions<LimitsOptions>>().Value.Should().Be(new LimitsOptions
+        {
+            NewAccountsPerHour = 10,
+            RequestsPerMinute = 600,
+        });
+        services.GetRequiredService<IOptions<ProxyOptions>>().Value.Networks().Should().BeEmpty();
+        services.GetRequiredService<IOptions<AdminOptions>>().Value.Port.Should().BeNull();
         services.GetRequiredService<IServerCalendarProvider>().Calendar.Should().Be(ServerCalendar.Today);
     }
 

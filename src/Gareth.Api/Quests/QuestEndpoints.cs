@@ -82,8 +82,10 @@ public static class QuestEndpoints
         GameRequest<QuestFinishRequestViewModel> request,
         HttpRequest httpRequest,
         IPlayerService playerService,
-        IRankingService rankingService)
+        IRankingService rankingService,
+        ILoggerFactory loggerFactory)
     {
+        var sentScore = request.Payload.RankingScoreDetail?.ToRankingScore();
         var outcome = await playerService.FinishQuestAsync(
             httpRequest.PlayerId(),
             new QuestPlay(
@@ -105,8 +107,18 @@ public static class QuestEndpoints
                 (request.Payload.Enemies ?? []).Sum(enemy => enemy?.Damage ?? 0),
                 request.Payload.QuestStage ?? 0)
             {
-                RankingScore = request.Payload.RankingScoreDetail?.ToRankingScore(),
+                RankingScore = sentScore,
             });
+        if (sentScore is not null && outcome.Ranking is { } ranking && ranking.Run.Score != sentScore)
+        {
+            loggerFactory.CreateLogger(typeof(QuestEndpoints)).LogWarning(
+                "Player {PlayerId} sent a ranked score the game data does not allow on chapter {ChapterId}: {SentScore}, kept as {KeptScore}",
+                httpRequest.PlayerId().Value,
+                request.Payload.MasterQuestChapterId,
+                sentScore,
+                ranking.Run.Score);
+        }
+
         var standing = await rankingService.StandingAfterAsync(outcome.UserId, outcome.RankingEntrant, outcome.Ranking);
 
         return new GameResult(new QuestFinishResponseViewModel

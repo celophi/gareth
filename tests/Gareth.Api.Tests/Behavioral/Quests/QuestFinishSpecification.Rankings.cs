@@ -40,6 +40,28 @@ public partial class QuestFinishSpecification
         saved.Best.ClearTime.Should().Be(4200);
     }
 
+    [Fact(DisplayName = "Quest finish should keep a ranked score only as high as the game data allows when the client sends more")]
+    public async Task Test60()
+    {
+        Given("a ranked event whose chapter gives at most 2,000 for a clear and 20,000 for time, and a score claiming far more");
+        SetUpRankingEvent();
+        _masterDataProviderMock
+            .Setup(a => a.FindRankingScore(ChapterId))
+            .Returns(new RankingScoreMasterInfo(ChapterId, 2000, 20000, 120, 10000, 10000));
+        _request.RankingScoreDetail = JsonNode.Parse(
+            """{"totalScore":99999999,"scorePoint":18000,"clearBonusPoint":500000,"timeBonusPoint":900000,"enemyTotalDamage":90000,"characterTotalDamage":0}""");
+
+        When("I finish it");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the score cut to its parts' limits, sent and saved");
+        var score = (await response.ReadGameJsonAsync()).GetProperty("ranking").GetProperty("rankingScore");
+        score.GetProperty("totalScore").GetInt32().Should().Be(40000);
+        score.GetProperty("clearBonusPoint").GetInt32().Should().Be(2000);
+        score.GetProperty("timeBonusPoint").GetInt32().Should().Be(20000);
+        Saved().Rankings.Should().ContainSingle().Which.Best!.TotalScore.Should().Be(40000);
+    }
+
     [Fact(DisplayName = "Quest finish should send an empty ranking when a ranked quest is finished without a score")]
     public async Task Test53()
     {

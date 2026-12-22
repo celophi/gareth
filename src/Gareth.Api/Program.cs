@@ -9,6 +9,7 @@ using Gareth.Api.Ggl;
 using Gareth.Api.Migrations;
 using Gareth.Api.Home;
 using Gareth.Api.Items;
+using Gareth.Api.Limits;
 using Gareth.Api.LoginBonuses;
 using Gareth.Api.Lotteries;
 using Gareth.Api.Gifts;
@@ -19,6 +20,7 @@ using Gareth.Api.MemoryGems;
 using Gareth.Api.Missions;
 using Gareth.Api.Parties;
 using Gareth.Api.Protocol;
+using Gareth.Api.Proxies;
 using Gareth.Api.Quests;
 using Gareth.Api.Rankings;
 using Gareth.Api.Titles;
@@ -28,6 +30,7 @@ using Gareth.Api.Web;
 using Gareth.Application;
 using Gareth.Infrastructure;
 using Gareth.Infrastructure.Settings;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +39,10 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<PlayerTurns>();
 builder.Services.AddSingleton<GameJsonSerializer>();
 builder.Services.AddScoped<RequestCalendar>();
+
+builder.Services.AddSingleton<IConfigureOptions<ForwardedHeadersOptions>, ConfigureForwardedHeaders>();
+
+builder.Services.AddRequestLimits();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GameExceptionHandler>();
@@ -47,6 +54,8 @@ builder.Services
     .AddSettings<GglOptions, GglOptionsValidator>(GglOptions.Section)
     .AddSettings<MaintenanceOptions, MaintenanceOptionsValidator>(MaintenanceOptions.Section)
     .AddSettings<AdminOptions>(AdminOptions.Section)
+    .AddSettings<ProxyOptions, ProxyOptionsValidator>(ProxyOptions.Section)
+    .AddSettings<LimitsOptions, LimitsOptionsValidator>(LimitsOptions.Section)
     .AddSettings<GameplayOptions>(GameplayOptions.Section)
     .AddSettings<CdnOptions, CdnOptionsValidator>(CdnOptions.Section);
 
@@ -56,10 +65,12 @@ builder.Services
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseMiddleware<PathNormalizationMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseMiddleware<GameSignatureMiddleware>();
 app.UseMiddleware<PlayerTurnMiddleware>();
 

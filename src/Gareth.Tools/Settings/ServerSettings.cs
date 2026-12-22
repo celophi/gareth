@@ -12,6 +12,13 @@ public sealed class ServerSettings
     public const string Data = "GARETH_DATA";
     public const string Apk = "GARETH_APK";
     public const string DashboardPort = "GARETH_DASHBOARD_PORT";
+    public const string AdminPort = "GARETH_ADMIN_PORT";
+    public const string Proxy = "GARETH_PROXY";
+    public const string Domain = "GARETH_DOMAIN";
+    public const string BindAddress = "GARETH_BIND_ADDRESS";
+    public const string TrustedProxies = "GARETH_TRUSTED_PROXIES";
+    public const string ComposeProfiles = "COMPOSE_PROFILES";
+    public const string DatabasePassword = "GARETH_DATABASE_PASSWORD";
 
     private readonly IFileSystemProvider _files;
     private readonly string _path;
@@ -47,6 +54,8 @@ public sealed class ServerSettings
             }
         }
     }
+
+    public void Remove(string name) => _lines.RemoveAll(line => IsFor(line, name));
 
     public static async Task<ServerSettings> LoadAsync(IFileSystemProvider files, string path, CancellationToken cancellationToken)
     {

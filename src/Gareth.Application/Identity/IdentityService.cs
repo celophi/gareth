@@ -48,7 +48,7 @@ internal class IdentityService(
             throw new GameException(GameErrorType.RequestExpired);
         }
 
-        return receivedRequestProvider.TryAdd(signature.ContentHash(), now, sent + ClockTolerance)
+        return await receivedRequestProvider.TryAddAsync(signature.ContentHash(), sent + ClockTolerance)
             ? account
             : throw new GameException(GameErrorType.RequestRepeated);
     }

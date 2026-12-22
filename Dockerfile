@@ -1,5 +1,5 @@
 # Two images, built from the same source:
-#   docker build --target server .      the game server, port 8900
+#   docker build --target server .      the game server: port 8900 for games, 8901 for the admin API
 #   docker build --target dashboard .   the operator dashboard, port 5107
 #
 # Neither holds any of the game's files. The server reads those from a folder you mount at /data.
@@ -24,11 +24,12 @@ COPY --from=build /app/dashboard .
 ENTRYPOINT ["dotnet", "Gareth.dll"]
 
 FROM runtime AS server
-ENV ASPNETCORE_HTTP_PORTS=8900 \
+ENV ASPNETCORE_HTTP_PORTS="8900;8901" \
+    Admin__Port=8901 \
     Signing__PrivateKeyPath=/data/keys/response-signing.pem \
     MasterData__Directory=/data/master \
     Cdn__Directory=/data/cdn \
     Cdn__ApkPackDirectory=/data/assetpacks
-EXPOSE 8900
+EXPOSE 8900 8901
 COPY --from=build /app/server .
 ENTRYPOINT ["dotnet", "Gareth.Api.dll"]

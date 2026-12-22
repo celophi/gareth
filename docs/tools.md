@@ -12,6 +12,7 @@ program is named `gareth-tools`.
 | [`start`](#start) | Builds the server's data if needed, and starts the server |
 | [`patch`](#patch) | Makes a copy of the game that connects to your server |
 | [`deploy`](#deploy) | Installs it on the phone connected to this computer |
+| [`dump`](#dump), [`restore`](#restore) | Back up the players to a file, and put them back |
 | [`verify`](#verify) | Checks your APK and device data backup |
 | [`keygen`](#keygen), [`prepare`](#prepare) | The parts of `start` that make the key and the data, for running them on their own |
 
@@ -26,6 +27,7 @@ repository's folder, and git ignores `data/` and `.env`:
 | `data/server/cdn/` | The asset bundles the server hosts in place of the game's CDN |
 | `data/server/assetpacks/` | The asset packs inside the APK, which the CDN also serves |
 | `data/client/` | The key you sign the client with, and the patched APK |
+| `backups/` | The players `dump` saves |
 | `.env` | What `start` remembers, and the [settings Docker uses](configuration.md) |
 
 ## The originals
@@ -79,7 +81,14 @@ starts the server, the dashboard and the database with Docker. In a clone it bui
 In a release it downloads them. Then it waits for the server to answer, and warns you if the address for phones does
 not.
 
-It remembers the address, the APK and the port, so `start` without options starts the same server again. Name an APK or
+The first time, it also makes a password for the database, and adds it to a database from an older version of Gareth.
+
+With an `https://` address, it runs a proxy that answers on ports 80 and 443 and gets a certificate for the address's
+name, and the server's own port only answers on this computer.
+[Hosting on a domain](getting-started.md#hosting-on-a-domain) explains what that needs. Going back to an `http://`
+address stops the proxy.
+
+It remembers the address, the APK, the port and the proxy, so `start` without options starts the same server again. Name an APK or
 a backup again to rebuild the data. Lines you add to `.env` yourself are kept.
 
 A newer version of Gareth can need master data tables, or columns of a table, that an older one did not build. `start`
@@ -89,10 +98,11 @@ not the device data backup.
 
 | Option | Default | |
 | --- | --- | --- |
-| `--address` | the last one | The address phones reach the server at: `http://` or `https://`, a host and an optional port, no path. At most 34 characters. Needed the first time |
+| `--address` | the last one | The address phones reach the server at: `http://` or `https://`, a host and an optional port, no path. At most 34 characters. Needed the first time. An `https://` address takes no port unless you add `--own-proxy` |
 | `--apk` | the last one, or the one in `data/originals` | Your APK |
 | `--device-data` | the one in `data/originals` | Your device data backup |
-| `--port` | the port in an `http://` address, or 8900 | The port the server uses on this computer. Set it when a router or proxy passes another port on to it |
+| `--port` | the port in an `http://` address, or else the last one, or 8900 | The port the server uses on this computer. Set it when a router or proxy passes another port on to it |
+| `--own-proxy` | the last choice, or no | Your own proxy or tunnel answers the address and passes requests to this computer's port, keeping their `Host` header and path, so Gareth runs no proxy. `--own-proxy false` goes back to Gareth's |
 | `--game-date` | the date the server keeps | The date the game shows, such as `2022-05-22`, to play an event of that time again. See [old events](#old-events) |
 | `--settings` | `.env` | The settings file. `compose.yaml` and `data` must be in the same folder |
 
@@ -143,6 +153,32 @@ server. That lasts until you unplug the phone.
 | `--replace` | | Uninstall the game that is on the phone first |
 | `--settings` | `.env` | The settings file, which has the server's address |
 
+## `dump`
+
+Saves every player in the running server's database to one compressed file, without stopping the server. By default
+the file is in `backups/`, named for the time, such as `backups/gareth-20261222-164727.archive.gz`. Copy it to another
+computer: it is the only way back if this one fails.
+
+| Option | Default | |
+| --- | --- | --- |
+| `--output` | `backups/gareth-<time>.archive.gz` | Where to save the file |
+| `--settings` | `.env` | The settings file |
+
+## `restore`
+
+Replaces every player in the running server's database with the ones in a file `dump` made. It first saves the players
+it replaces, as `backups/gareth-before-restore-<time>.archive.gz`, then stops the server, restores the file, and starts
+the server again. Without `--yes`, it only says what it would do.
+
+```sh
+./gareth restore backups/gareth-20261222-164727.archive.gz --yes
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `--yes` | no | Replace the players. Without it, `restore` changes nothing |
+| `--settings` | `.env` | The settings file |
+
 ## `verify`
 
 Checks that your APK is the one Gareth is built for and that the backup has every asset the game needs. An asset is
@@ -186,7 +222,8 @@ you. Otherwise, put it in `.env` as `GARETH_CATALOG_HASH`.
 
 Builds the client for your server from the original APK. It points the game's server, CDN,
 maintenance and GGL addresses at `--server`, swaps in the public half of your response key, turns off the
-end-of-service checks and the GGL library's response signature check, and allows plain HTTP. It also
+end-of-service checks and the GGL library's response signature check. For an `http://` address it also allows plain
+HTTP, which Android otherwise refuses; an `https://` address needs no change there. It also
 changes Unity's `buildDate`: Unity keeps an extracted copy of the addresses and only extracts it again when
 that date changes, so without it a phone that updates from an earlier build would keep the old address.
 It then signs the APK, checks that it differs from the original only where a patch says it should, and writes

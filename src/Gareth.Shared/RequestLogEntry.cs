@@ -7,4 +7,5 @@ public sealed record RequestLogEntry(
     int StatusCode,
     double DurationMilliseconds,
     string? PlayerId,
-    string? Body = null);
+    string? Body = null,
+    string? ClientAddress = null);

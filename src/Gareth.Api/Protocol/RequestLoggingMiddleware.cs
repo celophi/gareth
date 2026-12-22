@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Gareth.Api.Proxies;
 using Gareth.Application.Operations;
 using Gareth.Domain.Operations;
 
@@ -11,6 +12,8 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, ILogger<Reque
     private const int MaxBodyLength = 600;
 
     private const string RedactedBody = "(not recorded: GGL request)";
+
+    private const string UnreadableBody = "(not recorded: the body did not arrive whole)";
 
     public async Task InvokeAsync(HttpContext context, IRequestLogService requestLogService, TimeProvider timeProvider)
     {
@@ -62,7 +65,8 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, ILogger<Reque
                 context.Response.StatusCode,
                 Stopwatch.GetElapsedTime(started),
                 context.Request.Headers[GameHeaders.PlayerId].FirstOrDefault(),
-                body);
+                body,
+                ClientAddress.Of(context.Connection));
 
             logger.LogInformation(
                 "{Method} {Path} -> {StatusCode} ({PlayerId}) {Body}",
@@ -92,14 +96,21 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, ILogger<Reque
             return null;
         }
 
-        request.Body.Position = 0;
         using var buffer = new MemoryStream();
-        var chunk = new byte[16 * 1024];
-        int read;
-        while (buffer.Length < MaxCapturedBytes
-            && (read = await request.Body.ReadAsync(chunk.AsMemory(0, (int)Math.Min(chunk.Length, MaxCapturedBytes - buffer.Length)))) > 0)
+        try
         {
-            buffer.Write(chunk, 0, read);
+            request.Body.Position = 0;
+            var chunk = new byte[16 * 1024];
+            int read;
+            while (buffer.Length < MaxCapturedBytes
+                && (read = await request.Body.ReadAsync(chunk.AsMemory(0, (int)Math.Min(chunk.Length, MaxCapturedBytes - buffer.Length)))) > 0)
+            {
+                buffer.Write(chunk, 0, read);
+            }
+        }
+        catch (BadHttpRequestException)
+        {
+            return UnreadableBody;
         }
 
         if (buffer.Length == 0)

@@ -91,7 +91,7 @@ public sealed partial class Player
         var run = new RankingRun(
             chapter.MasterQuestEpisodeId,
             chapter.MasterQuestChapterId,
-            score with { TotalScore = Math.Max(score.TotalScore, 0) },
+            score.BoundedBy(masterDataProvider.FindRankingScore(chapter.MasterQuestChapterId)),
             play.ClearTime,
             [.. party.Select(slot => new RankingSlot(
                 UnitOf(slot.MainCharacterId),

@@ -14,6 +14,7 @@ internal class RequestLogRepository(IRequestLogProvider requestLog) : IRequestLo
         Duration = record.Duration,
         PlayerId = record.PlayerId,
         Body = record.Body,
+        ClientAddress = record.ClientAddress,
     });
 
     public async Task<IReadOnlyList<RequestRecord>> ListRecentAsync(int count) =>
@@ -24,5 +25,6 @@ internal class RequestLogRepository(IRequestLogProvider requestLog) : IRequestLo
             entry.StatusCode,
             entry.Duration,
             entry.PlayerId,
-            entry.Body))];
+            entry.Body,
+            entry.ClientAddress))];
 }

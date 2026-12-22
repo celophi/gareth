@@ -18,7 +18,9 @@ public static class AdminEndpoints
 
     public static IEndpointRouteBuilder MapAdminEndpoints(this IEndpointRouteBuilder app)
     {
-        var admin = app.MapGroup("/admin").WithTags("Admin").AddEndpointFilter<AdminKeyEndpointFilter>();
+        var admin = app.MapGroup("/admin").WithTags("Admin")
+            .AddEndpointFilter<AdminPortEndpointFilter>()
+            .AddEndpointFilter<AdminKeyEndpointFilter>();
 
         admin.MapGet("/status", GetStatusAsync).WithName("AdminStatus");
         admin.MapGet("/accounts", ListAccountsAsync).WithName("AdminAccounts");
@@ -63,7 +65,8 @@ public static class AdminEndpoints
                 record.StatusCode,
                 Math.Round(record.Duration.TotalMilliseconds, 1),
                 record.PlayerId,
-                record.Body))
+                record.Body,
+                record.ClientAddress))
             .ToList());
 
     private static async Task<IResult> ImportAccountAsync(

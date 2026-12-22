@@ -7,4 +7,5 @@ public sealed record RequestRecord(
     int StatusCode,
     TimeSpan Duration,
     string? PlayerId,
-    string? Body = null);
+    string? Body = null,
+    string? ClientAddress = null);

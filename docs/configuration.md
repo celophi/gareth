@@ -10,10 +10,19 @@ the ones marked with a star. After you change one yourself, run `start` again.
 | `GARETH_ADMIN_KEY` * | a random key | The key the dashboard reads the server with. Without it the server refuses the dashboard |
 | `GARETH_CATALOG_HASH` * | the hash `prepare` prints for 1.13.1 | The asset catalog clients load |
 | `GARETH_APK` * | none | The original APK, if you named one |
+| `GARETH_DATABASE_PASSWORD` * | a random password | The password the server signs in to MongoDB with. Without it, MongoDB has no password. Once the database has one, keep this line: it can't be read back |
+| `GARETH_DOMAIN` * | none | With an `https://` address, the domain Gareth's own proxy gets a certificate for |
+| `COMPOSE_PROFILES` * | none | `https` runs Gareth's own proxy |
+| `GARETH_PROXY` * | none | `own` when your own proxy or tunnel answers the address. `start --own-proxy` sets it |
+| `GARETH_BIND_ADDRESS` * | every address | Where the server's port listens. Behind a proxy, `127.0.0.1`, so only the proxy reaches it |
+| `GARETH_TRUSTED_PROXIES` * | none | The networks whose `X-Forwarded-For` and `X-Forwarded-Proto` headers the server believes. Behind a proxy, the private networks |
 | `GARETH_DATA` | `./data/server` | The server's data folder, which also holds its key |
 | `GARETH_VERSION` | the release the file came with | The release to run |
 | `GARETH_DASHBOARD_PORT` | `5107` | The dashboard's port. Only this computer can reach it |
 | `GARETH_DATABASE_PORT` | `27017` | MongoDB's port. Only this computer can reach it |
+| `GARETH_ADMIN_PORT` | `8901` | The admin API's port, for `start` and the dashboard. Only this computer can reach it |
+| `GARETH_REQUESTS_PER_MINUTE` | `600` | How many game requests one address can make a minute. `0` turns the limit off |
+| `GARETH_NEW_ACCOUNTS_PER_HOUR` | `10` | How many accounts one address can make an hour. `0` turns the limit off |
 | `GARETH_CHARGE_STAMINA` | `true` | Whether quests cost stamina. Set it to `false` to let players play without waiting for stamina |
 
 The compose file passes them on as the settings below. To change another setting, add it to the service's
@@ -32,6 +41,9 @@ The compose file passes them on as the settings below. To change another setting
 | `Ggl:PlaceholderKeyword` | Api | The one word in the name filter list the game downloads, chosen so it never matches a real name. With an empty list the game refuses every name |
 | `Gameplay:ChargeStamina` | Api | Whether quests cost stamina (default `true`). With `false` the bar still shows, but nothing is taken from it |
 | `Admin:ApiKey` | Api | Key the admin endpoints require in `X-Admin-Key`. Empty refuses every admin call |
+| `Admin:Port` | Api | When set, the admin endpoints answer only on this port, and every other port says they don't exist. The Docker image sets `8901` and listens on both ports |
+| `Proxy:TrustedNetworks` | Api | Networks such as `172.16.0.0/12,10.0.0.0/8`, separated by commas or spaces, whose forwarded headers the server believes. Empty believes none, and the server sees the proxy's address as the client's |
+| `Limits:RequestsPerMinute`, `Limits:NewAccountsPerHour` | Api | The two limits above, counted for each client address (defaults `600` and `10`; `0` turns one off). A request over a limit gets `503` with a `Retry-After` header, which the game shows as "[S2-599]" before going back to the title screen, and the server's log says which address it was. Asset downloads are not limited |
 | `Api:BaseUrl`, `Api:AdminKey` | Dashboard | Where the API is, and the admin key to send |
 
 If a setting is missing or can't be used, such as an empty `Signing:PrivateKeyPath` or a `Game:CatalogHash` that isn't
@@ -45,12 +57,27 @@ The defaults are in each project's `appsettings.json`. When you run from source,
 
 ## Before you let others in
 
-- **The admin API** (`/admin`) is on the same port as the game. Use a long random key.
-- **The dashboard has no sign-in.** The compose file lets only the computer it runs on reach it. Keep it that way, or
-  put a proxy that asks for a password in front of it.
-- **MongoDB has no password** in the compose file, and only that computer can reach it.
-- **HTTPS:** put a reverse proxy with a certificate from a public authority in front of port 8900, and
-  run `start --address https://<host>`, then `patch` and `deploy`. The whole address can be at most 34 characters.
-  The proxy has to pass the `Host` header and the path on exactly as the phone sent them, including the repeated slashes
-  in the path. Phones sign both when they sign in, so the server refuses them if the proxy changes either. Nobody has
-  tried this yet.
+[Hosting on a domain](getting-started.md#hosting-on-a-domain) sets most of this up for you. What each part does:
+
+- **HTTPS.** With an `https://` address, `start` runs a proxy, [Caddy](https://caddyserver.com), that gets a
+  certificate from Let's Encrypt and renews it. The proxy passes the path and the `Host` header on exactly as the phone
+  sent them, including the repeated slashes in the path: phones sign both when they sign in, so the server refuses them
+  if a proxy changes either. If you use your own proxy or tunnel, it has to do the same.
+- **The admin API** is on its own port, which only this computer can reach, and needs the key in `.env`. The proxy
+  also refuses `/admin` and `/openapi`, so neither can be reached from outside even if a port is forwarded by mistake.
+- **The dashboard has no sign-in.** The compose file lets only the computer it runs on reach it, and the proxy never
+  passes it on. Keep it that way. To look at it from another computer, use an SSH tunnel, such as
+  `ssh -L 5107:localhost:5107 you@your-server`, and open `http://localhost:5107`.
+- **MongoDB has a password**, which `start` makes, and only this computer can reach it. A database from before v0.10.0
+  gets the password the first time `start` runs, and keeps its players. If MongoDB runs on another computer, put
+  `tls=true` and the password in `ConnectionStrings__Gareth`, and let only the server's address reach it.
+- **Backups.** [`dump`](tools.md#dump) copies the database to a file while the server runs, and
+  [`restore`](tools.md#restore) puts one back.
+- **Replays.** The server remembers every signed request it accepts, in MongoDB, until it would be too old to accept
+  anyway, and refuses the same request sent again, even after a restart.
+- **Limits.** Each address can make 600 game requests a minute and 10 accounts an hour. A phone that plays normally
+  stays well under both. Players on one home network share an address, so raise them for a group that plays together.
+- **Cheating.** The phone works out quest results itself, and the server can only check them against the game's own
+  data. It keeps a ranked event score within what the quest's rules allow, and logs a warning when it lowers one, but
+  it can't tell a lucky player from one who changed the damage they report. Only let in people you trust.
+- **Nobody has reviewed Gareth's security.**

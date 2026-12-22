@@ -22,6 +22,8 @@ public static class GarethToolsCommand
             StartCommand.Create(files, knownApks, dataSources, processes, web, timeProvider),
             PatchCommand.Create(files, knownApks, patchSets, timeProvider),
             DeployCommand.Create(files, processes),
+            DumpCommand.Create(files, processes, timeProvider),
+            RestoreCommand.Create(files, processes, timeProvider),
             VerifyCommand.Create(files, knownApks, dataSources),
             KeygenCommand.Create(files),
             PrepareCommand.Create(files, knownApks, dataSources),

@@ -10,6 +10,8 @@ public partial interface IMasterDataProvider
 
     IReadOnlyList<RankingRewardMasterInfo> RankingRewardsOf(long masterEventId);
 
+    RankingScoreMasterInfo? FindRankingScore(long masterQuestChapterId);
+
     EpisodePlayLimitMasterInfo? FindPlayLimit(long masterQuestEpisodeId);
 
     IReadOnlyList<EventScheduleMasterInfo> EventSchedule();

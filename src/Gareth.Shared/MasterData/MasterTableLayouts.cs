@@ -749,6 +749,8 @@ public static class MasterTableLayouts
             new("ClearBonus", WholeNumber, 4),
             new("TimeBonus", WholeNumber, 5),
             new("MaxTime", WholeNumber, 6),
+            new("EnemyDamageRatio", WholeNumber, 7),
+            new("PlayerDamageRatio", WholeNumber, 8),
         ]),
         new("MasterEventRankingReward",
         [

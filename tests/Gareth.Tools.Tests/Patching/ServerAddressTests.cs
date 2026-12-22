@@ -24,6 +24,7 @@ public class ServerAddressTests
     [InlineData("has a path", "http://example.net/game", "must be only a scheme, a host and a port")]
     [InlineData("has a query", "http://example.net/?a=1", "must be only a scheme, a host and a port")]
     [InlineData("is longer than 34 characters", "http://abcdefghijklmnopq.example:81", "It must fit in the shortest address it replaces: 34 characters.")]
+    [InlineData("is an https address with a host name over 26 characters", "https://abcdefghijklmnopq.example.net", "With https:// and no port, that leaves 26 for the host name.")]
     public void Test2(string _, string value, string expectedMessage)
     {
         When("I parse the address");
@@ -31,5 +32,18 @@ public class ServerAddressTests
 
         Then("I expect an error that says why");
         parse.Should().Throw<OperatorException>().Which.Message.Should().Contain(expectedMessage);
+    }
+
+    [Theory(DisplayName = "Server address should say whether it is https when it is ")]
+    [InlineData("an http address", "http://203.0.113.7:8899", false)]
+    [InlineData("an https address", "https://play.example.net", true)]
+    [InlineData("an https address in capitals", "HTTPS://play.example.net", true)]
+    public void Test3(string _, string value, bool expected)
+    {
+        When("I parse the address");
+        var address = ServerAddress.Parse(value);
+
+        Then("I expect it to say whether it is https");
+        address.IsHttps.Should().Be(expected);
     }
 }

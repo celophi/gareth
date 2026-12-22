@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Gareth.Shared;
+using Gareth.Tools.Database;
 using Gareth.Tools.Originals;
 using Gareth.Tools.Patching;
 using Gareth.Tools.Preparing;
@@ -15,6 +16,7 @@ public static class StartCommand
 {
     internal const int DefaultPort = 8900;
     internal const int DefaultDashboardPort = 5107;
+    internal const int DefaultAdminPort = 8901;
     private const int AdminKeyLength = 48;
     private const int MaxShiftWeeks = 5200;
     private const int DaysInWeek = 7;
@@ -23,6 +25,7 @@ public static class StartCommand
 
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(90);
     private static readonly TimeSpan AddressTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan CertificateTimeout = TimeSpan.FromSeconds(60);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public static Command Create(
@@ -35,7 +38,8 @@ public static class StartCommand
     {
         var addressOption = new Option<string?>("--address")
         {
-            Description = "The address phones reach this server at, such as http://203.0.113.7:8900. Remembered, so it is only needed once.",
+            Description = "The address phones reach this server at, such as http://203.0.113.7:8900, or https://play.example.net for a domain. "
+                + "With https://, Gareth's own proxy gets the domain a certificate: ports 80 and 443 must reach this computer. Remembered, so it is only needed once.",
         };
         var apkOption = new Option<string?>("--apk")
         {
@@ -47,12 +51,18 @@ public static class StartCommand
         };
         var portOption = new Option<int?>("--port")
         {
-            Description = $"The port the server uses on this computer. By default, the one in an http:// address, or {DefaultPort}.",
+            Description = $"The port the server uses on this computer. By default, the one in an http:// address, or else the last one, or {DefaultPort}.",
         };
         var gameDateOption = new Option<string?>("--game-date")
         {
             Description = "The date the game shows, such as 2022-06-12, to play an event of that time again. Rounded to a whole number of weeks back, "
                 + "so the weekday stays right. The server keeps it; give today to go back to the real date. The dashboard can change it too.",
+        };
+        var ownProxyOption = new Option<bool?>("--own-proxy")
+        {
+            Description = "Your own proxy or tunnel answers the address and passes requests to this computer's port, so Gareth runs none. "
+                + "Remembered; --own-proxy false goes back to Gareth's.",
+            Arity = ArgumentArity.ZeroOrOne,
         };
         var settingsOption = SettingsOption.Create();
 
@@ -63,6 +73,7 @@ public static class StartCommand
             deviceDataOption,
             portOption,
             gameDateOption,
+            ownProxyOption,
             settingsOption,
         };
 
@@ -81,10 +92,14 @@ public static class StartCommand
                 parseResult.GetValue(deviceDataOption),
                 parseResult.GetValue(portOption),
                 parseResult.GetValue(gameDateOption),
+                OwnProxy(parseResult, ownProxyOption),
                 cancellationToken));
 
         return command;
     }
+
+    private static bool? OwnProxy(ParseResult parseResult, Option<bool?> ownProxyOption) =>
+        parseResult.GetResult(ownProxyOption) is { } given ? given.Tokens.Count == 0 || parseResult.GetValue(ownProxyOption) == true : null;
 
     private sealed class StartRun(
         IFileSystemProvider files,
@@ -96,11 +111,13 @@ public static class StartCommand
         TextWriter output,
         string settingsPath)
     {
+        private const int DatabasePasswordLength = 32;
+
         private readonly ServerFolder _server = ServerFolder.Of(settingsPath);
         private readonly string _folder = ServerFolder.Of(settingsPath).Root;
 
         public async Task<int> RunAsync(
-            string? address, string? apk, string? deviceData, int? port, string? gameDate, CancellationToken cancellationToken)
+            string? address, string? apk, string? deviceData, int? port, string? gameDate, bool? ownProxy, CancellationToken cancellationToken)
         {
             return await new OperatorRun(output) { DescribeMissing = _ => MissingDocker }.RunAsync(async () =>
             {
@@ -114,7 +131,9 @@ public static class StartCommand
                 var settings = await ServerSettings.LoadAsync(files, settingsPath, cancellationToken);
                 var server = ServerAddress.Parse(address ?? settings[ServerSettings.Address] ?? throw new OperatorException(
                     "Say where phones will reach this server with --address: http://192.168.1.20:8900 for your own network, or http://203.0.113.7:8900 for the internet, with your own address."));
-                var localPort = PortFor(server, port, address is null ? settings[ServerSettings.Port] : null);
+                var localPort = PortFor(server, port, address is null || server.IsHttps ? settings[ServerSettings.Port] : null);
+                var proxy = ServerProxy.For(server, ownProxy, settings);
+                var wasBundled = ServerProxy.WasBundled(settings);
                 CheckGameDate(gameDate);
                 var dataFolder = _server.ServerData(settings);
 
@@ -127,9 +146,16 @@ public static class StartCommand
                 settings[ServerSettings.Port] = localPort.ToString(CultureInfo.InvariantCulture);
                 settings[ServerSettings.CatalogHash] = catalogHash;
                 settings[ServerSettings.AdminKey] ??= RandomNumberGenerator.GetHexString(AdminKeyLength, lowercase: true);
+                settings[ServerSettings.DatabasePassword] ??= RandomNumberGenerator.GetHexString(DatabasePasswordLength, lowercase: true);
+                proxy.WriteTo(settings);
                 await settings.SaveAsync(cancellationToken);
 
-                return await StartAsync(compose, server, localPort, settings, gameDate, cancellationToken);
+                if (wasBundled && proxy.Kind != ProxyKind.Bundled && !await StopBundledProxyAsync(compose, cancellationToken))
+                {
+                    return ExitCodes.Failed;
+                }
+
+                return await StartAsync(compose, server, proxy, localPort, settings, gameDate, cancellationToken);
             });
         }
 
@@ -235,14 +261,33 @@ public static class StartCommand
         private async Task<string> ReadMarkerAsync(string marker, CancellationToken cancellationToken) =>
             (await files.ReadAllTextAsync(marker, cancellationToken)).Trim();
 
+        private string[] ComposeArguments(string compose) => ["compose", "--project-directory", _folder, "--file", compose];
+
+        private async Task<bool> StopBundledProxyAsync(string compose, CancellationToken cancellationToken)
+        {
+            await output.WriteLineAsync("Stopping Gareth's proxy, which this address does not use.");
+            var result = await processes.RunAsync(
+                "docker", [.. ComposeArguments(compose), "--profile", ServerProxy.BundledProfile, "rm", "--stop", "--force", "proxy"], output, cancellationToken);
+            if (!result.Succeeded)
+            {
+                await output.WriteLineAsync("Docker could not stop the proxy. Its own message is above.");
+            }
+
+            return result.Succeeded;
+        }
+
         private async Task<int> StartAsync(
-            string compose, ServerAddress server, int port, ServerSettings settings, string? gameDate, CancellationToken cancellationToken)
+            string compose, ServerAddress server, ServerProxy proxy, int port, ServerSettings settings, string? gameDate, CancellationToken cancellationToken)
         {
             var isFromSource = files.FileExists(Path.Combine(_folder, "Dockerfile"));
             await output.WriteLineAsync(isFromSource
                 ? "Building and starting the server. The first time takes a few minutes."
                 : "Downloading and starting the server. The first time takes a few minutes.");
-            string[] arguments = ["compose", "--project-directory", _folder, "--file", compose, "up", "--detach"];
+            var database = new ServerDatabase(processes, _server, output);
+            await database.StartAsync(cancellationToken);
+            await database.EnsureUserAsync(cancellationToken);
+
+            string[] arguments = [.. ComposeArguments(compose), "up", "--detach"];
             var result = await processes.RunAsync("docker", isFromSource ? [.. arguments, "--build"] : arguments, output, cancellationToken);
             if (!result.Succeeded)
             {
@@ -256,10 +301,13 @@ public static class StartCommand
                 return ExitCodes.Failed;
             }
 
-            var calendar = await GameCalendarAsync(port, settings[ServerSettings.AdminKey]!, gameDate, cancellationToken);
-            await WriteResultAsync(server, port, settings[ServerSettings.DashboardPort], calendar, cancellationToken);
+            var calendar = await GameCalendarAsync(AdminPortOf(settings), settings[ServerSettings.AdminKey]!, gameDate, cancellationToken);
+            await WriteResultAsync(server, proxy, port, settings[ServerSettings.DashboardPort], calendar, cancellationToken);
             return calendar is null && gameDate is not null ? ExitCodes.Failed : ExitCodes.Succeeded;
         }
+
+        private static int AdminPortOf(ServerSettings settings) =>
+            int.TryParse(settings[ServerSettings.AdminPort], NumberStyles.None, CultureInfo.InvariantCulture, out var adminPort) ? adminPort : DefaultAdminPort;
 
         private async Task<GameCalendarStatus?> GameCalendarAsync(int port, string adminKey, string? gameDate, CancellationToken cancellationToken)
         {
@@ -298,7 +346,7 @@ public static class StartCommand
         }
 
         private async Task WriteResultAsync(
-            ServerAddress server, int port, string? dashboardPort, GameCalendarStatus? calendar, CancellationToken cancellationToken)
+            ServerAddress server, ServerProxy proxy, int port, string? dashboardPort, GameCalendarStatus? calendar, CancellationToken cancellationToken)
         {
             await output.WriteLineAsync();
             await output.WriteLineAsync("The server is running.");
@@ -310,11 +358,27 @@ public static class StartCommand
                     $"  Game date   {calendar.GameDate.ToString(GameDateChange.DateFormat, CultureInfo.InvariantCulture)} ({calendar.WeeksBack} weeks back; change it on the dashboard's Game date page)");
             }
 
-            if (!server.IsThePhoneItself && !await web.AnswersWithinAsync($"{server.BaseUrl}/maintenance", AddressTimeout, cancellationToken))
+            if (proxy.Kind == ProxyKind.Bundled)
+            {
+                await output.WriteLineAsync($"  Proxy       Gareth's own, with a certificate for {proxy.Domain}");
+            }
+            else if (proxy.Kind == ProxyKind.Own)
+            {
+                await output.WriteLineAsync($"  Proxy       yours: pass requests for {server.BaseUrl} to http://127.0.0.1:{port}, keeping their Host header");
+            }
+
+            var timeout = proxy.Kind == ProxyKind.Bundled ? CertificateTimeout : AddressTimeout;
+            if (!server.IsThePhoneItself && !await web.AnswersWithinAsync($"{server.BaseUrl}/maintenance", timeout, cancellationToken))
             {
                 await output.WriteLineAsync();
                 await output.WriteLineAsync($"WARNING: {server.BaseUrl} did not answer from this computer. Phones may not reach it either.");
-                await output.WriteLineAsync($"         Allow port {port} through this computer's firewall and, for the internet, forward it on your router.");
+                await output.WriteLineAsync(proxy.Kind switch
+                {
+                    ProxyKind.Bundled => $"         Point {proxy.Domain} at this computer, and forward ports 80 and 443 to it on your router. The proxy needs both\n"
+                        + "         to get a certificate: docker compose logs proxy says why it could not.",
+                    ProxyKind.Own => $"         Check that your proxy passes requests for it to http://127.0.0.1:{port}.",
+                    _ => $"         Allow port {port} through this computer's firewall and, for the internet, forward it on your router.",
+                });
                 await output.WriteLineAsync("         Some routers only answer from outside: open that address with /maintenance at the end on a phone to be sure.");
             }
 
