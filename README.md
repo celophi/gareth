@@ -168,6 +168,7 @@ over the internet.
 - [Tools](docs/tools.md): what each command does, and its options.
 - [Configuration](docs/configuration.md): the server's and the dashboard's settings.
 - [Glossary](docs/glossary.md): the terms the code uses.
+- [Design](docs/design/README.md): how Gareth works on the inside, with diagrams.
 
 ## Contributing
 

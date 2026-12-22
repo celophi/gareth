@@ -37,7 +37,7 @@ with `--launch-profile lan`, which also opens the admin API to your network with
 
 ## How the code is organised
 
-The domain is modelled with domain-driven design, as Eric Evans describes it. The terms are defined in the [glossary](docs/glossary.md).
+The domain is modelled with domain-driven design, as Eric Evans describes it. The terms are defined in the [glossary](docs/glossary.md), and the [design docs](docs/design/README.md) walk through how the pieces fit together.
 
 - **User interface:** the dashboard (`Gareth`) and the endpoints (`Gareth.Api`). The API is also the
   anti-corruption layer: it turns the client's wire format into calls on application services, and domain
@@ -96,7 +96,7 @@ scripts/coverage.cs             Runs the tests with coverage and builds the repo
 Dockerfile                      The server and dashboard images
 compose.yaml                    Runs the server, the dashboard and MongoDB
 data/                           Your originals and what the tools build from them (git-ignored)
-docs/                           Guides for operators, and the glossary
+docs/                           Guides for operators, the design docs and the glossary
 src/Gareth/                     Blazor dashboard
 src/Gareth.Api/                 Game server: protocol, endpoints, view models, admin API
 src/Gareth.Application/         Application services: load, call the domain, save
