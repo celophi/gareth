@@ -311,7 +311,7 @@ public static class StartCommand
 
         private async Task<GameCalendarStatus?> GameCalendarAsync(int port, string adminKey, string? gameDate, CancellationToken cancellationToken)
         {
-            var url = $"http://127.0.0.1:{port}/admin/calendar";
+            var url = $"http://127.0.0.1:{port}/{AdminRoutes.Calendar}";
             var headers = new Dictionary<string, string> { [AdminHeaders.ApiKey] = adminKey };
             var reply = gameDate is null
                 ? await web.SendAsync(HttpMethod.Get, url, headers, null, cancellationToken)

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Gareth.Api.Protocol;
 using Gareth.Application.Identity;
 using Gareth.Application.Players;
 using Gareth.Domain.Identity;
@@ -12,7 +13,7 @@ public static class GglMigrationEndpoints
 
     public static IEndpointRouteBuilder MapGglMigrationEndpoints(this IEndpointRouteBuilder app)
     {
-        var migration = app.MapGroup("/v1.0/migration").WithTags("GGL");
+        var migration = app.MapGglGroup("/migration").WithTags("GGL");
 
         migration.MapMethods("/code", [HttpMethods.Get, HttpMethods.Post], IssueCodeAsync).WithName("GglMigrationCode");
         migration.MapPost("/password/register", RegisterPasswordAsync).WithName("GglMigrationPassword");

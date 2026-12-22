@@ -9,7 +9,7 @@ internal class AccountOverviewService(
 {
     public async Task<IReadOnlyList<AccountOverview>> ListAsync()
     {
-        var players = (await playerRepository.ListAsync()).ToDictionary(player => player.Number);
+        var players = (await playerRepository.ListNamesAsync()).ToDictionary(player => player.Number);
 
         return [.. (await deviceAccountRepository.ListAsync())
             .Select(account => new AccountOverview(account, players.GetValueOrDefault(account.Number)))];

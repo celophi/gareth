@@ -9,9 +9,6 @@ public sealed partial class Player
     public const int LinkExpPerClear = 1;
     public const int WeaponExpPerCharacter = 1;
 
-    private readonly LinkLevelBook _linkLevelBook;
-    private readonly WeaponLevelBook _weaponLevelBook;
-
     public IReadOnlyList<LinkLevel> StoredLinkLevels => _linkLevelBook.Stored;
 
     public IReadOnlyList<LinkLevel> LinkLevels(IMasterDataProvider masterDataProvider) =>

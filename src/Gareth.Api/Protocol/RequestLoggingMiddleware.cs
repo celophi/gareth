@@ -86,7 +86,7 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, ILogger<Reque
 
     private static BodyHandling BodyHandlingOf(HttpRequest request) =>
         !HttpMethods.IsPost(request.Method) ? BodyHandling.None
-        : request.Path.StartsWithSegments("/v1.0") ? BodyHandling.Redact
+        : GameRoutes.IsGgl(request.Path) ? BodyHandling.Redact
         : BodyHandling.Capture;
 
     private static async Task<string?> ReadBodyAsync(HttpRequest request)

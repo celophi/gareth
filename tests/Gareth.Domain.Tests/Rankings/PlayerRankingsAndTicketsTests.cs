@@ -282,6 +282,24 @@ public class PlayerRankingsAndTicketsTests
         report.Should().Throw<GameException>().Which.ErrorType.Should().Be(GameErrorType.EventNotFound);
     }
 
+    [Fact(DisplayName = "Player should owe a ranking reward only for a ranked event with a run whose results are out")]
+    public void Test13()
+    {
+        Given("a player with a ranked run, and the same event before its results are out");
+        var player = NewPlayer();
+        FinishQuest(player, RankingChapterId, true, RankingScore.None with { TotalScore = 100 });
+        var unreleased = _rankingEvent with { ResultRelease = ReleaseWindow.Never };
+
+        When("I ask which rewards are due, and claim the unreleased one");
+        var due = player.RankingRewardsDue(_masterDataProviderMock.Object, Now);
+        var early = player.ClaimRankingReward(unreleased, 2, _masterDataProviderMock.Object, Now);
+
+        Then("I expect only the ranked event with the run, and nothing claimed before the results");
+        due.Should().Equal(_rankingEvent);
+        early.Should().BeEmpty();
+        player.RankingRecordOf(RankingEventId).IsRewarded.Should().BeFalse();
+    }
+
     #region Helpers
 
     private static Player NewPlayer() =>

@@ -8,12 +8,12 @@ public static class MissionEndpoints
 {
     public static IEndpointRouteBuilder MapMissionEndpoints(this IEndpointRouteBuilder app)
     {
-        var mission = app.MapGroup("/api/mission").WithTags("Mission");
+        var mission = app.MapGameGroup("/mission").WithTags("Mission");
 
         mission.MapPost("/gets", GetMissionsAsync).WithName("MissionGets");
         mission.MapPost("/receive", ReceiveMissionsAsync).WithName("MissionReceive");
 
-        app.MapGroup("/api/bingomission").WithTags("Mission")
+        app.MapGameGroup("/bingomission").WithTags("Mission")
             .MapPost("/receive", ReceiveBingoMissionsAsync).WithName("BingoMissionReceive");
 
         return mission;

@@ -193,18 +193,19 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         inserted.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Mongo game database provider should list the players in number order")]
+    [Fact(DisplayName = "Mongo game database provider should list the players' names in number order, without the rest of each player")]
     public async Task Test11()
     {
         Given("two players are stored, the second one first");
-        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 2 });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 2, Name = "Quilto" });
         await _database.InsertPlayerIfAbsentAsync(_player);
 
-        When("I list the players");
-        var players = await _database.ListPlayersAsync();
+        When("I list the players' names");
+        var players = await _database.ListPlayerNamesAsync();
 
-        Then("I expect both players in number order");
-        players.Select(player => player.Number).Should().Equal(1, 2);
+        Then("I expect both names in number order, and none of the players' equipment loaded");
+        players.Select(player => (player.Number, player.Name)).Should().Equal((1L, "Quilta"), (2L, "Quilto"));
+        players.Should().OnlyContain(player => player.Equipments.Count == 0);
     }
 
     [Fact(DisplayName = "Mongo game database provider should store players with the number as the id and camel case fields")]

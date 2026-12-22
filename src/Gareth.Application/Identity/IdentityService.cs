@@ -11,15 +11,9 @@ internal class IdentityService(
     IGuidProvider guidProvider,
     TimeProvider timeProvider) : IIdentityService
 {
-    public static readonly TimeSpan ClockTolerance = TimeSpan.FromMinutes(5);
-
     public async Task<DeviceAccount> RegisterAsync(string? deviceId, string? devicePublicKey)
     {
-        var publicKey = DevicePublicKey.Parse(devicePublicKey);
-        if (!publicKey.CanVerify())
-        {
-            throw new GameException(GameErrorType.DevicePublicKeyInvalid);
-        }
+        var publicKey = DevicePublicKey.ParseVerifiable(devicePublicKey);
 
         var account = DeviceAccount.Register(
             await deviceAccountRepository.NextNumberAsync(),
@@ -43,12 +37,12 @@ internal class IdentityService(
         var account = await AuthenticateAsync(number, signature);
 
         var now = timeProvider.GetUtcNow();
-        if (sentAt is not { } sent || (now - sent).Duration() > ClockTolerance)
+        if (sentAt is not { } sent || (now - sent).Duration() > RequestSignature.ClockTolerance)
         {
             throw new GameException(GameErrorType.RequestExpired);
         }
 
-        return await receivedRequestProvider.TryAddAsync(signature.ContentHash(), sent + ClockTolerance)
+        return await receivedRequestProvider.TryAddAsync(signature.ContentHash(), sent + RequestSignature.ClockTolerance)
             ? account
             : throw new GameException(GameErrorType.RequestRepeated);
     }

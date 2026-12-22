@@ -17,7 +17,7 @@ public sealed class LotteryBook(IEnumerable<LotteryRecord> records)
 
     internal LotteryRecord? Of(long masterLotteryId) => _records.GetValueOrDefault(masterLotteryId);
 
-    public void RestoreTutorial(bool wasDrawn, DateTimeOffset registeredAt)
+    internal void RestoreTutorial(bool wasDrawn, DateTimeOffset registeredAt)
     {
         if (_records.ContainsKey(TutorialLotteryId))
         {

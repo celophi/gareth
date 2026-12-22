@@ -8,7 +8,7 @@ public static class MigrationEndpoints
 {
     public static IEndpointRouteBuilder MapMigrationEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/migration/name/gets", GetNameAsync)
+        app.MapGameGroup("/migration").MapPost("/name/gets", GetNameAsync)
             .WithTags("Migration")
             .WithName("MigrationNameGets")
             .WithMetadata(new TransfersInMetadata());

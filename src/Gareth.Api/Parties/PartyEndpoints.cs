@@ -10,7 +10,7 @@ public static class PartyEndpoints
 {
     public static IEndpointRouteBuilder MapPartyEndpoints(this IEndpointRouteBuilder app)
     {
-        var party = app.MapGroup("/api/party").WithTags("Party");
+        var party = app.MapGameGroup("/party").WithTags("Party");
 
         party.MapPost("/gets", GetPartiesAsync).WithName("PartyGets");
         party.MapPost("/sets", SetPartiesAsync).WithName("PartySets");
@@ -38,11 +38,11 @@ public static class PartyEndpoints
     private static async Task<GameResult> SetPartiesAsync(
         GameRequest<PartySetsRequestViewModel> request,
         HttpRequest httpRequest,
-        IPlayerService playerService)
+        IPartyService partyService)
     {
         var parties = (request.Payload.Parties ?? []).OfType<PartyRequestViewModel>().Select(party => party.ToParty()).ToList();
 
-        var (status, stored) = await playerService.SetPartiesAsync(
+        var (status, stored) = await partyService.SetPartiesAsync(
             httpRequest.PlayerId(),
             parties,
             request.Payload.PartyId);

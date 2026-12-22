@@ -53,6 +53,7 @@ public sealed partial class Player
             gems > 0 ? Gems : null)
         {
             Weapons = KeepWeapons(QuantitiesOf(rewards, RewardType.Weapon).Select(weapon => weapon.MasterId), now),
+            OwnedWeapons = OwnedWeaponsOf(masterDataProvider),
             MemoryGems = memoryGems,
             Characters = characters,
             Gifts = [.. heldCharacters, .. heldMemoryGems],

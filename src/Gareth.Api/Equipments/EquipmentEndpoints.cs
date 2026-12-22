@@ -9,7 +9,7 @@ public static class EquipmentEndpoints
 {
     public static IEndpointRouteBuilder MapEquipmentEndpoints(this IEndpointRouteBuilder app)
     {
-        var equipment = app.MapGroup("/api/equipment").WithTags("Equipment");
+        var equipment = app.MapGameGroup("/equipment").WithTags("Equipment");
 
         equipment.MapPost("/sets", SetLockAsync).WithName("EquipmentSets");
         equipment.MapPost("/equip", SetWearersAsync).WithName("EquipmentEquip");

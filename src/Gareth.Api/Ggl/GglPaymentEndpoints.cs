@@ -1,3 +1,4 @@
+using Gareth.Api.Protocol;
 using Gareth.Application.Identity;
 using Gareth.Application.Players;
 
@@ -7,7 +8,7 @@ public static class GglPaymentEndpoints
 {
     public static IEndpointRouteBuilder MapGglPaymentEndpoints(this IEndpointRouteBuilder app)
     {
-        var payment = app.MapGroup("/v1.0/payment").WithTags("GGL");
+        var payment = app.MapGglGroup("/payment").WithTags("GGL");
 
         payment.MapMethods("/balance", [HttpMethods.Get, HttpMethods.Post], GetBalanceAsync).WithName("GglPaymentBalance");
         payment.MapMethods("/refund/balance", [HttpMethods.Get, HttpMethods.Post], GetRefundBalance).WithName("GglRefundBalance");

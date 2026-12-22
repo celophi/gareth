@@ -39,10 +39,7 @@ public interface IPlayerService
 
     Task<QuestFinishOutcome> FinishQuestAsync(UserId userId, QuestPlay play);
 
-    Task<(UserStatus UserStatus, IReadOnlyList<Party> Parties)> SetPartiesAsync(
-        UserId userId, IReadOnlyList<Party> parties, int? selectedPartyId);
-
-    Task<CharacterRecord> GrantTutorialCharacterAsync(UserId userId, long masterCharacterId);
+    Task<TutorialCharacterChoice> GrantTutorialCharacterAsync(UserId userId, long masterCharacterId);
 
     IReadOnlyList<PlayerWeapon> WeaponsOf(Player player);
 

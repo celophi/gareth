@@ -9,7 +9,7 @@ public static class HomeEndpoints
 {
     public static IEndpointRouteBuilder MapHomeEndpoints(this IEndpointRouteBuilder app)
     {
-        var home = app.MapGroup("/api/home").WithTags("Home");
+        var home = app.MapGameGroup("/home").WithTags("Home");
 
         home.MapPost("/update", UpdateHomeAsync).WithName("HomeUpdate");
         home.MapPost("/talk", TalkAsync).WithName("HomeTalk");

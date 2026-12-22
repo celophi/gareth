@@ -42,6 +42,11 @@ public sealed partial class Player
     private readonly LoginBonusCalendar _loginBonusCalendar;
     private readonly MemoryGemCase _memoryGemCase;
     private readonly MissionLog _missionLog;
+    private readonly AbyssLog _abyssLog;
+    private readonly EpisodeTicketBook _ticketBook;
+    private readonly RankingLog _rankingLog;
+    private readonly LinkLevelBook _linkLevelBook;
+    private readonly WeaponLevelBook _weaponLevelBook;
     private readonly List<MissionCount> _missionCounts = [];
     private bool _missionsDue;
 
@@ -62,6 +67,7 @@ public sealed partial class Player
         _staminaBars = parts.StaminaBars;
         _giftBox = parts.GiftBox;
         _lotteryBook = parts.LotteryBook;
+        _lotteryBook.RestoreTutorial(_tutorialLog.Has(TutorialLotteryStepId), RegisteredAt);
         _exchangeLedger = parts.ExchangeLedger;
         _loginBonusCalendar = parts.LoginBonusCalendar;
         _memoryGemCase = parts.MemoryGemCase;

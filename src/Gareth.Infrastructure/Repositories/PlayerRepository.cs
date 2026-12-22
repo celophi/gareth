@@ -26,8 +26,8 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
 
     public async Task<bool> TryUpdateAsync(Player player) => await database.UpdatePlayerAsync(Map(player)) == PlayerSave.Saved;
 
-    public async Task<IReadOnlyList<Player>> ListAsync() =>
-        [.. (await database.ListPlayersAsync()).Select(Unmap)];
+    public async Task<IReadOnlyList<PlayerName>> ListNamesAsync() =>
+        [.. (await database.ListPlayerNamesAsync()).Select(data => new PlayerName(AccountNumber.From(data.Number), data.Name))];
 
     public async Task<IReadOnlyList<RankingEntrant>> ListRankingEntrantsAsync(long masterEventId) =>
         [

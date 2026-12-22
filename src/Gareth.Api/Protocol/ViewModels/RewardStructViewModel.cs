@@ -30,14 +30,14 @@ public sealed record RewardStructViewModel(
         IReadOnlyList<WeaponLevelStructViewModel> weaponLevels) =>
         this with { Characters = characters, Weapons = weapons, WeaponLevels = weaponLevels };
 
-    public RewardStructViewModel WithGrantedCharacters(
-        IReadOnlyList<CharacterRecord> characters, IReadOnlyList<PlayerWeapon> weapons, IReadOnlyList<WeaponLevel> weaponLevels) =>
-        characters.Count == 0
-            ? this
-            : WithGranted(
-                [.. characters.Select(CharacterStructViewModel.From)],
-                [.. weapons.Select(WeaponStructViewModel.From)],
-                [.. weaponLevels.Select(WeaponLevelStructViewModel.From)]);
+    public RewardStructViewModel WithGrantedCharacters(IReadOnlyList<CharacterRecord> characters, OwnedWeapons owned) =>
+        characters.Count == 0 ? this : WithGranted(characters, owned);
+
+    public RewardStructViewModel WithGranted(IReadOnlyList<CharacterRecord> characters, OwnedWeapons owned) =>
+        WithGranted(
+            [.. characters.Select(CharacterStructViewModel.From)],
+            [.. owned.Weapons.Select(WeaponStructViewModel.From)],
+            [.. owned.Levels.Select(WeaponLevelStructViewModel.From)]);
 
     public RewardStructViewModel WithBalances(IReadOnlyList<Balance> items, IReadOnlyList<Balance> points) =>
         this with

@@ -41,9 +41,7 @@ public sealed record QuestFinishOutcome(
 
     public RankingEntrant? RankingEntrant { get; init; }
 
-    public IReadOnlyList<PlayerWeapon> Weapons { get; init; } = [];
-
-    public IReadOnlyList<WeaponLevel> WeaponLevels { get; init; } = [];
+    public OwnedWeapons OwnedWeapons { get; init; } = OwnedWeapons.None;
 
     public BondGrowth Bonds { get; init; } = BondGrowth.None;
 

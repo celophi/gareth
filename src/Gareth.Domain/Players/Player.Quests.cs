@@ -149,8 +149,7 @@ public sealed partial class Player
             Tickets = tickets,
             Ranking = ranking,
             RankingEntrant = ranking is null ? null : RankingEntrantOf(ranking.MasterEventId),
-            Weapons = Weapons,
-            WeaponLevels = WeaponLevels(masterDataProvider),
+            OwnedWeapons = OwnedWeaponsOf(masterDataProvider),
         };
     }
 

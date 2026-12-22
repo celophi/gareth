@@ -9,7 +9,7 @@ public static class ItemEndpoints
 {
     public static IEndpointRouteBuilder MapItemEndpoints(this IEndpointRouteBuilder app)
     {
-        var item = app.MapGroup("/api/item").WithTags("Item");
+        var item = app.MapGameGroup("/item").WithTags("Item");
 
         item.MapPost("/sell", SellAsync).WithName("ItemSell");
 

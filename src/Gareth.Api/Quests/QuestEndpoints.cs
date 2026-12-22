@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.Json;
+using Gareth.Api.ErrorHandling;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
 using Gareth.Application.Players;
@@ -14,7 +15,7 @@ public static class QuestEndpoints
 {
     public static IEndpointRouteBuilder MapQuestEndpoints(this IEndpointRouteBuilder app)
     {
-        var quest = app.MapGroup("/api/quest").WithTags("Quest");
+        var quest = app.MapGameGroup("/quest").WithTags("Quest");
 
         quest.MapPost("/start", StartAsync).WithName("QuestStart");
         quest.MapPost("/continue", ContinueAsync).WithName("QuestContinue").WithMetadata(new FinishesBattleMetadata());
@@ -22,7 +23,7 @@ public static class QuestEndpoints
         quest.MapPost("/finish", FinishAsync).WithName("QuestFinish").WithMetadata(new FinishesBattleMetadata());
         quest.MapPost("/supporter/gets", GetSupportersAsync).WithName("QuestSupporterGets");
         quest.MapPost("/multi/gets", () => new GameResult(new QuestMultiGetsResponseViewModel(0, []))).WithName("QuestMultiGets");
-        quest.MapPost("/multi/join", () => new GameResult(new QuestMultiJoinResponseViewModel(MultiJoinNotFoundCode, null))).WithName("QuestMultiJoin");
+        quest.MapPost("/multi/join", () => new GameResult(new QuestMultiJoinResponseViewModel(ClientErrorCodes.MultiJoinNotFound, null))).WithName("QuestMultiJoin");
 
         quest.MapPost("/episodeticket/charge", RefuseTries).WithName("QuestEpisodeTicketCharge");
         quest.MapPost("/unlock", RefuseUnlock).WithName("QuestUnlock");
@@ -139,7 +140,7 @@ public static class QuestEndpoints
             PartyCharacters = [.. outcome.PartyMembers.Select(QuestPartyCharacterStructViewModel.From)],
             UserStatus = UserStatusStructViewModel.From(outcome.Status),
             QuestChapter = QuestChapterStructViewModel.From(outcome.QuestChapter),
-            Reward = RewardStructViewModel.Empty.WithRewards(outcome.Granted).WithGrantedCharacters(outcome.Granted.Characters, outcome.Weapons, outcome.WeaponLevels) with
+            Reward = RewardStructViewModel.Empty.WithRewards(outcome.Granted).WithGrantedCharacters(outcome.Granted.Characters, outcome.OwnedWeapons) with
             {
                 Characters =
                 [
@@ -147,7 +148,7 @@ public static class QuestEndpoints
                     .. outcome.Granted.Characters.Select(CharacterStructViewModel.From),
                 ],
                 LinkLevels = [.. outcome.Bonds.LinkLevels.Select(LinkLevelStructViewModel.From)],
-                WeaponLevels = [.. (outcome.Granted.Characters.Count > 0 ? outcome.WeaponLevels : outcome.Bonds.WeaponLevels)
+                WeaponLevels = [.. (outcome.Granted.Characters.Count > 0 ? outcome.OwnedWeapons.Levels : outcome.Bonds.WeaponLevels)
                     .Select(WeaponLevelStructViewModel.From)],
             },
             WeaponExp = outcome.Bonds.WeaponExp,
@@ -162,8 +163,6 @@ public static class QuestEndpoints
             Tickets = [.. outcome.Tickets.Select(QuestEpisodeTicketStructViewModel.From)],
         });
     }
-
-    private const int MultiJoinNotFoundCode = 11010001;
 
     private static Task<GameResult> GetSupportersAsync() =>
         Task.FromResult(new GameResult(new QuestSupporterGetsResponseViewModel(0, [])));

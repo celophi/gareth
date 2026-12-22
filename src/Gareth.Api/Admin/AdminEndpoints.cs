@@ -18,17 +18,17 @@ public static class AdminEndpoints
 
     public static IEndpointRouteBuilder MapAdminEndpoints(this IEndpointRouteBuilder app)
     {
-        var admin = app.MapGroup("/admin").WithTags("Admin")
+        var admin = app.MapGroup("/").WithTags("Admin")
             .AddEndpointFilter<AdminPortEndpointFilter>()
             .AddEndpointFilter<AdminKeyEndpointFilter>();
 
-        admin.MapGet("/status", GetStatusAsync).WithName("AdminStatus");
-        admin.MapGet("/accounts", ListAccountsAsync).WithName("AdminAccounts");
-        admin.MapGet("/requests", ListRequestsAsync).WithName("AdminRequests");
-        admin.MapPost("/imports", ImportAccountAsync).WithName("AdminImportAccount");
-        admin.MapGet("/calendar", GetCalendar).WithName("AdminCalendar");
-        admin.MapPut("/calendar", ChangeGameDateAsync).WithName("AdminChangeGameDate");
-        admin.MapPut("/calendar/event", OpenEventAsync).WithName("AdminOpenEvent");
+        admin.MapGet(AdminRoutes.Status, GetStatusAsync).WithName("AdminStatus");
+        admin.MapGet(AdminRoutes.Accounts, ListAccountsAsync).WithName("AdminAccounts");
+        admin.MapGet(AdminRoutes.Requests, ListRequestsAsync).WithName("AdminRequests");
+        admin.MapPost(AdminRoutes.Imports, ImportAccountAsync).WithName("AdminImportAccount");
+        admin.MapGet(AdminRoutes.Calendar, GetCalendar).WithName("AdminCalendar");
+        admin.MapPut(AdminRoutes.Calendar, ChangeGameDateAsync).WithName("AdminChangeGameDate");
+        admin.MapPut(AdminRoutes.CalendarEvent, OpenEventAsync).WithName("AdminOpenEvent");
 
         return app;
     }
@@ -52,7 +52,7 @@ public static class AdminEndpoints
                 overview.Player?.UserId.Value,
                 overview.Account.XUid.ToString(),
                 overview.Account.Uuid.Value,
-                overview.Player?.Profile.Name,
+                overview.Player?.Name,
                 overview.Account.RegisteredAt))
             .ToList());
 

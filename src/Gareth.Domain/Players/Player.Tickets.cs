@@ -5,8 +5,6 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    private readonly EpisodeTicketBook _ticketBook;
-
     public IReadOnlyList<EpisodeTicket> EpisodeTickets => _ticketBook.Tickets;
 
     public IReadOnlyList<EpisodeTicket> TicketsFor(long masterQuestEpisodeId, IMasterDataProvider masterDataProvider) =>

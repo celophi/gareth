@@ -11,8 +11,6 @@ namespace Gareth.Api.ErrorHandling;
 internal sealed class GameExceptionHandler(IProblemDetailsService problemDetailsService, ILogger<GameExceptionHandler> logger)
     : IExceptionHandler
 {
-    private const string GameApiPath = "/api";
-
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         if (exception is not GameException gameException)
@@ -22,7 +20,7 @@ internal sealed class GameExceptionHandler(IProblemDetailsService problemDetails
 
         logger.LogWarning("{Path} rejected: {ErrorType}", httpContext.Request.Path, gameException.ErrorType);
 
-        if (httpContext.Request.Path.StartsWithSegments(GameApiPath) && ClientErrorCodes.CodeOf(gameException.ErrorType) is { } code)
+        if (GameRoutes.IsGame(httpContext.Request.Path) && ClientErrorCodes.CodeOf(gameException.ErrorType) is { } code)
         {
             await new GameResult(new ClientErrorResponseViewModel(
                 code, gameException.ErrorType.ToString(), gameException.ErrorType.GetDescription(), gameException.Details))
@@ -33,7 +31,7 @@ internal sealed class GameExceptionHandler(IProblemDetailsService problemDetails
 
         httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
 
-        if (httpContext.Request.Path.StartsWithSegments(GglErrorCodes.MigrationPath))
+        if (httpContext.Request.Path.StartsWithSegments(GameRoutes.GglMigration))
         {
             await httpContext.Response.WriteAsJsonAsync(
                 new GglFailureResponseViewModel(GglErrorCodes.CodeOf(gameException.ErrorType), gameException.ErrorType.GetDescription()),

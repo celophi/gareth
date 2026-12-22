@@ -40,7 +40,7 @@ internal interface IGameDatabaseProvider
 
     Task<PlayerDataModel?> GetPlayerByNumberAsync(long number);
 
-    Task<List<PlayerDataModel>> ListPlayersAsync();
+    Task<List<PlayerDataModel>> ListPlayerNamesAsync();
 
     Task<List<PlayerDataModel>> ListRankedPlayersAsync(long masterEventId);
 

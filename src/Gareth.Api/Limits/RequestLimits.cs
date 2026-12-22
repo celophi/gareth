@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
+using Gareth.Api.Protocol;
 using Gareth.Api.Proxies;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
@@ -12,7 +13,6 @@ public static class RequestLimits
 
     private static readonly TimeSpan NewAccountsWindow = TimeSpan.FromHours(1);
     private static readonly TimeSpan RequestsWindow = TimeSpan.FromMinutes(1);
-    private static readonly PathString[] LimitedPaths = ["/api", "/v1.0"];
 
     public static IServiceCollection AddRequestLimits(this IServiceCollection services)
     {
@@ -47,7 +47,7 @@ public static class RequestLimits
         return services;
     }
 
-    private static bool IsGameRequest(PathString path) => LimitedPaths.Any(path.StartsWithSegments);
+    private static bool IsGameRequest(PathString path) => GameRoutes.IsGame(path) || GameRoutes.IsGgl(path);
 
     private static string ClientOf(HttpContext context) => ClientAddress.Of(context.Connection) ?? "unknown";
 

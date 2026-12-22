@@ -51,10 +51,7 @@ internal class RankingService(
     {
         var now = timeProvider.GetUtcNow();
         var player = await GetAsync(userId);
-        var due = masterDataProvider.Events()
-            .Where(rankingEvent => rankingEvent.IsRanking && rankingEvent.ResultRelease.HasOpenedBy(now, player.Region))
-            .Where(rankingEvent => player.RankingRecordOf(rankingEvent.MasterEventId) is { Best: not null, IsRewarded: false })
-            .ToList();
+        var due = player.RankingRewardsDue(masterDataProvider, now);
         if (due.Count == 0)
         {
             return [];

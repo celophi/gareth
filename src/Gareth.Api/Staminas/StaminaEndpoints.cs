@@ -10,7 +10,7 @@ public static class StaminaEndpoints
 
     public static IEndpointRouteBuilder MapStaminaEndpoints(this IEndpointRouteBuilder app)
     {
-        var stamina = app.MapGroup("/api/stamina").WithTags("Stamina");
+        var stamina = app.MapGameGroup("/stamina").WithTags("Stamina");
 
         stamina.MapPost("/recovery", RecoverAsync).WithName("StaminaRecovery");
         stamina.MapPost("/event/recovery", RecoverEventAsync).WithName("StaminaEventRecovery");

@@ -14,7 +14,7 @@ public static class UserEndpoints
 {
     public static IEndpointRouteBuilder MapUserEndpoints(this IEndpointRouteBuilder app)
     {
-        var user = app.MapGroup("/api/user").WithTags("User");
+        var user = app.MapGameGroup("/user").WithTags("User");
 
         user.MapPost("/client/id", GetClientIdAsync).WithName("UserClientId").WithMetadata(new SentBeforeClockSyncMetadata());
         user.MapPost("/gets", GetUserAsync).WithName("UserGets");

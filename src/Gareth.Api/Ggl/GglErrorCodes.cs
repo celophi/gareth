@@ -4,8 +4,6 @@ namespace Gareth.Api.Ggl;
 
 public static class GglErrorCodes
 {
-    public const string MigrationPath = "/v1.0/migration";
-
     public const int PasswordInvalid = 6001;
     public const int CodeNotIssued = 6002;
     public const int CodeNotFound = 7002;
