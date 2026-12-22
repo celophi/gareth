@@ -34,7 +34,7 @@ public class UserAccountSpecification : IClassFixture<WebApplicationFactoryFixtu
         _httpClient = webApplicationFactory.CreateClient();
     }
 
-    [Fact(DisplayName = "User delete should move the device to a fresh account number and keep the old player")]
+    [Fact(DisplayName = "User delete should move the device to a fresh account number, keep the old player and drop their friendships")]
     public async Task Test1()
     {
         When("I delete my user data");
@@ -51,6 +51,9 @@ public class UserAccountSpecification : IClassFixture<WebApplicationFactoryFixtu
 
         Then("I expect any transfer code of the old player cancelled, as the game warns");
         _gameDatabaseProviderMock.Verify(a => a.DeleteDataTransferAsync(Defaults.AccountNumber), Times.Once());
+
+        Then("I expect the old player's friendships and friend requests removed, so no one keeps a friend who left");
+        _gameDatabaseProviderMock.Verify(a => a.DeleteFriendshipsOfAsync(Defaults.AccountNumber), Times.Once());
 
         Then("I expect the old player left alone");
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());

@@ -1,4 +1,5 @@
 using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using MongoDB.Driver;
 
@@ -17,6 +18,58 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public const string DataTransfersCollectionName = "transfers";
     public const string TransferCodeIndexName = "code_unique";
     public const string TransferTokenIndexName = "token";
+    public const string FriendshipsCollectionName = "friendships";
+    public const string FriendshipPairIndexName = "pair_unique";
+    public const string FriendshipApplicantIndexName = "applicant";
+    public const string FriendshipTargetIndexName = "target";
+
+    private const string RankDistanceField = "rankDistance";
+    private const string LastSeenField = "lastSeen";
+    private const string AccountsField = "accounts";
+
+    private static readonly string[] CardMembers =
+    [
+        nameof(PlayerDataModel.Name),
+        nameof(PlayerDataModel.FavoriteMasterCharacterId),
+        nameof(PlayerDataModel.RankExp),
+        nameof(PlayerDataModel.RankLevel),
+        nameof(PlayerDataModel.RegisteredAt),
+        nameof(PlayerDataModel.MissionsSeenAt),
+        nameof(PlayerDataModel.Parties),
+        nameof(PlayerDataModel.SelectedPartyId),
+    ];
+
+    private static readonly string[] HelperMembers =
+    [
+        nameof(PlayerDataModel.Name),
+        nameof(PlayerDataModel.Comment),
+        nameof(PlayerDataModel.Gender),
+        nameof(PlayerDataModel.FavoriteMasterCharacterId),
+        nameof(PlayerDataModel.Region),
+        nameof(PlayerDataModel.RankExp),
+        nameof(PlayerDataModel.RankLevel),
+        nameof(PlayerDataModel.RegisteredAt),
+        nameof(PlayerDataModel.Stamina),
+        nameof(PlayerDataModel.EventStamina),
+        nameof(PlayerDataModel.SelectedPartyId),
+        nameof(PlayerDataModel.SelectedMultiPartyId),
+        nameof(PlayerDataModel.SupportSlots),
+        nameof(PlayerDataModel.Characters),
+        nameof(PlayerDataModel.CharacterSequence),
+        nameof(PlayerDataModel.StarterCharacters),
+        nameof(PlayerDataModel.ManaBoards),
+        nameof(PlayerDataModel.Weapons),
+        nameof(PlayerDataModel.Equipments),
+        nameof(PlayerDataModel.EquipmentSequence),
+        nameof(PlayerDataModel.MemoryGems),
+        nameof(PlayerDataModel.MemoryGemSequence),
+    ];
+
+    private static readonly string[] HelperUseMembers =
+    [
+        nameof(PlayerDataModel.Region),
+        nameof(PlayerDataModel.HelperUses),
+    ];
 
     private readonly MongoClient _client;
     private readonly IMongoCollection<AccountDataModel> _accounts;
@@ -24,6 +77,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     private readonly IMongoCollection<CounterDataModel> _counters;
     private readonly IMongoCollection<CalendarDataModel> _settings;
     private readonly IMongoCollection<DataTransferDataModel> _transfers;
+    private readonly IMongoCollection<FriendshipDataModel> _friendships;
 
     public MongoGameDatabaseProvider(string connectionString)
     {
@@ -38,6 +92,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         _counters = database.GetCollection<CounterDataModel>(CountersCollectionName);
         _settings = database.GetCollection<CalendarDataModel>(SettingsCollectionName);
         _transfers = database.GetCollection<DataTransferDataModel>(DataTransfersCollectionName);
+        _friendships = database.GetCollection<FriendshipDataModel>(FriendshipsCollectionName);
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -55,6 +110,19 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
                 new CreateIndexModel<DataTransferDataModel>(
                     Builders<DataTransferDataModel>.IndexKeys.Ascending(transfer => transfer.Token),
                     new CreateIndexOptions { Name = TransferTokenIndexName }),
+            ],
+            cancellationToken);
+        await _friendships.Indexes.CreateManyAsync(
+            [
+                new CreateIndexModel<FriendshipDataModel>(
+                    Builders<FriendshipDataModel>.IndexKeys.Ascending(friendship => friendship.Pair),
+                    new CreateIndexOptions { Unique = true, Name = FriendshipPairIndexName }),
+                new CreateIndexModel<FriendshipDataModel>(
+                    Builders<FriendshipDataModel>.IndexKeys.Ascending(friendship => friendship.Applicant),
+                    new CreateIndexOptions { Name = FriendshipApplicantIndexName }),
+                new CreateIndexModel<FriendshipDataModel>(
+                    Builders<FriendshipDataModel>.IndexKeys.Ascending(friendship => friendship.Target),
+                    new CreateIndexOptions { Name = FriendshipTargetIndexName }),
             ],
             cancellationToken);
     }
@@ -176,6 +244,97 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
             .ToListAsync();
     }
 
+    public Task<List<PlayerDataModel>> ListPlayerCardsAsync(IReadOnlyCollection<long> numbers) =>
+        WithAccount(_players
+                .Aggregate()
+                .Match(Builders<PlayerDataModel>.Filter.In(player => player.Number, numbers)))
+            .Sort(new BsonDocument("_id", 1))
+            .Project<PlayerDataModel>(ProjectionOf(CardMembers))
+            .ToListAsync();
+
+    public Task<List<PlayerDataModel>> ListSuggestedPlayerCardsAsync(IReadOnlyCollection<long> excluded, int? nearRank, int limit)
+    {
+        var rankLevel = new BsonDocument("$max", new BsonArray { new BsonDocument("$ifNull", new BsonArray { ElementOf(nameof(PlayerDataModel.RankLevel)), 1 }), 1 });
+        var rankDistance = nearRank is { } rank
+            ? new BsonDocument("$abs", new BsonDocument("$subtract", new BsonArray { rankLevel, rank }))
+            : (BsonValue)0;
+        var lastSeen = new BsonDocument("$ifNull", new BsonArray
+        {
+            ElementOf(nameof(PlayerDataModel.MissionsSeenAt)),
+            ElementOf(nameof(PlayerDataModel.RegisteredAt)),
+        });
+
+        return WithAccount(_players
+                .Aggregate()
+                .Match(Builders<PlayerDataModel>.Filter.And(
+                    Builders<PlayerDataModel>.Filter.Nin(player => player.Number, excluded),
+                    Builders<PlayerDataModel>.Filter.Gt(player => player.Name, string.Empty))))
+            .AppendStage<BsonDocument>(new BsonDocument("$addFields", new BsonDocument
+            {
+                { RankDistanceField, rankDistance },
+                { LastSeenField, lastSeen },
+            }))
+            .Sort(new BsonDocument
+            {
+                { RankDistanceField, 1 },
+                { LastSeenField, -1 },
+                { "_id", 1 },
+            })
+            .Limit(limit)
+            .Project<PlayerDataModel>(ProjectionOf(CardMembers))
+            .ToListAsync();
+    }
+
+    public Task<List<PlayerDataModel>> ListFriendHelpersAsync(IReadOnlyCollection<long> numbers) =>
+        _players
+            .Find(Builders<PlayerDataModel>.Filter.In(player => player.Number, numbers))
+            .Project<PlayerDataModel>(ProjectionOf(HelperMembers))
+            .SortBy(player => player.Number)
+            .ToListAsync();
+
+    public async Task<PlayerDataModel?> GetHelperUsesAsync(long number) =>
+        await _players
+            .Find(player => player.Number == number)
+            .Project<PlayerDataModel>(ProjectionOf(HelperUseMembers))
+            .FirstOrDefaultAsync();
+
+    public Task<List<FriendshipDataModel>> ListFriendshipsAsync(long number) =>
+        _friendships
+            .Find(Builders<FriendshipDataModel>.Filter.Or(
+                Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.Applicant, number),
+                Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.Target, number)))
+            .SortBy(friendship => friendship.AppliedAt)
+            .ToListAsync();
+
+    public async Task<bool> InsertFriendshipAsync(FriendshipDataModel friendship)
+    {
+        try
+        {
+            await _friendships.InsertOneAsync(friendship);
+
+            return true;
+        }
+        catch (MongoWriteException exception) when (exception.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        {
+            return false;
+        }
+    }
+
+    public async Task<bool> ApproveFriendshipAsync(string id, long approvedAt) =>
+        (await _friendships.UpdateOneAsync(
+            Builders<FriendshipDataModel>.Filter.And(
+                Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.Id, id),
+                Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.ApprovedAt, null)),
+            Builders<FriendshipDataModel>.Update.Set(friendship => friendship.ApprovedAt, approvedAt))).ModifiedCount == 1;
+
+    public async Task<bool> DeleteFriendshipAsync(string id) =>
+        (await _friendships.DeleteOneAsync(friendship => friendship.Id == id)).DeletedCount == 1;
+
+    public Task DeleteFriendshipsOfAsync(long number) =>
+        _friendships.DeleteManyAsync(Builders<FriendshipDataModel>.Filter.Or(
+            Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.Applicant, number),
+            Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.Target, number)));
+
     public async Task<CalendarDataModel?> GetCalendarAsync() =>
         await _settings.Find(calendar => calendar.Id == CalendarSettingId).FirstOrDefaultAsync();
 
@@ -185,4 +344,22 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         new ReplaceOptions { IsUpsert = true });
 
     public void Dispose() => _client.Dispose();
+
+    private static IAggregateFluent<BsonDocument> WithAccount(IAggregateFluent<PlayerDataModel> players) => players
+        .AppendStage<BsonDocument>(new BsonDocument("$lookup", new BsonDocument
+        {
+            { "from", AccountsCollectionName },
+            { "localField", "_id" },
+            { "foreignField", "_id" },
+            { "as", AccountsField },
+        }))
+        .Match(new BsonDocument(AccountsField, new BsonDocument("$ne", new BsonArray())));
+
+    private static string ElementOf(string memberName) => "$" + ElementNameOf(memberName);
+
+    private static string ElementNameOf(string memberName) =>
+        BsonClassMap.LookupClassMap(typeof(PlayerDataModel)).GetMemberMap(memberName).ElementName;
+
+    private static BsonDocument ProjectionOf(IEnumerable<string> memberNames) =>
+        new(memberNames.Select(memberName => new BsonElement(ElementNameOf(memberName), 1)));
 }

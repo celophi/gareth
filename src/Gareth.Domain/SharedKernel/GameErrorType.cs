@@ -261,4 +261,25 @@ public enum GameErrorType
 
     [Description("The transfer was verified too long ago. Enter the code again.")]
     TransferExpired,
+
+    [Description("No other player has this user id, or they are not a friend.")]
+    FriendPlayerNotFound,
+
+    [Description("No friend application with this id is waiting for this player.")]
+    FriendApplicationNotFound,
+
+    [Description("These players are already friends, or an application between them is waiting.")]
+    FriendApplicationDuplicated,
+
+    [Description("This player has as many friends as their rank allows.")]
+    FriendListFull,
+
+    [Description("This player has sent as many friend applications as can wait at once.")]
+    FriendApplicationsFull,
+
+    [Description("The other player has as many friend applications to answer as can wait at once.")]
+    FriendTargetApplicationsFull,
+
+    [Description("The other player has as many friends as their rank allows.")]
+    FriendTargetListFull,
 }

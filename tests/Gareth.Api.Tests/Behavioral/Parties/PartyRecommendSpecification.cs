@@ -41,9 +41,7 @@ public class PartyRecommendSpecification : IClassFixture<WebApplicationFactoryFi
         var mocks = webApplicationFactory.MockSignedRequests();
         _gameDatabaseProviderMock = mocks.Database;
 
-        _gameDatabaseProviderMock
-            .Setup(a => a.GetPlayerByNumberAsync(It.IsAny<long>()))
-            .ReturnsAsync(() => _player);
+        _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
 
 

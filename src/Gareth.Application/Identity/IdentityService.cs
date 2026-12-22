@@ -1,3 +1,4 @@
+using Gareth.Domain.Friends;
 using Gareth.Domain.Identity;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -7,6 +8,7 @@ namespace Gareth.Application.Identity;
 internal class IdentityService(
     IDeviceAccountRepository deviceAccountRepository,
     IDataTransferRepository dataTransferRepository,
+    IFriendshipRepository friendshipRepository,
     IReceivedRequestProvider receivedRequestProvider,
     IGuidProvider guidProvider,
     TimeProvider timeProvider) : IIdentityService
@@ -55,6 +57,7 @@ internal class IdentityService(
         var moved = account.MovedTo(await deviceAccountRepository.NextNumberAsync());
         await deviceAccountRepository.MoveAsync(account.Number, moved);
         await dataTransferRepository.DeleteAsync(account.Number);
+        await friendshipRepository.DeleteAllOfAsync(account.Number);
 
         return moved;
     }

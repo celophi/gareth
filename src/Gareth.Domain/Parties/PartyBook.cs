@@ -40,6 +40,8 @@ public sealed class PartyBook(
 
     public int SelectedMultiPartyId { get; private set; } = selectedMultiPartyId;
 
+    public long SelectedTitleId => (PartiesOrStarter().FirstOrDefault(party => party.PartyId == SelectedPartyId) ?? PartiesOrStarter()[0]).MasterUserTitleId;
+
     internal IReadOnlyList<Party> PartiesOrStarter() => _parties is { Count: > 0 } ? _parties : StarterParties();
 
     internal IReadOnlyList<MultiParty> MultiPartiesOrStarter() => _multiParties is { Count: > 0 } ? _multiParties : StarterMultiParties();

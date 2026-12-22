@@ -1,3 +1,4 @@
+using Gareth.Domain.Friends;
 using Gareth.Domain.Rankings;
 using Gareth.Domain.SharedKernel;
 
@@ -12,6 +13,16 @@ public interface IPlayerRepository
     Task<bool> TryUpdateAsync(Player player);
 
     Task<IReadOnlyList<PlayerName>> ListNamesAsync();
+
+    Task<IReadOnlyList<PlayerCard>> GetCardsAsync(IReadOnlyCollection<AccountNumber> numbers);
+
+    Task<IReadOnlyList<PlayerCard>> ListRecentCardsAsync(IReadOnlyCollection<AccountNumber> excluded, int count);
+
+    Task<IReadOnlyList<PlayerCard>> ListCardsNearRankAsync(int rankLevel, IReadOnlyCollection<AccountNumber> excluded, int count);
+
+    Task<IReadOnlyList<FriendHelperSheet>> GetHelperSheetsAsync(IReadOnlyCollection<AccountNumber> numbers);
+
+    Task<HelperUseSheet?> GetHelperUseSheetAsync(AccountNumber number);
 
     Task<IReadOnlyList<RankingEntrant>> ListRankingEntrantsAsync(long masterEventId);
 }

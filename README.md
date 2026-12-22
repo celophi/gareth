@@ -91,7 +91,11 @@ These have been played on a phone: the story from the opening to the end of chap
 - weapon experience: each kind of weapon gains experience in battle, levels up, and shows on the *Profile* screen;
 - the campaign that doubles the drops of the daily *Stat Serum* quests, and the Knitwit Icons that some quests drop;
 - the account menu: *Data Transfer* moves a player to another phone with an ID and a password, and *Delete User Data*
-  starts a new game on the phone. The old player is kept on the server.
+  starts a new game on the phone. The old player is kept on the server;
+- friends: searching by player ID, the suggested and similarly ranked lists, sending, accepting, rejecting and
+  cancelling requests, unfriending, friends' profiles, the badge on the home screen, the friend limit of the player's
+  rank, the missions that count friends, and friends as helpers in the quests that allow them (training, events and
+  high level quests), each friend once a game day.
 
 Items, lucre, gems and trade points are kept, and items can be sold. The day changes at 4 am in the player's region,
 as in the game, once the game is patched by this version of Gareth.
@@ -105,11 +109,11 @@ Little beyond that has been tested.
 - **One date for everyone.** The game's date applies to the whole server, so every player sees the same events.
 - **More tries.** No quest in the game's data sells more tries, so the button does nothing.
 - **Party power.** The party screen shows 0 power.
-- **Some missions.** Missions that count friends, multiplayer, series effects, points earned, or evolving or limit
-  breaking one named ally never move.
-- **Friends and co-op play.** The friend lists are empty, and no co-op rooms can be found or joined. These menus
-  open and say so, without sending the player back to the title screen. Other players' profiles open only from the
-  friend list, so they can't be seen either.
+- **Some missions.** Missions that count multiplayer, series effects, points earned, or evolving or limit breaking one
+  named ally never move.
+- **Co-op play.** No co-op rooms can be found or joined. These menus open and say so, without sending the player back
+  to the title screen.
+- **Friend helper power.** A helper's power always shows 0.
 - **Boss damage in the abyss.** In testing, the game reported no damage after a lost boss stage, so a boss may start
   again at full health on the next try.
 - **Buying gems.** Gems can't be bought; players get them from login bonuses and quests.
@@ -164,6 +168,7 @@ over the internet.
 - [Tools](docs/tools.md): what each command does, and its options.
 - [Configuration](docs/configuration.md): the server's and the dashboard's settings.
 - [Glossary](docs/glossary.md): the terms the code uses.
+- [Design](docs/design/README.md): how Gareth works on the inside, with diagrams.
 
 ## Contributing
 

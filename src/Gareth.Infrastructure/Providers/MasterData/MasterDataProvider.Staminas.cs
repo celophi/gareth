@@ -14,6 +14,8 @@ internal sealed partial class MasterDataProvider
     public int MaxStaminaOf(int rankLevel, bool isEvent) =>
         userLevelRows.TryGetValue(rankLevel, out var row) ? isEvent ? row.MaxStaminaEvent : row.MaxStamina : 0;
 
+    public int MaxFriendCountOf(int rankLevel) => userLevelRows.TryGetValue(rankLevel, out var row) ? row.MaxFriendCount : 0;
+
     public StaminaItemMasterInfo? FindStaminaItem(long masterItemId) => staminaItems.GetValueOrDefault(masterItemId);
 
     public int StaminaGemPriceOf(int staminaType, int sortOrder) => staminaGemPrices.GetValueOrDefault((staminaType, sortOrder));
@@ -48,6 +50,8 @@ internal sealed partial class MasterDataProvider
         public int MaxStamina { get; init; }
 
         public int MaxStaminaEvent { get; init; }
+
+        public int MaxFriendCount { get; init; }
     }
 
     private sealed record StaminaItemRow

@@ -44,6 +44,24 @@ internal interface IGameDatabaseProvider
 
     Task<List<PlayerDataModel>> ListRankedPlayersAsync(long masterEventId);
 
+    Task<List<PlayerDataModel>> ListPlayerCardsAsync(IReadOnlyCollection<long> numbers);
+
+    Task<List<PlayerDataModel>> ListSuggestedPlayerCardsAsync(IReadOnlyCollection<long> excluded, int? nearRank, int limit);
+
+    Task<List<PlayerDataModel>> ListFriendHelpersAsync(IReadOnlyCollection<long> numbers);
+
+    Task<PlayerDataModel?> GetHelperUsesAsync(long number);
+
+    Task<List<FriendshipDataModel>> ListFriendshipsAsync(long number);
+
+    Task<bool> InsertFriendshipAsync(FriendshipDataModel friendship);
+
+    Task<bool> ApproveFriendshipAsync(string id, long approvedAt);
+
+    Task<bool> DeleteFriendshipAsync(string id);
+
+    Task DeleteFriendshipsOfAsync(long number);
+
     Task<CalendarDataModel?> GetCalendarAsync();
 
     Task SaveCalendarAsync(CalendarDataModel calendar);

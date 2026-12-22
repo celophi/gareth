@@ -8,6 +8,8 @@ public sealed record TestQuestStartRequestViewModel
 
     public List<JsonNode?>? Enemies { get; set; }
 
+    public List<JsonNode?>? FriendSupporters { get; set; }
+
     public bool? IsRetry { get; set; }
 
     public string? Hdr { get; set; }

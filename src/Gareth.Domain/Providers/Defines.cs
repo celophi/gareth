@@ -27,4 +27,5 @@ public static class Defines
     public const string EquipmentMaxLevelOfRarity = "equipment.max_level_rarity_";
     public const string EquipmentSellExpRatio = "EQUIPMENT_SELL_GAIN_EXP_RATIO";
     public const string EquipmentMaxSubOptionCount = "EQUIPMENT_MAX_SUBOPTION_COUNT";
+    public const string FriendMaxCount = "FRIEND_MAX_COUNT";
 }

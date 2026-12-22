@@ -85,7 +85,19 @@ public sealed class ProcessProviderTests
         await run.Should().ThrowAsync<OperationCanceledException>();
         await Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
         System.Diagnostics.Process.GetProcessesByName(program)
-            .Where(process => process.StartTime >= startedAt && !process.HasExited)
+            .Where(process => IsRunningSince(process, startedAt))
             .Should().BeEmpty();
+    }
+
+    private static bool IsRunningSince(System.Diagnostics.Process process, DateTime startedAt)
+    {
+        try
+        {
+            return !process.HasExited && process.StartTime >= startedAt;
+        }
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return false;
+        }
     }
 }

@@ -1,3 +1,3 @@
 namespace Gareth.Api.Friends;
 
-public sealed record FriendApplicationsResponseViewModel(int Code, IReadOnlyList<object> Applications);
+public sealed record FriendApplicationsResponseViewModel(int Code, IReadOnlyList<FriendApplicationStructViewModel> Applications);
