@@ -2,6 +2,7 @@ using Gareth.Domain.Abysses;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Exchanges;
+using Gareth.Domain.Friends;
 using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.LoginBonuses;
@@ -46,6 +47,7 @@ public static class TestPlayers
         RankingLog = RankingLog.Empty,
         LinkLevelBook = LinkLevelBook.Empty,
         WeaponLevelBook = WeaponLevelBook.Empty,
+        HelperLog = HelperLog.Empty,
     };
 
     public static Player With(Func<PlayerParts, PlayerParts>? change = null) => Player.Reconstitute(change is null ? Parts : change(Parts));

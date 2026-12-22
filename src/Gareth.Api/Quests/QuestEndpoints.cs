@@ -6,6 +6,7 @@ using Gareth.Api.Protocol;
 using Gareth.Application.Friends;
 using Gareth.Application.Players;
 using Gareth.Application.Rankings;
+using Gareth.Domain.Players;
 using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
 using Microsoft.Extensions.Options;
@@ -53,6 +54,10 @@ public static class QuestEndpoints
             httpRequest.PlayerId(),
             request.Payload.MasterQuestChapterId,
             [.. enemies.Select(enemy => new QuestEnemy(NumberOf(enemy, "enemyId"), NumberOf(enemy, "masterQuestDropGroupId")))],
+            [.. (request.Payload.FriendSupporters ?? [])
+                .Select(supporter => UserId.From(NumberOf(supporter, "userId")))
+                .OfType<UserId>()
+                .Select(helper => helper.AccountNumber)],
             request.Payload.IsRetry ?? false,
             gameplayOptions.Value.ChargeStamina);
 

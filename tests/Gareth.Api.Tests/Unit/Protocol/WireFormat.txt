@@ -588,6 +588,7 @@ QuestMultiGetsResponseViewModel.rooms: IReadOnlyList<Object>
 QuestMultiJoinResponseViewModel.code: Int32
 QuestMultiJoinResponseViewModel.room: Object
 QuestStartRequestViewModel.enemies: IReadOnlyList<JsonElement>
+QuestStartRequestViewModel.friendSupporters: IReadOnlyList<JsonElement>
 QuestStartRequestViewModel.isRetry: Boolean?
 QuestStartRequestViewModel.masterQuestChapterId: Int64
 QuestStartResponseViewModel.code: Int32

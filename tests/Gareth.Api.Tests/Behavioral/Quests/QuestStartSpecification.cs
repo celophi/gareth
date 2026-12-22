@@ -402,6 +402,30 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
             .Should().Equal(expectedDropIds);
     }
 
+    [Fact(DisplayName = "Quest start should record the friend whose helper came along, so the picker greys them out for the rest of the game day")]
+    public async Task Test18()
+    {
+        Given("I start the quest with Riesz's helper, plus an entry with no user id and one with a user id that names no player");
+        _request.FriendSupporters =
+        [
+            JsonNode.Parse("""{"userId":1000002,"attribute":4,"supportCount":0,"characters":[{"characterId":"c00000003"}]}"""),
+            JsonNode.Parse("""{"attribute":2}"""),
+            JsonNode.Parse("""{"userId":7}"""),
+        ];
+
+        When("I start the quest");
+        var response = await StartQuestAsync();
+
+        Then("I expect the quest started and one use of Riesz's helper saved for now");
+        response.ShouldBeOk();
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.HelperUses.Single().Friend == 2
+                && player.HelperUses.Single().Count == 1
+                && player.HelperUses.Single().LastUsedAt == Defaults.UtcNowUnixSeconds)),
+            Times.Once());
+    }
+
     #region Helpers
 
     private Task<HttpResponseMessage> StartQuestAsync() =>

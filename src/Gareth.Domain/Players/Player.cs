@@ -2,6 +2,7 @@ using Gareth.Domain.Abysses;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Exchanges;
+using Gareth.Domain.Friends;
 using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.LoginBonuses;
@@ -47,6 +48,7 @@ public sealed partial class Player
     private readonly RankingLog _rankingLog;
     private readonly LinkLevelBook _linkLevelBook;
     private readonly WeaponLevelBook _weaponLevelBook;
+    private readonly HelperLog _helperLog;
     private readonly List<MissionCount> _missionCounts = [];
     private bool _missionsDue;
     private int? _friendCount;
@@ -78,6 +80,7 @@ public sealed partial class Player
         _rankingLog = parts.RankingLog;
         _linkLevelBook = parts.LinkLevelBook;
         _weaponLevelBook = parts.WeaponLevelBook;
+        _helperLog = parts.HelperLog;
     }
 
     public AccountNumber Number { get; }
@@ -151,6 +154,7 @@ public sealed partial class Player
             RankingLog = RankingLog.Empty,
             LinkLevelBook = LinkLevelBook.Empty,
             WeaponLevelBook = WeaponLevelBook.Empty,
+            HelperLog = HelperLog.Empty,
         });
 
     public static Player Reconstitute(PlayerParts parts) => new(parts);

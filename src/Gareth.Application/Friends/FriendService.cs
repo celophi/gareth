@@ -127,9 +127,14 @@ internal class FriendService(
         }
 
         var now = timeProvider.GetUtcNow();
+        var me = await playerRepository.GetByNumberAsync(userId.AccountNumber);
 
         return [.. (await playerRepository.GetHelperSheetsAsync(friends))
-            .Select(friend => new FriendHelper(friend.UserId, friend.StatusAt(now, masterDataProvider), friend.SupporterFor(attribute)))];
+            .Select(friend => new FriendHelper(
+                friend.UserId,
+                friend.StatusAt(now, masterDataProvider),
+                friend.SupporterFor(attribute),
+                me?.HelperUsesOf(friend.Number, now) ?? 0))];
     }
 
     private static AccountNumber OtherPlayer(UserId userId, long targetUserId) =>

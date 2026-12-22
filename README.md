@@ -95,7 +95,7 @@ These have been played on a phone: the story from the opening to the end of chap
 - friends: searching by player ID, the suggested and similarly ranked lists, sending, accepting, rejecting and
   cancelling requests, unfriending, friends' profiles, the badge on the home screen, the friend limit of the player's
   rank, the missions that count friends, and friends as helpers in the quests that allow them (training, events and
-  high level quests).
+  high level quests), each friend once a game day.
 
 Items, lucre, gems and trade points are kept, and items can be sold. The day changes at 4 am in the player's region,
 as in the game, once the game is patched by this version of Gareth.
@@ -113,7 +113,7 @@ Little beyond that has been tested.
   named ally never move.
 - **Co-op play.** No co-op rooms can be found or joined. These menus open and say so, without sending the player back
   to the title screen.
-- **Friend helper counts.** A helper's power and the number of times it has helped always show 0.
+- **Friend helper power.** A helper's power always shows 0.
 - **Boss damage in the abyss.** In testing, the game reported no damage after a lost boss stage, so a boss may start
   again at full health on the next try.
 - **Buying gems.** Gems can't be bought; players get them from login bonuses and quests.

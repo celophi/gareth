@@ -31,7 +31,7 @@ public interface IPlayerService
     Task<GrantedRewards> CompleteTutorialsAsync(UserId userId, IEnumerable<long> masterTutorialIds);
 
     Task<(Player Player, QuestChapterView QuestChapter, QuestBattle Battle)> StartQuestAsync(
-        UserId userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, bool isRetry, bool chargesStamina);
+        UserId userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, IReadOnlyList<AccountNumber> helpers, bool isRetry, bool chargesStamina);
 
     Task<QuestContinueOutcome> ContinueQuestAsync(UserId userId);
 

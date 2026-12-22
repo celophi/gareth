@@ -16,7 +16,7 @@ public sealed record QuestFriendSupporterStructViewModel(
     public static QuestFriendSupporterStructViewModel From(FriendHelper helper) => new(
         helper.UserId.Value,
         helper.Supporter.Attribute,
-        0,
+        helper.UsesToday,
         UserStatusStructViewModel.From(helper.Status),
         [CharacterStructViewModel.From(helper.Supporter.Character)],
         helper.Supporter.MemoryGem is { } memoryGem ? [MemoryGemStructViewModel.From(memoryGem)] : [],

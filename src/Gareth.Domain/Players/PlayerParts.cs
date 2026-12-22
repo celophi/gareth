@@ -2,6 +2,7 @@ using Gareth.Domain.Abysses;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Exchanges;
+using Gareth.Domain.Friends;
 using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.LoginBonuses;
@@ -66,4 +67,6 @@ public sealed record PlayerParts
     public required LinkLevelBook LinkLevelBook { get; init; }
 
     public required WeaponLevelBook WeaponLevelBook { get; init; }
+
+    public required HelperLog HelperLog { get; init; }
 }

@@ -121,6 +121,26 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
         _gameDatabaseProviderMock.Verify(a => a.GetPlayerByNumberAsync(Riesz), Times.Never());
     }
 
+    [Theory(DisplayName = "Quest supporter gets should count my uses of a friend's helper ")]
+    [InlineData("today, so the picker greys them out", 0, 1)]
+    [InlineData("only on an earlier game day as none", 2, 0)]
+    public async Task Test5(string _, int daysAgo, int expectedCount)
+    {
+        Given("I used Riesz's helper some days ago");
+        var me = _players.FindIndex(player => player.Number == Defaults.AccountNumber);
+        _players[me] = _players[me] with
+        {
+            HelperUses = [new HelperUseDataModel { Friend = Riesz, Count = 1, LastUsedAt = Defaults.UtcNow.AddDays(-daysAgo).ToUnixTimeSeconds() }],
+        };
+
+        When("I ask for Fire helpers");
+        var response = await GetSupportersAsync(Fire);
+
+        Then("I expect Riesz's support count to say whether I used them today");
+        response.ShouldBeOk();
+        (await response.ReadGameJsonAsync()).GetProperty("supporters")[0].GetProperty("supportCount").GetInt32().Should().Be(expectedCount);
+    }
+
     #region Helpers
 
     private static IEnumerable<string?> IdsOf(JsonElement supporter, string list, string idName) =>

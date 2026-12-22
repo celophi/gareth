@@ -127,7 +127,8 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         .WithAbyssLog(player)
         .WithEpisodeTicketBook(player)
         .WithRankingLog(player)
-        .WithLevelBooks(player);
+        .WithLevelBooks(player)
+        .WithHelperLog(player);
 
     private static Player Unmap(PlayerDataModel data) => Player.Reconstitute(new PlayerParts
     {
@@ -155,5 +156,6 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         RankingLog = RankingLogMapping.RankingLogOf(data),
         LinkLevelBook = LevelBookMapping.LinkLevelBookOf(data),
         WeaponLevelBook = LevelBookMapping.WeaponLevelBookOf(data),
+        HelperLog = HelperLogMapping.HelperLogOf(data),
     });
 }

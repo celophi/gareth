@@ -102,6 +102,8 @@ internal sealed record PlayerDataModel
 
     public List<WeaponLevelDataModel> WeaponLevels { get; init; } = [];
 
+    public List<HelperUseDataModel> HelperUses { get; init; } = [];
+
     public long Version { get; init; }
 
     private const int PlayerDefaultPartyId = 1;
