@@ -2,13 +2,21 @@ using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Inventories;
 
-public sealed class Wallet(int gems, IEnumerable<Balance> items, IEnumerable<Balance> points)
+public sealed class Wallet(int gems, IEnumerable<Balance> items, IEnumerable<Balance> points, IEnumerable<GemSpend> gemSpends)
 {
     public const int GemLimit = 999_999_999;
 
-    public static Wallet Empty => new(0, [], []);
+    public const int GemSpendHistoryLimit = 1_000;
+
+    public const int GemSpendHistoryMonths = 3;
+
+    private readonly List<GemSpend> _gemSpends = [.. gemSpends];
+
+    public static Wallet Empty => new(0, [], [], []);
 
     public int Gems { get; private set; } = gems;
+
+    public IReadOnlyList<GemSpend> GemSpends => _gemSpends.AsReadOnly();
 
     public Balances Items { get; } = new(items, Balances.ItemLimit);
 
@@ -16,14 +24,29 @@ public sealed class Wallet(int gems, IEnumerable<Balance> items, IEnumerable<Bal
 
     public Balance Lucre => Points.Of(Balances.LucrePointId);
 
-    internal int SpendGems(int cost, string purpose)
+    public static DateTimeOffset OldestGemSpendKeptAt(DateTimeOffset now) => now.AddMonths(-GemSpendHistoryMonths);
+
+    internal int SpendGems(int cost, string reason, string details, DateTimeOffset now)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(cost);
+
         if (cost > Gems)
         {
-            throw new GameException(GameErrorType.GemsInsufficient, $"{purpose} costs {cost} gems; the player has {Gems}.");
+            throw new GameException(GameErrorType.GemsInsufficient, $"{details} costs {cost} gems; the player has {Gems}.");
         }
 
         Gems -= cost;
+
+        if (cost > 0)
+        {
+            _gemSpends.Insert(0, new GemSpend(cost, reason, now));
+            var oldest = OldestGemSpendKeptAt(now);
+            _gemSpends.RemoveAll(spend => spend.SpentAt < oldest);
+            if (_gemSpends.Count > GemSpendHistoryLimit)
+            {
+                _gemSpends.RemoveRange(GemSpendHistoryLimit, _gemSpends.Count - GemSpendHistoryLimit);
+            }
+        }
 
         return Gems;
     }

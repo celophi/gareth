@@ -79,7 +79,7 @@ public class PlayerLotteryPointsTests
     #region Helpers
 
     private static Player PlayerWith(params Balance[] items) =>
-        TestPlayers.With(parts => parts with { Wallet = new Wallet(0, items, []) });
+        TestPlayers.With(parts => parts with { Wallet = new Wallet(0, items, [], []) });
 
     #endregion
 }

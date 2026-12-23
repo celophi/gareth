@@ -1,4 +1,5 @@
 using Gareth.Domain.Characters;
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
 using Gareth.Domain.SharedKernel;
 using Gareth.Domain.Staminas;
@@ -14,6 +15,8 @@ public interface IPlayerService
     Task<Player> GetProfileAsync(long targetUserId);
 
     Task<int> GemsOfAsync(AccountNumber number);
+
+    Task<GemSpendPage> GemSpendPageOfAsync(AccountNumber number, int? offset, int? limit);
 
     Task<PlayerSave> SignInAsync(UserId userId);
 

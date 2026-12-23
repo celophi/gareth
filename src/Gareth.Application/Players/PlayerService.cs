@@ -2,6 +2,7 @@ using Gareth.Application.Quests;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Identity;
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -42,6 +43,9 @@ internal class PlayerService(
 
     public async Task<int> GemsOfAsync(AccountNumber number) =>
         (await playerRepository.GetByNumberAsync(number))?.Gems ?? 0;
+
+    public async Task<GemSpendPage> GemSpendPageOfAsync(AccountNumber number, int? offset, int? limit) =>
+        GemSpendPage.Of((await playerRepository.GetByNumberAsync(number))?.GemSpends ?? [], timeProvider.GetUtcNow(), offset, limit);
 
     public async Task<PlayerSave> SignInAsync(UserId userId)
     {

@@ -35,7 +35,7 @@ internal class QuestService(
     }
 
     public Task<QuestContinueOutcome> ContinueAsync(UserId userId) =>
-        playerChanges.ApplyAsync(userId, player => player.ContinueQuest(masterDataProvider));
+        playerChanges.ApplyAsync(userId, player => player.ContinueQuest(masterDataProvider, timeProvider.GetUtcNow()));
 
     public Task CancelAsync(UserId userId) =>
         playerChanges.ApplyAsync(userId, player => player.CancelQuest());

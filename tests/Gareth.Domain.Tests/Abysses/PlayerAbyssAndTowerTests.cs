@@ -256,7 +256,7 @@ public class PlayerAbyssAndTowerTests
         new(chapterId, episodeId, 0, 0, 0, 0, 0, 0, 0, 0) { ChapterNum = floor, ChapterUnlockValue = unlockValue };
 
     private static Player PlayerWith(int gems) =>
-        TestPlayers.With(parts => parts with { Wallet = new Wallet(gems, [], []) });
+        TestPlayers.With(parts => parts with { Wallet = new Wallet(gems, [], [], []) });
 
     private QuestFinishOutcome FinishQuest(Player player, long chapterId, bool isCleared) =>
         player.FinishQuest(new QuestPlay(chapterId, isCleared, 30, [], [], []), _masterDataProviderMock.Object, _equipmentLotteryServiceMock.Object, Now);

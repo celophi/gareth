@@ -173,7 +173,7 @@ read `IConfiguration` by key: [BSP0009](#bsp0009) stops it.
 | Area | Endpoints |
 | --- | --- |
 | Maintenance | `GET /maintenance` |
-| Gree Game Library (GGL) | `/v1.0/auth/initialize`, `/authorize`, `/x_uid`; `/v1.0/moderate/keywordlist`, `/restriction`, `/filtering/commit`; `/v1.0/payment/balance`, `/refund/balance` |
+| Gree Game Library (GGL) | `/v1.0/auth/initialize`, `/authorize`, `/x_uid`; `/v1.0/moderate/keywordlist`, `/restriction`, `/filtering/commit`; `/v1.0/payment/balance`, `/history`, `/productlist`, `/refund/balance` |
 | Users and title | `api/user/client/id`, `/gets`, `/update`; `api/title/start` |
 | Tutorial | `api/tutorial/sets`, `/lottery/sets` |
 | Home | `api/home/update`, `api/loginbonus/receive`, `api/mission/gets` |

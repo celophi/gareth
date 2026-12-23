@@ -181,6 +181,7 @@ public class PlayerRepositoryTests
         RegisteredAt = RegisteredAt,
         Version = 5,
         Gems = 300,
+        GemSpends = [new GemSpendDataModel { Amount = 50, Purpose = "Lottery 6002000101", SpentAt = LaterAt }],
         Items = [new BalanceDataModel { MasterId = 1050001, Quantity = 4 }],
         Points = [new BalanceDataModel { MasterId = 401010001, Quantity = 900 }],
         Characters =

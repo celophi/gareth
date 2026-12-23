@@ -107,6 +107,25 @@ public class QuestContinueSpecification : IClassFixture<WebApplicationFactoryFix
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
+    [Fact(DisplayName = "Quest continue should record the spend in the usage log, with a reason the player can read")]
+    public async Task Test4()
+    {
+        When("I continue the battle in progress");
+        var response = await ContinueAsync();
+
+        Then("I expect the continue to succeed");
+        response.ShouldHaveStatusCode(System.Net.HttpStatusCode.OK);
+
+        Then("I expect the chapter's gems saved as the newest spend, at the current time");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.GemSpends.SequenceEqual(new[]
+                {
+                    new GemSpendDataModel { Amount = ContinueGems, Purpose = "A continue in a quest", SpentAt = Defaults.UtcNowUnixSeconds },
+                }))),
+            Times.Once());
+    }
+
     #region Helpers
 
     private Task<HttpResponseMessage> ContinueAsync() =>

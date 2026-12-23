@@ -23,7 +23,7 @@ public sealed partial class Player
         var bought = _abyssLog.RecordOf(abyss, now, Region).DailyRecoveryChallengeCount;
         var record = _abyssLog.Recover(abyss, quantity, now, Region);
         var cost = Enumerable.Range(bought + 1, quantity).Sum(masterDataProvider.AbyssRecoveryPriceOf);
-        _wallet.SpendGems(cost, $"Buying {quantity} tries for abyss {masterAbyssId}");
+        _wallet.SpendGems(cost, "More tries in the Gingham Riftspire", $"Buying {quantity} tries for abyss {masterAbyssId}", now);
 
         return record;
     }

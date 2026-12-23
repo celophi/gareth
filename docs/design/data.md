@@ -37,7 +37,7 @@ flowchart LR
 Here's what each part looks after:
 
 - **TutorialLog**: which tutorial steps are done.
-- **Wallet**: gems, gold and the other currencies.
+- **Wallet**: gems, gold and the other currencies, and the gems spent in the last three months for the usage log.
 - **Armory**: weapons and equipment.
 - **Roster**: the characters you own, their levels and mana boards.
 - **PartyBook**: your parties, and the party friends see when they pick you as a helper.

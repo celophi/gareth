@@ -56,11 +56,11 @@ public sealed partial class Player
             .DefaultIfEmpty(QuestCampaignMasterInfo.FullRatio)
             .Max();
 
-    public QuestContinueOutcome ContinueQuest(IMasterDataProvider masterDataProvider)
+    public QuestContinueOutcome ContinueQuest(IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var masterInfo = masterDataProvider.GetQuestChapter(_questLog.Battle?.MasterQuestChapterId ?? 0);
         var battle = _questLog.Continue(masterInfo);
-        _wallet.SpendGems(masterInfo.ContinueGemAmount, $"Continuing chapter {masterInfo.MasterQuestChapterId}");
+        _wallet.SpendGems(masterInfo.ContinueGemAmount, "A continue in a quest", $"Continuing chapter {masterInfo.MasterQuestChapterId}", now);
 
         return new QuestContinueOutcome(masterInfo.MaxContinueCount - battle.ContinueCount, Gems);
     }

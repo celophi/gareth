@@ -220,7 +220,7 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         document.Names.Should().Equal(
             "_id", "name", "comment", "gender", "favoriteMasterCharacterId", "completedTutorialIds", "characters",
             "parties", "selectedPartyId", "multiParties", "selectedMultiPartyId", "supportSlots", "questChapters", "lotteries", "characterSequence", "equipments", "equipmentSequence",
-            "memoryGems", "memoryGemSequence", "items", "points", "manaBoards", "questBattle", "lastPaidQuestDrops", "loginBonuses", "gems", "exchanges", "region", "extendCharacterCount",
+            "memoryGems", "memoryGemSequence", "items", "points", "manaBoards", "questBattle", "lastPaidQuestDrops", "loginBonuses", "gems", "gemSpends", "exchanges", "region", "extendCharacterCount",
             "extendMemoryGemCount", "extendEquipmentCount", "gifts", "giftSequence", "starterCharacters", "rankExp", "rankLevel", "weapons", "stamina", "eventStamina", "registeredAt", "missions", "bingoSheets", "missionsSeenAt",
             "titleIds", "abysses", "episodeTickets", "rankings", "rankingParties", "linkLevels", "weaponLevels", "helperUses", "version");
         document["_id"].AsInt64.Should().Be(1);
@@ -730,6 +730,46 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
 
         Then("I expect nothing for player 9");
         unknown.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should read a player stored before spend history as having no spends")]
+    public async Task Test45()
+    {
+        Given("a player stored without a gem spends field");
+        await _database.InsertPlayerIfAbsentAsync(_player);
+        await PlayersCollection().UpdateOneAsync(
+            new BsonDocument("_id", 1L),
+            new BsonDocument("$unset", new BsonDocument("gemSpends", "")),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        When("I read the player");
+        var stored = await _database.GetPlayerByNumberAsync(1);
+
+        Then("I expect an empty spend history");
+        stored!.GemSpends.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should store a player's gem spends and read them back")]
+    public async Task Test46()
+    {
+        Given("a stored player");
+        await _database.InsertPlayerIfAbsentAsync(_player);
+
+        When("I save the player with two gem spends");
+        await _database.UpdatePlayerAsync(_player with
+        {
+            GemSpends =
+            [
+                new GemSpendDataModel { Amount = 30, Purpose = "A stamina refill", SpentAt = Defaults.UtcNowUnixSeconds },
+                new GemSpendDataModel { Amount = 300, Purpose = "A harvest", SpentAt = Defaults.UtcNowUnixSeconds - 60 },
+            ],
+        });
+
+        Then("I expect both spends back, in order");
+        var stored = await _database.GetPlayerByNumberAsync(1);
+        stored!.GemSpends.Should().Equal(
+            new GemSpendDataModel { Amount = 30, Purpose = "A stamina refill", SpentAt = Defaults.UtcNowUnixSeconds },
+            new GemSpendDataModel { Amount = 300, Purpose = "A harvest", SpentAt = Defaults.UtcNowUnixSeconds - 60 });
     }
 
     private static DataTransferDataModel VerifiedTransfer() => new()
