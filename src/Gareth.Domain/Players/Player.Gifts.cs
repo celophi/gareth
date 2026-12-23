@@ -22,10 +22,10 @@ public sealed partial class Player
 
     public int MemoryGemLimit(IMasterDataProvider masterDataProvider) => _giftBox.LimitOf(MemoryGemExtendsType, masterDataProvider);
 
-    public void ExtendPossession(int extendsType, IMasterDataProvider masterDataProvider)
+    public void ExtendPossession(int extendsType, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var (gems, purpose) = _giftBox.PriceExtension(extendsType, masterDataProvider);
-        _wallet.SpendGems(gems, purpose);
+        _wallet.SpendGems(gems, purpose, now);
         _giftBox.Extend(extendsType);
     }
 

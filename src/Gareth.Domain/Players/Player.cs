@@ -121,6 +121,8 @@ public sealed partial class Player
 
     public int Gems => _wallet.Gems;
 
+    public IReadOnlyList<GemSpend> GemSpends => _wallet.GemSpends;
+
     public GameRegion Region { get; private set; }
 
     public UserRank Rank { get; private set; }

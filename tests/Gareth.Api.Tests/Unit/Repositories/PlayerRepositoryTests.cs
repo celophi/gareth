@@ -4,6 +4,8 @@ using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Repositories;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 
 namespace Gareth.Api.Tests.Unit.Repositories;
 
@@ -120,6 +122,36 @@ public class PlayerRepositoryTests
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
+    [Fact(DisplayName = "Player gem spends should survive BSON storage")]
+    public void Test6()
+    {
+        Given("a player with one gem spend");
+        MongoMappings.EnsureRegistered();
+        var stored = StoredPlayer();
+        var document = stored.ToBsonDocument();
+
+        When("I read the player from BSON");
+        var restored = BsonSerializer.Deserialize<PlayerDataModel>(document);
+
+        Then("I expect the spend's amount, purpose and time");
+        restored.GemSpends.Should().Equal(stored.GemSpends);
+    }
+
+    [Fact(DisplayName = "Players stored before gem spend history existed should have an empty history")]
+    public void Test7()
+    {
+        Given("a player document without the history field");
+        MongoMappings.EnsureRegistered();
+        var document = StoredPlayer().ToBsonDocument();
+        document.Remove("gemSpends");
+
+        When("I read the older document from BSON");
+        var older = BsonSerializer.Deserialize<PlayerDataModel>(document);
+
+        Then("I expect an empty history");
+        older.GemSpends.Should().BeEmpty();
+    }
+
     #region Helpers
 
     [Fact(DisplayName = "Player repository's round trip should start from a stored player with a value in every field, so a new field cannot be left out of it")]
@@ -179,6 +211,7 @@ public class PlayerRepositoryTests
         RegisteredAt = RegisteredAt,
         Version = 5,
         Gems = 300,
+        GemSpends = [new GemSpendDataModel { Amount = 50, Purpose = "Lottery 6002000101", SpentAt = LaterAt }],
         Items = [new BalanceDataModel { MasterId = 1050001, Quantity = 4 }],
         Points = [new BalanceDataModel { MasterId = 401010001, Quantity = 900 }],
         Characters =

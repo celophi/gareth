@@ -42,7 +42,7 @@ public class PlayerGiftsTests
     public void Test1(string _, int extendsType, int expectedMemoryGems, int expectedEquipments)
     {
         When("the player extends the box, at no gem cost in this data");
-        _player.ExtendPossession(extendsType, _masterDataProviderMock.Object);
+        _player.ExtendPossession(extendsType, _masterDataProviderMock.Object, Defaults.UtcNow);
 
         Then("I expect one extension of that box only");
         _player.Extensions.Should().Be(new PossessionExtensions(0, expectedMemoryGems, expectedEquipments));

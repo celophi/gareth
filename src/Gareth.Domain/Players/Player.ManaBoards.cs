@@ -27,7 +27,7 @@ public sealed partial class Player
 
             if (useGem)
             {
-                gems = _wallet.SpendGems(GemPriceOfShortage(materials, masterDataProvider), $"Making up the materials for character {characterId}'s panels");
+                gems = _wallet.SpendGems(GemPriceOfShortage(materials, masterDataProvider), $"Making up the materials for character {characterId}'s panels", now);
                 _wallet.UseItems(materials);
             }
             else

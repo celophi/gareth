@@ -22,7 +22,7 @@ public sealed partial class Player
                 GameErrorType.RewardNotSupported, $"Exchange {item.MasterExchangeItemId} gives a reward this server does not keep.");
         }
 
-        var spent = SpendOnExchange(item, item.Amount * count);
+        var spent = SpendOnExchange(item, item.Amount * count, now);
         var granted = Grant([.. rewards.Select(reward => reward.Reward.Times(count))], 0, masterDataProvider, now);
 
         var record = _exchangeLedger.Record(item, exchanged + count, now);
@@ -41,12 +41,12 @@ public sealed partial class Player
         };
     }
 
-    private IReadOnlyList<Balance> SpendOnExchange(ExchangeItemMasterInfo item, int cost)
+    private IReadOnlyList<Balance> SpendOnExchange(ExchangeItemMasterInfo item, int cost, DateTimeOffset now)
     {
         switch (item.ConsumeType)
         {
             case ExchangeItemMasterInfo.GemConsumeType:
-                _wallet.SpendGems(cost, $"Exchange {item.MasterExchangeItemId}");
+                _wallet.SpendGems(cost, $"Exchange {item.MasterExchangeItemId}", now);
                 return [];
             case ExchangeItemMasterInfo.PointConsumeType:
                 return [_wallet.SpendPoint(
