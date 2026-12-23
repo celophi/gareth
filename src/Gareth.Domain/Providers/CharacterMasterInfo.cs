@@ -22,6 +22,10 @@ public sealed record CharacterMasterInfo(
 
     public int Attribute { get; init; }
 
+    public long MasterCharacterStatusId { get; init; }
+
+    public long MasterCharacterAwakingStatusId { get; init; }
+
     public long LimitbreakTargetCharacterId { get; init; }
 
     public long LimitbreakMaterialCharacterId { get; init; }

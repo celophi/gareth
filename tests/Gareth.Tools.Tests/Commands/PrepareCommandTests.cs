@@ -384,6 +384,13 @@ public sealed class PrepareCommandTests : IDisposable
             ["MasterEventRankingReward"] = 99,
             ["MasterUserLinkLevel"] = 980,
             ["MasterUserWeaponLevel"] = 1320,
+            ["MasterCharacterStatus"] = 102,
+            ["MasterCharacterAwakingStatus"] = 102,
+            ["MasterMemoryGemStatus"] = 125,
+            ["MasterMemoryGemRarityStatus"] = 21,
+            ["MasterEquipmentMainOptionEffect"] = 65,
+            ["MasterEquipmentMainOptionStatus"] = 260,
+            ["MasterEquipmentSeries"] = 19,
         });
         check.IsComplete.Should().BeTrue(check.Describe());
         check.Files.Should().HaveCount(9985).And.OnlyHaveUniqueItems(file => file.DownloadPath);

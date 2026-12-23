@@ -55,7 +55,10 @@ internal sealed partial class MasterDataProvider
                 row.MasterMemoryGemLevelGroupId,
                 row.MemoryGemType,
                 row.LimitbreakTargetMemoryGemId,
-                row.LimitbreakMaterialMemoryGemId));
+                row.LimitbreakMaterialMemoryGemId)
+            {
+                MasterMemoryGemStatusId = row.MasterMemoryGemStatusId,
+            });
 
     private static Dictionary<int, List<MemoryGemLevelMasterInfo>> ReadMemoryGemLevels(Stream stream) =>
         JsonSerializer.Deserialize<List<MemoryGemLevelRow>>(stream, SerializationOptions)!
@@ -77,6 +80,8 @@ internal sealed partial class MasterDataProvider
         public int Rarity { get; init; }
 
         public int MasterMemoryGemLevelGroupId { get; init; }
+
+        public long MasterMemoryGemStatusId { get; init; }
 
         public int MemoryGemType { get; init; }
 

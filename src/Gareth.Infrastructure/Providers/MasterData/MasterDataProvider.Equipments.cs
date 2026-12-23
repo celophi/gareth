@@ -7,6 +7,8 @@ internal sealed partial class MasterDataProvider
 {
     private readonly Dictionary<long, List<LotteryEquipmentMasterInfo>> lotteryEquipments = Load("MasterLotteryEquipment.json", ReadLotteryEquipments, options.Directory);
     private readonly Dictionary<long, List<EquipmentMasterInfo>> equipments = LoadEquipments(options.Directory);
+    private readonly Dictionary<long, EquipmentMasterInfo> equipmentById = Load("MasterEquipment.json", ReadEquipmentsById, options.Directory);
+    private readonly Dictionary<long, EquipmentSeriesMasterInfo> equipmentSeries = Load("MasterEquipmentSeries.json", ReadEquipmentSeries, options.Directory);
     private readonly Dictionary<int, List<EquipmentMainOptionMasterInfo>> equipmentMainOptions = Load("MasterEquipmentMainOption.json", ReadEquipmentMainOptions, options.Directory);
     private readonly Dictionary<int, List<EquipmentSubOptionMasterInfo>> equipmentSubOptions = Load("MasterEquipmentSubOption.json", ReadEquipmentSubOptions, options.Directory);
     private readonly Dictionary<int, List<EquipmentSubOptionRateMasterInfo>> equipmentSubOptionRates = Load("MasterEquipmentSubOptionRate.json", ReadEquipmentSubOptionRates, options.Directory);
@@ -24,6 +26,11 @@ internal sealed partial class MasterDataProvider
 
     public IReadOnlyList<EquipmentMasterInfo> EquipmentsOf(long masterLotteryEquipmentSeriesGroupId) =>
         equipments.TryGetValue(masterLotteryEquipmentSeriesGroupId, out var rows) ? rows : [];
+
+    public EquipmentMasterInfo? FindEquipment(long masterEquipmentId) => equipmentById.GetValueOrDefault(masterEquipmentId);
+
+    public EquipmentSeriesMasterInfo? FindEquipmentSeries(long masterEquipmentSeriesId) =>
+        equipmentSeries.GetValueOrDefault(masterEquipmentSeriesId);
 
     public IReadOnlyList<EquipmentMainOptionMasterInfo> EquipmentMainOptionsOf(int equipmentType) =>
         equipmentMainOptions.TryGetValue(equipmentType, out var rows) ? rows : [];
@@ -101,7 +108,20 @@ internal sealed partial class MasterDataProvider
             .GroupBy(row => row.MasterEquipmentSeriesId)
             .ToDictionary(
                 group => group.Key,
-                group => group.Select(row => new EquipmentMasterInfo(row.MasterEquipmentId, row.EquipmentType)).ToList());
+                group => group.Select(EquipmentInfoOf).ToList());
+
+    private static Dictionary<long, EquipmentMasterInfo> ReadEquipmentsById(Stream stream) =>
+        JsonSerializer.Deserialize<List<EquipmentRow>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.MasterEquipmentId, EquipmentInfoOf);
+
+    private static EquipmentMasterInfo EquipmentInfoOf(EquipmentRow row) =>
+        new(row.MasterEquipmentId, row.EquipmentType) { MasterEquipmentSeriesId = row.MasterEquipmentSeriesId };
+
+    private static Dictionary<long, EquipmentSeriesMasterInfo> ReadEquipmentSeries(Stream stream) =>
+        JsonSerializer.Deserialize<List<EquipmentSeriesRow>>(stream, SerializationOptions)!
+            .ToDictionary(row => row.MasterEquipmentSeriesId,
+                row => new EquipmentSeriesMasterInfo(row.MasterEquipmentSeriesId, row.EfficacyTarget, row.EfficacyType,
+                    row.EfficacyValueType, row.Value, row.MasterEquipmentFilterId));
 
     private static Dictionary<long, List<long>> ReadLotteryEquipmentSeries(Stream stream) =>
         JsonSerializer.Deserialize<List<LotteryEquipmentSeriesRow>>(stream, SerializationOptions)!
@@ -114,7 +134,11 @@ internal sealed partial class MasterDataProvider
             .ToDictionary(
                 group => group.Key,
                 group => group.Select(row => new EquipmentMainOptionMasterInfo(
-                    row.MasterEquipmentMainOptionId, row.EfficacyType, row.EfficacyValueType, row.EnableDuplicatedWithSubOption)).ToList());
+                    row.MasterEquipmentMainOptionId, row.EfficacyType, row.EfficacyValueType, row.EnableDuplicatedWithSubOption)
+                {
+                    MasterEquipmentMainOptionEffectGroupId = row.MasterEquipmentMainOptionEffectGroupId,
+                    MainOptionStatusGroupId = row.MainOptionStatusGroupId,
+                }).ToList());
 
     private static Dictionary<int, List<EquipmentSubOptionMasterInfo>> ReadEquipmentSubOptions(Stream stream) =>
         JsonSerializer.Deserialize<List<EquipmentSubOptionRow>>(stream, SerializationOptions)!
@@ -231,6 +255,21 @@ internal sealed partial class MasterDataProvider
         public int MasterEquipmentResetGroupId { get; init; }
     }
 
+    private sealed record EquipmentSeriesRow
+    {
+        public long MasterEquipmentSeriesId { get; init; }
+
+        public int EfficacyTarget { get; init; }
+
+        public int EfficacyType { get; init; }
+
+        public int EfficacyValueType { get; init; }
+
+        public int Value { get; init; }
+
+        public long MasterEquipmentFilterId { get; init; }
+    }
+
     private sealed record EquipmentResetRow
     {
         public int MasterEquipmentResetGroupId { get; init; }
@@ -254,6 +293,10 @@ internal sealed partial class MasterDataProvider
         public long MasterEquipmentMainOptionId { get; init; }
 
         public int EquipmentType { get; init; }
+
+        public int MasterEquipmentMainOptionEffectGroupId { get; init; }
+
+        public int MainOptionStatusGroupId { get; init; }
 
         public int EfficacyType { get; init; }
 

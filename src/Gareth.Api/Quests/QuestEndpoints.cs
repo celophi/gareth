@@ -7,6 +7,7 @@ using Gareth.Application.Friends;
 using Gareth.Application.Players;
 using Gareth.Application.Rankings;
 using Gareth.Domain.Players;
+using Gareth.Domain.Providers;
 using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
 using Microsoft.Extensions.Options;
@@ -177,11 +178,13 @@ public static class QuestEndpoints
     private static async Task<GameResult> GetSupportersAsync(
         GameRequest<QuestSupporterGetsRequestViewModel> request,
         HttpRequest httpRequest,
-        IFriendService friendService)
+        IFriendService friendService,
+        IMasterDataProvider masterDataProvider)
     {
         var helpers = await friendService.GetHelpersAsync(httpRequest.PlayerId(), request.Payload.Attribute ?? 0);
 
-        return new GameResult(new QuestSupporterGetsResponseViewModel(0, [.. helpers.Select(QuestFriendSupporterStructViewModel.From)]));
+        return new GameResult(new QuestSupporterGetsResponseViewModel(0,
+            [.. helpers.Select(helper => QuestFriendSupporterStructViewModel.From(helper, masterDataProvider))]));
     }
 
     private static long NumberOf(JsonElement enemy, string propertyName) =>

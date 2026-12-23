@@ -57,6 +57,8 @@ internal sealed partial class MasterDataProvider
             {
                 CharacterType = row.CharacterType,
                 Attribute = row.Attribute,
+                MasterCharacterStatusId = row.MasterCharacterStatusId,
+                MasterCharacterAwakingStatusId = row.MasterCharacterAwakingStatusId,
                 LimitbreakTargetCharacterId = row.LimitbreakTargetCharacterId,
                 LimitbreakMaterialCharacterId = row.LimitbreakMaterialCharacterId,
                 MasterSellItemLotteryGroupId1 = row.MasterSellItemLotteryGroupId1,
@@ -105,6 +107,10 @@ internal sealed partial class MasterDataProvider
         public int CharacterType { get; init; } = CharacterMasterInfo.PlayableType;
 
         public int Attribute { get; init; }
+
+        public long MasterCharacterStatusId { get; init; }
+
+        public long MasterCharacterAwakingStatusId { get; init; }
 
         public long LimitbreakTargetCharacterId { get; init; }
 

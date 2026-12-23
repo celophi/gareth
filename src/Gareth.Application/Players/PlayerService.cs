@@ -102,7 +102,8 @@ internal class PlayerService(
     public IReadOnlyList<EpisodeTicket> TicketsOf(Player player, long masterQuestEpisodeId) =>
         player.TicketsFor(masterQuestEpisodeId, masterDataProvider);
 
-    public IReadOnlyList<RankingParty> RankingPartiesOf(Player player) => player.RankingParties(masterDataProvider, timeProvider.GetUtcNow());
+    public IReadOnlyList<RankingParty> RankingPartiesOf(Player player) =>
+        player.RankingPartiesWithPower(player.RankingParties(masterDataProvider, timeProvider.GetUtcNow()), masterDataProvider);
 
     public IReadOnlyList<QuestChapterView> QuestChaptersOf(Player player) =>
         [.. player.QuestChapters.Select(record => record.ToView(masterDataProvider.GetQuestChapter(record.MasterQuestChapterId)))];

@@ -16,7 +16,7 @@ internal class PartyService(
         {
             player.SetParties(parties, selectedPartyId);
 
-            return (player.StatusAt(timeProvider.GetUtcNow(), masterDataProvider), player.PartiesOrStarter());
+            return (player.StatusAt(timeProvider.GetUtcNow(), masterDataProvider), player.PartiesWithPower(masterDataProvider));
         });
 
     public Task<(UserStatus UserStatus, IReadOnlyList<MultiParty> MultiParties)> SetMultiPartiesAsync(
@@ -25,20 +25,28 @@ internal class PartyService(
         {
             player.SetMultiParties(parties, selectedPartyId);
 
-            return (player.StatusAt(timeProvider.GetUtcNow(), masterDataProvider), player.MultiPartiesOrStarter());
+            return (player.StatusAt(timeProvider.GetUtcNow(), masterDataProvider), player.MultiPartiesWithPower(masterDataProvider));
         });
 
     public Task<MultiParty> RecommendMultiPartyAsync(UserId userId, int partyId, int attributeType) =>
-        playerChanges.ApplyAsync(userId, player => player.RecommendMultiParty(partyId, attributeType, masterDataProvider));
+        playerChanges.ApplyAsync(userId, player =>
+        {
+            var party = player.RecommendMultiParty(partyId, attributeType, masterDataProvider);
+            return player.MultiPartyWithPower(party, masterDataProvider);
+        });
 
     public Task<IReadOnlyList<SupportPartySlot>> SetSupportSlotsAsync(UserId userId, IReadOnlyList<SupportPartySlot> slots) =>
         playerChanges.ApplyAsync(userId, player =>
         {
             player.SetSupportSlots(slots);
 
-            return player.SupportSlotsOrStarter();
+            return player.SupportSlotsWithPower(masterDataProvider);
         });
 
     public Task<RecommendedParty> RecommendPartyAsync(UserId userId, int partyId, int attributeType) =>
-        playerChanges.ApplyAsync(userId, player => player.RecommendParty(partyId, attributeType, masterDataProvider));
+        playerChanges.ApplyAsync(userId, player =>
+        {
+            var recommended = player.RecommendParty(partyId, attributeType, masterDataProvider);
+            return recommended with { Party = player.PartyWithPower(recommended.Party, masterDataProvider) };
+        });
 }
