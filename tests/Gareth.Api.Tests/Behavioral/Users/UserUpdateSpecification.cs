@@ -1,5 +1,6 @@
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Users;
+using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -10,6 +11,7 @@ public class UserUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -35,6 +37,7 @@ public class UserUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
     {
         var mocks = webApplicationFactory.MockSignedRequests();
         _gameDatabaseProviderMock = mocks.Database;
+        _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
 
         _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
@@ -109,6 +112,23 @@ public class UserUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "PlayerNotFound",
             "No player has the supplied user id. A device enrolls its player with client/id first.");
+    }
+
+    [Fact(DisplayName = "User update should send the power of each party, co-op party and support ally worked out from the game's stats")]
+    public async Task Test5()
+    {
+        Given("the player turns female, and the female avatar has 1,800 HP in the game data");
+        _masterDataProviderMock.SetUpPower(600211102001, 1800);
+
+        When("I update the user");
+        var response = await UpdateUserAsync();
+
+        Then("I expect the avatar to show 1,800 power in party one, co-op party one and every support slot");
+        var body = await response.ReadGameContentAsAsync<UserUpdateResponseViewModel>();
+        body.Parties[0].Slots[0].MainScore.Should().Be(1800);
+        body.Parties[0].Score.Should().Be(1800);
+        body.MultiParties[0].Score.Should().Be(1800);
+        body.SupportParties.Single().Slots.Should().OnlyContain(slot => slot.Score == 1800);
     }
 
     #region Helpers

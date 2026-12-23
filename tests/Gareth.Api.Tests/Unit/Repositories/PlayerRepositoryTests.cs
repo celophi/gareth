@@ -4,8 +4,6 @@ using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Repositories;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization;
 
 namespace Gareth.Api.Tests.Unit.Repositories;
 
@@ -40,8 +38,10 @@ public class PlayerRepositoryTests
             .ReturnsAsync(PlayerSave.Saved);
         var repository = new PlayerRepository(_databaseMock.Object);
 
-        When("I load the player and save it again");
+        Given("the player loaded");
         var player = await repository.GetByNumberAsync(AccountNumber.From(Number));
+
+        When("I save it again");
         var isSaved = await repository.TryUpdateAsync(player!);
 
         Then("I expect the same stored player");
@@ -120,36 +120,6 @@ public class PlayerRepositoryTests
         Then("I expect it refused as a programming error, and nothing written");
         await save.Should().ThrowAsync<InvalidOperationException>().WithMessage("*mission counts nobody settled*");
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
-    }
-
-    [Fact(DisplayName = "Player gem spends should survive BSON storage")]
-    public void Test6()
-    {
-        Given("a player with one gem spend");
-        MongoMappings.EnsureRegistered();
-        var stored = StoredPlayer();
-        var document = stored.ToBsonDocument();
-
-        When("I read the player from BSON");
-        var restored = BsonSerializer.Deserialize<PlayerDataModel>(document);
-
-        Then("I expect the spend's amount, purpose and time");
-        restored.GemSpends.Should().Equal(stored.GemSpends);
-    }
-
-    [Fact(DisplayName = "Players stored before gem spend history existed should have an empty history")]
-    public void Test7()
-    {
-        Given("a player document without the history field");
-        MongoMappings.EnsureRegistered();
-        var document = StoredPlayer().ToBsonDocument();
-        document.Remove("gemSpends");
-
-        When("I read the older document from BSON");
-        var older = BsonSerializer.Deserialize<PlayerDataModel>(document);
-
-        Then("I expect an empty history");
-        older.GemSpends.Should().BeEmpty();
     }
 
     #region Helpers
@@ -316,6 +286,16 @@ public class PlayerRepositoryTests
             MasterQuestChapterId = 210010001102,
             Enemies = [new QuestEnemyDropsDataModel { EnemyId = 5, MasterQuestDropIds = [271021001101] }],
             ContinueCount = 1,
+            PartyId = 2,
+            BoostItemIds = [3001],
+            Roster =
+            [
+                new QuestEnemyDataModel
+                {
+                    EnemyId = 5, MasterEnemyId = 700205073001, MasterQuestDropGroupId = 2017000, IsRandom = true, AppearCount = 2,
+                },
+            ],
+            Helpers = [new QuestHelperDataModel { Friend = 2, Attribute = 3 }],
         },
         LastPaidQuestDrops = new PaidQuestDropsDataModel { MasterQuestChapterId = 210010001101, MasterQuestDropIds = [271021001102] },
         Stamina = new StaminaDataModel

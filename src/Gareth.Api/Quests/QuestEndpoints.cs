@@ -4,10 +4,9 @@ using Gareth.Api.ErrorHandling;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
 using Gareth.Application.Friends;
-using Gareth.Application.Players;
+using Gareth.Application.Quests;
 using Gareth.Application.Rankings;
 using Gareth.Domain.Players;
-using Gareth.Domain.Providers;
 using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
 using Microsoft.Extensions.Options;
@@ -47,45 +46,52 @@ public static class QuestEndpoints
     private static async Task<GameResult> StartAsync(
         GameRequest<QuestStartRequestViewModel> request,
         HttpRequest httpRequest,
-        IPlayerService playerService,
-        IFriendService friendService,
+        IQuestService questService,
         IOptions<GameplayOptions> gameplayOptions)
     {
         var enemies = request.Payload.Enemies ?? [];
-        var helpers = await friendService.FriendsAmongAsync(
+        var outcome = await questService.StartAsync(
             httpRequest.PlayerId(),
-            [.. (request.Payload.FriendSupporters ?? [])
-                .Select(supporter => UserId.From(NumberOf(supporter, "userId")))
-                .OfType<UserId>()
-                .Select(helper => helper.AccountNumber)]);
-        var (player, chapter, battle) = await playerService.StartQuestAsync(
-            httpRequest.PlayerId(),
-            request.Payload.MasterQuestChapterId,
-            [.. enemies.Select(enemy => new QuestEnemy(NumberOf(enemy, "enemyId"), NumberOf(enemy, "masterQuestDropGroupId")))],
-            helpers,
-            request.Payload.IsRetry ?? false,
+            new QuestStart(request.Payload.MasterQuestChapterId, [.. enemies.Select(EnemyOf)], request.Payload.IsRetry ?? false)
+            {
+                BoostItemIds = request.Payload.BoostItemIds ?? [],
+                Helpers =
+                [
+                    .. (request.Payload.FriendSupporters ?? [])
+                        .Select(supporter => (UserId: UserId.From(NumberOf(supporter, "userId")), Attribute: (int)NumberOf(supporter, "attribute")))
+                        .Where(supporter => supporter.UserId is not null)
+                        .Select(supporter => new QuestHelper(supporter.UserId!.AccountNumber, supporter.Attribute)),
+                ],
+            },
             gameplayOptions.Value.ChargeStamina);
 
         return new GameResult(new QuestStartResponseViewModel(
             0,
-            QuestChapterStructViewModel.From(chapter),
-            UserStatusStructViewModel.From(playerService.StatusOf(player)),
-            [.. playerService.TicketsOf(player, chapter.MasterQuestEpisodeId).Select(QuestEpisodeTicketStructViewModel.From)],
+            QuestChapterStructViewModel.From(outcome.Chapter),
+            UserStatusStructViewModel.From(outcome.Status),
+            [.. outcome.Tickets.Select(QuestEpisodeTicketStructViewModel.From)],
             [],
-            [.. enemies.Select(enemy => WithDrops(enemy, battle.DropsOf(NumberOf(enemy, "enemyId"))))]));
+            [.. enemies.Select(enemy => WithDrops(enemy, outcome.Battle.DropsOf(NumberOf(enemy, "enemyId"))))]));
     }
 
-    private static async Task<GameResult> ContinueAsync(HttpRequest httpRequest, IPlayerService playerService)
+    private static QuestEnemy EnemyOf(JsonElement enemy) => new(
+        NumberOf(enemy, "enemyId"),
+        NumberOf(enemy, "masterQuestDropGroupId"),
+        NumberOf(enemy, "masterEnemyId"),
+        enemy.ValueKind == JsonValueKind.Object && enemy.TryGetProperty("isRandom", out var isRandom) && isRandom.ValueKind == JsonValueKind.True,
+        (int)NumberOf(enemy, "appearCount"));
+
+    private static async Task<GameResult> ContinueAsync(HttpRequest httpRequest, IQuestService questService)
     {
-        var outcome = await playerService.ContinueQuestAsync(httpRequest.PlayerId());
+        var outcome = await questService.ContinueAsync(httpRequest.PlayerId());
 
         return new GameResult(new QuestContinueResponseViewModel(
             0, outcome.RemainingContinueCount, new GemStructViewModel(0, outcome.Gems)));
     }
 
-    private static async Task<GameResult> CancelAsync(HttpRequest httpRequest, IPlayerService playerService)
+    private static async Task<GameResult> CancelAsync(HttpRequest httpRequest, IQuestService questService)
     {
-        await playerService.CancelQuestAsync(httpRequest.PlayerId());
+        await questService.CancelAsync(httpRequest.PlayerId());
 
         return new GameResult(new QuestCancelResponseViewModel(0));
     }
@@ -93,12 +99,12 @@ public static class QuestEndpoints
     private static async Task<GameResult> FinishAsync(
         GameRequest<QuestFinishRequestViewModel> request,
         HttpRequest httpRequest,
-        IPlayerService playerService,
+        IQuestService questService,
         IRankingService rankingService,
         ILoggerFactory loggerFactory)
     {
         var sentScore = request.Payload.RankingScoreDetail?.ToRankingScore();
-        var outcome = await playerService.FinishQuestAsync(
+        var outcome = await questService.FinishAsync(
             httpRequest.PlayerId(),
             new QuestPlay(
                 request.Payload.MasterQuestChapterId,
@@ -116,7 +122,7 @@ public static class QuestEndpoints
                 (request.Payload.Skills ?? []).Sum(skill => skill?.Count ?? 0),
                 (request.Payload.SpecialAttacks ?? []).Sum(specialAttack => specialAttack?.Count ?? 0),
                 request.Payload.ComboMaxCount ?? 0,
-                (request.Payload.Enemies ?? []).Sum(enemy => enemy?.Damage ?? 0),
+                (request.Payload.Enemies ?? []).Select(enemy => enemy?.Damage ?? 0).DefaultIfEmpty(0).Max(),
                 request.Payload.QuestStage ?? 0)
             {
                 RankingScore = sentScore,
@@ -178,13 +184,12 @@ public static class QuestEndpoints
     private static async Task<GameResult> GetSupportersAsync(
         GameRequest<QuestSupporterGetsRequestViewModel> request,
         HttpRequest httpRequest,
-        IFriendService friendService,
-        IMasterDataProvider masterDataProvider)
+        IFriendService friendService)
     {
         var helpers = await friendService.GetHelpersAsync(httpRequest.PlayerId(), request.Payload.Attribute ?? 0);
 
         return new GameResult(new QuestSupporterGetsResponseViewModel(0,
-            [.. helpers.Select(helper => QuestFriendSupporterStructViewModel.From(helper, masterDataProvider))]));
+            [.. helpers.Select(helper => QuestFriendSupporterStructViewModel.From(helper))]));
     }
 
     private static long NumberOf(JsonElement enemy, string propertyName) =>

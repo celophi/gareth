@@ -49,25 +49,37 @@ public class LinkLevelBookTests
         LinkLevel.Fresh(Duffle).Should().Be(new LinkLevel(Duffle, 0, 1, 0, false));
     }
 
-    [Fact(DisplayName = "Link level book should claim the reward of every level reached since the last claim, once")]
+    [Fact(DisplayName = "Link level book should claim the reward of every level reached since the last claim")]
     public void Test3()
     {
         Given("Hawkeye at level 3 with level 1 claimed, and Duffle with nothing to claim");
         var book = new LinkLevelBook([new LinkLevel(Hawkeye, 5, 3, 1, false), new LinkLevel(Duffle, 2, 2, 2, false)]);
 
-        When("I claim both twice");
+        When("I claim both");
         var first = book.Receive([Hawkeye, Duffle], _masterDataProviderMock.Object);
-        var second = book.Receive([Hawkeye, Duffle], _masterDataProviderMock.Object);
 
-        Then("I expect the rewards of levels 2 and 3 once, and Hawkeye's claim moved to level 3");
+        Then("I expect the rewards of levels 2 and 3, and Hawkeye's claim moved to level 3");
         first.MasterRewardGroupIds.Should().Equal(102, 103);
         first.LinkLevels.Should().Equal(new LinkLevel(Hawkeye, 5, 3, 3, false));
+    }
+
+    [Fact(DisplayName = "Link level book should claim nothing again when every reached level is already claimed")]
+    public void Test4()
+    {
+        Given("Hawkeye at level 3 with level 1 claimed, and Duffle with nothing to claim, both claimed once");
+        var book = new LinkLevelBook([new LinkLevel(Hawkeye, 5, 3, 1, false), new LinkLevel(Duffle, 2, 2, 2, false)]);
+        book.Receive([Hawkeye, Duffle], _masterDataProviderMock.Object);
+
+        When("I claim both again");
+        var second = book.Receive([Hawkeye, Duffle], _masterDataProviderMock.Object);
+
+        Then("I expect no rewards and no claims moved");
         second.MasterRewardGroupIds.Should().BeEmpty();
         second.LinkLevels.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Link level book should mark the identities the game confirmed as seen, adding an entry for a new one")]
-    public void Test4()
+    public void Test5()
     {
         Given("a book with Hawkeye not yet seen");
         var book = new LinkLevelBook([new LinkLevel(Hawkeye, 3, 2, 0, false)]);

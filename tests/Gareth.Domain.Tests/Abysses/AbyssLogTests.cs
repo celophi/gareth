@@ -135,21 +135,23 @@ public class AbyssLogTests
         });
     }
 
-    [Fact(DisplayName = "Abyss log should end the try, keep the cursor and carry the boss damage and stage when a floor is failed")]
-    public void Test7()
+    [Theory(DisplayName = "Abyss log should end the try, keep the cursor and the stage reached, and keep the boss damage the game reports, when a floor is failed ")]
+    [InlineData("with the boss hurt more, since the game reports the boss's whole damage so far", 500, 500)]
+    [InlineData("before the boss came out, since the game then reports none", 0, 300)]
+    public void Test7(string _, int reportedDamage, int expectedDamage)
     {
-        Given("a run where the first floor was cleared and a boss was hurt once before");
+        Given("a run where the first floor was cleared and the boss was left with 300 damage");
         _log.Start(Abyss, Now, Region);
         _log.Finish(Abyss, Chapter(Floor2Id, 2), Cleared(), [], Now, Region);
         _log.Finish(Abyss, Chapter(Floor4Id, 4), Failed(bossDamage: 300, questStage: 2), [], Now, Region);
 
         When("I fail the floor again");
-        var record = _log.Finish(Abyss, Chapter(Floor4Id, 4), Failed(bossDamage: 200, questStage: 3), [], Now, Region);
+        var record = _log.Finish(Abyss, Chapter(Floor4Id, 4), Failed(bossDamage: reportedDamage, questStage: 3), [], Now, Region);
 
-        Then("I expect the try over, the cursor kept, the damage added up and the stage reached");
+        Then("I expect the try over, the cursor kept, the damage the game reported, not a sum, and the stage reached");
         record.IsChallenging.Should().BeFalse();
         record.CursorMasterQuestChapterId.Should().Be(Floor2Id);
-        record.BossDamage.Should().Be(500);
+        record.BossDamage.Should().Be(expectedDamage);
         record.QuestStage.Should().Be(3);
     }
 

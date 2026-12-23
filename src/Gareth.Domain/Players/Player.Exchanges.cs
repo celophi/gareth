@@ -46,7 +46,7 @@ public sealed partial class Player
         switch (item.ConsumeType)
         {
             case ExchangeItemMasterInfo.GemConsumeType:
-                _wallet.SpendGems(cost, $"Exchange {item.MasterExchangeItemId}", now);
+                _wallet.SpendGems(cost, "A shop exchange", $"Exchange {item.MasterExchangeItemId}", now);
                 return [];
             case ExchangeItemMasterInfo.PointConsumeType:
                 return [_wallet.SpendPoint(

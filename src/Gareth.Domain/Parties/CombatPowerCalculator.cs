@@ -8,6 +8,8 @@ namespace Gareth.Domain.Parties;
 public static class CombatPowerCalculator
 {
     private const int RatioBase = 10_000;
+    private const int FlailWeaponType = 4;
+    private const int StaffWeaponType = 9;
 
     public static long Calculate(
         CharacterRecord character,
@@ -33,17 +35,15 @@ public static class CombatPowerCalculator
         AddEquipment(stats, equipments, masterDataProvider);
 
         var magic = masterDataProvider.WeaponTypeOf(character.MasterWeaponId == 0 ? master.MasterWeaponId : character.MasterWeaponId)
-            is 4 or 9;
+            is FlailWeaponType or StaffWeaponType;
         var weighted =
-            stats[0] * Coefficient("PARTY_HP_COEFFICIENT", 4_000, masterDataProvider)
-            + stats[1] * Coefficient("PARTY_MP_COEFFICIENT", 30_000, masterDataProvider)
-            + stats[2] * Coefficient(magic ? "PARTY_PHY_ATK_COEFFICIENT_FOR_MAG" : "PARTY_PHY_ATK_COEFFICIENT_FOR_PHY",
-                magic ? 10_000 : 12_000, masterDataProvider)
-            + stats[3] * Coefficient("PARTY_PHY_DEF_COEFFICIENT", 12_000, masterDataProvider)
-            + stats[4] * Coefficient(magic ? "PARTY_MAG_ATK_COEFFICIENT_FOR_MAG" : "PARTY_MAG_ATK_COEFFICIENT_FOR_PHY",
-                magic ? 12_000 : 10_000, masterDataProvider)
-            + stats[5] * Coefficient("PARTY_MAG_DEF_COEFFICIENT", 12_000, masterDataProvider)
-            + stats[6] * Coefficient("PARTY_LUCK_COEFFICIENT", 50_000, masterDataProvider);
+            stats[0] * masterDataProvider.DefineValueOf(Defines.PartyHpCoefficient)
+            + stats[1] * masterDataProvider.DefineValueOf(Defines.PartyMpCoefficient)
+            + stats[2] * masterDataProvider.DefineValueOf(magic ? Defines.PartyPhyAtkCoefficientForMag : Defines.PartyPhyAtkCoefficientForPhy)
+            + stats[3] * masterDataProvider.DefineValueOf(Defines.PartyPhyDefCoefficient)
+            + stats[4] * masterDataProvider.DefineValueOf(magic ? Defines.PartyMagAtkCoefficientForMag : Defines.PartyMagAtkCoefficientForPhy)
+            + stats[5] * masterDataProvider.DefineValueOf(Defines.PartyMagDefCoefficient)
+            + stats[6] * masterDataProvider.DefineValueOf(Defines.PartyLuckCoefficient);
 
         return Math.Max(0, weighted / RatioBase);
     }
@@ -117,7 +117,7 @@ public static class CombatPowerCalculator
             return;
         }
 
-        var maxLimitBreak = (int)masterDataProvider.DefineValueOf("memorygem.max_limit_break");
+        var maxLimitBreak = (int)masterDataProvider.DefineValueOf(Defines.MemoryGemMaxLimitBreak);
         var maxLevel = masterDataProvider.MemoryGemMaxLevelOf(master.Rarity, maxLimitBreak);
         if (maxLevel < 2)
         {
@@ -212,12 +212,6 @@ public static class CombatPowerCalculator
         {
             ratio[statusType - 1] += value - RatioBase;
         }
-    }
-
-    private static long Coefficient(string name, long fallback, IMasterDataProvider masterDataProvider)
-    {
-        var value = masterDataProvider.DefineValueOf(name);
-        return value > 0 ? value : fallback;
     }
 
     private static long Interpolate(long minimum, long maximum, int level, int maxLevel) =>

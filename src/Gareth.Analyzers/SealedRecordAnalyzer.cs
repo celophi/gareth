@@ -19,7 +19,8 @@ public sealed class SealedRecordAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: "Every record class must be declared 'sealed', so that its equality and 'with' expressions " +
             "only ever deal with one type. Record structs are exempt, because structs can't be inherited.",
-        helpLinkUri: RuleHelp.LinkFor(DiagnosticId));
+        helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
+        customTags: RuleTags.CannotBeSwitchedOff);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 

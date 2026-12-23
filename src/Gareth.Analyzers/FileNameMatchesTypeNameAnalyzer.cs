@@ -24,7 +24,8 @@ public sealed class FileNameMatchesTypeNameAnalyzer : DiagnosticAnalyzer
         description: "A file's name must be the name of its top-level type, matching case. A generic type's file name " +
             "lists its type parameters in braces, such as 'Result{T}.cs'. A partial type may also be split across files " +
             "named after it followed by a dot, such as 'Book.Validation.cs' or 'Counter.razor.cs'.",
-        helpLinkUri: RuleHelp.LinkFor(DiagnosticId));
+        helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
+        customTags: RuleTags.CannotBeSwitchedOff);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 

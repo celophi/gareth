@@ -32,8 +32,10 @@ public class FriendListTests
     [Fact(DisplayName = "Friend list should apply to a stranger with a waiting application")]
     public void Test2()
     {
-        When("I apply to the stranger");
+        Given("my friend list");
         var list = MyList();
+
+        When("I apply to the stranger");
         var friendship = list.Apply(new FriendList(Stranger, []), Roomy, Roomy, "new", Defaults.UtcNow);
 
         Then("I expect a waiting application from me, which my list now counts as sent");
@@ -72,16 +74,29 @@ public class FriendListTests
         apply.Should().Throw<GameException>().Which.ErrorType.Should().Be(expected);
     }
 
-    [Fact(DisplayName = "Friend list should approve a received application into a friendship")]
+    [Fact(DisplayName = "Friend list should name the player who sent a received application")]
     public void Test5()
     {
-        When("I approve the application I received");
+        Given("my friend list");
         var list = MyList();
+
+        When("I ask who sent the application I received");
         var applicant = list.ApplicantOf("received");
-        var approved = list.Approve("received", new FriendList(applicant, []), Roomy, Roomy, Defaults.UtcNow);
+
+        Then("I expect the applicant");
+        applicant.Should().Be(Applicant);
+    }
+
+    [Fact(DisplayName = "Friend list should approve a received application into a friendship")]
+    public void Test6()
+    {
+        Given("my friend list");
+        var list = MyList();
+
+        When("I approve the application I received");
+        var approved = list.Approve("received", new FriendList(Applicant, []), Roomy, Roomy, Defaults.UtcNow);
 
         Then("I expect it approved now, and counted among my friends");
-        applicant.Should().Be(Applicant);
         approved.ApprovedAt.Should().Be(Defaults.UtcNow);
         list.FriendNumbers.Should().BeEquivalentTo([Friend, Applicant]);
         list.Received.Should().BeEmpty();
@@ -91,7 +106,7 @@ public class FriendListTests
     [InlineData("the id is my own application", "sent", 10, 10, GameErrorType.FriendApplicationNotFound)]
     [InlineData("my friend list is full", "received", 1, 10, GameErrorType.FriendListFull)]
     [InlineData("the applicant's friend list is full", "received", 10, 0, GameErrorType.FriendTargetListFull)]
-    public void Test6(string _, string applicationId, int ownFriends, int applicantFriends, GameErrorType expected)
+    public void Test7(string _, string applicationId, int ownFriends, int applicantFriends, GameErrorType expected)
     {
         When("I approve under those limits");
         var approve = () => MyList().Approve(
@@ -101,24 +116,50 @@ public class FriendListTests
         approve.Should().Throw<GameException>().Which.ErrorType.Should().Be(expected);
     }
 
-    [Fact(DisplayName = "Friend list should deny, withdraw and end only the friendships that are the player's to end")]
-    public void Test7()
+    [Fact(DisplayName = "Friend list should deny a received application and return it for deleting")]
+    public void Test8()
     {
-        When("I deny the application I received, withdraw the one I sent and end my friendship");
+        Given("my friend list");
         var list = MyList();
+
+        When("I deny the application I received");
         var denied = list.Deny("received");
+
+        Then("I expect it returned for deleting, and the applicant no longer known");
+        denied.Id.Should().Be("received");
+        list.Knows(Applicant).Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Friend list should withdraw a sent application and return it for deleting")]
+    public void Test9()
+    {
+        Given("my friend list");
+        var list = MyList();
+
+        When("I withdraw the application I sent");
         var withdrawn = list.Cancel("sent");
+
+        Then("I expect it returned for deleting, and the player I applied to no longer known");
+        withdrawn.Id.Should().Be("sent");
+        list.Knows(Applied).Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Friend list should end a friendship and return it for deleting")]
+    public void Test10()
+    {
+        Given("my friend list");
+        var list = MyList();
+
+        When("I end my friendship");
         var ended = list.Unfriend(Friend);
 
-        Then("I expect each returned for deleting, and my list empty");
-        new[] { denied.Id, withdrawn.Id, ended.Id }.Should().Equal("received", "sent", "friend");
-        list.Knows(Applicant).Should().BeFalse();
-        list.Knows(Applied).Should().BeFalse();
+        Then("I expect it returned for deleting, and the friend no longer known");
+        ended.Id.Should().Be("friend");
         list.Knows(Friend).Should().BeFalse();
     }
 
     [Fact(DisplayName = "Friend list should refuse to deny a sent application, withdraw a received one, or end a friendship it does not have")]
-    public void Test8()
+    public void Test11()
     {
         When("I try each the wrong way round");
         var list = MyList();

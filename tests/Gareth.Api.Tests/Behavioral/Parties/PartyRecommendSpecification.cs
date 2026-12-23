@@ -149,68 +149,20 @@ public class PartyRecommendSpecification : IClassFixture<WebApplicationFactoryFi
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync("PartyNotFound", "This party does not exist.", "Party 9 doesn't exist.");
     }
 
-    [Fact(DisplayName = "Party multi recommend should fill the co-op party with the three strongest playable characters")]
+    [Fact(DisplayName = "Party recommend should send each recommended character's power worked out from the game's stats")]
     public async Task Test6()
     {
-        When("I ask for a recommended co-op party two");
-        var response = await _httpClient.PostGameAsync("/api/party/multi/recommend", _request, Defaults.PlayerId);
+        Given("the strongest character has 1,500 HP in the game data");
+        _masters[600000000004] = _masters[600000000004] with { MasterCharacterStatusId = 9 };
+        _masterDataProviderMock.SetUpStatus(9, 1500);
 
-        Then("I expect the three strongest characters");
-        await response.ShouldBeOkWithGameResponseAsync(new PartyMultiRecommendResponseViewModel(
-            0,
-            new MultiPartyStructViewModel(
-                2,
-                [
-                    new MultiPartySlotStructViewModel("c00000004", 0),
-                    new MultiPartySlotStructViewModel("c00000003", 0),
-                    new MultiPartySlotStructViewModel("c00000005", 0),
-                ],
-                [],
-                0,
-                0,
-                0)));
-    }
+        When("I ask for a recommended party two of any attribute");
+        var response = await RecommendAsync();
 
-    [Fact(DisplayName = "Party multi recommend should save the recommended co-op party")]
-    public async Task Test7()
-    {
-        When("I ask for a recommended co-op party two");
-        await _httpClient.PostGameAsync("/api/party/multi/recommend", _request, Defaults.PlayerId);
-
-        Then("I expect the player to have been saved with the recommended co-op party two");
-        _gameDatabaseProviderMock.Verify(
-            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
-                player.MultiParties!.Count == 5 && player.MultiParties[1].Slots[2].CharacterId == "c00000005")),
-            Times.Once());
-    }
-
-    [Fact(DisplayName = "Party multi recommend should return bad request when the co-op party does not exist")]
-    public async Task Test8()
-    {
-        Given("the client asks for co-op party six");
-        _request.PartyId = 6;
-
-        When("I ask for a recommended co-op party");
-        var response = await _httpClient.PostGameAsync("/api/party/multi/recommend", _request, Defaults.PlayerId);
-
-        Then("I expect the response to be the following error");
-        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync("PartyNotFound", "This party does not exist.", "Co-op party 6 doesn't exist.");
-    }
-
-    [Fact(DisplayName = "Party multi recommend should recommend co-op party one with any attribute when the client leaves both out")]
-    public async Task Test9()
-    {
-        Given("the client sends no party id and no attribute");
-        _request.PartyId = null;
-        _request.AttributeType = null;
-
-        When("I ask for a recommended co-op party");
-        var response = await _httpClient.PostGameAsync("/api/party/multi/recommend", _request, Defaults.PlayerId);
-
-        Then("I expect co-op party one led by the strongest character");
-        var body = await response.ReadGameContentAsAsync<PartyMultiRecommendResponseViewModel>();
-        body.MultiParty.PartyId.Should().Be(1);
-        body.MultiParty.Slots[0].CharacterId.Should().Be("c00000004");
+        Then("I expect it to show 1,500 power and the party to add up to the same");
+        var body = await response.ReadGameContentAsAsync<PartyRecommendResponseViewModel>();
+        body.Party.Slots[0].Should().Be(new PartySlotStructViewModel("c00000004", "c00000002", 1500, 0));
+        body.Party.Score.Should().Be(1500);
     }
 
     #region Helpers

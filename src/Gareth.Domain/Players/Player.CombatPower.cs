@@ -25,24 +25,11 @@ public sealed partial class Player
         return [.. SupportSlotsOrStarter().Select(slot => slot with { Score = powerOf(slot.CharacterId) ?? slot.Score })];
     }
 
-    public IReadOnlyList<RankingParty> RankingPartiesWithPower(
-        IReadOnlyList<RankingParty> parties, IMasterDataProvider masterDataProvider)
+    private IReadOnlyList<RankingParty> WithPower(IReadOnlyList<RankingParty> parties, IMasterDataProvider masterDataProvider)
     {
         var powerOf = PowerOf(masterDataProvider);
         return [.. parties.Select(party => WithPower(party, powerOf))];
     }
-
-    public Party PartyWithPower(Party party, IMasterDataProvider masterDataProvider) =>
-        WithPower(party, PowerOf(masterDataProvider));
-
-    public MultiParty MultiPartyWithPower(MultiParty party, IMasterDataProvider masterDataProvider) =>
-        WithPower(party, PowerOf(masterDataProvider));
-
-    public RankingParty RankingPartyWithPower(RankingParty party, IMasterDataProvider masterDataProvider) =>
-        WithPower(party, PowerOf(masterDataProvider));
-
-    public long CharacterPowerOf(string characterId, IMasterDataProvider masterDataProvider) =>
-        PowerOf(masterDataProvider)(characterId) ?? 0;
 
     private Func<string, long?> PowerOf(IMasterDataProvider masterDataProvider)
     {

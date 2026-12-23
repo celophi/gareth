@@ -31,7 +31,8 @@ public sealed class SettingsThroughOptionsAnalyzer : DiagnosticAnalyzer
             "checked with ValidateOnStart, so a missing or wrong setting stops the app when it starts. Reading " +
             "IConfiguration by key, with its indexer, GetSection, GetValue, Get, Bind or GetConnectionString, " +
             "skips that check. Writing a setting, test projects and generated code are exempt.",
-        helpLinkUri: RuleHelp.LinkFor(DiagnosticId));
+        helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
+        customTags: RuleTags.CannotBeSwitchedOff);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 

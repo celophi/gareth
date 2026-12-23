@@ -24,22 +24,28 @@ public sealed partial class Player
             : null;
 
     public IReadOnlyList<RankingParty> RankingParties(IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
-        [
-            .. masterDataProvider.Events()
-                .Where(rankingEvent => rankingEvent.IsRanking && rankingEvent.Release.IsOpenAt(now, Region))
-                .SelectMany(_partyBook.RankingPartiesOf),
-        ];
+        WithPower(
+            [
+                .. masterDataProvider.Events()
+                    .Where(rankingEvent => rankingEvent.IsRanking && rankingEvent.Release.IsOpenAt(now, Region))
+                    .SelectMany(_partyBook.RankingPartiesOf),
+            ],
+            masterDataProvider);
 
     public IReadOnlyList<RankingParty> RankingPartiesOf(long masterQuestEpisodeId, IMasterDataProvider masterDataProvider) =>
-        _partyBook.RankingPartiesOf(RankingEventOfEpisode(masterQuestEpisodeId, masterDataProvider));
+        WithPower(_partyBook.RankingPartiesOf(RankingEventOfEpisode(masterQuestEpisodeId, masterDataProvider)), masterDataProvider);
 
     public IReadOnlyList<RankingParty> SetRankingParties(IReadOnlyList<RankingParty> parties, IMasterDataProvider masterDataProvider) =>
-        _partyBook.SetRanking(parties, episodeId => masterDataProvider.EventOfEpisode(episodeId) is { IsRanking: true } found ? found : null);
+        WithPower(
+            _partyBook.SetRanking(parties, episodeId => masterDataProvider.EventOfEpisode(episodeId) is { IsRanking: true } found ? found : null),
+            masterDataProvider);
 
     public RankingParty RecommendRankingParty(
         long masterQuestEpisodeId, int partyId, int attributeType, IMasterDataProvider masterDataProvider) =>
-        _partyBook.RecommendRanking(
-            RankingEventOfEpisode(masterQuestEpisodeId, masterDataProvider), partyId, attributeType, AllCharacters(), masterDataProvider);
+        WithPower(
+            _partyBook.RecommendRanking(
+                RankingEventOfEpisode(masterQuestEpisodeId, masterDataProvider), partyId, attributeType, AllCharacters(), masterDataProvider),
+            PowerOf(masterDataProvider));
 
     public RankingRecord ReportRanking(long masterEventId, long targetUserId, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {

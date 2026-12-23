@@ -1,34 +1,41 @@
 #!/usr/bin/env dotnet
 
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Xml.Linq;
-
-[assembly: SuppressMessage("Testability", "BSP0006:Use a provider for the clock, randomness, new GUIDs and files",
-    Justification = "This script is build tooling, not production code. Its job is to read and write the repository's files.")]
+using Gareth.Scripts.Providers;
 
 const string ResultFile = "coverage.cobertura.xml";
 const double MinimumBranchCoverage = 90.0;
 const int CoverageBelowMinimumExitCode = 3;
 var reportDirectory = Path.Combine("artifacts", "coverage");
+string[] scriptDirectories = ["scripts", Path.Combine(".github", "scripts")];
 
 var root = RepositoryRoot();
-Directory.SetCurrentDirectory(root);
+RepositoryFileProvider.MoveInto(root);
 
 Run("tool", "restore");
 
-foreach (var staleResult in Directory.EnumerateDirectories("tests")
-    .Select(project => Path.Combine(project, "bin", "TestResults", ResultFile))
-    .Where(File.Exists))
+var thisScript = AppContext.GetData("EntryPointFilePath") as string;
+foreach (var script in scriptDirectories
+    .SelectMany(directory => RepositoryFileProvider.FilesIn(directory, "*.cs"))
+    .Where(script => Path.GetFullPath(script) != thisScript))
 {
-    File.Delete(staleResult);
+    var buildExitCode = Run("build", script);
+    if (buildExitCode != 0)
+    {
+        return buildExitCode;
+    }
 }
 
-if (Directory.Exists(reportDirectory))
+foreach (var staleResult in RepositoryFileProvider.DirectoriesIn("tests")
+    .Select(project => Path.Combine(project, "bin", "TestResults", ResultFile))
+    .Where(RepositoryFileProvider.FileExists))
 {
-    Directory.Delete(reportDirectory, recursive: true);
+    RepositoryFileProvider.DeleteFile(staleResult);
 }
+
+RepositoryFileProvider.DeleteDirectory(reportDirectory);
 
 var testExitCode = Run(
     "test",
@@ -51,7 +58,7 @@ if (reportExitCode != 0)
     return reportExitCode;
 }
 
-var summary = File.ReadLines(Path.Combine(reportDirectory, "Summary.txt")).TakeWhile(line => line.Length > 0);
+var summary = RepositoryFileProvider.ReadLines(Path.Combine(reportDirectory, "Summary.txt")).TakeWhile(line => line.Length > 0);
 Console.WriteLine();
 Console.WriteLine(string.Join(Environment.NewLine, summary));
 
@@ -63,9 +70,8 @@ var lineCoverage = PercentOf(cobertura, "line-rate");
 var branchCoverage = PercentOf(cobertura, "branch-rate");
 
 var badgeDirectory = Path.Combine(reportDirectory, "badges");
-Directory.CreateDirectory(badgeDirectory);
-File.WriteAllText(Path.Combine(badgeDirectory, "line-coverage.svg"), Badge("line coverage", lineCoverage));
-File.WriteAllText(Path.Combine(badgeDirectory, "branch-coverage.svg"), Badge("branch coverage", branchCoverage));
+RepositoryFileProvider.WriteFile(Path.Combine(badgeDirectory, "line-coverage.svg"), Badge("line coverage", lineCoverage));
+RepositoryFileProvider.WriteFile(Path.Combine(badgeDirectory, "branch-coverage.svg"), Badge("branch coverage", branchCoverage));
 
 if (args.Contains("--open"))
 {
@@ -159,15 +165,49 @@ static int Run(params string[] arguments)
 
 static string RepositoryRoot()
 {
-    var start = AppContext.GetData("EntryPointFileDirectoryPath") as string ?? Directory.GetCurrentDirectory();
+    var start = AppContext.GetData("EntryPointFileDirectoryPath") as string ?? RepositoryFileProvider.CurrentDirectory();
 
     for (var directory = new DirectoryInfo(start); directory is not null; directory = directory.Parent)
     {
-        if (File.Exists(Path.Combine(directory.FullName, "Gareth.slnx")))
+        if (RepositoryFileProvider.FileExists(Path.Combine(directory.FullName, "Gareth.slnx")))
         {
             return directory.FullName;
         }
     }
 
     throw new InvalidOperationException($"Gareth.slnx was not found above {start}.");
+}
+
+namespace Gareth.Scripts.Providers
+{
+    file static class RepositoryFileProvider
+    {
+        public static string CurrentDirectory() => Directory.GetCurrentDirectory();
+
+        public static void MoveInto(string directory) => Directory.SetCurrentDirectory(directory);
+
+        public static IEnumerable<string> DirectoriesIn(string directory) => Directory.EnumerateDirectories(directory);
+
+        public static IEnumerable<string> FilesIn(string directory, string pattern) => Directory.EnumerateFiles(directory, pattern);
+
+        public static bool FileExists(string path) => File.Exists(path);
+
+        public static void DeleteFile(string path) => File.Delete(path);
+
+        public static void DeleteDirectory(string directory)
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+
+        public static IEnumerable<string> ReadLines(string path) => File.ReadLines(path);
+
+        public static void WriteFile(string path, string contents)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+            File.WriteAllText(path, contents);
+        }
+    }
 }

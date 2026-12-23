@@ -23,7 +23,8 @@ public sealed class AsyncMethodNameAnalyzer : DiagnosticAnalyzer
         description: "A method that is declared async, or that returns Task, Task<T>, ValueTask, ValueTask<T> or " +
             "IAsyncEnumerable<T>, must have a name that ends with 'Async'. Test methods, the program's entry point, " +
             "overrides and interface implementations are exempt, because their names are decided elsewhere.",
-        helpLinkUri: RuleHelp.LinkFor(DiagnosticId));
+        helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
+        customTags: RuleTags.CannotBeSwitchedOff);
 
     private static readonly string[] AsyncReturnTypeNames =
     [

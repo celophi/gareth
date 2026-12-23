@@ -29,20 +29,28 @@ public class ReleaseWindowTests
         isOpen.Should().Be(expected);
     }
 
-    [Fact(DisplayName = "Release window should be open at any time when it has no times")]
+    [Fact(DisplayName = "Release window should be open long ago when it has no times")]
     public void Test2()
     {
-        When("I ask whether the always-open window is open long ago and far ahead");
+        When("I ask whether the always-open window is open long ago");
         var past = ReleaseWindow.Always.IsOpenAt(DateTimeOffset.UnixEpoch, GameRegion.Americas);
+
+        Then("I expect it open");
+        past.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Release window should be open far ahead when it has no times")]
+    public void Test3()
+    {
+        When("I ask whether the always-open window is open far ahead");
         var future = ReleaseWindow.Always.IsOpenAt(DateTimeOffset.MaxValue, GameRegion.Americas);
 
-        Then("I expect it open both times");
-        past.Should().BeTrue();
+        Then("I expect it open");
         future.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Release window should never be open when its release is missing")]
-    public void Test3()
+    public void Test4()
     {
         When("I ask whether the never-open window is open now");
         var isOpen = ReleaseWindow.Never.IsOpenAt(Defaults.UtcNow, GameRegion.AsiaPacific);
@@ -57,7 +65,7 @@ public class ReleaseWindowTests
     [InlineData("ap", "ap")]
     [InlineData("jp", null)]
     [InlineData(null, null)]
-    public void Test4(string? code, string? expected)
+    public void Test5(string? code, string? expected)
     {
         When("I look up the region");
         var region = GameRegion.FromCode(code);

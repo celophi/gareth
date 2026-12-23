@@ -21,7 +21,8 @@ public sealed class SingleTopLevelTypeAnalyzer : DiagnosticAnalyzer
         description: "Each class, record, struct, interface, enum or delegate that isn't nested in another type must be " +
             "in a file of its own. Nested types and file-local types (declared with the 'file' modifier) are exempt. " +
             "Generic types are separate types, so 'Result' and 'Result<T>' go in separate files.",
-        helpLinkUri: RuleHelp.LinkFor(DiagnosticId));
+        helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
+        customTags: RuleTags.CannotBeSwitchedOff);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 

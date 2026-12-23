@@ -23,7 +23,8 @@ public sealed class TestNumberAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: "Each test method is named Test followed by a number, and a class's tests, in all its parts, " +
             "are numbered 1 to the number of tests, with no gaps. The display name says what the test checks.",
-        helpLinkUri: RuleHelp.LinkFor(DiagnosticId));
+        helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
+        customTags: RuleTags.CannotBeSwitchedOff);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 

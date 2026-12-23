@@ -38,7 +38,8 @@ They follow the game client's own names.
 | **Mana board** | ManaBoards | A character's board of stat panels, seven chains of 14. Unlocking a panel costs crystals of the character's element and raises one stat for good |
 | **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one for every element |
 | **Balance** | Inventories | The total a player has of one item or point. Responses to the client carry balances, not the amount that was just gained |
-| **Wallet** | Inventories | A player's gems, items and points, and the rules for spending them: it refuses what the player can't pay before taking anything |
+| **Wallet** | Inventories | A player's gems, items and points, and the rules for spending them: it refuses what the player can't pay before taking anything, and records each gem spend for the usage log |
+| **Usage log** | Inventories | The game's list of a player's spirit crystal spends: each one's amount, a reason the player can read and when, from the last three months, newest first. The client calls it the *Spirit Crystal Usage Log* |
 | **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar, memory gem case, mission log, abyss log, episode ticket book, ranking log, tutorial log, link level book, weapon level book and helper log |
 | **Tutorial log** | Tutorials | A player's completed tutorials. It only grows: completing tutorials adds the new ids and reports which were new |
 | **Armory** | Equipments | A player's equipment pieces and the next piece number, with the rules for locking, upgrading, resetting and selling a piece |
@@ -50,6 +51,7 @@ They follow the game client's own names.
 | **Lottery book** | Lotteries | A player's record of each lottery: draws, the current step and points |
 | **Exchange ledger** | Exchanges | A player's record of each shop exchange, with the limits and when they reset |
 | **Login bonus calendar** | LoginBonuses | A player's record of each login bonus, with the rule for which day comes next, once per game day |
+| **Resume** | Quests | Pick a battle back up after the app closed mid-fight. The player's battle in progress keeps its party, boost items, enemies, revives used and helper, and sign-in sends them back so the game can ask "Resume quest?". Declining it ends the battle |
 | **Revive** | Quests | Spend spirit crystals to stand a fallen party up again, as many times as the quest allows. The game calls it a continue |
 | **Memory gem** | MemoryGems | A gem a character wears for stats and a passive skill. Each story episode gives one, and gems are levelled with gem exp items, limit broken with copies and sold |
 | **Memory gem case** | MemoryGems | A player's memory gems and the next gem number, with the rules for locking, equipping, levelling, limit breaking and selling them |
@@ -65,6 +67,7 @@ They follow the game client's own names.
 | **Co-op party** | Parties | A party for co-op play: three slots, one character each. A player has five |
 | **Support party** | Parties | The character a player lends to others for each element: one slot per attribute |
 | **Recommended party** | Parties | A party filled with the player's strongest characters of one element, or of any element: highest rarity, then level, then limit breaks, and one copy of each character |
+| **Power** | Parties | A number for how strong a character is, which the client calls its *score*. The server works it out from the character's stats at its level, limit breaks and awakening, plus its Mana Board, Stat Serums, memory gem and gear, each stat weighted by the game's data. A party's power is the sum of its characters' |
 | **Tower** | Quests | Twillwool Tower: an episode whose chapters are floors, two to a card. The first clear of every tenth floor pays a floor reward |
 | **Floor reward** | Quests | What a tower or abyss pays the first time a card that reaches a reward floor is cleared |
 | **Abyss** | Abysses | The Gingham Riftspire: a tower climbed with tries. Each character can be used a limited number of times between checkpoints |

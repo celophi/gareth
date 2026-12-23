@@ -94,7 +94,7 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
     [Fact(DisplayName = "Party gets should calculate power from character stats when master status data is available")]
     public async Task Test5()
     {
-        Given("a starter avatar whose stored score is stale and whose master status is available");
+        Given("a starter avatar whose stored score is stale, with 1,000 HP in the game data, and each HP counted as one power");
         _player = _player! with
         {
             Parties =
@@ -113,6 +113,7 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
         _masterDataProviderMock.Setup(master => master.FindCharacterStatus(2)).Returns(
             new CharacterStatusMasterInfo(2, stats, stats, stats));
         _masterDataProviderMock.Setup(master => master.WeaponTypeOf(3201000032)).Returns(8);
+        _masterDataProviderMock.Setup(master => master.DefineValueOf(Defines.PartyHpCoefficient)).Returns(10_000);
 
         When("I get the parties");
         var response = await GetPartiesAsync();
@@ -120,7 +121,7 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
         Then("the slot and party contain the calculated power");
         await response.ShouldBeOkWithGameResponseAsync(new PartyGetsResponseViewModel(
             0,
-            [new PartyStructViewModel(1, [new PartySlotStructViewModel("c00000001", string.Empty, 3500, 0)], [], 0, 0, 3500)]));
+            [new PartyStructViewModel(1, [new PartySlotStructViewModel("c00000001", string.Empty, 1000, 0)], [], 0, 0, 1000)]));
     }
 
     [Fact(DisplayName = "Party gets should return bad request when no player has the user id")]

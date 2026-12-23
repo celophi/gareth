@@ -16,6 +16,7 @@ public static class RequestLimits
 
     public static IServiceCollection AddRequestLimits(this IServiceCollection services)
     {
+        services.AddSingleton<AssetBudget>();
         services.AddRateLimiter(_ => { });
         services.AddOptions<RateLimiterOptions>().Configure<IOptions<LimitsOptions>>((options, limits) =>
         {

@@ -21,16 +21,17 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         _chapters.GetValueOrDefault(masterQuestChapterId, QuestChapterRecord.Unplayed(masterQuestChapterId));
 
     internal QuestBattle BeginBattle(
-        long masterQuestChapterId,
-        IReadOnlyList<QuestEnemy> enemies,
+        QuestStart start,
+        int partyId,
+        bool isResumable,
         int dropTrialsRatio,
         IMasterDataProvider masterDataProvider,
         IRandomProvider randomProvider)
     {
         Battle = new QuestBattle(
-            masterQuestChapterId,
+            start.MasterQuestChapterId,
             [
-                .. enemies
+                .. start.Enemies
                     .Where(enemy => enemy.MasterQuestDropGroupId != 0)
                     .DistinctBy(enemy => enemy.EnemyId)
                     .Select(enemy => new QuestEnemyDrops(
@@ -41,7 +42,13 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
                                 .Select(drop => drop.MasterQuestDropId),
                         ]))
                     .Where(enemy => enemy.MasterQuestDropIds.Count > 0),
-            ]);
+            ])
+        {
+            PartyId = partyId,
+            BoostItemIds = start.BoostItemIds,
+            Roster = isResumable ? start.Enemies : [],
+            Helpers = start.Helpers,
+        };
 
         return Battle;
     }
@@ -67,10 +74,23 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
 
     internal void AbandonBattle() => Battle = null;
 
-    internal int ContinuesUsedIn(long masterQuestChapterId) =>
+    internal QuestSettlement Settle(QuestPlay play, QuestChapterMasterInfo masterInfo, IMasterDataProvider masterDataProvider)
+    {
+        var continues = ContinuesUsedIn(play.MasterQuestChapterId);
+        var before = ChapterAt(play.MasterQuestChapterId);
+        var (drops, shownDropIds) = SettleDrops(play, masterDataProvider);
+        RecordPlay(play.MasterQuestChapterId, play.IsCleared, play.ClearTime);
+        var newTreasureChests = OpenTreasureChests(play, masterDataProvider);
+        var newMissions = AchieveMissions(play, continues, masterInfo, masterDataProvider);
+
+        return new QuestSettlement(
+            before, ChapterAt(play.MasterQuestChapterId), drops, shownDropIds, newTreasureChests, newMissions, play.IsCleared);
+    }
+
+    private int ContinuesUsedIn(long masterQuestChapterId) =>
         Battle is { } battle && battle.MasterQuestChapterId == masterQuestChapterId ? battle.ContinueCount : 0;
 
-    internal (List<QuestDropMasterInfo> Paid, IReadOnlyList<long> Shown) SettleDrops(QuestPlay play, IMasterDataProvider masterDataProvider)
+    private (List<QuestDropMasterInfo> Paid, IReadOnlyList<long> Shown) SettleDrops(QuestPlay play, IMasterDataProvider masterDataProvider)
     {
         if (Battle is not { } battle)
         {
@@ -88,10 +108,10 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         return (paid, LastPaidDrops.MasterQuestDropIds);
     }
 
-    internal void RecordPlay(long masterQuestChapterId, bool cleared, int clearTime) =>
+    private void RecordPlay(long masterQuestChapterId, bool cleared, int clearTime) =>
         _chapters[masterQuestChapterId] = ChapterAt(masterQuestChapterId).Played(cleared, clearTime);
 
-    internal List<TreasureChestMasterInfo> OpenTreasureChests(QuestPlay play, IMasterDataProvider masterDataProvider)
+    private List<TreasureChestMasterInfo> OpenTreasureChests(QuestPlay play, IMasterDataProvider masterDataProvider)
     {
         if (!play.IsCleared || play.OpenedTreasureChestIds.Count == 0)
         {
@@ -114,7 +134,7 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         return opened;
     }
 
-    internal List<QuestMissionMasterInfo> AchieveMissions(
+    private List<QuestMissionMasterInfo> AchieveMissions(
         QuestPlay play, int continues, QuestChapterMasterInfo masterInfo, IMasterDataProvider masterDataProvider)
     {
         var missions = masterDataProvider.QuestMissionsOf(masterInfo.MasterQuestMissionGroupId);

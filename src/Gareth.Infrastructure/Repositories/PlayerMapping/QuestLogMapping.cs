@@ -1,5 +1,6 @@
 using Gareth.Domain.Players;
 using Gareth.Domain.Quests;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Infrastructure.Repositories.PlayerMapping;
@@ -26,6 +27,21 @@ internal static class QuestLogMapping
                 MasterQuestDropIds = [.. enemy.MasterQuestDropIds],
             })],
             ContinueCount = battle.ContinueCount,
+            PartyId = battle.PartyId,
+            BoostItemIds = [.. battle.BoostItemIds],
+            Roster = [.. battle.Roster.Select(enemy => new QuestEnemyDataModel
+            {
+                EnemyId = enemy.EnemyId,
+                MasterEnemyId = enemy.MasterEnemyId,
+                MasterQuestDropGroupId = enemy.MasterQuestDropGroupId,
+                IsRandom = enemy.IsRandom,
+                AppearCount = enemy.AppearCount,
+            })],
+            Helpers = [.. battle.Helpers.Select(helper => new QuestHelperDataModel
+            {
+                Friend = helper.Friend.Value,
+                Attribute = helper.Attribute,
+            })],
         },
         LastPaidQuestDrops = player.LastPaidQuestDrops is not { } paid ? null : new PaidQuestDropsDataModel
         {
@@ -45,7 +61,14 @@ internal static class QuestLogMapping
         data.QuestBattle is null ? null : new QuestBattle(
             data.QuestBattle.MasterQuestChapterId,
             [.. data.QuestBattle.Enemies.Select(enemy => new QuestEnemyDrops(enemy.EnemyId, enemy.MasterQuestDropIds))],
-            data.QuestBattle.ContinueCount),
+            data.QuestBattle.ContinueCount)
+        {
+            PartyId = data.QuestBattle.PartyId,
+            BoostItemIds = data.QuestBattle.BoostItemIds,
+            Roster = [.. data.QuestBattle.Roster.Select(enemy => new QuestEnemy(
+                enemy.EnemyId, enemy.MasterQuestDropGroupId, enemy.MasterEnemyId, enemy.IsRandom, enemy.AppearCount))],
+            Helpers = [.. data.QuestBattle.Helpers.Select(helper => new QuestHelper(AccountNumber.From(helper.Friend), helper.Attribute))],
+        },
         data.LastPaidQuestDrops is null
             ? null
             : new PaidQuestDrops(data.LastPaidQuestDrops.MasterQuestChapterId, data.LastPaidQuestDrops.MasterQuestDropIds));

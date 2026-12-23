@@ -39,20 +39,45 @@ public class BootConfigTests
         updated.Should().Be("wait-for-native-debugger=0\nhdr-display-enabled=0\nbuildDate=42");
     }
 
-    [Fact(DisplayName = "Boot config should give a new build date for each patched metadata, and the same one for the same metadata, so builds stay reproducible")]
+    [Fact(DisplayName = "Boot config should give a new build date for patched metadata")]
     public void Test4()
     {
-        Given("two different patched metadata files");
+        Given("a patched metadata file");
+        var first = Encoding.UTF8.GetBytes("http://10.0.0.2:8899");
+
+        When("I work out its build date");
+        var firstDate = BootConfig.BuildDateFor(638162893252741220, first);
+
+        Then("I expect it to differ from the original");
+        firstDate.Should().BeGreaterThan(638162893252741220);
+    }
+
+    [Fact(DisplayName = "Boot config should give the same build date for the same metadata, so builds stay reproducible")]
+    public void Test5()
+    {
+        Given("a patched metadata file whose build date was worked out");
+        var first = Encoding.UTF8.GetBytes("http://10.0.0.2:8899");
+        var firstDate = BootConfig.BuildDateFor(638162893252741220, first);
+
+        When("I work out its build date again");
+        var again = BootConfig.BuildDateFor(638162893252741220, first);
+
+        Then("I expect it to repeat");
+        again.Should().Be(firstDate);
+    }
+
+    [Fact(DisplayName = "Boot config should give a different build date for different patched metadata")]
+    public void Test6()
+    {
+        Given("two different patched metadata files, the first one's build date worked out");
         var first = Encoding.UTF8.GetBytes("http://10.0.0.2:8899");
         var second = Encoding.UTF8.GetBytes("http://10.0.0.3:8899");
-
-        When("I work out the build dates");
         var firstDate = BootConfig.BuildDateFor(638162893252741220, first);
-        var again = BootConfig.BuildDateFor(638162893252741220, first);
+
+        When("I work out the second one's build date");
         var secondDate = BootConfig.BuildDateFor(638162893252741220, second);
 
-        Then("I expect them to differ from the original and from each other, and to repeat for the same metadata");
-        firstDate.Should().BeGreaterThan(638162893252741220).And.Be(again).And.NotBe(secondDate);
-        secondDate.Should().BeGreaterThan(638162893252741220);
+        Then("I expect it to differ from the original and from the first");
+        secondDate.Should().BeGreaterThan(638162893252741220).And.NotBe(firstDate);
     }
 }

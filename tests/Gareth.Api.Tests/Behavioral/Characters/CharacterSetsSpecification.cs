@@ -6,7 +6,7 @@ using Gareth.Infrastructure.Providers.Database;
 
 namespace Gareth.Api.Tests.Behavioral.Characters;
 
-public partial class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFixture>
+public class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
     private const long AvatarMasterCharacterId = 600211101001;
     private const long AvatarIdentityId = 600100011101;
@@ -160,7 +160,7 @@ public partial class CharacterSetsSpecification : IClassFixture<WebApplicationFa
     [InlineData("a weapon the player does not own", StarterRoster.AvatarCharacterId, AvatarMasterCharacterId, ShopLanceId)]
     [InlineData("another character's default weapon", StarterRoster.AvatarCharacterId, AvatarMasterCharacterId, DuffleLanceId)]
     [InlineData("a weapon that does not exist", StarterRoster.SecondCompanionCharacterId, DuffleMasterCharacterId, 1)]
-    public async Task Test5(string _, string characterId, long masterCharacterId, long masterWeaponId)
+    public async Task Test4(string _, string characterId, long masterCharacterId, long masterWeaponId)
     {
         Given("a character sent with that weapon");
         _request.Characters = [Character(characterId, masterCharacterId, masterWeaponId)];
@@ -175,7 +175,7 @@ public partial class CharacterSetsSpecification : IClassFixture<WebApplicationFa
     }
 
     [Fact(DisplayName = "Character sets should refuse a character the player does not have")]
-    public async Task Test6()
+    public async Task Test5()
     {
         Given("a character id the player does not have");
         _request.Characters = [Character("c99999999", DuffleMasterCharacterId, DuffleLanceId)];
@@ -188,7 +188,7 @@ public partial class CharacterSetsSpecification : IClassFixture<WebApplicationFa
     }
 
     [Fact(DisplayName = "Character sets should change nothing when sent no characters, and keep a character's settings when sent only its id")]
-    public async Task Test7()
+    public async Task Test6()
     {
         Given("a null entry and the avatar with only its id");
         _player = _player with

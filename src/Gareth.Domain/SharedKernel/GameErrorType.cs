@@ -282,4 +282,7 @@ public enum GameErrorType
 
     [Description("The other player has as many friends as their rank allows.")]
     FriendTargetListFull,
+
+    [Description("The usage log page is invalid. The offset must be 0 or more and the limit 1 or more.")]
+    PaymentHistoryPageInvalid,
 }

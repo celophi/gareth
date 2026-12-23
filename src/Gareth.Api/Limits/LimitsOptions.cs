@@ -7,4 +7,6 @@ public sealed record LimitsOptions
     public int NewAccountsPerHour { get; init; }
 
     public int RequestsPerMinute { get; init; }
+
+    public int AssetMegabytesPerDay { get; init; }
 }

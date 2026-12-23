@@ -1,3 +1,4 @@
+using Bunit.TestDoubles;
 using Gareth.Components.Layout;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +8,10 @@ namespace Gareth.Tests.Layout;
 public class MainLayoutTests : BunitContext
 {
     private static readonly RenderFragment PageBody = builder => builder.AddMarkupContent(0, "<h1>Accounts</h1>");
+
+    private readonly BunitAuthorizationContext _authorization;
+
+    public MainLayoutTests() => _authorization = AddAuthorization();
 
     [Fact(DisplayName = "Main layout should render the page inside a focusable main landmark")]
     public void Test1()
@@ -81,6 +86,31 @@ public class MainLayoutTests : BunitContext
         alert.GetAttribute("role").Should().Be("alert");
         alert.QuerySelector("a.reload")!.GetAttribute("href").Should().Be(".");
         alert.QuerySelector("button.dismiss")!.GetAttribute("aria-label").Should().Be("Dismiss error");
+    }
+
+    [Fact(DisplayName = "Main layout should offer a sign-out button when the operator has signed in")]
+    public void Test6()
+    {
+        Given("a signed-in operator");
+        _authorization.SetAuthorized("operator");
+
+        When("I show a page in the main layout");
+        var cut = RenderLayout();
+
+        Then("I expect a sign-out form that posts to the dashboard");
+        var form = cut.Find("header nav form");
+        form.GetAttribute("action").Should().Be("/sign-out");
+        form.QuerySelector("button")!.TextContent.Should().Be("Sign out");
+    }
+
+    [Fact(DisplayName = "Main layout should leave out the sign-out button when nobody has signed in")]
+    public void Test7()
+    {
+        When("I show a page in the main layout without signing in");
+        var cut = RenderLayout();
+
+        Then("I expect no sign-out form");
+        cut.FindAll("form").Should().BeEmpty();
     }
 
     #region Helpers

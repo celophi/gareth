@@ -29,7 +29,7 @@ public class EpisodeTicketBookTests
         _book.Tickets.Should().ContainSingle();
     }
 
-    [Theory(DisplayName = "Episode ticket book should count the tries used since the last reset when")]
+    [Theory(DisplayName = "Episode ticket book should count the tries used since the last reset when ")]
     [MemberData(nameof(Resets))]
     public void Test2(string _, EpisodePlayLimitMasterInfo limit, DateTimeOffset later, int expectedRemaining)
     {
@@ -73,12 +73,21 @@ public class EpisodeTicketBookTests
     [Fact(DisplayName = "Episode ticket book should neither count nor list a quest without a limit")]
     public void Test4()
     {
-        When("I clear a quest that has no limit, and one the game data doesn't list");
+        When("I clear a quest that has no limit");
         var unlimited = _book.Consume(new EpisodePlayLimitMasterInfo(EpisodeId, 0, PlayCountReset.Daily), WednesdayNoon, Region);
+
+        Then("I expect no tickets");
+        unlimited.Should().BeEmpty();
+        _book.Tickets.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Episode ticket book should neither count nor list a quest the game data doesn't list, and always allow it to start")]
+    public void Test5()
+    {
+        When("I clear a quest the game data doesn't list");
         var unlisted = _book.Consume(null, WednesdayNoon, Region);
 
         Then("I expect no tickets, and starts always allowed");
-        unlimited.Should().BeEmpty();
         unlisted.Should().BeEmpty();
         _book.Tickets.Should().BeEmpty();
         _book.TicketsFor(null).Should().BeEmpty();
@@ -86,7 +95,7 @@ public class EpisodeTicketBookTests
     }
 
     [Fact(DisplayName = "Episode ticket book should list a limited quest's ticket even before its first try")]
-    public void Test5()
+    public void Test6()
     {
         When("I list the tickets of a limited quest never played");
         var tickets = _book.TicketsFor(ThreeADay);

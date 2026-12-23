@@ -27,17 +27,24 @@ public static class AnalyzerRunner
         OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary,
         IEnumerable<AdditionalText>? additionalFiles = null,
         bool referenceTestFrameworks = true,
-        string externalAssemblyName = "External")
+        string externalAssemblyName = "External",
+        IReadOnlyDictionary<string, string>? globalOptions = null,
+        IReadOnlyList<(string AssemblyName, string Source)>? externalAssemblies = null)
     {
         var frameworkReferences = referenceTestFrameworks ? FrameworkReferences : FrameworkReferencesWithoutTestFrameworks;
-        var references = externalSource is null
-            ? frameworkReferences
-            : [.. frameworkReferences, Compile(externalAssemblyName, externalSource, "External.cs", frameworkReferences, OutputKind.DynamicallyLinkedLibrary).ToMetadataReference()];
+        (string AssemblyName, string Source)[] assemblies = externalSource is null
+            ? [.. externalAssemblies ?? []]
+            : [(externalAssemblyName, externalSource), .. externalAssemblies ?? []];
+        var references = assemblies.Aggregate(
+            frameworkReferences,
+            (built, assembly) => [.. built, Compile(assembly.AssemblyName, assembly.Source, $"{assembly.AssemblyName}.cs", built, OutputKind.DynamicallyLinkedLibrary).ToMetadataReference()]);
 
         var compilation = Compile("Library", source, filePath, references, outputKind);
 
         return await compilation
-            .WithAnalyzers([analyzer], new AnalyzerOptions([.. additionalFiles ?? []]))
+            .WithAnalyzers([analyzer], new AnalyzerOptions(
+                [.. additionalFiles ?? []],
+                new InMemoryAnalyzerConfigOptionsProvider(globalOptions ?? new Dictionary<string, string>())))
             .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
     }
 

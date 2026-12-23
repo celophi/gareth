@@ -78,7 +78,7 @@ public partial class QuestFinishSpecification
         Saved().Rankings.Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "Quest finish should send the quest's tries, using one only when the quest is won, when")]
+    [Theory(DisplayName = "Quest finish should send the quest's tries, using one only when the quest is won, when ")]
     [InlineData("the quest is won", true, 1)]
     [InlineData("the quest is lost", false, 0)]
     public async Task Test54(string _, bool isCleared, int consumed)

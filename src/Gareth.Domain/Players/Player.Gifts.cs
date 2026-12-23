@@ -25,7 +25,7 @@ public sealed partial class Player
     public void ExtendPossession(int extendsType, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var (gems, purpose) = _giftBox.PriceExtension(extendsType, masterDataProvider);
-        _wallet.SpendGems(gems, purpose, now);
+        _wallet.SpendGems(gems, purpose, purpose, now);
         _giftBox.Extend(extendsType);
     }
 

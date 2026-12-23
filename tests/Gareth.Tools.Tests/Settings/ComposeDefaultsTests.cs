@@ -8,7 +8,7 @@ namespace Gareth.Tools.Tests.Settings;
 public sealed partial class ComposeDefaultsTests
 {
     private static readonly string[] ComposeOnly =
-        ["GARETH_VERSION", "GARETH_DATABASE_PORT", "GARETH_CHARGE_STAMINA", "GARETH_NEW_ACCOUNTS_PER_HOUR", "GARETH_REQUESTS_PER_MINUTE"];
+        ["GARETH_VERSION", "GARETH_DATABASE_PORT", "GARETH_CHARGE_STAMINA", "GARETH_NEW_ACCOUNTS_PER_HOUR", "GARETH_REQUESTS_PER_MINUTE", "GARETH_ASSET_MB_PER_DAY", "GARETH_DASHBOARD_PASSWORD"];
 
     [Fact(DisplayName = "Compose defaults should use only settings the tools know, or ones that only compose reads")]
     public void Test1()

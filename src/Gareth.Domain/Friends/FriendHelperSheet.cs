@@ -36,18 +36,22 @@ public sealed class FriendHelperSheet(
         partyBook.SelectedMultiPartyId,
         registeredAt);
 
-    public FriendSupporter SupporterFor(int attribute)
+    public FriendSupporter SupporterFor(int attribute, IMasterDataProvider masterDataProvider)
     {
         var characters = roster.All(profile.Gender, registeredAt);
         var character = ChosenFor(attribute, characters)
             ?? characters.First(character => character.CharacterId == StarterRoster.AvatarCharacterId);
         var view = new CharacterView(character, armory.IdsWornBy(character.CharacterId), memoryGemCase.IdWornBy(character.CharacterId));
 
+        var memoryGem = memoryGemCase.Gems.FirstOrDefault(gem => gem.MemoryGemId == view.MemoryGemId);
+        IReadOnlyList<EquipmentRecord> equipments = [.. view.EquipmentIds.Select(armory.PieceOf)];
+
         return new FriendSupporter(
             attribute,
             view,
-            memoryGemCase.Gems.FirstOrDefault(gem => gem.MemoryGemId == view.MemoryGemId),
-            [.. view.EquipmentIds.Select(armory.PieceOf)]);
+            memoryGem,
+            equipments,
+            CombatPowerCalculator.Calculate(character, equipments, memoryGem, masterDataProvider));
     }
 
     private CharacterRecord? ChosenFor(int attribute, IReadOnlyList<CharacterRecord> characters) =>

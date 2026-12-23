@@ -6,6 +6,8 @@ public sealed record TestQuestStartRequestViewModel
 {
     public long MasterQuestChapterId { get; set; }
 
+    public List<long>? BoostItemIds { get; set; }
+
     public List<JsonNode?>? Enemies { get; set; }
 
     public List<JsonNode?>? FriendSupporters { get; set; }

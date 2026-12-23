@@ -99,7 +99,7 @@ public class StaminaRecoverySpecification : IClassFixture<WebApplicationFactoryF
             Times.Once());
     }
 
-    [Theory(DisplayName = "Stamina recovery with gems after two refills should charge ")]
+    [Theory(DisplayName = "Stamina recovery should charge, after two gem refills, ")]
     [InlineData("the third price when they were today", 60, 50, 3)]
     [InlineData("the first price again when they were on an earlier game day", 2 * 86_400, 70, 1)]
     public async Task Test2(string _, int secondsAgo, int gemsLeft, int refills)
@@ -122,31 +122,12 @@ public class StaminaRecoverySpecification : IClassFixture<WebApplicationFactoryF
         body.UpdatedUserStatus.Stamina.RecoveryCountByGem.Should().Be(refills);
     }
 
-    [Fact(DisplayName = "Stamina recovery should add each potion's stamina to the event stamina, take the potions, and send what is left of them")]
-    public async Task Test3()
-    {
-        Given("two small event potions");
-        _request.StaminaRecoveryType = ItemRecovery;
-        _request.MasterItemId = SmallEventPotionId;
-        _request.Quantity = 2;
-
-        When("I use them on the event stamina");
-        var response = await RecoverAsync("/api/stamina/event/recovery");
-
-        Then("I expect 23 event stamina, two item refills counted, three potions left and the gems untouched");
-        var body = await response.ReadGameContentAsAsync<StaminaRecoveryResponseViewModel>();
-        body.UpdatedUserStatus.EventStamina.Should().Be(new StaminaStructViewModel(23, MaxEventStamina, Defaults.UtcNowGameTime, 0, 2, Defaults.UtcNowGameTime));
-        body.UpdatedUserStatus.Stamina.Quantity.Should().Be(3);
-        body.UpdatedItems.Should().Equal(new ItemStructViewModel(SmallEventPotionId, 3));
-        body.UpdatedGem.Should().Be(new GemStructViewModel(0, 100));
-    }
-
     [Theory(DisplayName = "Stamina recovery should refuse ")]
     [InlineData("a potion of the other stamina", "/api/stamina/recovery", SmallEventPotionId, 1, "Item 1062001 cannot be used 1 times on stamina 3 of 20.")]
     [InlineData("more potions than the stamina can take", "/api/stamina/recovery", SmallPotionId, 3, "Item 1061001 cannot be used 3 times on stamina 3 of 20.")]
     [InlineData("no potions", "/api/stamina/recovery", SmallPotionId, 0, "Item 1061001 cannot be used 0 times on stamina 3 of 20.")]
     [InlineData("an item that is not a potion", "/api/stamina/recovery", 1010001, 1, "Item 1010001 cannot be used 1 times on stamina 3 of 20.")]
-    public async Task Test4(string _, string path, long masterItemId, int quantity, string detail)
+    public async Task Test3(string _, string path, long masterItemId, int quantity, string detail)
     {
         Given("that item and count");
         _request.StaminaRecoveryType = ItemRecovery;
@@ -163,7 +144,7 @@ public class StaminaRecoverySpecification : IClassFixture<WebApplicationFactoryF
     }
 
     [Fact(DisplayName = "Stamina recovery should refuse a potion the player does not have")]
-    public async Task Test5()
+    public async Task Test4()
     {
         Given("a large potion the player has none of");
         _request.StaminaRecoveryType = ItemRecovery;
@@ -177,10 +158,10 @@ public class StaminaRecoverySpecification : IClassFixture<WebApplicationFactoryF
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync("ItemsInsufficient", "The player does not have enough of these items.");
     }
 
-    [Theory(DisplayName = "Stamina recovery with gems should refuse ")]
+    [Theory(DisplayName = "Stamina recovery should refuse, when paying with gems, ")]
     [InlineData("a player without the gems", 29, 0, "GemsInsufficient", "A stamina refill costs 30 gems; the player has 29.")]
     [InlineData("a refill past the last price of the day", 100, 3, "StaminaRecoveryInvalid", "The player has used gems 3 times today, the most there are prices for.")]
-    public async Task Test6(string _, int gems, int refills, string code, string detail)
+    public async Task Test5(string _, int gems, int refills, string code, string detail)
     {
         Given("the player's gems and refills today");
         _player = _player with

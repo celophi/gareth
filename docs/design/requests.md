@@ -53,22 +53,22 @@ Here's a quest starting, which is a good example of the usual shape.
 sequenceDiagram
     participant Phone
     participant Endpoint as QuestEndpoints
+    participant Quests as QuestService
     participant Friends as FriendService
-    participant Players as PlayerService
     participant Player as Player (domain)
     participant DB as MongoDB
 
     Phone->>Endpoint: POST /api/quest/start
     Note over Endpoint: decode the body<br/>(unscramble, gunzip, JSON)
-    Endpoint->>Friends: which helpers are really friends?
+    Endpoint->>Quests: start the quest
+    Quests->>Friends: which helpers are really friends?
     Friends->>DB: read friendships (only if a helper came)
-    Endpoint->>Players: start the quest
-    Players->>DB: load the player
-    Players->>Player: StartQuest(...)
-    Note over Player: check stamina and tries,<br/>roll drops, record the helper
-    Players->>Player: settle missions
-    Players->>DB: save, if the version still matches
-    Players-->>Endpoint: player, chapter, battle
+    Quests->>DB: load the player
+    Quests->>Player: StartQuest(...)
+    Note over Player: check stamina and tries,<br/>roll drops, record the helper,<br/>keep the battle so it can be resumed
+    Quests->>Player: settle missions
+    Quests->>DB: save, if the version still matches
+    Quests-->>Endpoint: chapter, tickets, battle
     Endpoint-->>Phone: 200, encoded answer
 ```
 

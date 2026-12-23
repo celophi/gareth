@@ -9,13 +9,13 @@ namespace Gareth.Api.Tests.Unit.Calendars;
 
 public sealed class ServerCalendarProviderTests
 {
-    private readonly Mock<IGameDatabaseProvider> _database = new();
+    private readonly Mock<IGameDatabaseProvider> _databaseMock = new();
 
     [Fact(DisplayName = "Server calendar provider should show today's date before it loads, and when the database keeps none")]
     public async Task Test1()
     {
         Given("a database that keeps no game date");
-        _database.Setup(a => a.GetCalendarAsync()).ReturnsAsync((CalendarDataModel?)null);
+        _databaseMock.Setup(a => a.GetCalendarAsync()).ReturnsAsync((CalendarDataModel?)null);
         var provider = CreateProvider(EmptyMasterData.Directory);
         var before = provider.Calendar;
 
@@ -31,7 +31,7 @@ public sealed class ServerCalendarProviderTests
     public async Task Test2()
     {
         Given("a database that keeps 235 weeks back, changed from 10 and today");
-        _database.Setup(a => a.GetCalendarAsync()).ReturnsAsync(new CalendarDataModel { ShiftWeeks = 235, EarlierShiftWeeks = [10, 0] });
+        _databaseMock.Setup(a => a.GetCalendarAsync()).ReturnsAsync(new CalendarDataModel { ShiftWeeks = 235, EarlierShiftWeeks = [10, 0] });
         var provider = CreateProvider(EmptyMasterData.Directory);
 
         When("I load it");
@@ -53,7 +53,7 @@ public sealed class ServerCalendarProviderTests
         await provider.SaveAsync(changed);
 
         Then("I expect it kept with today as the date before, and shown");
-        _database.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 235 && saved.EarlierShiftWeeks.SequenceEqual(new[] { 0 }))), Times.Once());
+        _databaseMock.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 235 && saved.EarlierShiftWeeks.SequenceEqual(new[] { 0 }))), Times.Once());
         provider.Calendar.Should().BeSameAs(changed);
     }
 
@@ -68,10 +68,10 @@ public sealed class ServerCalendarProviderTests
 
         Then("I expect it refused, with today still kept and shown");
         await save.Should().ThrowAsync<InvalidOperationException>();
-        _database.Verify(a => a.SaveCalendarAsync(It.IsAny<CalendarDataModel>()), Times.Never());
+        _databaseMock.Verify(a => a.SaveCalendarAsync(It.IsAny<CalendarDataModel>()), Times.Never());
         provider.Calendar.Should().BeSameAs(ServerCalendar.Today);
     }
 
     private ServerCalendarProvider CreateProvider(string masterDirectory) =>
-        new(_database.Object, new MasterDataCache(new MasterDataOptions { Directory = masterDirectory }));
+        new(_databaseMock.Object, new MasterDataCache(new MasterDataOptions { Directory = masterDirectory }));
 }

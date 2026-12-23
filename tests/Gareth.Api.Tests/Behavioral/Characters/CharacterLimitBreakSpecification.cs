@@ -6,7 +6,7 @@ using static Gareth.Api.Tests.Common.TestCharacterGrowthMasterData;
 
 namespace Gareth.Api.Tests.Behavioral.Characters;
 
-public partial class CharacterLimitBreakSpecification : IClassFixture<WebApplicationFactoryFixture>
+public class CharacterLimitBreakSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
     private const long SmallTomeId = 1020001;
 
@@ -178,7 +178,7 @@ public partial class CharacterLimitBreakSpecification : IClassFixture<WebApplica
     }
 
     [Fact(DisplayName = "Character limit break should send the progress of the limit break missions, one for each material")]
-    public async Task Test9()
+    public async Task Test8()
     {
         Given("a mission for limit breaking characters");
         _masterDataProviderMock.SetUpCountedMission(MissionTypes.LimitBreakCharacter);

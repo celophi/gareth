@@ -10,10 +10,14 @@ public sealed record TransactionViewModel(
     string BalanceChangeCharge,
     string BalanceChangeFree)
 {
+    private const string UseTransactionType = "1";
+
+    private const string NoPaidCrystals = "0";
+
     public static TransactionViewModel From(GemSpend spend) => new(
-        "1",
+        UseTransactionType,
         spend.SpentAt.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
         spend.Purpose,
-        "0",
+        NoPaidCrystals,
         spend.Amount.ToString(CultureInfo.InvariantCulture));
 }

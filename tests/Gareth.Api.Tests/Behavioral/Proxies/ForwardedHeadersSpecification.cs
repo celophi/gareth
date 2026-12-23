@@ -10,7 +10,7 @@ public sealed class ForwardedHeadersSpecification : IDisposable
     private const string Proxy = "172.18.0.5";
 
     private BehavioralTestContext<Program>? _context;
-    private Mock<IRequestLogProvider>? _requestLog;
+    private Mock<IRequestLogProvider>? _requestLogMock;
 
     public void Dispose() => _context?.Dispose();
 
@@ -74,7 +74,7 @@ public sealed class ForwardedHeadersSpecification : IDisposable
         var arguments = WebApplicationFactoryFixture.CommandLineArguments();
         arguments["Proxy:TrustedNetworks"] = trustedNetworks;
         _context = new BehavioralTestContext<Program>(arguments);
-        _requestLog = _context.Mock<IRequestLogProvider>();
+        _requestLogMock = _context.Mock<IRequestLogProvider>();
     }
 
     private Task<HttpContext> SendMaintenanceRequestAsync(string from, string forwardedFor) =>
@@ -89,12 +89,12 @@ public sealed class ForwardedHeadersSpecification : IDisposable
 
     private async Task<string?> ClientAddressRecordedAsync()
     {
-        for (var attempt = 0; attempt < 100 && _requestLog!.Invocations.Count == 0; attempt++)
+        for (var attempt = 0; attempt < 100 && _requestLogMock!.Invocations.Count == 0; attempt++)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(20), TestContext.Current.CancellationToken);
         }
 
-        return _requestLog!.Invocations.Select(invocation => invocation.Arguments[0]).OfType<RequestLogDataModel>().Single().ClientAddress;
+        return _requestLogMock!.Invocations.Select(invocation => invocation.Arguments[0]).OfType<RequestLogDataModel>().Single().ClientAddress;
     }
 
     #endregion

@@ -445,6 +445,40 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         _gameDatabaseProviderMock.Verify(a => a.ListFriendshipsAsync(It.IsAny<long>()), Times.Never());
     }
 
+    [Fact(DisplayName = "Quest start should keep the party, boost items, every enemy and the helper's attribute, so the battle can be resumed")]
+    public async Task Test20()
+    {
+        Given("I picked party 3 and Riesz's Fire helper, and the quest has two enemies and a boost item");
+        _player = _player! with { SelectedPartyId = 3 };
+        _gameDatabaseProviderMock
+            .Setup(a => a.ListFriendshipsAsync(Defaults.AccountNumber))
+            .ReturnsAsync([new FriendshipDataModel { Id = "a", Pair = "1:2", Applicant = 1, Target = 2, AppliedAt = Defaults.RegisteredAtUnixSeconds, ApprovedAt = Defaults.RegisteredAtUnixSeconds }]);
+        _request.BoostItemIds = [3001];
+        _request.Enemies =
+        [
+            JsonNode.Parse("""{"enemyId":1,"masterEnemyId":700205073001,"masterQuestDropGroupId":0,"masterQuestDropIds":null,"damage":0,"isRandom":false,"appearCount":0,"defeatCount":0}"""),
+            JsonNode.Parse("""{"enemyId":2,"masterEnemyId":700205073002,"masterQuestDropGroupId":0,"masterQuestDropIds":null,"damage":0,"isRandom":true,"appearCount":2,"defeatCount":0}"""),
+        ];
+        _request.FriendSupporters = [JsonNode.Parse("""{"userId":1000002,"attribute":4}""")];
+
+        When("I start the quest");
+        var response = await StartQuestAsync();
+
+        Then("I expect the battle saved with all of it");
+        response.ShouldBeOk();
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.QuestBattle!.PartyId == 3
+                && player.QuestBattle.BoostItemIds.SequenceEqual(new long[] { 3001 })
+                && player.QuestBattle.Roster.Count == 2
+                && player.QuestBattle.Roster[1].MasterEnemyId == 700205073002
+                && player.QuestBattle.Roster[1].IsRandom
+                && player.QuestBattle.Roster[1].AppearCount == 2
+                && player.QuestBattle.Helpers.Single().Friend == 2
+                && player.QuestBattle.Helpers.Single().Attribute == 4)),
+            Times.Once());
+    }
+
     #region Helpers
 
     private Task<HttpResponseMessage> StartQuestAsync() =>

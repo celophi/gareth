@@ -30,8 +30,8 @@ public static class WebEndpoints
 
     public static IEndpointRouteBuilder MapWebEndpoints(this IEndpointRouteBuilder app)
     {
-        app.Map("/web/{**rest}", () => Results.Content(NoticesPage, "text/html; charset=utf-8")).ExcludeFromDescription();
-        app.MapGet("/favicon.ico", () => Results.NoContent()).ExcludeFromDescription();
+        app.Map("/web/{**rest}", () => Results.Content(NoticesPage, "text/html; charset=utf-8")).WithName("WebPage").ExcludeFromDescription();
+        app.MapGet("/favicon.ico", () => Results.NoContent()).WithName("WebFavicon").ExcludeFromDescription();
 
         return app;
     }

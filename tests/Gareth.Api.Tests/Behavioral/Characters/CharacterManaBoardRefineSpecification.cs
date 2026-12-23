@@ -67,7 +67,7 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
         _httpClient = webApplicationFactory.CreateClient();
     }
 
-    [Fact(DisplayName = "Mana board refine should unlock the panel, take its materials, and return the character and the new totals")]
+    [Fact(DisplayName = "Character mana board refine should unlock the panel, take its materials, and return the character and the new totals")]
     public async Task Test1()
     {
         When("I unlock the first panel of the avatar");
@@ -94,7 +94,7 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
             Times.Once());
     }
 
-    [Fact(DisplayName = "Mana board refine should unlock a whole chain and take the sum of the materials when Unlock All is pressed")]
+    [Fact(DisplayName = "Character mana board refine should unlock a whole chain and take the sum of the materials when Unlock All is pressed")]
     public async Task Test2()
     {
         Given("a request for two panels of the same stat, the later one first");
@@ -110,7 +110,7 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
             """{"masterItemId":1046001,"quantity":7}""", """{"masterItemId":1046002,"quantity":0}""");
     }
 
-    [Fact(DisplayName = "Mana board refine should take nothing and return the same totals when the panel is already unlocked, as after a Retry")]
+    [Fact(DisplayName = "Character mana board refine should take nothing and return the same totals when the panel is already unlocked, as after a Retry")]
     public async Task Test3()
     {
         Given("the avatar already has the panel");
@@ -129,7 +129,7 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    [Theory(DisplayName = "Mana board refine should return bad request and save nothing when ")]
+    [Theory(DisplayName = "Character mana board refine should return bad request and save nothing when ")]
     [InlineData("the panel before it is still locked", "c00000001", SecondHpPanel, 20, false, "ManaBoardPanelUnavailable", "The character cannot unlock this panel yet. It needs a higher level or rarity, or the panel before it.")]
     [InlineData("the character's level is too low", "c00000001", HighLevelMpPanel, 20, false, "ManaBoardPanelUnavailable", "The character cannot unlock this panel yet. It needs a higher level or rarity, or the panel before it.")]
     [InlineData("the character's rarity is too low", "c00000001", HighRarityLuckPanel, 20, false, "ManaBoardPanelUnavailable", "The character cannot unlock this panel yet. It needs a higher level or rarity, or the panel before it.")]
@@ -155,7 +155,7 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    [Fact(DisplayName = "Mana board refine should return bad request when the request names a character but no panels")]
+    [Fact(DisplayName = "Character mana board refine should return bad request when the request names a character but no panels")]
     public async Task Test5()
     {
         Given("a request without panels or a gem choice");
@@ -170,7 +170,7 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
             "ManaBoardPanelInvalid", "This panel is not on the character's mana board.");
     }
 
-    [Fact(DisplayName = "Mana board refine should return bad request when the request names no character")]
+    [Fact(DisplayName = "Character mana board refine should return bad request when the request names no character")]
     public async Task Test6()
     {
         Given("a request without a character");
@@ -184,7 +184,7 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
             "CharacterNotFound", "The player does not have this character.");
     }
 
-    [Fact(DisplayName = "Mana board refine should use the materials the player has and charge gems for the rest at each material's gem value, when gems should pay")]
+    [Fact(DisplayName = "Character mana board refine should use the materials the player has and charge gems for the rest at each material's gem value, when gems should pay")]
     public async Task Test7()
     {
         Given("a player with 3 of the 4 copper the panel needs and 100 gems, who chose to pay with gems");
@@ -206,7 +206,7 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
             Times.Once());
     }
 
-    [Fact(DisplayName = "Mana board refine should charge gems for every missing material of an Unlock All")]
+    [Fact(DisplayName = "Character mana board refine should charge gems for every missing material of an Unlock All")]
     public async Task Test8()
     {
         Given("two panels needing 13 copper and 2 silver, a player with 3 copper and 100 gems, who chose to pay with gems");
@@ -222,7 +222,7 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
         body.Gem!.Value.GetRawText().Should().Be("""{"chargeAmount":0,"freeAmount":30}""");
     }
 
-    [Fact(DisplayName = "Mana board refine should return bad request and save nothing when gems should pay for a missing material, but the player has too few")]
+    [Fact(DisplayName = "Character mana board refine should return bad request and save nothing when gems should pay for a missing material, but the player has too few")]
     public async Task Test9()
     {
         Given("a player with 3 of the 4 copper the panel needs and 4 gems, who chose to pay with gems");
@@ -242,7 +242,7 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    [Fact(DisplayName = "Mana board refine should send the progress of the mana board missions, one for each panel")]
+    [Fact(DisplayName = "Character mana board refine should send the progress of the mana board missions, one for each panel")]
     public async Task Test10()
     {
         Given("a mission for unlocking mana board panels");

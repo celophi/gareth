@@ -4,6 +4,7 @@ using Gareth.Domain.Operations;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Calendars;
+using Gareth.Infrastructure.Providers.Cdn;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Random;
@@ -45,6 +46,7 @@ public static class DependencyInjection
         services.AddSingleton<IReceivedRequestProvider>(provider => provider.GetRequiredService<MongoReceivedRequestProvider>());
         services.AddHostedService<ReceivedRequestsInitializer>();
         services.AddSingleton<IRandomProvider, RandomProvider>();
+        services.AddSingleton<ICdnFileProvider, CdnFileProvider>();
         services.AddSingleton(provider =>
         {
             var options = provider.GetRequiredService<IOptions<MasterDataOptions>>().Value;

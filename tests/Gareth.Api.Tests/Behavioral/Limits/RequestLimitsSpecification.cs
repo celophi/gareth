@@ -13,30 +13,58 @@ public sealed class RequestLimitsSpecification : IDisposable
 
     public void Dispose() => _context?.Dispose();
 
-    [Fact(DisplayName = "Request limits should refuse a game request with 503 and say when to retry when its address is over the limit")]
+    [Fact(DisplayName = "Request limits should let game requests reach the server when their address is within the limit")]
     public async Task Test1()
     {
-        Given("a limit of 2 game requests a minute");
+        Given("a limit of 2 game requests a minute, and one game request already sent from one address");
         Start(requestsPerMinute: 2);
+        var first = await SendAsync(HttpMethods.Post, "/api/user/client/id", Player);
 
-        When("one address sends 3 game requests");
-        var statuses = new List<int>();
-        for (var request = 0; request < 3; request++)
+        When("the address sends a second");
+        var second = await SendAsync(HttpMethods.Post, "/api/user/client/id", Player);
+
+        Then("I expect both to reach the server");
+        first.Response.StatusCode.Should().NotBe((int)HttpStatusCode.ServiceUnavailable);
+        second.Response.StatusCode.Should().NotBe((int)HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact(DisplayName = "Request limits should refuse a game request with 503 when its address is over the limit")]
+    public async Task Test2()
+    {
+        Given("a limit of 2 game requests a minute, and 2 game requests already sent from one address");
+        Start(requestsPerMinute: 2);
+        for (var request = 0; request < 2; request++)
         {
-            statuses.Add((await SendAsync(HttpMethods.Post, "/api/user/client/id", Player)).Response.StatusCode);
+            await SendAsync(HttpMethods.Post, "/api/user/client/id", Player);
         }
 
+        When("the address sends a third");
+        var third = await SendAsync(HttpMethods.Post, "/api/user/client/id", Player);
+
+        Then("I expect it refused");
+        third.Response.StatusCode.Should().Be((int)HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact(DisplayName = "Request limits should keep refusing a game request with 503 and say when to retry when its address stays over the limit")]
+    public async Task Test3()
+    {
+        Given("a limit of 2 game requests a minute, and 3 game requests already sent from one address");
+        Start(requestsPerMinute: 2);
+        for (var request = 0; request < 3; request++)
+        {
+            await SendAsync(HttpMethods.Post, "/api/user/client/id", Player);
+        }
+
+        When("the address sends one more");
         var refused = await SendAsync(HttpMethods.Post, "/api/user/client/id", Player);
 
-        Then("I expect the first 2 to reach the server, and the rest refused with a time to retry");
-        statuses.Take(2).Should().NotContain((int)HttpStatusCode.ServiceUnavailable);
-        statuses[2].Should().Be((int)HttpStatusCode.ServiceUnavailable);
+        Then("I expect it refused with a time to retry");
         refused.Response.StatusCode.Should().Be((int)HttpStatusCode.ServiceUnavailable);
         int.Parse(refused.Response.Headers.RetryAfter.ToString(), System.Globalization.CultureInfo.InvariantCulture).Should().BeInRange(1, 60);
     }
 
     [Fact(DisplayName = "Request limits should count each address on its own")]
-    public async Task Test2()
+    public async Task Test4()
     {
         Given("a limit of 1 game request a minute, used up by one address");
         Start(requestsPerMinute: 1);
@@ -52,52 +80,71 @@ public sealed class RequestLimitsSpecification : IDisposable
     [Theory(DisplayName = "Request limits should not limit requests that are not game requests, such as ")]
     [InlineData("the maintenance notice", "/maintenance")]
     [InlineData("an asset", "/assets/Android/catalog_1.hash")]
-    public async Task Test3(string _, string path)
+    public async Task Test5(string _, string path)
     {
-        Given("a limit of 1 game request a minute");
+        Given("a limit of 1 game request a minute, and one address that asked for it 4 times");
         Start(requestsPerMinute: 1);
-
-        When("one address asks for it 5 times");
         var statuses = new List<int>();
-        for (var request = 0; request < 5; request++)
+        for (var request = 0; request < 4; request++)
         {
             statuses.Add((await SendAsync(HttpMethods.Get, path, Player)).Response.StatusCode);
         }
 
+        When("the address asks for it a fifth time");
+        var fifth = await SendAsync(HttpMethods.Get, path, Player);
+
         Then("I expect none refused for the limit");
-        statuses.Should().NotContain((int)HttpStatusCode.ServiceUnavailable);
+        statuses.Append(fifth.Response.StatusCode).Should().NotContain((int)HttpStatusCode.ServiceUnavailable);
     }
 
     [Fact(DisplayName = "Request limits should refuse a new account when its address made too many this hour")]
-    public async Task Test4()
+    public async Task Test6()
     {
-        Given("a limit of 1 new account an hour");
+        Given("a limit of 1 new account an hour, and one new account asked for from one address");
         Start(newAccountsPerHour: 1);
-
-        When("one address asks for 2 new accounts");
         await SendAsync(HttpMethods.Post, "/v1.0/auth/initialize", Player);
+
+        When("the address asks for a second new account");
         var second = await SendAsync(HttpMethods.Post, "/v1.0/auth/initialize", Player);
 
         Then("I expect the second refused");
         second.Response.StatusCode.Should().Be((int)HttpStatusCode.ServiceUnavailable);
     }
 
-    [Fact(DisplayName = "Request limits should refuse nothing when the limits are 0")]
-    public async Task Test5()
+    [Fact(DisplayName = "Request limits should refuse no game request when the limits are 0")]
+    public async Task Test7()
     {
-        Given("both limits at 0");
+        Given("both limits at 0, and one address that sent 19 game requests");
         Start();
-
-        When("one address sends 20 game requests and asks for 20 new accounts");
         var statuses = new List<int>();
-        for (var request = 0; request < 20; request++)
+        for (var request = 0; request < 19; request++)
         {
             statuses.Add((await SendAsync(HttpMethods.Post, "/api/user/client/id", Player)).Response.StatusCode);
+        }
+
+        When("the address sends a twentieth");
+        var last = await SendAsync(HttpMethods.Post, "/api/user/client/id", Player);
+
+        Then("I expect none refused for a limit");
+        statuses.Append(last.Response.StatusCode).Should().NotContain((int)HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact(DisplayName = "Request limits should refuse no new account when the limits are 0")]
+    public async Task Test8()
+    {
+        Given("both limits at 0, and one address that asked for 19 new accounts");
+        Start();
+        var statuses = new List<int>();
+        for (var request = 0; request < 19; request++)
+        {
             statuses.Add((await SendAsync(HttpMethods.Post, "/v1.0/auth/initialize", Player)).Response.StatusCode);
         }
 
+        When("the address asks for a twentieth");
+        var last = await SendAsync(HttpMethods.Post, "/v1.0/auth/initialize", Player);
+
         Then("I expect none refused for a limit");
-        statuses.Should().NotContain((int)HttpStatusCode.ServiceUnavailable);
+        statuses.Append(last.Response.StatusCode).Should().NotContain((int)HttpStatusCode.ServiceUnavailable);
     }
 
     #region Helpers

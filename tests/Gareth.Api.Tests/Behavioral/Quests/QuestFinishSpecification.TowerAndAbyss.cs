@@ -14,14 +14,14 @@ public partial class QuestFinishSpecification
     private const long SkeinId = 401030101;
     private const long SpellShardId = 401030001;
 
-    [Fact(DisplayName = "Quest finish should end the abyss try, add up the boss damage and count the allies' uses when an abyss floor is lost")]
+    [Fact(DisplayName = "Quest finish should end the abyss try, keep the boss's damage and count the allies' uses when an abyss floor is lost")]
     public async Task Test49()
     {
-        Given("an abyss run, and a lost abyss floor where the boss took 120 and 30 damage at the third stage");
+        Given("an abyss run, and a lost abyss floor at the third stage where the game reports 120 damage on the boss and none on the others");
         SetUpAbyss(floor: 4);
         _request.IsCleared = false;
         _request.QuestStage = 3;
-        _request.Enemies = [JsonNode.Parse("""{"enemyId":0,"damage":120}"""), JsonNode.Parse("""{"enemyId":1,"damage":30}""")];
+        _request.Enemies = [JsonNode.Parse("""{"enemyId":0,"damage":120}"""), JsonNode.Parse("""{"enemyId":1,"damage":0}""")];
 
         When("I finish it");
         var response = await FinishQuestAsync();
@@ -29,7 +29,7 @@ public partial class QuestFinishSpecification
         Then("I expect the run sent with the try over, the damage, the stage, and the avatar's use");
         var abyss = (await response.ReadGameJsonAsync()).GetProperty("abyss");
         abyss.GetProperty("abyss").GetRawText().Should().Be(
-            $$$"""{"masterAbyssId":{{{AbyssId}}},"isChallenging":false,"isSectionStarted":true,"clearedSectionQuestNumber":0,"bossDamage":150,"questStage":3,"maxMasterQuestChapterId":0,"cursorMasterQuestChapterId":0,"abyssStartedAt":{{{Defaults.UtcNowUnixSeconds}}}}""");
+            $$$"""{"masterAbyssId":{{{AbyssId}}},"isChallenging":false,"isSectionStarted":true,"clearedSectionQuestNumber":0,"bossDamage":120,"questStage":3,"maxMasterQuestChapterId":0,"cursorMasterQuestChapterId":0,"abyssStartedAt":{{{Defaults.UtcNowUnixSeconds}}}}""");
         abyss.GetProperty("abyssCharacters").EnumerateArray()
             .Select(character => (character.GetProperty("characterId").GetString(), character.GetProperty("useCount").GetInt32()))
             .Should().Equal(("c00000001", 1));

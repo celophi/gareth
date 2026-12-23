@@ -70,8 +70,10 @@ public class CalendarTests : BunitContext
         });
         var cut = Render<Calendar>();
 
-        When("I choose 25 May 2022 and set it");
+        Given("25 May 2022 chosen");
         cut.Find("#game-date").Change("2022-05-25");
+
+        When("I set it");
         cut.Find("form").Submit();
 
         Then("I expect the date sent and the new date confirmed");
@@ -157,8 +159,10 @@ public class CalendarTests : BunitContext
         });
         var cut = Render<Calendar>();
 
-        When("I set the date");
+        Given("1 January 1900 chosen");
         cut.Find("#game-date").Change("1900-01-01");
+
+        When("I set the date");
         cut.Find("form").Submit();
 
         Then("I expect the reason as an alert, and the buttons usable again");

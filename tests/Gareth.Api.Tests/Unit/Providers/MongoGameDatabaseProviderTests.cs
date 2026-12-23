@@ -234,20 +234,12 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         await _database.InsertPlayerIfAbsentAsync(_player with { Version = 4 });
 
         When("I save a change read at version 4");
-        var save = await _database.UpdatePlayerAsync(_player with
-        {
-            Name = "Changed",
-            Gems = 70,
-            GemSpends = [new GemSpendDataModel { Amount = 30, Purpose = "Lottery 6002000101", SpentAt = Defaults.UtcNowUnixSeconds }],
-            Version = 4,
-        });
+        var save = await _database.UpdatePlayerAsync(_player with { Name = "Changed", Version = 4 });
 
         Then("I expect it saved at version 5");
         save.Should().Be(PlayerSave.Saved);
         var stored = await _database.GetPlayerByNumberAsync(1);
         stored!.Name.Should().Be("Changed");
-        stored.Gems.Should().Be(70);
-        stored.GemSpends.Should().Equal(new GemSpendDataModel { Amount = 30, Purpose = "Lottery 6002000101", SpentAt = Defaults.UtcNowUnixSeconds });
         stored.Version.Should().Be(5);
     }
 
@@ -266,7 +258,7 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
     }
 
     [Fact(DisplayName = "Mongo game database provider should keep no game date until one is saved")]
-    public async Task Test18()
+    public async Task Test15()
     {
         When("I read the game date of a new database");
         var calendar = await _database.GetCalendarAsync();
@@ -276,7 +268,7 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
     }
 
     [Fact(DisplayName = "Mongo game database provider should keep only the last game date saved")]
-    public async Task Test19()
+    public async Task Test16()
     {
         Given("a game date saved");
         await _database.SaveCalendarAsync(new CalendarDataModel { ShiftWeeks = 10, EarlierShiftWeeks = [0] });
@@ -289,7 +281,7 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
     }
 
     [Fact(DisplayName = "Mongo game database provider should save a player stored before versions, read as version 0")]
-    public async Task Test15()
+    public async Task Test17()
     {
         Given("a player stored without a version field");
         await _database.InsertPlayerIfAbsentAsync(_player);
@@ -307,7 +299,7 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
     }
 
     [Fact(DisplayName = "Mongo game database provider should keep the fields it does not know when it saves a player")]
-    public async Task Test16()
+    public async Task Test18()
     {
         Given("a player stored with a field from a later version of Gareth");
         await _database.InsertPlayerIfAbsentAsync(_player);
@@ -327,7 +319,7 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
     }
 
     [Fact(DisplayName = "Mongo game database provider should list only the players with a best run in the event, with only what a ranking shows")]
-    public async Task Test17()
+    public async Task Test19()
     {
         Given("a player with a best run in event 5, one with a run in another event, and one entered in event 5 with no run");
         static RankingDataModel Ranking(long masterEventId, bool hasRun) => new()
@@ -393,36 +385,50 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         (await _database.GetAccountByNumberAsync(_account.Number)).Should().BeEquivalentTo(_account);
     }
 
-    [Fact(DisplayName = "Mongo game database provider should find a data transfer by number, code and token")]
+    [Fact(DisplayName = "Mongo game database provider should find a data transfer by number")]
     public async Task Test23()
     {
         Given("a verified data transfer is stored");
-        var transfer = new DataTransferDataModel
-        {
-            Number = 3,
-            Code = "DCBAFEHGJKLM",
-            IssuedAt = Defaults.UtcNowUnixSeconds,
-            PasswordHash = "salt:hash",
-            FailedTries = 1,
-            Token = "token-1",
-            TransferUuid = "11111111222233334444555555555555",
-            VerifiedAt = Defaults.UtcNowUnixSeconds,
-        };
+        var transfer = VerifiedTransfer();
         await _database.SaveDataTransferAsync(transfer);
 
-        When("I look it up three ways");
-        var byNumber = await _database.GetDataTransferByNumberAsync(3);
-        var byCode = await _database.GetDataTransferByCodeAsync("DCBAFEHGJKLM");
-        var byToken = await _database.GetDataTransferByTokenAsync("token-1");
+        When("I look it up by number");
+        var found = await _database.GetDataTransferByNumberAsync(3);
 
-        Then("I expect the same transfer each time");
-        byNumber.Should().BeEquivalentTo(transfer);
-        byCode.Should().BeEquivalentTo(transfer);
-        byToken.Should().BeEquivalentTo(transfer);
+        Then("I expect the same transfer");
+        found.Should().BeEquivalentTo(transfer);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should find a data transfer by code")]
+    public async Task Test24()
+    {
+        Given("a verified data transfer is stored");
+        var transfer = VerifiedTransfer();
+        await _database.SaveDataTransferAsync(transfer);
+
+        When("I look it up by code");
+        var found = await _database.GetDataTransferByCodeAsync("DCBAFEHGJKLM");
+
+        Then("I expect the same transfer");
+        found.Should().BeEquivalentTo(transfer);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should find a data transfer by token")]
+    public async Task Test25()
+    {
+        Given("a verified data transfer is stored");
+        var transfer = VerifiedTransfer();
+        await _database.SaveDataTransferAsync(transfer);
+
+        When("I look it up by token");
+        var found = await _database.GetDataTransferByTokenAsync("token-1");
+
+        Then("I expect the same transfer");
+        found.Should().BeEquivalentTo(transfer);
     }
 
     [Fact(DisplayName = "Mongo game database provider should delete a data transfer by number")]
-    public async Task Test24()
+    public async Task Test26()
     {
         Given("a data transfer is stored for number 3");
         await _database.SaveDataTransferAsync(new DataTransferDataModel { Number = 3, Code = "DCBAFEHGJKLM" });
@@ -435,7 +441,7 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
     }
 
     [Fact(DisplayName = "Mongo game database provider should keep one data transfer per number, replacing the older code")]
-    public async Task Test25()
+    public async Task Test27()
     {
         Given("a data transfer is stored for number 3");
         await _database.SaveDataTransferAsync(new DataTransferDataModel { Number = 3, Code = "OLDCODE00000" });
@@ -449,7 +455,7 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
     }
 
     [Fact(DisplayName = "Mongo game database provider should store a friendship under its id and refuse a second one for the same pair")]
-    public async Task Test26()
+    public async Task Test28()
     {
         Given("player 1 applied to player 2");
         var first = await _database.InsertFriendshipAsync(Friendship("one", 1, 2));
@@ -465,28 +471,77 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         document["_id"].AsString.Should().Be("one");
     }
 
-    [Fact(DisplayName = "Mongo game database provider should list a player's friendships both ways, approve a waiting one once and delete one once")]
-    public async Task Test27()
+    [Fact(DisplayName = "Mongo game database provider should approve a waiting friendship")]
+    public async Task Test29()
     {
         Given("player 1 applied to player 2, player 3 applied to player 1, and players 2 and 3 are unrelated to it");
-        await _database.InsertFriendshipAsync(Friendship("one", 1, 2));
-        await _database.InsertFriendshipAsync(Friendship("two", 3, 1));
-        await _database.InsertFriendshipAsync(Friendship("three", 2, 3));
+        await InsertThreeFriendshipsAsync();
 
-        When("I approve the second twice and delete the first twice");
-        var approved = await _database.ApproveFriendshipAsync("two", Defaults.UtcNowUnixSeconds);
-        var approvedAgain = await _database.ApproveFriendshipAsync("two", Defaults.UtcNowUnixSeconds + 1);
-        var deleted = await _database.DeleteFriendshipAsync("one");
-        var deletedAgain = await _database.DeleteFriendshipAsync("one");
+        When("I approve the second");
+        var result = await _database.ApproveFriendshipAsync("two", Defaults.UtcNowUnixSeconds);
 
-        Then("I expect each to work once, and player 1's list to hold only the approved friendship");
-        (approved, approvedAgain, deleted, deletedAgain).Should().Be((true, false, true, false));
-        var friendships = await _database.ListFriendshipsAsync(1);
-        friendships.Should().ContainSingle().Which.Should().Be(Friendship("two", 3, 1) with { ApprovedAt = Defaults.UtcNowUnixSeconds });
+        Then("I expect it approved");
+        result.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should approve a friendship only once")]
+    public async Task Test30()
+    {
+        Given("player 1 applied to player 2, player 3 applied to player 1, and players 2 and 3 are unrelated to it, and the second approved");
+        await InsertThreeFriendshipsAsync();
+        await _database.ApproveFriendshipAsync("two", Defaults.UtcNowUnixSeconds);
+
+        When("I approve it again");
+        var result = await _database.ApproveFriendshipAsync("two", Defaults.UtcNowUnixSeconds + 1);
+
+        Then("I expect it not approved again");
+        result.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should delete a friendship")]
+    public async Task Test31()
+    {
+        Given("player 1 applied to player 2, player 3 applied to player 1, and players 2 and 3 are unrelated to it");
+        await InsertThreeFriendshipsAsync();
+
+        When("I delete the first");
+        var result = await _database.DeleteFriendshipAsync("one");
+
+        Then("I expect it deleted");
+        result.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should delete a friendship only once")]
+    public async Task Test32()
+    {
+        Given("player 1 applied to player 2, player 3 applied to player 1, and players 2 and 3 are unrelated to it, and the first deleted");
+        await InsertThreeFriendshipsAsync();
+        await _database.DeleteFriendshipAsync("one");
+
+        When("I delete it again");
+        var result = await _database.DeleteFriendshipAsync("one");
+
+        Then("I expect nothing deleted");
+        result.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should list a player's friendships both ways")]
+    public async Task Test33()
+    {
+        Given("player 1 applied to player 2, player 3 applied to player 1, and players 2 and 3 are unrelated to it, the second approved and the first deleted");
+        await InsertThreeFriendshipsAsync();
+        await _database.ApproveFriendshipAsync("two", Defaults.UtcNowUnixSeconds);
+        await _database.DeleteFriendshipAsync("one");
+
+        When("I list player 1's friendships");
+        var result = await _database.ListFriendshipsAsync(1);
+
+        Then("I expect only the approved friendship");
+        result.Should().ContainSingle().Which.Should().Be(Friendship("two", 3, 1) with { ApprovedAt = Defaults.UtcNowUnixSeconds });
     }
 
     [Fact(DisplayName = "Mongo game database provider should load player cards with only the fields a profile shows")]
-    public async Task Test28()
+    public async Task Test34()
     {
         Given("three players, the second with a titled party and a time last seen");
         await InsertPlayingAsync(_player);
@@ -514,24 +569,16 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
     }
 
     [Fact(DisplayName = "Mongo game database provider should suggest players nearest a rank, then seen most recently, leaving out the excluded and stopping at the limit")]
-    public async Task Test29()
+    public async Task Test35()
     {
         Given("players at ranks 1 (none stored), 3, 5, 5 and 9, seen at different times, one never seen since it registered");
-        await InsertPlayingAsync(_player with { Number = 1, RankLevel = 0, MissionsSeenAt = null });
-        await InsertPlayingAsync(_player with { Number = 2, Name = "Three", RankLevel = 3, MissionsSeenAt = SeenDaysAgo(1) });
-        await InsertPlayingAsync(_player with { Number = 3, Name = "FiveOld", RankLevel = 5, MissionsSeenAt = SeenDaysAgo(9) });
-        await InsertPlayingAsync(_player with { Number = 4, Name = "FiveNew", RankLevel = 5, MissionsSeenAt = SeenDaysAgo(2) });
-        await InsertPlayingAsync(_player with { Number = 5, Name = "Nine", RankLevel = 9, MissionsSeenAt = SeenDaysAgo(0) });
+        await InsertSuggestablePlayersAsync();
 
-        When("I ask for three players near rank 4 and three seen recently, leaving out player 2, and for players near rank 1");
+        When("I ask for three players near rank 4, leaving out player 2");
         var near = await _database.ListSuggestedPlayerCardsAsync([2], 4, 3);
-        var recent = await _database.ListSuggestedPlayerCardsAsync([2], null, 3);
-        var nearOne = await _database.ListSuggestedPlayerCardsAsync([], 1, 1);
 
-        Then("I expect the two rank 5 players, the more recently seen first, then the one with no rank stored before rank 9; the most recently seen; and the one with no rank stored");
+        Then("I expect the two rank 5 players, the more recently seen first, then the one with no rank stored before rank 9");
         near.Select(player => player.Number).Should().Equal(4L, 3L, 1L);
-        recent.Select(player => player.Number).Should().Equal(5L, 4L, 3L);
-        nearOne.Select(player => player.Number).Should().Equal(1L);
 
         Then("I expect only the card fields loaded");
         near[0].Name.Should().Be("FiveNew");
@@ -539,8 +586,34 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         near.Should().OnlyContain(player => player.Equipments.Count == 0 && player.Items.Count == 0);
     }
 
+    [Fact(DisplayName = "Mongo game database provider should suggest the players seen most recently when no rank is given, leaving out the excluded and stopping at the limit")]
+    public async Task Test36()
+    {
+        Given("players at ranks 1 (none stored), 3, 5, 5 and 9, seen at different times, one never seen since it registered");
+        await InsertSuggestablePlayersAsync();
+
+        When("I ask for three players seen recently, leaving out player 2");
+        var recent = await _database.ListSuggestedPlayerCardsAsync([2], null, 3);
+
+        Then("I expect the most recently seen");
+        recent.Select(player => player.Number).Should().Equal(5L, 4L, 3L);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should suggest a player with no rank stored as nearest rank 1")]
+    public async Task Test37()
+    {
+        Given("players at ranks 1 (none stored), 3, 5, 5 and 9, seen at different times, one never seen since it registered");
+        await InsertSuggestablePlayersAsync();
+
+        When("I ask for one player near rank 1");
+        var nearOne = await _database.ListSuggestedPlayerCardsAsync([], 1, 1);
+
+        Then("I expect the one with no rank stored");
+        nearOne.Select(player => player.Number).Should().Equal(1L);
+    }
+
     [Fact(DisplayName = "Mongo game database provider should load friend helpers with their support slots, characters, equipment and memory gems, and nothing else")]
-    public async Task Test30()
+    public async Task Test38()
     {
         Given("two players, the first with a support slot, a character, a memory gem and stamina");
         await InsertPlayingAsync(_player with
@@ -574,27 +647,47 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         helpers.Should().OnlyContain(player => player.Items.Count == 0 && player.Points.Count == 0 && player.CompletedTutorialIds.Count == 0);
     }
 
-    [Fact(DisplayName = "Mongo game database provider should leave players with no device account out of cards and suggestions, and unnamed ones out of suggestions")]
-    public async Task Test31()
+    [Fact(DisplayName = "Mongo game database provider should leave players with no device account out of cards")]
+    public async Task Test39()
     {
         Given("a playing player, one whose device left by Delete User Data, and one who never chose a name");
-        await InsertPlayingAsync(_player);
-        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 2, Name = "Gone" });
-        await InsertPlayingAsync(_player with { Number = 3, Name = string.Empty });
+        await InsertLeftAndUnnamedPlayersAsync();
 
-        When("I load all three cards and ask for suggestions both ways");
+        When("I load all three cards");
         var cards = await _database.ListPlayerCardsAsync([1, 2, 3]);
+
+        Then("I expect the cards of the two who still play");
+        cards.Select(player => player.Number).Should().Equal(1L, 3L);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should leave players with no device account and unnamed ones out of suggestions near a rank")]
+    public async Task Test40()
+    {
+        Given("a playing player, one whose device left by Delete User Data, and one who never chose a name");
+        await InsertLeftAndUnnamedPlayersAsync();
+
+        When("I ask for suggestions near rank 1");
         var near = await _database.ListSuggestedPlayerCardsAsync([], 1, 10);
+
+        Then("I expect only the named one who still plays suggested");
+        near.Select(player => player.Number).Should().Equal(1L);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should leave players with no device account and unnamed ones out of suggestions seen recently")]
+    public async Task Test41()
+    {
+        Given("a playing player, one whose device left by Delete User Data, and one who never chose a name");
+        await InsertLeftAndUnnamedPlayersAsync();
+
+        When("I ask for suggestions seen recently");
         var recent = await _database.ListSuggestedPlayerCardsAsync([], null, 10);
 
-        Then("I expect the cards of the two who still play, and only the named one suggested");
-        cards.Select(player => player.Number).Should().Equal(1L, 3L);
-        near.Select(player => player.Number).Should().Equal(1L);
+        Then("I expect only the named one who still plays suggested");
         recent.Select(player => player.Number).Should().Equal(1L);
     }
 
     [Fact(DisplayName = "Mongo game database provider should delete every friendship and application of one player, and no others")]
-    public async Task Test32()
+    public async Task Test42()
     {
         Given("player 1 is friends with player 2, applied to player 3, has an application from player 4, and players 2 and 3 are friends");
         await _database.InsertFriendshipAsync(Friendship("one", 1, 2) with { ApprovedAt = Defaults.UtcNowUnixSeconds });
@@ -610,27 +703,116 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         (await _database.ListFriendshipsAsync(2)).Select(friendship => friendship.Id).Should().Equal("four");
     }
 
-    [Fact(DisplayName = "Mongo game database provider should load only a player's region and helper uses for the helper picker, and nothing for an unknown player")]
-    public async Task Test33()
+    [Fact(DisplayName = "Mongo game database provider should load only a player's region and helper uses for the helper picker")]
+    public async Task Test43()
     {
         Given("a player in Europe who used player 2's helper");
-        await _database.InsertPlayerIfAbsentAsync(_player with
-        {
-            Region = "eu",
-            HelperUses = [new HelperUseDataModel { Friend = 2, Count = 1, LastUsedAt = Defaults.UtcNowUnixSeconds }],
-        });
+        await InsertHelperUserAsync();
 
-        When("I load the helper uses of that player and of player 9");
+        When("I load the helper uses of that player");
         var known = await _database.GetHelperUsesAsync(1);
-        var unknown = await _database.GetHelperUsesAsync(9);
 
-        Then("I expect the region and the one use, without the player's name, items or equipment, and nothing for player 9");
+        Then("I expect the region and the one use, without the player's name, items or equipment");
         known!.Region.Should().Be("eu");
         known.HelperUses.Should().ContainSingle().Which.Should().Be(new HelperUseDataModel { Friend = 2, Count = 1, LastUsedAt = Defaults.UtcNowUnixSeconds });
         known.Name.Should().BeEmpty();
         (known.Items.Count, known.Equipments.Count).Should().Be((0, 0));
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should load no helper uses for an unknown player")]
+    public async Task Test44()
+    {
+        Given("a player in Europe who used player 2's helper");
+        await InsertHelperUserAsync();
+
+        When("I load the helper uses of player 9");
+        var unknown = await _database.GetHelperUsesAsync(9);
+
+        Then("I expect nothing for player 9");
         unknown.Should().BeNull();
     }
+
+    [Fact(DisplayName = "Mongo game database provider should read a player stored before spend history as having no spends")]
+    public async Task Test45()
+    {
+        Given("a player stored without a gem spends field");
+        await _database.InsertPlayerIfAbsentAsync(_player);
+        await PlayersCollection().UpdateOneAsync(
+            new BsonDocument("_id", 1L),
+            new BsonDocument("$unset", new BsonDocument("gemSpends", "")),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        When("I read the player");
+        var stored = await _database.GetPlayerByNumberAsync(1);
+
+        Then("I expect an empty spend history");
+        stored!.GemSpends.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should store a player's gem spends and read them back")]
+    public async Task Test46()
+    {
+        Given("a stored player");
+        await _database.InsertPlayerIfAbsentAsync(_player);
+
+        When("I save the player with two gem spends");
+        await _database.UpdatePlayerAsync(_player with
+        {
+            GemSpends =
+            [
+                new GemSpendDataModel { Amount = 30, Purpose = "A stamina refill", SpentAt = Defaults.UtcNowUnixSeconds },
+                new GemSpendDataModel { Amount = 300, Purpose = "A harvest", SpentAt = Defaults.UtcNowUnixSeconds - 60 },
+            ],
+        });
+
+        Then("I expect both spends back, in order");
+        var stored = await _database.GetPlayerByNumberAsync(1);
+        stored!.GemSpends.Should().Equal(
+            new GemSpendDataModel { Amount = 30, Purpose = "A stamina refill", SpentAt = Defaults.UtcNowUnixSeconds },
+            new GemSpendDataModel { Amount = 300, Purpose = "A harvest", SpentAt = Defaults.UtcNowUnixSeconds - 60 });
+    }
+
+    private static DataTransferDataModel VerifiedTransfer() => new()
+    {
+        Number = 3,
+        Code = "DCBAFEHGJKLM",
+        IssuedAt = Defaults.UtcNowUnixSeconds,
+        PasswordHash = "salt:hash",
+        FailedTries = 1,
+        Token = "token-1",
+        TransferUuid = "11111111222233334444555555555555",
+        VerifiedAt = Defaults.UtcNowUnixSeconds,
+    };
+
+    private async Task InsertThreeFriendshipsAsync()
+    {
+        await _database.InsertFriendshipAsync(Friendship("one", 1, 2));
+        await _database.InsertFriendshipAsync(Friendship("two", 3, 1));
+        await _database.InsertFriendshipAsync(Friendship("three", 2, 3));
+    }
+
+    private async Task InsertSuggestablePlayersAsync()
+    {
+        await InsertPlayingAsync(_player with { Number = 1, RankLevel = 0, MissionsSeenAt = null });
+        await InsertPlayingAsync(_player with { Number = 2, Name = "Three", RankLevel = 3, MissionsSeenAt = SeenDaysAgo(1) });
+        await InsertPlayingAsync(_player with { Number = 3, Name = "FiveOld", RankLevel = 5, MissionsSeenAt = SeenDaysAgo(9) });
+        await InsertPlayingAsync(_player with { Number = 4, Name = "FiveNew", RankLevel = 5, MissionsSeenAt = SeenDaysAgo(2) });
+        await InsertPlayingAsync(_player with { Number = 5, Name = "Nine", RankLevel = 9, MissionsSeenAt = SeenDaysAgo(0) });
+    }
+
+    private async Task InsertLeftAndUnnamedPlayersAsync()
+    {
+        await InsertPlayingAsync(_player);
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 2, Name = "Gone" });
+        await InsertPlayingAsync(_player with { Number = 3, Name = string.Empty });
+    }
+
+    private Task InsertHelperUserAsync() =>
+        _database.InsertPlayerIfAbsentAsync(_player with
+        {
+            Region = "eu",
+            HelperUses = [new HelperUseDataModel { Friend = 2, Count = 1, LastUsedAt = Defaults.UtcNowUnixSeconds }],
+        });
 
     private async Task InsertPlayingAsync(PlayerDataModel player)
     {

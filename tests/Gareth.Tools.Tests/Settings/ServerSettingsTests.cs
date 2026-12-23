@@ -30,13 +30,13 @@ public sealed class ServerSettingsTests : IDisposable
     [InlineData("a Windows path with a quote and a dollar sign", "C:\\it's $mine\\game.apk")]
     public async Task Test2(string _, string value)
     {
-        Given("no settings file yet");
+        Given("a value saved where there was no settings file yet");
         var path = Path.Combine(_directory.Path, ".env");
         var settings = await LoadAsync(path);
-
-        When("I save a value and load it again");
         settings[ServerSettings.Apk] = value;
         await settings.SaveAsync(TestContext.Current.CancellationToken);
+
+        When("I load the settings again");
         var loaded = await LoadAsync(path);
 
         Then("I expect the same value");

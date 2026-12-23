@@ -50,6 +50,7 @@ services:
       Proxy__TrustedNetworks: ${GARETH_TRUSTED_PROXIES:-}
       Limits__NewAccountsPerHour: ${GARETH_NEW_ACCOUNTS_PER_HOUR:-10}
       Limits__RequestsPerMinute: ${GARETH_REQUESTS_PER_MINUTE:-600}
+      Limits__AssetMegabytesPerDay: ${GARETH_ASSET_MB_PER_DAY:-20000}
       Gameplay__ChargeStamina: ${GARETH_CHARGE_STAMINA:-true}
     volumes:
       - type: bind
@@ -59,7 +60,7 @@ services:
         bind:
           create_host_path: false
 
-  # The dashboard has no sign-in, so only this computer can reach it.
+  # Only this computer can reach the dashboard. GARETH_DASHBOARD_PASSWORD also makes it ask for a password.
   dashboard:
     image: ghcr.io/celophi/gareth-dashboard:${GARETH_VERSION:-latest}
     build:
@@ -73,6 +74,7 @@ services:
     environment:
       Api__BaseUrl: http://server:8901/
       Api__AdminKey: ${GARETH_ADMIN_KEY:-}
+      Dashboard__Password: ${GARETH_DASHBOARD_PASSWORD:-}
 
   proxy:
     image: caddy:2

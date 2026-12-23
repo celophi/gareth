@@ -10,8 +10,10 @@ public sealed class MasterDataCacheTests
     [Fact(DisplayName = "Master data cache should read the game's data once for a date")]
     public void Test1()
     {
-        When("I ask twice for the data of 235 weeks back");
+        Given("the data of 235 weeks back, asked for once");
         var first = _cache.For(GameCalendar.WeeksBack(235));
+
+        When("I ask for it again");
         var second = _cache.For(GameCalendar.WeeksBack(235));
 
         Then("I expect the same data");

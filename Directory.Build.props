@@ -37,4 +37,12 @@
                       PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- The analyzers can't report that they didn't run, so the build stops any project they aren't running on (BSP0018). -->
+  <Target Name="RequireGarethAnalyzers" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' != 'Gareth.Analyzers'">
+    <Error Condition="'$(RunAnalyzers)' == 'false' or '$(RunAnalyzersDuringBuild)' == 'false'"
+           Text="$(MSBuildProjectName) turns analyzers off. Gareth's rules run on every project and can't be switched off (BSP0018)." />
+    <Error Condition="'@(Analyzer->WithMetadataValue('Filename', 'Gareth.Analyzers'))' == ''"
+           Text="$(MSBuildProjectName) is built without Gareth's analyzers. Every project gets them from Directory.Build.props, and they can't be removed (BSP0018)." />
+  </Target>
+
 </Project>
