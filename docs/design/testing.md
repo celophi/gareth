@@ -1,0 +1,68 @@
+# Testing
+
+```bash
+dotnet test                  # everything
+dotnet scripts/coverage.cs   # everything, plus the coverage check CI runs. Run this before a pull request
+```
+
+None of the tests need the game's files, and CI doesn't have them.
+
+## The kinds of tests
+
+- **Behavioral** (`tests/Gareth.Api.Tests/Behavioral/`). Most tests are here. Each one runs the whole API in memory, with
+  only the outside world mocked (the database, game data, clock, randomness), and sends real game requests, signed the
+  way a phone signs them. They're the spec for what the game sees.
+- **Domain** (`tests/Gareth.Domain.Tests/`). These call the game rules directly. Write one when a rule has a case the
+  behavioral tests can't reach well, like the edge of a game day or an exact calculation. Don't repeat what a
+  behavioral test already checks. `TestPlayers.With(...)` builds a player from its parts.
+- **Unit** (`tests/Gareth.Api.Tests/Unit/`). The game's format checked against known bytes, request signing, each
+  provider, and services that aren't behind an endpoint. The MongoDB tests start a real `mongo:8.0` container, so they
+  need Docker. Without it they're skipped on your machine, but they fail in CI.
+- **Dashboard** (`tests/Gareth.Tests/`). bUnit tests of each page, including its accessibility markup.
+- **Tools** (`tests/Gareth.Tools.Tests/`). The tools run on small made-up copies of the game's files.
+- **Analyzers** (`tests/Gareth.Analyzers.Tests/`). What each [coding rule](../coding-rules.md) reports and doesn't.
+
+## Behavioral specs
+
+Each route has one spec class, and `GameRoutesSpecification` checks that it does, so you can always find a route's
+tests from its name:
+
+- It's named after the route: `QuestStartSpecification` for `QuestStart`. A big one can be split into partial files,
+  like `QuestFinishSpecification.Drops.cs`.
+- It sits in the folder matching its endpoints' folder: `Behavioral/Quests/` for `Gareth.Api.Quests`.
+- Every test starts with the route in words: "Quest start should ...".
+- A test of what one route leaves for another goes with the route it calls. "A started battle comes back in user/gets"
+  is a `UserGets` test.
+- Things no single route owns, like signing or rate limits, go in `Protocol/`, `ErrorHandling/`, `Limits/` or
+  `Proxies/`.
+
+A spec's constructor calls `MockSignedRequests()`, which sets up the account, the signer and the clock every signed
+request needs, and sets up the mocks it needs. Anything it doesn't mock throws when used, so no test reaches a real
+database by accident.
+
+Tests are written as Given, When, Then, and their names say what should happen: "Quest start should refuse a quest
+whose tries are used up". The [coding rules](../coding-rules.md#tests) spell out the details.
+
+## Snapshots
+
+- **Wire format.** `WireFormat.txt` lists the JSON name and type of every field the game sends or reads. Renaming one
+  breaks the game, so the test fails until you update the snapshot on purpose: run
+  `GARETH_UPDATE_SNAPSHOTS=1 dotnet test`, then read the diff.
+- **Routes.** [routes.txt](../routes.txt) lists every route. Update it by hand when routes change.
+
+## Tests that need the game's files
+
+A few tests check Gareth against the real game data. They carry the trait `Requires=GameData` and are skipped when the
+files aren't there. If you have them, make sure those tests really ran:
+
+```bash
+GARETH_REQUIRE_GAME_DATA=1 dotnet test --filter-trait "Requires=GameData"
+```
+
+## Coverage
+
+`dotnet scripts/coverage.cs` builds every script, runs every test with coverage, and writes the report to
+`artifacts/coverage/index.html`. Add `--open` to open it. It fails if branch coverage is under 90%, overall or in any one
+project, and prints each project's number so you can see which.
+
+CI runs the same script on every pull request and push to `master`, and keeps the report as an artifact.

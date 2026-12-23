@@ -66,7 +66,7 @@ flowchart TD
     tools["Gareth.Tools<br/>start, patch, backup, dump, ..."]
 
     api --> app --> domain
-    app --> infra
+    api --> infra
     infra --> domain
     dashboard --> shared
     api --> shared
@@ -81,7 +81,8 @@ The idea is simple. The **domain** decides and everything else gathers.
 - **Gareth.Api** is the edge. It reads the game's requests, turns them into calls to a service, and writes the answer
   back in the format the game expects. All the odd details of the game's protocol stay here.
 - **Gareth.Infrastructure** is everything that touches the outside world: MongoDB, the game's data tables, the clock
-  and random numbers. Tests replace these with fakes.
+  and random numbers. Tests replace these with fakes. It fills in the interfaces the domain declares, and the Api
+  plugs it in when it starts, so the services never know it's there.
 - **Gareth.Tools** is the command line tool (`./gareth`). It prepares the game data, patches the game, backs up a
   phone, and starts and stops the containers.
 
@@ -95,10 +96,9 @@ saves can't quietly overwrite each other.
 The few things that involve two players, like a friendship, are stored on their own instead of inside both players.
 [Data](data.md) has more on this.
 
+[Where code goes](code.md) has the practical side: what goes in each project when you add something.
+
 ## Testing
 
-Most tests call the real endpoints, with all of Gareth's own code running, and only fake the outside world: the
-database, the clock, random numbers and the game data. They're written as given, when, then, so they read a bit like a
-description of the game. Each kind of database query also has a test against a real MongoDB in a container.
-
-Every pull request runs all of them and checks the branch coverage stays above 90% for each project.
+Most tests call the real endpoints, with all of Gareth's own code running, and only fake the outside world. They're
+written as given, when, then, so they read like a description of the game. [Testing](testing.md) has the details.

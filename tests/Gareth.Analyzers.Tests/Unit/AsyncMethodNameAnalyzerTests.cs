@@ -133,7 +133,7 @@ public class AsyncMethodNameAnalyzerTests
 
         Then("I expect it to link to the rule's documentation");
         diagnostic.Descriptor.HelpLinkUri.Should().Be(
-            "https://github.com/celophi/gareth/blob/master/CONTRIBUTING.md#bsp0001");
+            "https://github.com/celophi/gareth/blob/master/docs/coding-rules.md#bsp0001");
     }
 
     [Theory(DisplayName = "Async method name analyzer should not report a method when the method ")]

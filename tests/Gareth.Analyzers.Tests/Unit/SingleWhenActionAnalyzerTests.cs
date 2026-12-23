@@ -104,7 +104,7 @@ public sealed class SingleWhenActionAnalyzerTests
         diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
         diagnostic.Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
             .ToString(diagnostic.Location.SourceSpan).Should().Be("_library.Lend(2);");
-        diagnostic.Descriptor.HelpLinkUri.Should().Be("https://github.com/celophi/gareth/blob/master/CONTRIBUTING.md#bsp0014");
+        diagnostic.Descriptor.HelpLinkUri.Should().Be("https://github.com/celophi/gareth/blob/master/docs/coding-rules.md#bsp0014");
         diagnostic.Descriptor.CustomTags.Should().Contain(WellKnownDiagnosticTags.NotConfigurable);
     }
 
