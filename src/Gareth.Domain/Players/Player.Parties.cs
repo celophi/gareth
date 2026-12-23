@@ -26,9 +26,12 @@ public sealed partial class Player
 
     public void SetSupportSlots(IReadOnlyList<SupportPartySlot> slots) => _partyBook.SetSupport(slots);
 
-    public RecommendedParty RecommendParty(int partyId, int attributeType, IMasterDataProvider masterDataProvider) =>
-        _partyBook.Recommend(partyId, attributeType, AllCharacters(), masterDataProvider);
+    public RecommendedParty RecommendParty(int partyId, int attributeType, IMasterDataProvider masterDataProvider)
+    {
+        var recommended = _partyBook.Recommend(partyId, attributeType, AllCharacters(), masterDataProvider);
+        return recommended with { Party = WithPower(recommended.Party, PowerOf(masterDataProvider)) };
+    }
 
     public MultiParty RecommendMultiParty(int partyId, int attributeType, IMasterDataProvider masterDataProvider) =>
-        _partyBook.RecommendMulti(partyId, attributeType, AllCharacters(), masterDataProvider);
+        WithPower(_partyBook.RecommendMulti(partyId, attributeType, AllCharacters(), masterDataProvider), PowerOf(masterDataProvider));
 }

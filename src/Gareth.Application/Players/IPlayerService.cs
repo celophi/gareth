@@ -1,3 +1,4 @@
+using Gareth.Application.Parties;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
@@ -26,7 +27,7 @@ public interface IPlayerService
 
     Task<StaminaRecoveryOutcome> RecoverStaminaAsync(UserId userId, StaminaRecovery recovery);
 
-    Task<Player> UpdateProfileAsync(UserId userId, UserUpdate update);
+    Task<(UserStatus UserStatus, PlayerParties Parties)> UpdateProfileAsync(UserId userId, UserUpdate update);
 
     Task<GrantedRewards> CompleteTutorialsAsync(UserId userId, IEnumerable<long> masterTutorialIds);
 

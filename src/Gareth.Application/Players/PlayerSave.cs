@@ -1,3 +1,4 @@
+using Gareth.Application.Parties;
 using Gareth.Application.Quests;
 using Gareth.Domain.Abysses;
 using Gareth.Domain.Characters;
@@ -11,6 +12,7 @@ public sealed record PlayerSave(
     Player Player,
     IReadOnlyList<WeaponLevel> WeaponLevels,
     IReadOnlyList<LinkLevel> LinkLevels,
+    PlayerParties Parties,
     IReadOnlyList<QuestChapterView> QuestChapters,
     IReadOnlyList<AbyssRecord> Abysses,
     IReadOnlyList<RankingParty> RankingParties,

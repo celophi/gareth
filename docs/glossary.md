@@ -67,6 +67,7 @@ They follow the game client's own names.
 | **Co-op party** | Parties | A party for co-op play: three slots, one character each. A player has five |
 | **Support party** | Parties | The character a player lends to others for each element: one slot per attribute |
 | **Recommended party** | Parties | A party filled with the player's strongest characters of one element, or of any element: highest rarity, then level, then limit breaks, and one copy of each character |
+| **Power** | Parties | A number for how strong a character is, which the client calls its *score*. The server works it out from the character's stats at its level, limit breaks and awakening, plus its Mana Board, Stat Serums, memory gem and gear, each stat weighted by the game's data. A party's power is the sum of its characters' |
 | **Tower** | Quests | Twillwool Tower: an episode whose chapters are floors, two to a card. The first clear of every tenth floor pays a floor reward |
 | **Floor reward** | Quests | What a tower or abyss pays the first time a card that reaches a reward floor is cleared |
 | **Abyss** | Abysses | The Gingham Riftspire: a tower climbed with tries. Each character can be used a limited number of times between checkpoints |

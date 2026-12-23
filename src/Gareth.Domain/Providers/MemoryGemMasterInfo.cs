@@ -10,6 +10,8 @@ public sealed record MemoryGemMasterInfo(
 {
     public const int MaterialMemoryGemType = 1;
 
+    public long MasterMemoryGemStatusId { get; init; }
+
     public bool IsMaterial => MemoryGemType == MaterialMemoryGemType;
 
     public bool CanEat(MemoryGemMasterInfo material) =>

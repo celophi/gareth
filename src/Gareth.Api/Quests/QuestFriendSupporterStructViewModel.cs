@@ -21,5 +21,5 @@ public sealed record QuestFriendSupporterStructViewModel(
         [CharacterStructViewModel.From(helper.Supporter.Character)],
         helper.Supporter.MemoryGem is { } memoryGem ? [MemoryGemStructViewModel.From(memoryGem)] : [],
         [.. helper.Supporter.Equipments.Select(EquipmentStructViewModel.From)],
-        0);
+        helper.Supporter.Power);
 }

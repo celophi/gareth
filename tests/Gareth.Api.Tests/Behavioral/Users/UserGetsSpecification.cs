@@ -468,6 +468,23 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(saved => saved.Gifts.Count > 0)), Times.Never());
     }
 
+    [Fact(DisplayName = "User gets should send the power of each party, co-op party and support ally worked out from the game's stats")]
+    public async Task Test16()
+    {
+        Given("a new player whose avatar has 1,800 HP in the game data");
+        _masterDataProviderMock.SetUpPower(TestPowerMasterData.AvatarMasterCharacterId, 1800);
+
+        When("I get the user");
+        var response = await GetUserAsync();
+
+        Then("I expect the avatar to show 1,800 power in party one, co-op party one and every support slot");
+        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
+        body.Parties[0].Slots[0].MainScore.Should().Be(1800);
+        body.Parties[0].Score.Should().Be(1800);
+        body.MultiParties[0].Score.Should().Be(1800);
+        body.SupportParties.Single().Slots.Should().OnlyContain(slot => slot.Score == 1800);
+    }
+
     #region Helpers
 
     private Task<HttpResponseMessage> GetUserAsync() =>

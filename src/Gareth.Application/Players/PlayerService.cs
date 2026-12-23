@@ -1,3 +1,4 @@
+using Gareth.Application.Parties;
 using Gareth.Application.Quests;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
@@ -57,6 +58,7 @@ internal class PlayerService(
             player,
             player.WeaponLevels(masterDataProvider),
             player.LinkLevels(masterDataProvider),
+            PartiesOf(player),
             questService.ChaptersOf(player),
             player.AbyssRecords(masterDataProvider, now),
             player.RankingParties(masterDataProvider, now),
@@ -68,12 +70,12 @@ internal class PlayerService(
 
     public UserStatus StatusOf(Player player) => player.StatusAt(timeProvider.GetUtcNow(), masterDataProvider);
 
-    public Task<Player> UpdateProfileAsync(UserId userId, UserUpdate update) =>
+    public Task<(UserStatus UserStatus, PlayerParties Parties)> UpdateProfileAsync(UserId userId, UserUpdate update) =>
         playerChanges.ApplyAsync(userId, player =>
         {
             player.UpdateProfile(update.Name, update.Comment, update.Gender, update.FavoriteMasterCharacterId);
 
-            return player;
+            return (StatusOf(player), PartiesOf(player));
         });
 
     public Task<GrantedRewards> CompleteTutorialsAsync(UserId userId, IEnumerable<long> masterTutorialIds) =>
@@ -89,4 +91,9 @@ internal class PlayerService(
 
     public Task<StaminaRecoveryOutcome> RecoverStaminaAsync(UserId userId, StaminaRecovery recovery) =>
         playerChanges.ApplyAsync(userId, player => player.RecoverStamina(recovery, masterDataProvider, timeProvider.GetUtcNow()));
+
+    private PlayerParties PartiesOf(Player player) => new(
+        player.PartiesWithPower(masterDataProvider),
+        player.MultiPartiesWithPower(masterDataProvider),
+        player.SupportSlotsWithPower(masterDataProvider));
 }

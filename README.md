@@ -97,7 +97,9 @@ These have been played on a phone: the story from the opening to the end of chap
   rank, the missions that count friends, and friends as helpers in the quests that allow them (training, events and
   high level quests), each friend once a game day;
 - picking a battle back up after the game closes mid-fight: on the next start the game asks to resume it, and
-  declining ends it.
+  declining ends it;
+- power: each ally's power on the party, co-op, support and ranked party screens, and each helper's, worked out from
+  its level, limit breaks, awakening, Mana Board, Stat Serums, memory gem and gear.
 
 Items, lucre, gems and trade points are kept, and items can be sold. The day changes at 4 am in the player's region,
 as in the game, once the game is patched by this version of Gareth.
@@ -106,16 +108,16 @@ Little beyond that has been tested.
 
 ### Unsupported
 
+- **Exact power.** Power lands close to the original game's, but passive skills, titles and weapon
+  effects aren't counted yet.
 - **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. With the
   game's date set back, three of them appeared and were paid; the others were not seen.
 - **One date for everyone.** The game's date applies to the whole server, so every player sees the same events.
 - **More tries.** No quest in the game's data sells more tries, so the button does nothing.
-- **Party power.** The party screen shows 0 power.
 - **Some missions.** Missions that count multiplayer, series effects, points earned, or evolving or limit breaking one
   named ally never move.
 - **Co-op play.** No co-op rooms can be found or joined. These menus open and say so, without sending the player back
   to the title screen.
-- **Friend helper power.** A helper's power always shows 0.
 - **Buying gems.** Gems can't be bought; players get them from login bonuses and quests.
 - **Security.** The server checks that each request comes from the phone its player signed up on, but the phone works
   out its own quest results, and the server can only check some of them, so players can cheat. Nobody has reviewed

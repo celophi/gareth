@@ -1,5 +1,6 @@
 using Gareth.Api.Parties;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -10,6 +11,7 @@ public class PartySupportSpecification : IClassFixture<WebApplicationFactoryFixt
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
 
     private readonly TestPartySupportSetsRequestViewModel _request = new()
     {
@@ -37,6 +39,7 @@ public class PartySupportSpecification : IClassFixture<WebApplicationFactoryFixt
     {
         var mocks = webApplicationFactory.MockSignedRequests();
         _gameDatabaseProviderMock = mocks.Database;
+        _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
 
         _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
@@ -121,6 +124,22 @@ public class PartySupportSpecification : IClassFixture<WebApplicationFactoryFixt
 
         Then("I expect the starter support party");
         await response.ShouldBeOkWithGameResponseAsync(new PartySupportSetsResponseViewModel(0, ExpectedViewModels.StarterSupportParty()));
+    }
+
+    [Fact(DisplayName = "Party support gets should send each ally's power worked out from the game's stats")]
+    public async Task Test7()
+    {
+        Given("the player stored only an earth ally, whose stored score is stale and who has 2,500 HP in the game data");
+        _player = _player! with { SupportSlots = [new SupportPartySlotDataModel { Attribute = 1, CharacterId = "c00000002", Score = 5 }] };
+        _masterDataProviderMock.SetUpPower(TestPowerMasterData.CompanionMasterCharacterId, 2500);
+
+        When("I get the support party");
+        var response = await _httpClient.PostGameAsync("/api/party/support/gets", new TestUserGetsRequestViewModel { Hdr = Defaults.Hdr }, Defaults.PlayerId);
+
+        Then("I expect the earth ally to show 2,500 power");
+        await response.ShouldBeOkWithGameResponseAsync(new PartySupportGetsResponseViewModel(
+            0,
+            new SupportPartyStructViewModel([new SupportPartySlotStructViewModel(1, "c00000002", 2500)])));
     }
 
     #region Helpers

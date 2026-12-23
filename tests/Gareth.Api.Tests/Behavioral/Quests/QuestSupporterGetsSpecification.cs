@@ -1,3 +1,4 @@
+using Gareth.Domain.Providers;
 using System.Text.Json;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -13,6 +14,7 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
 
     private readonly HttpClient _httpClient;
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
 
     private readonly List<PlayerDataModel> _players = Players();
     private List<FriendshipDataModel> _friendships = Friendships();
@@ -21,6 +23,7 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
     {
         var mocks = webApplicationFactory.MockSignedRequests();
         _gameDatabaseProviderMock = mocks.Database;
+        _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _gameDatabaseProviderMock.SetUpFriends(() => _players, () => _friendships);
 
         var riesz = _players.FindIndex(player => player.Number == Riesz);
@@ -140,6 +143,20 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
         response.ShouldBeOk();
         (await response.ReadGameJsonAsync()).GetProperty("supporters")[0].GetProperty("supportCount").GetInt32().Should().Be(expectedCount);
         _gameDatabaseProviderMock.Verify(a => a.GetPlayerByNumberAsync(It.IsAny<long>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "Quest supporter gets should send each helper's power worked out from the game's stats")]
+    public async Task Test6()
+    {
+        Given("Riesz's Fire character has 2,200 HP in the game data");
+        _masterDataProviderMock.SetUpPower(HelperMasterCharacterId, 2200);
+
+        When("I ask for Fire helpers");
+        var response = await GetSupportersAsync(Fire);
+
+        Then("I expect the helper to show 2,200 power");
+        var supporter = (await response.ReadGameJsonAsync()).GetProperty("supporters")[0];
+        supporter.GetProperty("score").GetInt64().Should().Be(2200);
     }
 
     #region Helpers

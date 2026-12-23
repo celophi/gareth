@@ -15,6 +15,7 @@ public class QuestResumeSpecification : IClassFixture<WebApplicationFactoryFixtu
 
     private readonly HttpClient _httpClient;
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
 
     private readonly List<PlayerDataModel> _players = Players();
     private readonly List<FriendshipDataModel> _friendships = Friendships();
@@ -44,11 +45,11 @@ public class QuestResumeSpecification : IClassFixture<WebApplicationFactoryFixtu
             .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
             .ReturnsAsync(PlayerSave.Saved);
 
-        var masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
-        masterDataProviderMock
+        _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
+        _masterDataProviderMock
             .Setup(a => a.GetQuestChapter(It.IsAny<long>()))
             .Returns(new QuestChapterMasterInfo(ChapterId, EpisodeId, 0, 0, 0, 0, 0, 0, 0, 0));
-        masterDataProviderMock
+        _masterDataProviderMock
             .Setup(a => a.QuestCampaignsOf(It.IsAny<long>(), It.IsAny<long>()))
             .Returns([]);
 
@@ -175,6 +176,21 @@ public class QuestResumeSpecification : IClassFixture<WebApplicationFactoryFixtu
         Then("I expect the battle gone from the saved player");
         response.ShouldBeOk();
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.QuestBattle == null)), Times.Once());
+    }
+
+    [Fact(DisplayName = "User gets should send the power of the helper in the battle in progress, worked out from the game's stats")]
+    public async Task Test6()
+    {
+        Given("a battle in progress with Riesz's Fire helper, whose character has 2,200 HP in the game data");
+        Me(me => me with { QuestBattle = BattleInProgress(Riesz) });
+        _masterDataProviderMock.SetUpPower(600100140001, 2200);
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect the helper to show 2,200 power");
+        var status = (await response.ReadGameJsonAsync()).GetProperty("questStatuses")[0];
+        status.GetProperty("friendSupporters")[0].GetProperty("score").GetInt64().Should().Be(2200);
     }
 
     #region Helpers

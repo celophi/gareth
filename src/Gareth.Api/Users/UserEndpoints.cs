@@ -118,7 +118,7 @@ public static class UserEndpoints
         HttpRequest httpRequest,
         IPlayerService playerService)
     {
-        var player = await playerService.UpdateProfileAsync(
+        var (status, parties) = await playerService.UpdateProfileAsync(
             httpRequest.PlayerId(),
             new UserUpdate(
                 request.Payload.Name,
@@ -128,10 +128,10 @@ public static class UserEndpoints
 
         return new GameResult(new UserUpdateResponseViewModel(
             0,
-            UserStatusStructViewModel.From(playerService.StatusOf(player)),
-            [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
-            [.. player.MultiPartiesOrStarter().Select(MultiPartyStructViewModel.From)],
-            [SupportPartyStructViewModel.From(player.SupportSlotsOrStarter())],
+            UserStatusStructViewModel.From(status),
+            [.. parties.Parties.Select(PartyStructViewModel.From)],
+            [.. parties.MultiParties.Select(MultiPartyStructViewModel.From)],
+            [SupportPartyStructViewModel.From(parties.SupportSlots)],
             RewardStructViewModel.Empty));
     }
 }

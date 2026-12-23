@@ -8,4 +8,6 @@ public sealed record ManaBoardPanelMasterInfo(
     int RequiredLevel,
     int StatusType,
     int SortOrder,
-    IReadOnlyList<Balance> Materials);
+    IReadOnlyList<Balance> Materials,
+    int RewardValue = 0,
+    int RewardType = 0);

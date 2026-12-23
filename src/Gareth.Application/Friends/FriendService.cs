@@ -162,7 +162,7 @@ internal class FriendService(
             .Select(helper => new FriendHelper(
                 sheets[helper.Friend].UserId,
                 sheets[helper.Friend].StatusAt(now, masterDataProvider),
-                sheets[helper.Friend].SupporterFor(helper.Attribute),
+                sheets[helper.Friend].SupporterFor(helper.Attribute, masterDataProvider),
                 mine?.UsesOf(helper.Friend, now) ?? 0))];
     }
 

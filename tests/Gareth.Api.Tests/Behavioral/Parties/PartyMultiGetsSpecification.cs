@@ -1,4 +1,6 @@
 using Gareth.Api.Parties;
+using Gareth.Api.Protocol.ViewModels;
+using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -9,6 +11,7 @@ public class PartyMultiGetsSpecification : IClassFixture<WebApplicationFactoryFi
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -25,6 +28,7 @@ public class PartyMultiGetsSpecification : IClassFixture<WebApplicationFactoryFi
     {
         var mocks = webApplicationFactory.MockSignedRequests();
         _gameDatabaseProviderMock = mocks.Database;
+        _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
 
         _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
@@ -58,6 +62,25 @@ public class PartyMultiGetsSpecification : IClassFixture<WebApplicationFactoryFi
         Then("I expect the stored party only");
         var body = await response.ReadGameContentAsAsync<PartyMultiGetsResponseViewModel>();
         body.MultiParties.Should().ContainSingle().Which.Slots.Single().CharacterId.Should().Be("c00000002");
+    }
+
+    [Fact(DisplayName = "Party multi gets should send each character's power worked out from the game's stats")]
+    public async Task Test3()
+    {
+        Given("the player stored co-op party one with the companion, whose stored score is stale and who has 2,500 HP in the game data");
+        _player = _player! with
+        {
+            MultiParties = [new MultiPartyDataModel { PartyId = 1, Slots = [new MultiPartySlotDataModel { CharacterId = "c00000002", Score = 12 }], Score = 12 }],
+        };
+        _masterDataProviderMock.SetUpPower(TestPowerMasterData.CompanionMasterCharacterId, 2500);
+
+        When("I get the co-op parties");
+        var response = await GetMultiPartiesAsync();
+
+        Then("I expect the companion and the party to show 2,500 power");
+        await response.ShouldBeOkWithGameResponseAsync(new PartyMultiGetsResponseViewModel(
+            0,
+            [new MultiPartyStructViewModel(1, [new MultiPartySlotStructViewModel("c00000002", 2500)], [], 0, 0, 2500)]));
     }
 
     #region Helpers

@@ -1,5 +1,6 @@
 using Gareth.Api.Parties;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -10,6 +11,7 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
 
     private PlayerDataModel? _player = new()
     {
@@ -26,6 +28,7 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
     {
         var mocks = webApplicationFactory.MockSignedRequests();
         _gameDatabaseProviderMock = mocks.Database;
+        _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
 
         _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
@@ -86,6 +89,39 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
         await response.ShouldBeOkWithGameResponseAsync(new PartyGetsResponseViewModel(
             0,
             [new PartyStructViewModel(3, [new PartySlotStructViewModel("c00000002", "c00000001", 10, 5)], [41, 42], 7, 8, 15)]));
+    }
+
+    [Fact(DisplayName = "Party gets should calculate power from character stats when master status data is available")]
+    public async Task Test5()
+    {
+        Given("a starter avatar whose stored score is stale, with 1,000 HP in the game data, and each HP counted as one power");
+        _player = _player! with
+        {
+            Parties =
+            [
+                new PartyDataModel
+                {
+                    PartyId = 1,
+                    Slots = [new PartySlotDataModel { MainCharacterId = "c00000001", MainScore = 7 }],
+                    Score = 7,
+                },
+            ],
+        };
+        _masterDataProviderMock.Setup(master => master.GetCharacter(600211101001)).Returns(
+            new CharacterMasterInfo(600211101001, 1, 3201000032) { MasterCharacterStatusId = 2 });
+        var stats = new CombatStats(1000, 100, 500, 500, 500, 500, 100);
+        _masterDataProviderMock.Setup(master => master.FindCharacterStatus(2)).Returns(
+            new CharacterStatusMasterInfo(2, stats, stats, stats));
+        _masterDataProviderMock.Setup(master => master.WeaponTypeOf(3201000032)).Returns(8);
+        _masterDataProviderMock.Setup(master => master.DefineValueOf(Defines.PartyHpCoefficient)).Returns(10_000);
+
+        When("I get the parties");
+        var response = await GetPartiesAsync();
+
+        Then("the slot and party contain the calculated power");
+        await response.ShouldBeOkWithGameResponseAsync(new PartyGetsResponseViewModel(
+            0,
+            [new PartyStructViewModel(1, [new PartySlotStructViewModel("c00000001", string.Empty, 1000, 0)], [], 0, 0, 1000)]));
     }
 
     [Fact(DisplayName = "Party gets should return bad request when no player has the user id")]

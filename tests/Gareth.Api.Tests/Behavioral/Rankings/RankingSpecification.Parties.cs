@@ -76,4 +76,61 @@ public partial class RankingSpecification
         party.GetProperty("slots").EnumerateArray().Select(slot => slot.GetProperty("subCharacterId").GetString()).Should().Equal("", "", "");
         party.GetProperty("slots")[0].GetProperty("mainCharacterId").GetString().Should().NotBeEmpty();
     }
+
+    [Fact(DisplayName = "Ranking party gets should send each character's power worked out from the game's stats")]
+    public async Task Test9()
+    {
+        Given("the avatar has 1,800 HP in the game data");
+        _masterDataProviderMock.SetUpPower(TestPowerMasterData.AvatarMasterCharacterId, 1800);
+
+        When("I get the ranking parties");
+        var response = await PostAsync("/api/party/ranking/gets");
+
+        Then("I expect the avatar and the first party to show 1,800 power");
+        var party = (await response.ReadGameJsonAsync()).GetProperty("rankingParties")[0];
+        party.GetProperty("slots")[0].GetProperty("mainScore").GetInt64().Should().Be(1800);
+        party.GetProperty("score").GetInt64().Should().Be(1800);
+    }
+
+    [Fact(DisplayName = "Ranking party sets should send each character's power worked out from the game's stats")]
+    public async Task Test10()
+    {
+        Given("party 2 led by the avatar, which has 1,800 HP in the game data");
+        _masterDataProviderMock.SetUpPower(TestPowerMasterData.AvatarMasterCharacterId, 1800);
+        _request.RankingParties =
+        [
+            new TestRankingPartyRequestViewModel
+            {
+                MasterQuestEpisodeId = EpisodeId,
+                PartyId = 2,
+                Slots = [new TestPartySlotRequestViewModel { MainCharacterId = "c00000001" }],
+                IsSelected = true,
+            },
+        ];
+
+        When("I save it");
+        var response = await PostAsync("/api/party/ranking/sets");
+
+        Then("I expect party 2 to show 1,800 power");
+        var parties = (await response.ReadGameJsonAsync()).GetProperty("rankingParties").EnumerateArray().ToList();
+        parties.Single(party => party.GetProperty("partyId").GetInt32() == 2).GetProperty("score").GetInt64().Should().Be(1800);
+    }
+
+    [Fact(DisplayName = "Ranking party recommend should send each character's power worked out from the game's stats")]
+    public async Task Test11()
+    {
+        Given("party 1, and the avatar has 1,800 HP in the game data");
+        _request.PartyId = 1;
+        _masterDataProviderMock.SetUpPower(TestPowerMasterData.AvatarMasterCharacterId, 1800);
+
+        When("I ask for a recommended party");
+        var response = await PostAsync("/api/party/ranking/recommend");
+
+        Then("I expect the avatar to show 1,800 power and the party to add up to the same");
+        var party = (await response.ReadGameJsonAsync()).GetProperty("rankingParty");
+        party.GetProperty("slots").EnumerateArray()
+            .Single(slot => slot.GetProperty("mainCharacterId").GetString() == "c00000001")
+            .GetProperty("mainScore").GetInt64().Should().Be(1800);
+        party.GetProperty("score").GetInt64().Should().Be(1800);
+    }
 }

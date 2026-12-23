@@ -213,6 +213,38 @@ public class PartyRecommendSpecification : IClassFixture<WebApplicationFactoryFi
         body.MultiParty.Slots[0].CharacterId.Should().Be("c00000004");
     }
 
+    [Fact(DisplayName = "Party recommend should send each recommended character's power worked out from the game's stats")]
+    public async Task Test10()
+    {
+        Given("the strongest character has 1,500 HP in the game data");
+        _masters[600000000004] = _masters[600000000004] with { MasterCharacterStatusId = 9 };
+        _masterDataProviderMock.SetUpStatus(9, 1500);
+
+        When("I ask for a recommended party two of any attribute");
+        var response = await RecommendAsync();
+
+        Then("I expect it to show 1,500 power and the party to add up to the same");
+        var body = await response.ReadGameContentAsAsync<PartyRecommendResponseViewModel>();
+        body.Party.Slots[0].Should().Be(new PartySlotStructViewModel("c00000004", "c00000002", 1500, 0));
+        body.Party.Score.Should().Be(1500);
+    }
+
+    [Fact(DisplayName = "Party multi recommend should send each recommended character's power worked out from the game's stats")]
+    public async Task Test11()
+    {
+        Given("the strongest character has 1,500 HP in the game data");
+        _masters[600000000004] = _masters[600000000004] with { MasterCharacterStatusId = 9 };
+        _masterDataProviderMock.SetUpStatus(9, 1500);
+
+        When("I ask for a recommended co-op party two");
+        var response = await _httpClient.PostGameAsync("/api/party/multi/recommend", _request, Defaults.PlayerId);
+
+        Then("I expect it to show 1,500 power and the party to add up to the same");
+        var body = await response.ReadGameContentAsAsync<PartyMultiRecommendResponseViewModel>();
+        body.MultiParty.Slots[0].Should().Be(new MultiPartySlotStructViewModel("c00000004", 1500));
+        body.MultiParty.Score.Should().Be(1500);
+    }
+
     #region Helpers
 
     private static CharacterDataModel Character(string characterId, long masterCharacterId, int rarity, int level, int limitBreakCount) =>

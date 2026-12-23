@@ -72,14 +72,18 @@ internal class RankingService(
             ]);
     }
 
-    public async Task<IReadOnlyList<RankingParty>> GetPartiesAsync(UserId userId, long masterQuestEpisodeId) =>
-        (await GetAsync(userId)).RankingPartiesOf(masterQuestEpisodeId, masterDataProvider);
+    public async Task<IReadOnlyList<RankingParty>> GetPartiesAsync(UserId userId, long masterQuestEpisodeId)
+    {
+        var player = await GetAsync(userId);
+        return player.RankingPartiesOf(masterQuestEpisodeId, masterDataProvider);
+    }
 
     public Task<IReadOnlyList<RankingParty>> SetPartiesAsync(UserId userId, IReadOnlyList<RankingParty> parties) =>
         playerChanges.ApplyAsync(userId, player => player.SetRankingParties(parties, masterDataProvider));
 
     public Task<RankingParty> RecommendPartyAsync(UserId userId, long masterQuestEpisodeId, int partyId, int attributeType) =>
-        playerChanges.ApplyAsync(userId, player => player.RecommendRankingParty(masterQuestEpisodeId, partyId, attributeType, masterDataProvider));
+        playerChanges.ApplyAsync(userId, player =>
+            player.RecommendRankingParty(masterQuestEpisodeId, partyId, attributeType, masterDataProvider));
 
     private async Task<IReadOnlyList<RankingEntrant>> EntrantsAsync(long masterEventId, Player self, RankingEntrant? own) =>
         With(await OthersAsync(masterEventId, self.UserId), own);

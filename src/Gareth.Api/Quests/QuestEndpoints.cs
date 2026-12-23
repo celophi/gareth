@@ -188,7 +188,8 @@ public static class QuestEndpoints
     {
         var helpers = await friendService.GetHelpersAsync(httpRequest.PlayerId(), request.Payload.Attribute ?? 0);
 
-        return new GameResult(new QuestSupporterGetsResponseViewModel(0, [.. helpers.Select(QuestFriendSupporterStructViewModel.From)]));
+        return new GameResult(new QuestSupporterGetsResponseViewModel(0,
+            [.. helpers.Select(helper => QuestFriendSupporterStructViewModel.From(helper))]));
     }
 
     private static long NumberOf(JsonElement enemy, string propertyName) =>
