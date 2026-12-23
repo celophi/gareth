@@ -15,7 +15,7 @@ public sealed class StubHttpMessageHandler(params HttpStatusCode?[] responses) :
         Received.Add((request, request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken)));
         if (_next == responses.Length)
         {
-            await Task.Delay(Timeout.Infinite, cancellationToken);
+            await new TaskCompletionSource().Task.WaitAsync(cancellationToken);
         }
 
         return responses[_next++] is { } status

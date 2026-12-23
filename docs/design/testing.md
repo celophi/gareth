@@ -43,6 +43,16 @@ database by accident.
 Tests are written as Given, When, Then, and their names say what should happen: "Quest start should refuse a quest
 whose tries are used up". The [coding rules](../coding-rules.md#tests) spell out the details.
 
+## No flaky tests
+
+A test that passes on one run and fails on the next is worse than no test, because people learn to ignore it. Most
+come from guessing how long something takes, so tests never sleep ([BSP0020](../coding-rules.md#bsp0020)). When code
+finishes on its own time, have it signal when it's done, and wait for that:
+
+- A mock completes a `TaskCompletionSource` when it's called, and the test awaits it.
+- To make two requests overlap, a mock holds the first one on a `TaskCompletionSource` until the test lets it go.
+- A long deadline (`WaitAsync`) is only there so a bug fails the test instead of hanging it.
+
 ## Snapshots
 
 - **Wire format.** `WireFormat.txt` lists the JSON name and type of every field the game sends or reads. Renaming one

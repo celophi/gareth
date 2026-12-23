@@ -6,6 +6,8 @@ namespace Gareth.Tools.Providers;
 
 public sealed class ProcessProvider : IProcessProvider
 {
+    private static readonly TimeSpan StopDeadline = TimeSpan.FromSeconds(10);
+
     public async Task<ProcessResult> RunAsync(
         string program, IReadOnlyList<string> arguments, TextWriter? liveOutput, CancellationToken cancellationToken)
     {
@@ -58,6 +60,7 @@ public sealed class ProcessProvider : IProcessProvider
         if (!process.HasExited)
         {
             process.Kill(entireProcessTree: true);
+            process.WaitForExit(StopDeadline);
         }
     }
 

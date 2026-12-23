@@ -50,4 +50,5 @@ if (requiresSignIn)
     app.MapDashboardSignIn();
 }
 
+app.Services.GetService<IStartupValidator>()?.Validate();
 app.Run();

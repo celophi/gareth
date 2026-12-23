@@ -125,8 +125,8 @@ public sealed class RulesStayOnAnalyzerTests
         When("I list the rules they report");
         var rules = analyzers.SelectMany(type => ((DiagnosticAnalyzer)Activator.CreateInstance(type)!).SupportedDiagnostics).ToList();
 
-        Then("I expect all nineteen rules, each marked as not configurable");
-        rules.Select(rule => rule.Id).Should().BeEquivalentTo(Enumerable.Range(1, 19).Select(number => $"BSP{number:0000}"));
+        Then("I expect all twenty rules, each marked as not configurable");
+        rules.Select(rule => rule.Id).Should().BeEquivalentTo(Enumerable.Range(1, 20).Select(number => $"BSP{number:0000}"));
         rules.Should().OnlyContain(rule => rule.CustomTags.Contains(WellKnownDiagnosticTags.NotConfigurable));
     }
 

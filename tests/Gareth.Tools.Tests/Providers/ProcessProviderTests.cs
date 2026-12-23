@@ -1,3 +1,4 @@
+using System.Globalization;
 using Gareth.Tools.Providers;
 
 namespace Gareth.Tools.Tests.Providers;
@@ -72,32 +73,45 @@ public sealed class ProcessProviderTests
     [Fact(DisplayName = "Process provider should stop the program when its run is cancelled")]
     public async Task Test6()
     {
-        Given("a program that waits for half a minute, and a run cancelled after a moment");
-        var (program, arguments) = OperatingSystem.IsWindows() ? ("ping", new[] { "-n", "30", "127.0.0.1" }) : ("sleep", new[] { "30" });
-        var startedAt = DateTime.Now.AddSeconds(-1);
+        Given("a program that prints its process id, then waits half a minute, and a run cancelled once the id is printed");
+        var (program, arguments) = OperatingSystem.IsWindows()
+            ? ("powershell", new[] { "-NoProfile", "-Command", "$PID; Start-Sleep -Seconds 30" })
+            : ("sh", new[] { "-c", "echo $$; exec sleep 30" });
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        cancellation.CancelAfter(TimeSpan.FromMilliseconds(500));
+        using var output = new FirstLineWriter();
+        _ = output.FirstLine.ContinueWith(_ => cancellation.Cancel(), TaskScheduler.Default);
 
         When("I run it");
-        var run = () => _provider.RunAsync(program, arguments, null, cancellation.Token);
+        var run = () => _provider.RunAsync(program, arguments, output, cancellation.Token);
 
-        Then("I expect the run cancelled and the program no longer running");
+        Then("I expect the run cancelled, and that very program no longer running");
         await run.Should().ThrowAsync<OperationCanceledException>();
-        await Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
-        System.Diagnostics.Process.GetProcessesByName(program)
-            .Where(process => IsRunningSince(process, startedAt))
-            .Should().BeEmpty();
+        IsRunning(int.Parse(await output.FirstLine, CultureInfo.InvariantCulture)).Should().BeFalse();
     }
 
-    private static bool IsRunningSince(System.Diagnostics.Process process, DateTime startedAt)
+    private static bool IsRunning(int processId)
     {
         try
         {
-            return !process.HasExited && process.StartTime >= startedAt;
+            using var process = System.Diagnostics.Process.GetProcessById(processId);
+            return !process.HasExited;
         }
-        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
+        catch (ArgumentException)
         {
             return false;
+        }
+    }
+
+    private sealed class FirstLineWriter : StringWriter
+    {
+        private readonly TaskCompletionSource<string> _firstLine = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<string> FirstLine => _firstLine.Task;
+
+        public override void WriteLine(string? value)
+        {
+            base.WriteLine(value);
+            _firstLine.TrySetResult(value?.Trim() ?? string.Empty);
         }
     }
 }

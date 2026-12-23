@@ -24,3 +24,4 @@ BSP0016 | Testing | Error | DisplayNameAnalyzer, [Documentation](../../docs/codi
 BSP0017 | Testing | Error | MongoInProviderTestsAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0017)
 BSP0018 | Maintainability | Error | RulesStayOnAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0018)
 BSP0019 | Design | Error | ApiThroughServicesAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0019)
+BSP0020 | Testing | Error | NoSleepInTestsAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0020)
