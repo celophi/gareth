@@ -41,7 +41,8 @@ Here's what each part looks after:
 - **Armory**: weapons and equipment.
 - **Roster**: the characters you own, their levels and mana boards.
 - **PartyBook**: your parties, and the party friends see when they pick you as a helper.
-- **QuestLog**: cleared quests, and the battle you're in right now.
+- **QuestLog**: cleared quests, and the battle you're in right now, with enough of it to pick it back up if the app
+  closes mid-fight.
 - **StaminaBars**: stamina, and how many times you've refilled it today.
 - **GiftBox**: gifts waiting to be collected.
 - **LotteryBook**: summons, and the free or limited draws you've used.

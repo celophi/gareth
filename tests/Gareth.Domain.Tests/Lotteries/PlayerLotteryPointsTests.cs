@@ -50,8 +50,10 @@ public class PlayerLotteryPointsTests
     [Fact(DisplayName = "Player should close nothing when no trade points are held")]
     public void Test2()
     {
-        When("a player with no trade points closes them");
+        Given("a player with no trade points");
         var player = PlayerWith();
+
+        When("the player closes the trade points");
         var closed = player.CloseLotteryPoints(_masterDataProviderMock.Object, Defaults.UtcNow);
 
         Then("I expect nothing closed");

@@ -3,6 +3,7 @@ using Gareth.Domain.Friends;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Application.Friends;
@@ -130,23 +131,39 @@ internal class FriendService(
         return await CountFriendsAsync(userId, friends);
     }
 
-    public async Task<IReadOnlyList<FriendHelper>> GetHelpersAsync(UserId userId, int attribute)
+    public async Task<IReadOnlyList<FriendHelper>> GetHelpersAsync(UserId userId, int attribute) =>
+        await HelpersAsync(userId, [.. (await ListOfAsync(userId.AccountNumber)).FriendNumbers.Select(friend => new QuestHelper(friend, attribute))]);
+
+    public async Task<IReadOnlyList<FriendHelper>> HelpersOfAsync(UserId userId, IReadOnlyList<QuestHelper> helpers)
     {
+        if (helpers.Count == 0)
+        {
+            return [];
+        }
+
         var friends = (await ListOfAsync(userId.AccountNumber)).FriendNumbers;
-        if (friends.Count == 0)
+
+        return await HelpersAsync(userId, [.. helpers.Where(helper => friends.Contains(helper.Friend))]);
+    }
+
+    private async Task<IReadOnlyList<FriendHelper>> HelpersAsync(UserId userId, IReadOnlyList<QuestHelper> helpers)
+    {
+        if (helpers.Count == 0)
         {
             return [];
         }
 
         var now = timeProvider.GetUtcNow();
         var mine = await playerRepository.GetHelperUseSheetAsync(userId.AccountNumber);
+        var sheets = (await playerRepository.GetHelperSheetsAsync([.. helpers.Select(helper => helper.Friend)])).ToDictionary(sheet => sheet.Number);
 
-        return [.. (await playerRepository.GetHelperSheetsAsync(friends))
-            .Select(friend => new FriendHelper(
-                friend.UserId,
-                friend.StatusAt(now, masterDataProvider),
-                friend.SupporterFor(attribute),
-                mine?.UsesOf(friend.Number, now) ?? 0))];
+        return [.. helpers
+            .Where(helper => sheets.ContainsKey(helper.Friend))
+            .Select(helper => new FriendHelper(
+                sheets[helper.Friend].UserId,
+                sheets[helper.Friend].StatusAt(now, masterDataProvider),
+                sheets[helper.Friend].SupporterFor(helper.Attribute),
+                mine?.UsesOf(helper.Friend, now) ?? 0))];
     }
 
     private static AccountNumber OtherPlayer(UserId userId, long targetUserId) =>

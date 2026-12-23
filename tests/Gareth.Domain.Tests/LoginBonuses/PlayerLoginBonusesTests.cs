@@ -130,7 +130,7 @@ public class PlayerLoginBonusesTests
         _player.Items.Of(TicketId).Quantity.Should().Be(1);
     }
 
-    [Theory(DisplayName = "Player should start a new bonus day at noon UTC, which is 4 am in the Americas region")]
+    [Theory(DisplayName = "Player should start a new bonus day at noon UTC, which is 4 am in the Americas region, and not before, when receiving again ")]
     [InlineData("one second before noon", 11, 59, 59, false)]
     [InlineData("at noon", 12, 0, 0, true)]
     public void Test4(string _, int hour, int minute, int second, bool expectedReceived)

@@ -27,7 +27,8 @@ public static class AnalyzerRunner
         OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary,
         IEnumerable<AdditionalText>? additionalFiles = null,
         bool referenceTestFrameworks = true,
-        string externalAssemblyName = "External")
+        string externalAssemblyName = "External",
+        IReadOnlyDictionary<string, string>? globalOptions = null)
     {
         var frameworkReferences = referenceTestFrameworks ? FrameworkReferences : FrameworkReferencesWithoutTestFrameworks;
         var references = externalSource is null
@@ -37,7 +38,9 @@ public static class AnalyzerRunner
         var compilation = Compile("Library", source, filePath, references, outputKind);
 
         return await compilation
-            .WithAnalyzers([analyzer], new AnalyzerOptions([.. additionalFiles ?? []]))
+            .WithAnalyzers([analyzer], new AnalyzerOptions(
+                [.. additionalFiles ?? []],
+                new InMemoryAnalyzerConfigOptionsProvider(globalOptions ?? new Dictionary<string, string>())))
             .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
     }
 

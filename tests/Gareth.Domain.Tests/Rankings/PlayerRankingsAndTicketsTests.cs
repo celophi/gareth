@@ -117,7 +117,7 @@ public class PlayerRankingsAndTicketsTests
         saved[3].Slots[0].SubCharacterId.Should().Be("c00000004");
     }
 
-    [Theory(DisplayName = "Player should refuse ranking parties for an episode that is not ranked when")]
+    [Theory(DisplayName = "Player should refuse to save ranking parties for an episode that is not ranked when ")]
     [InlineData("the episode has no event", LimitedEpisodeId)]
     [InlineData("the event is not ranked", ClosedEpisodeId)]
     public void Test4(string _, long episodeId)
@@ -125,19 +125,32 @@ public class PlayerRankingsAndTicketsTests
         Given("a new player");
         var player = NewPlayer();
 
-        When("I save and read a party for that episode");
+        When("I save a party for that episode");
         var set = () => player.SetRankingParties([Party(episodeId, 1, "c00000001", "", isSelected: true)], _masterDataProviderMock.Object);
+
+        Then("I expect a party error");
+        set.Should().Throw<GameException>().Which.ErrorType.Should().Be(GameErrorType.PartyNotFound);
+    }
+
+    [Theory(DisplayName = "Player should refuse to read ranking parties for an episode that is not ranked when ")]
+    [InlineData("the episode has no event", LimitedEpisodeId)]
+    [InlineData("the event is not ranked", ClosedEpisodeId)]
+    public void Test5(string _, long episodeId)
+    {
+        Given("a new player");
+        var player = NewPlayer();
+
+        When("I read the parties for that episode");
         var read = () => player.RankingPartiesOf(episodeId, _masterDataProviderMock.Object);
 
-        Then("I expect a party error both times");
-        set.Should().Throw<GameException>().Which.ErrorType.Should().Be(GameErrorType.PartyNotFound);
+        Then("I expect a party error");
         read.Should().Throw<GameException>().Which.ErrorType.Should().Be(GameErrorType.PartyNotFound);
     }
 
-    [Theory(DisplayName = "Player should record a ranked run with its party, even when the time ran out, when")]
+    [Theory(DisplayName = "Player should record a ranked run with its party, even when the time ran out, when ")]
     [InlineData("the battle is won", true)]
     [InlineData("the time ran out", false)]
-    public void Test5(string _, bool isCleared)
+    public void Test6(string _, bool isCleared)
     {
         Given("a player whose ranking party has the avatar as its main");
         var player = NewPlayer();
@@ -159,41 +172,65 @@ public class PlayerRankingsAndTicketsTests
         player.RankingRecords.Should().ContainSingle();
     }
 
-    [Fact(DisplayName = "Player should not record a run for a ranked chapter finished without a score, nor for a chapter outside ranked events")]
-    public void Test6()
-    {
-        Given("a new player");
-        var player = NewPlayer();
-
-        When("I finish a ranked chapter without a score and a limited chapter with one");
-        var unscored = FinishQuest(player, RankingChapterId, true, null);
-        var unranked = FinishQuest(player, LimitedChapterId, true, RankingScore.None with { TotalScore = 500 });
-
-        Then("I expect no runs recorded");
-        unscored.Ranking.Should().BeNull();
-        unranked.Ranking.Should().BeNull();
-        player.RankingEntrantOf(RankingEventId).Should().BeNull();
-    }
-
-    [Fact(DisplayName = "Player should use a try of a limited quest only when the quest is won, and send the ticket back either way")]
+    [Fact(DisplayName = "Player should not record a run for a ranked chapter finished without a score")]
     public void Test7()
     {
         Given("a new player");
         var player = NewPlayer();
 
-        When("I lose the limited quest, then win it");
+        When("I finish a ranked chapter without a score");
+        var unscored = FinishQuest(player, RankingChapterId, true, null);
+
+        Then("I expect no run recorded");
+        unscored.Ranking.Should().BeNull();
+        player.RankingEntrantOf(RankingEventId).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Player should not record a run for a chapter outside ranked events")]
+    public void Test8()
+    {
+        Given("a new player");
+        var player = NewPlayer();
+
+        When("I finish a limited chapter with a score");
+        var unranked = FinishQuest(player, LimitedChapterId, true, RankingScore.None with { TotalScore = 500 });
+
+        Then("I expect no run recorded");
+        unranked.Ranking.Should().BeNull();
+        player.RankingEntrantOf(RankingEventId).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Player should not use a try of a limited quest when the quest is lost, and still send the ticket back")]
+    public void Test9()
+    {
+        Given("a new player");
+        var player = NewPlayer();
+
+        When("I lose the limited quest");
         var lost = FinishQuest(player, LimitedChapterId, false, null);
+
+        Then("I expect the ticket untouched");
+        lost.Tickets.Should().BeEquivalentTo([EpisodeTicket.Fresh(LimitedEpisodeId)]);
+    }
+
+    [Fact(DisplayName = "Player should use a try of a limited quest when the quest is won, and send the ticket back")]
+    public void Test10()
+    {
+        Given("a player who lost the limited quest");
+        var player = NewPlayer();
+        FinishQuest(player, LimitedChapterId, false, null);
+
+        When("I win it");
         var won = FinishQuest(player, LimitedChapterId, true, null);
 
-        Then("I expect the ticket untouched after the loss and one try used after the win");
-        lost.Tickets.Should().BeEquivalentTo([EpisodeTicket.Fresh(LimitedEpisodeId)]);
+        Then("I expect one try used after the win");
         won.Tickets.Should().BeEquivalentTo([new EpisodeTicket(LimitedEpisodeId, 1, Now)]);
         player.EpisodeTickets.Should().ContainSingle();
         player.TicketsFor(LimitedEpisodeId, _masterDataProviderMock.Object).Single().ConsumedCount.Should().Be(1);
     }
 
-    [Fact(DisplayName = "Player should refuse to start a limited quest once the day's tries are used, but let the game's retry through")]
-    public void Test8()
+    [Fact(DisplayName = "Player should refuse to start a limited quest once the day's tries are used")]
+    public void Test11()
     {
         Given("a player who won the limited quest three times today");
         var player = NewPlayer();
@@ -202,40 +239,69 @@ public class PlayerRankingsAndTicketsTests
             FinishQuest(player, LimitedChapterId, true, null);
         }
 
-        When("I start it again, and retry it");
+        When("I start it again");
         var start = () => StartQuest(player, LimitedChapterId, isRetry: false);
+
+        Then("I expect the start refused");
+        start.Should().Throw<GameException>().Which.ErrorType.Should().Be(GameErrorType.EpisodeNoTriesLeft);
+    }
+
+    [Fact(DisplayName = "Player should let the game's retry of a limited quest through once the day's tries are used")]
+    public void Test12()
+    {
+        Given("a player who won the limited quest three times today");
+        var player = NewPlayer();
+        for (var clear = 0; clear < 3; clear++)
+        {
+            FinishQuest(player, LimitedChapterId, true, null);
+        }
+
+        When("I retry it");
         var retry = () => StartQuest(player, LimitedChapterId, isRetry: true);
 
-        Then("I expect the start refused and the retry allowed");
-        start.Should().Throw<GameException>().Which.ErrorType.Should().Be(GameErrorType.EpisodeNoTriesLeft);
+        Then("I expect the retry allowed");
         retry.Should().NotThrow();
     }
 
-    [Fact(DisplayName = "Player should send the rank's rewards to the gift box once, as ranking rewards")]
-    public void Test9()
+    [Fact(DisplayName = "Player should send the rank's rewards to the gift box, as ranking rewards")]
+    public void Test13()
     {
         Given("a player with a ranked run");
         var player = NewPlayer();
         FinishQuest(player, RankingChapterId, true, RankingScore.None with { TotalScore = 100 });
 
-        When("I claim the reward for rank 2 twice");
+        When("I claim the reward for rank 2");
         var gifts = player.ClaimRankingReward(_rankingEvent, 2, _masterDataProviderMock.Object, Now);
-        var again = player.ClaimRankingReward(_rankingEvent, 2, _masterDataProviderMock.Object, Now);
 
-        Then("I expect the title, the weapon and the gems held once, with the ranking reason, and nothing the second time");
+        Then("I expect the title, the weapon and the gems held, with the ranking reason, and the reward settled");
         gifts.Select(gift => (gift.RewardType, gift.ItemId, gift.ItemCount)).Should().Equal(
             (RewardType.Title, TitleId, 1),
             (RewardType.Weapon, WeaponId, 1),
             (RewardType.Gem, 0L, 4800));
         gifts.Should().OnlyContain(gift => gift.MasterReasonId == Player.RankingRewardReasonId);
+        player.RankingRecordOf(RankingEventId).IsRewarded.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Player should send the rank's rewards only once")]
+    public void Test14()
+    {
+        Given("a player with a ranked run whose reward for rank 2 was claimed");
+        var player = NewPlayer();
+        FinishQuest(player, RankingChapterId, true, RankingScore.None with { TotalScore = 100 });
+        player.ClaimRankingReward(_rankingEvent, 2, _masterDataProviderMock.Object, Now);
+
+        When("I claim the reward for rank 2 again");
+        var again = player.ClaimRankingReward(_rankingEvent, 2, _masterDataProviderMock.Object, Now);
+
+        Then("I expect nothing the second time");
         again.Should().BeEmpty();
         player.RankingRecordOf(RankingEventId).IsRewarded.Should().BeTrue();
     }
 
-    [Theory(DisplayName = "Player should send no ranking reward when")]
+    [Theory(DisplayName = "Player should send no ranking reward when ")]
     [InlineData("the player has no run", false, 2)]
     [InlineData("no reward covers the rank", true, 50)]
-    public void Test10(string _, bool hasRun, int rank)
+    public void Test15(string _, bool hasRun, int rank)
     {
         Given("a player, with or without a ranked run");
         var player = NewPlayer();
@@ -253,7 +319,7 @@ public class PlayerRankingsAndTicketsTests
     }
 
     [Fact(DisplayName = "Player should take a title from the gift box into the profile")]
-    public void Test11()
+    public void Test16()
     {
         Given("a player whose rank reward is in the gift box");
         var player = NewPlayer();
@@ -267,10 +333,10 @@ public class PlayerRankingsAndTicketsTests
         player.Profile.TitleIds.Should().Equal(TitleId);
     }
 
-    [Theory(DisplayName = "Player should refuse a report when")]
+    [Theory(DisplayName = "Player should refuse a report when ")]
     [InlineData("the event is not ranked", ClosedEventId)]
     [InlineData("the event does not exist", 1L)]
-    public void Test12(string _, long eventId)
+    public void Test17(string _, long eventId)
     {
         Given("a new player");
         var player = NewPlayer();
@@ -283,19 +349,31 @@ public class PlayerRankingsAndTicketsTests
     }
 
     [Fact(DisplayName = "Player should owe a ranking reward only for a ranked event with a run whose results are out")]
-    public void Test13()
+    public void Test18()
+    {
+        Given("a player with a ranked run");
+        var player = NewPlayer();
+        FinishQuest(player, RankingChapterId, true, RankingScore.None with { TotalScore = 100 });
+
+        When("I ask which rewards are due");
+        var due = player.RankingRewardsDue(_masterDataProviderMock.Object, Now);
+
+        Then("I expect only the ranked event with the run");
+        due.Should().Equal(_rankingEvent);
+    }
+
+    [Fact(DisplayName = "Player should send no ranking reward before the event's results are out")]
+    public void Test19()
     {
         Given("a player with a ranked run, and the same event before its results are out");
         var player = NewPlayer();
         FinishQuest(player, RankingChapterId, true, RankingScore.None with { TotalScore = 100 });
         var unreleased = _rankingEvent with { ResultRelease = ReleaseWindow.Never };
 
-        When("I ask which rewards are due, and claim the unreleased one");
-        var due = player.RankingRewardsDue(_masterDataProviderMock.Object, Now);
+        When("I claim the unreleased one");
         var early = player.ClaimRankingReward(unreleased, 2, _masterDataProviderMock.Object, Now);
 
-        Then("I expect only the ranked event with the run, and nothing claimed before the results");
-        due.Should().Equal(_rankingEvent);
+        Then("I expect nothing claimed before the results");
         early.Should().BeEmpty();
         player.RankingRecordOf(RankingEventId).IsRewarded.Should().BeFalse();
     }
@@ -319,7 +397,7 @@ public class PlayerRankingsAndTicketsTests
             Now);
 
     private void StartQuest(Player player, long chapterId, bool isRetry) =>
-        player.StartQuest(chapterId, [], _masterDataProviderMock.Object, Mock.Of<IRandomProvider>(), isRetry, false, Now);
+        player.StartQuest(new QuestStart(chapterId, [], isRetry), _masterDataProviderMock.Object, Mock.Of<IRandomProvider>(), false, Now);
 
     #endregion
 }

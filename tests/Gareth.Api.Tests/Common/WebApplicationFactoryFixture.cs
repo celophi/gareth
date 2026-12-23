@@ -17,6 +17,7 @@ public sealed class WebApplicationFactoryFixture : IMockSource, IDisposable
         ["Cdn:ApkPackDirectory"] = NoGameFiles("assetpacks"),
         ["Limits:NewAccountsPerHour"] = 0,
         ["Limits:RequestsPerMinute"] = 0,
+        ["Limits:AssetMegabytesPerDay"] = 0,
     };
 
     public Mock<T> Mock<T>(MockBehavior behavior = MockBehavior.Default)

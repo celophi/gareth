@@ -1,6 +1,7 @@
 using Gareth.Components;
 using Gareth.Services;
 using Gareth.Shared;
+using Gareth.SignIn;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,6 +12,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddOptions<ApiOptions>().BindConfiguration(ApiOptions.Section).ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<ApiOptions>, ApiOptionsValidator>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddDashboardSignIn();
 
 builder.Services.AddHttpClient<IGarethApiClient, GarethApiClient>((provider, client) =>
 {
@@ -29,10 +31,23 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
+var requiresSignIn = app.RequiresSignIn();
+if (requiresSignIn)
+{
+    app.UseAuthentication();
+    app.UseAuthorization();
+    app.UseRateLimiter();
+}
+
 app.UseAntiforgery();
 
 app.MapStaticAssets();
-app.MapRazorComponents<App>()
+var pages = app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+if (requiresSignIn)
+{
+    pages.RequireAuthorization();
+    app.MapDashboardSignIn();
+}
 
 app.Run();

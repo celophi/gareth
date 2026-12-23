@@ -53,6 +53,9 @@ A few things worth knowing:
   the same player.
 - After `client/id` the game switches from sending the x_uid to sending the user id. Both point at the same account
   number, so Gareth accepts either.
+- `user/gets` also carries any battle the player was in when the game closed. That's how the game knows to ask
+  "Resume quest?". Saying yes sends nothing, the game rebuilds the fight from what `user/gets` gave it. Saying no sends
+  `quest/cancel`.
 
 On a normal launch the phone already has its key and uuid, so it skips `initialize` and starts at `authorize`.
 

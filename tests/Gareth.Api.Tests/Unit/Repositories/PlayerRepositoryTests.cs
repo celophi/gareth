@@ -38,8 +38,10 @@ public class PlayerRepositoryTests
             .ReturnsAsync(PlayerSave.Saved);
         var repository = new PlayerRepository(_databaseMock.Object);
 
-        When("I load the player and save it again");
+        Given("the player loaded");
         var player = await repository.GetByNumberAsync(AccountNumber.From(Number));
+
+        When("I save it again");
         var isSaved = await repository.TryUpdateAsync(player!);
 
         Then("I expect the same stored player");
@@ -283,6 +285,16 @@ public class PlayerRepositoryTests
             MasterQuestChapterId = 210010001102,
             Enemies = [new QuestEnemyDropsDataModel { EnemyId = 5, MasterQuestDropIds = [271021001101] }],
             ContinueCount = 1,
+            PartyId = 2,
+            BoostItemIds = [3001],
+            Roster =
+            [
+                new QuestEnemyDataModel
+                {
+                    EnemyId = 5, MasterEnemyId = 700205073001, MasterQuestDropGroupId = 2017000, IsRandom = true, AppearCount = 2,
+                },
+            ],
+            Helpers = [new QuestHelperDataModel { Friend = 2, Attribute = 3 }],
         },
         LastPaidQuestDrops = new PaidQuestDropsDataModel { MasterQuestChapterId = 210010001101, MasterQuestDropIds = [271021001102] },
         Stamina = new StaminaDataModel

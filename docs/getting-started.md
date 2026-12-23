@@ -281,8 +281,8 @@ installing apps from that source.
 >   someone who watches a player's traffic could work it out and then act as that player.
 > - **Cheating is easy.** The phone works out quest results itself. The server checks them against the game's data
 >   where it can, but a player who changes their game can still win more than they should.
-> - **The limits are rough.** Each address can make only so many requests and accounts, but anyone can download the
->   game's assets from you as often as they like, and someone with many addresses gets around the limits.
+> - **The limits are rough.** Each address can make only so many requests and accounts, and download 20 GB of the
+>   game's assets a day, but someone with many addresses gets around the limits.
 > - **Nobody has reviewed Gareth's security.** Expect holes that aren't listed here.
 >
 > A port you open can be found by anyone, even if you never share the address. If you go ahead, you do so at your own
@@ -357,7 +357,8 @@ file, the server can be reached.
 
 - Read the two warnings at the start of this section.
 - Forward only ports 80 and 443, or 8900 for plain HTTP. The dashboard, the admin API and the database only answer on
-  the computer they run on. Keep it that way: the dashboard has no sign-in.
+  the computer they run on. Keep it that way. The dashboard only asks for a password if you set
+  `GARETH_DASHBOARD_PASSWORD`.
 - Every new phone downloads several GB from you. Check your connection's upload speed and data limits.
 - Back up the players now and then with `./gareth dump`.
 - [Configuration](configuration.md#before-you-let-others-in) says what protects the server, and which limits you can change.

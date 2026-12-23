@@ -108,26 +108,38 @@ public class PlayerLinkLevelTests
         outcome.PartyMembers.Should().OnlyContain(member => !member.IsLinkLevelUp);
     }
 
-    [Fact(DisplayName = "Player should pay every level's reward on receiving all link levels, and one identity's on receiving it alone")]
+    [Fact(DisplayName = "Player should pay one identity's level rewards on receiving it alone")]
     public void Test5()
     {
         Given("a player whose avatar reached link level 2, and whose companions are at level 1");
         FinishQuest(true);
 
-        When("I receive the avatar's, then all");
+        When("I receive the avatar's");
         var single = _player.ReceiveLinkLevels(AvatarIdentity, _masterDataProviderMock.Object, Defaults.UtcNow);
-        var all = _player.ReceiveLinkLevels(null, _masterDataProviderMock.Object, Defaults.UtcNow);
 
-        Then("I expect the avatar's two level rewards first, then the companions' level 1 reward, and the claims saved");
+        Then("I expect the avatar's two level rewards, and its claim saved");
         single.LinkLevels.Should().Equal(new LinkLevel(AvatarIdentity, 1, 2, 2, false));
         single.Granted.Gems.Should().Be(100);
+    }
+
+    [Fact(DisplayName = "Player should pay every remaining level's reward on receiving all link levels")]
+    public void Test6()
+    {
+        Given("a player whose avatar reached link level 2 and was received, and whose companions are at level 1");
+        FinishQuest(true);
+        _player.ReceiveLinkLevels(AvatarIdentity, _masterDataProviderMock.Object, Defaults.UtcNow);
+
+        When("I receive all");
+        var all = _player.ReceiveLinkLevels(null, _masterDataProviderMock.Object, Defaults.UtcNow);
+
+        Then("I expect the companions' level 1 reward, and the claims saved");
         all.LinkLevels.Should().Equal(new LinkLevel(CompanionIdentity, 0, 1, 1, false));
         all.Granted.Gems.Should().Be(150);
         _player.Gems.Should().Be(150);
     }
 
     [Fact(DisplayName = "Player should send an identity's link level when receiving it with nothing to receive")]
-    public void Test6()
+    public void Test7()
     {
         When("I receive the avatar's link level before any quest");
         var receipt = _player.ReceiveLinkLevels(AvatarIdentity, _masterDataProviderMock.Object, Defaults.UtcNow);
@@ -138,7 +150,7 @@ public class PlayerLinkLevelTests
     }
 
     [Fact(DisplayName = "Player should mark confirmed identities as seen")]
-    public void Test7()
+    public void Test8()
     {
         When("the game confirms the avatar's identity");
         var confirmed = _player.ConfirmLinkLevels([AvatarIdentity]);
@@ -149,7 +161,7 @@ public class PlayerLinkLevelTests
     }
 
     [Fact(DisplayName = "Player should measure the weapon level and link level missions")]
-    public void Test8()
+    public void Test9()
     {
         Given("a player who won a quest");
         FinishQuest(true);

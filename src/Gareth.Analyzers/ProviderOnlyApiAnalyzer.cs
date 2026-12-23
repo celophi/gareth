@@ -38,7 +38,8 @@ public sealed class ProviderOnlyApiAnalyzer : DiagnosticAnalyzer
         description: "Production code reaches the current time, random numbers, new GUIDs and the file system only " +
             "through providers, so tests can control them. Code in a Providers namespace, test projects and " +
             "generated code are exempt.",
-        helpLinkUri: RuleHelp.LinkFor(DiagnosticId));
+        helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
+        customTags: RuleTags.CannotBeSwitchedOff);
 
     private static readonly ProviderOnlyMember[] Members =
     [

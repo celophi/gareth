@@ -7,6 +7,7 @@ using Gareth.Application.Players;
 using Gareth.Application.Rankings;
 using Gareth.Domain.Players;
 using Gareth.Domain.SharedKernel;
+using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Users;
 
@@ -103,12 +104,13 @@ public static class UserEndpoints
         HttpRequest httpRequest,
         IPlayerService playerService,
         IRankingService rankingService,
+        IOptions<GameProtocolOptions> protocolOptions,
         TimeProvider timeProvider)
     {
         await rankingService.PayRewardsAsync(httpRequest.PlayerId());
-        var player = await playerService.SignInAsync(httpRequest.PlayerId());
+        var save = await playerService.SignInAsync(httpRequest.PlayerId());
 
-        return new GameResult(UserGetsResponseViewModel.From(player, playerService, timeProvider.GetUtcNow()));
+        return new GameResult(UserGetsResponseViewModel.From(save, protocolOptions.Value.CatalogHash, timeProvider.GetUtcNow()));
     }
 
     private static async Task<GameResult> UpdateUserAsync(

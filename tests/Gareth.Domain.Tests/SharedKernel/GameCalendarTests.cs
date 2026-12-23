@@ -75,18 +75,29 @@ public class GameCalendarTests
         calendar.Should().NotBeNull();
     }
 
-    [Fact(DisplayName = "Game calendar should move times between the game's clock and the real one, and leave a time that never comes")]
+    [Fact(DisplayName = "Game calendar should move a real time back to the game's clock")]
     public void Test6()
     {
         Given("a calendar two weeks back");
         var calendar = GameCalendar.WeeksBack(2);
 
-        When("I move a time each way");
+        When("I move a real time to the game's clock");
         var shown = calendar.ShownAt(Monday);
-        var actual = calendar.ActualAt(shown);
 
-        Then("I expect two weeks back, the same time again, and never left as never");
+        Then("I expect two weeks back");
         shown.Should().Be(Monday.AddDays(-14));
+    }
+
+    [Fact(DisplayName = "Game calendar should move a game time forward to the real clock, and leave a time that never comes")]
+    public void Test7()
+    {
+        Given("a calendar two weeks back");
+        var calendar = GameCalendar.WeeksBack(2);
+
+        When("I move a game time two weeks back to the real clock");
+        var actual = calendar.ActualAt(Monday.AddDays(-14));
+
+        Then("I expect the same time again, and never left as never");
         actual.Should().Be(Monday);
         calendar.ActualAt(DateTime.MaxValue).Should().Be(DateTime.MaxValue);
         calendar.ActualAt(new DateTime(2022, 1, 1, 0, 0, 0, DateTimeKind.Utc)).Should().Be(new DateTime(2022, 1, 15, 0, 0, 0, DateTimeKind.Utc));

@@ -15,47 +15,79 @@ public class FriendHelperSheetTests
     private const string SecondStarter = "c00000002";
     private const string GoneCharacter = "c00000099";
 
-    [Fact(DisplayName = "Friend helper sheet should offer the character in the support slot of the asked attribute, and the avatar for an unset slot or a gone character")]
+    [Fact(DisplayName = "Friend helper sheet should offer the character in the support slot of the asked attribute")]
     public void Test1()
     {
         Given("a friend whose Fire slot holds their second starter, whose Earth slot holds a character they no longer have, and no other slot is set");
         var sheet = Sheet(new PartyBook(null, 1, supportSlots: [Slot(4, SecondStarter), Slot(5, GoneCharacter)]));
 
-        When("I ask for its Fire helper, its Water helper, and its Earth helper");
+        When("I ask for its Fire helper");
         var fire = sheet.SupporterFor(4);
-        var water = sheet.SupporterFor(2);
-        var earth = sheet.SupporterFor(5);
 
-        Then("I expect the second starter for Fire, and the avatar for the unset Water slot and the gone Earth one");
+        Then("I expect the second starter for Fire, with no gem or equipment");
         fire.Attribute.Should().Be(4);
         fire.Character.Record.CharacterId.Should().Be(SecondStarter);
         fire.MemoryGem.Should().BeNull();
         fire.Equipments.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Friend helper sheet should offer the avatar when the asked attribute's slot is unset")]
+    public void Test2()
+    {
+        Given("a friend whose Fire slot holds their second starter, whose Earth slot holds a character they no longer have, and no other slot is set");
+        var sheet = Sheet(new PartyBook(null, 1, supportSlots: [Slot(4, SecondStarter), Slot(5, GoneCharacter)]));
+
+        When("I ask for its Water helper");
+        var water = sheet.SupporterFor(2);
+
+        Then("I expect the avatar for the unset Water slot");
         water.Attribute.Should().Be(2);
         water.Character.Record.CharacterId.Should().Be(Avatar);
+    }
+
+    [Fact(DisplayName = "Friend helper sheet should offer the avatar when the asked attribute's slot holds a character the friend no longer has")]
+    public void Test3()
+    {
+        Given("a friend whose Fire slot holds their second starter, whose Earth slot holds a character they no longer have, and no other slot is set");
+        var sheet = Sheet(new PartyBook(null, 1, supportSlots: [Slot(4, SecondStarter), Slot(5, GoneCharacter)]));
+
+        When("I ask for its Earth helper");
+        var earth = sheet.SupporterFor(5);
+
+        Then("I expect the avatar for the gone Earth one");
         earth.Character.Record.CharacterId.Should().Be(Avatar);
     }
 
-    [Fact(DisplayName = "Friend helper sheet should offer for any attribute the first slot holding a chosen character it still has, and the avatar when none is chosen")]
-    public void Test2()
+    [Fact(DisplayName = "Friend helper sheet should offer for any attribute the first slot holding a chosen character it still has")]
+    public void Test4()
     {
-        Given("a friend whose Water slot holds a gone character and whose Light and Fire slots hold their second starter, and a friend with only the starter slots");
+        Given("a friend whose Water slot holds a gone character and whose Light and Fire slots hold their second starter");
         var chosen = Sheet(new PartyBook(null, 1, supportSlots: [Slot(1, Avatar), Slot(7, SecondStarter), Slot(2, GoneCharacter), Slot(4, SecondStarter)]));
-        var starter = Sheet(PartyBook.Starter);
 
-        When("I ask each for a helper of any attribute");
+        When("I ask for a helper of any attribute");
         var fromChosen = chosen.SupporterFor(FriendHelperSheet.AnyAttribute);
-        var fromStarter = starter.SupporterFor(FriendHelperSheet.AnyAttribute);
 
-        Then("I expect the second starter from the Fire slot, and the avatar from the starter slots, both for any attribute");
+        Then("I expect the second starter from the Fire slot, for any attribute");
         fromChosen.Attribute.Should().Be(FriendHelperSheet.AnyAttribute);
         fromChosen.Character.Record.CharacterId.Should().Be(SecondStarter);
+    }
+
+    [Fact(DisplayName = "Friend helper sheet should offer for any attribute the avatar when no character is chosen")]
+    public void Test5()
+    {
+        Given("a friend with only the starter slots");
+        var starter = Sheet(PartyBook.Starter);
+
+        When("I ask for a helper of any attribute");
+        var fromStarter = starter.SupporterFor(FriendHelperSheet.AnyAttribute);
+
+        Then("I expect the avatar from the starter slots, for any attribute");
         fromStarter.Attribute.Should().Be(FriendHelperSheet.AnyAttribute);
         fromStarter.Character.Record.CharacterId.Should().Be(Avatar);
     }
 
     [Fact(DisplayName = "Friend helper sheet should send the helper with the memory gem and equipment it wears, and none another character wears")]
-    public void Test3()
+    public void Test6()
     {
         Given("a friend whose Fire helper wears a gem and a helm, while the avatar wears another helm");
         var sheet = Sheet(

@@ -5,7 +5,7 @@ namespace Gareth.Domain.Tests.Gifts;
 
 public class GiftBoxTests
 {
-    [Theory(DisplayName = "Gift box should drop received gifts and count on from the highest gift number when it is loaded with")]
+    [Theory(DisplayName = "Gift box should drop received gifts and count on from the highest gift number when it is loaded with ")]
     [InlineData("no stored counter, as a player saved before the counter", 0, 5)]
     [InlineData("a stored counter past every gift", 9, 9)]
     public void Test1(string _, int storedCounter, int expectedCounter)

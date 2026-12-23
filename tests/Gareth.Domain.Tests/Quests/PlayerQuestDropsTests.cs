@@ -71,12 +71,17 @@ public class PlayerQuestDropsTests
     public void Test1()
     {
         When("I start a quest with an enemy of each drop group, an enemy without one, and the first enemy listed twice");
-        var battle = StartQuest(new QuestEnemy(5, SerumGroupId), new QuestEnemy(6, CandyGroupId), new QuestEnemy(7, 0), new QuestEnemy(5, CandyGroupId));
+        QuestEnemy[] enemies = [new(5, SerumGroupId), new(6, CandyGroupId), new(7, 0), new(5, CandyGroupId)];
+        var battle = StartQuest(enemies);
 
-        Then("I expect the drops of the first two enemies only, once each");
+        Then("I expect the drops of the first two enemies only, once each, with every enemy kept for a resume");
         battle.Should().BeEquivalentTo(new QuestBattle(
             ChapterId,
-            [new QuestEnemyDrops(5, [SerumDropId, LucreDropId]), new QuestEnemyDrops(6, [CandyDropId])]));
+            [new QuestEnemyDrops(5, [SerumDropId, LucreDropId]), new QuestEnemyDrops(6, [CandyDropId])])
+        {
+            PartyId = 1,
+            Roster = enemies,
+        });
         battle.DropsOf(7).Should().BeEmpty();
         _player.QuestBattle.Should().BeSameAs(battle);
     }
@@ -231,7 +236,7 @@ public class PlayerQuestDropsTests
     #region Helpers
 
     private QuestBattle StartQuest(params QuestEnemy[] enemies) =>
-        _player.StartQuest(ChapterId, enemies, _masterDataProviderMock.Object, _randomProviderMock.Object, false, true, Defaults.UtcNow);
+        _player.StartQuest(new QuestStart(ChapterId, enemies, false), _masterDataProviderMock.Object, _randomProviderMock.Object, true, Defaults.UtcNow);
 
     private QuestFinishOutcome FinishQuest(long chapterId, bool isCleared, params QuestEnemyDefeat[] defeats) =>
         _player.FinishQuest(

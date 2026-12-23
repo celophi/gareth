@@ -1,5 +1,6 @@
 using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
+using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Application.Friends;
@@ -33,4 +34,6 @@ public interface IFriendService
     Task<IReadOnlyList<MissionProgress>> RemoveAsync(UserId userId, long targetUserId);
 
     Task<IReadOnlyList<FriendHelper>> GetHelpersAsync(UserId userId, int attribute);
+
+    Task<IReadOnlyList<FriendHelper>> HelpersOfAsync(UserId userId, IReadOnlyList<QuestHelper> helpers);
 }

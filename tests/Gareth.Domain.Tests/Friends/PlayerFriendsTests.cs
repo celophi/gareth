@@ -42,20 +42,45 @@ public class PlayerFriendsTests
         card.UserId.Value.Should().Be(1_000_000 + Defaults.AccountNumber);
     }
 
-    [Fact(DisplayName = "Player should move its friend missions to the friend count it is told, and leave them alone until told")]
+    [Fact(DisplayName = "Player should leave its friend missions alone when it has not been told its friend count")]
     public void Test2()
     {
         Given("a new player");
         var player = TestPlayers.With();
 
-        When("I settle its missions before and after telling it it has three friends");
+        When("I refresh its missions");
         var untold = player.RefreshMissions(_masterDataProviderMock.Object, Defaults.UtcNow);
+
+        Then("I expect the mission untouched");
+        untold.Should().Equal(new MissionProgress(FriendMissionId, 0, MissionStatus.Progress));
+    }
+
+    [Fact(DisplayName = "Player should count the friends it is told it has")]
+    public void Test3()
+    {
+        Given("a new player whose missions were refreshed");
+        var player = TestPlayers.With();
+        player.RefreshMissions(_masterDataProviderMock.Object, Defaults.UtcNow);
+
+        When("I tell it it has three friends");
         var counted = player.CountFriends(3);
+
+        Then("I expect three friends counted");
+        counted.Count.Should().Be(3);
+    }
+
+    [Fact(DisplayName = "Player should move its friend missions to the friend count it is told")]
+    public void Test4()
+    {
+        Given("a new player whose missions were refreshed, told it has three friends");
+        var player = TestPlayers.With();
+        player.RefreshMissions(_masterDataProviderMock.Object, Defaults.UtcNow);
+        var counted = player.CountFriends(3);
+
+        When("I settle its missions");
         var missions = player.SettleMissions(_masterDataProviderMock.Object, Defaults.UtcNow);
 
-        Then("I expect the mission untouched at first, then at three of five");
-        untold.Should().Equal(new MissionProgress(FriendMissionId, 0, MissionStatus.Progress));
-        counted.Count.Should().Be(3);
+        Then("I expect the mission at three of five");
         missions.Should().Equal(new MissionProgress(FriendMissionId, 3, MissionStatus.Progress));
         counted.WithMissions(missions).Missions.Should().Equal(missions);
     }

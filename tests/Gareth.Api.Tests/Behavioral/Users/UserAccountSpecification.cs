@@ -89,10 +89,10 @@ public class UserAccountSpecification : IClassFixture<WebApplicationFactoryFixtu
         body.ShouldContainNoNulls();
     }
 
-    [Theory(DisplayName = "User profile should refuse a user id no player has")]
-    [InlineData(1000009)]
-    [InlineData(42)]
-    public async Task Test4(long targetUserId)
+    [Theory(DisplayName = "User profile should refuse a user id no player has, such as ")]
+    [InlineData("one in the range of user ids", 1000009)]
+    [InlineData("one below every user id", 42)]
+    public async Task Test4(string _, long targetUserId)
     {
         When("I open the profile of a user id no player has");
         var response = await _httpClient.PostGameAsync(

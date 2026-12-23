@@ -11,8 +11,6 @@ public sealed class GivenWhenThenAnalyzer : DiagnosticAnalyzer
 {
     public const string DiagnosticId = "BSP0004";
 
-    private const string StepsTypeName = "Gareth.Testing.Steps";
-
     internal static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
         title: "Tests must be written as Given, When and Then steps",
@@ -23,14 +21,8 @@ public sealed class GivenWhenThenAnalyzer : DiagnosticAnalyzer
         description: "A test method's body is a series of steps from Gareth.Testing.Steps: zero or more " +
             "Given steps, then exactly one When step, then one or more Then steps. Each step is a statement directly in " +
             "the test method's body, has a description, and is followed by the code that carries it out.",
-        helpLinkUri: RuleHelp.LinkFor(DiagnosticId));
-
-    private enum Step
-    {
-        Given,
-        When,
-        Then,
-    }
+        helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
+        customTags: RuleTags.CannotBeSwitchedOff);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
@@ -41,7 +33,7 @@ public sealed class GivenWhenThenAnalyzer : DiagnosticAnalyzer
 
         context.RegisterCompilationStartAction(startContext =>
         {
-            if (startContext.Compilation.GetTypeByMetadataName(StepsTypeName) is not { } stepsType)
+            if (startContext.Compilation.GetTypeByMetadataName(TestSteps.StepsTypeName) is not { } stepsType)
             {
                 return;
             }
@@ -71,7 +63,7 @@ public sealed class GivenWhenThenAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        Step? currentStep = null;
+        TestStep? currentStep = null;
         StatementSyntax? currentStepStatement = null;
         var currentStepHasCode = false;
         var hasWhen = false;
@@ -79,7 +71,7 @@ public sealed class GivenWhenThenAnalyzer : DiagnosticAnalyzer
 
         foreach (var statement in body.Statements)
         {
-            var step = AsStep(statement, context.SemanticModel, stepsType, context.CancellationToken);
+            var step = TestSteps.AsStep(statement, context.SemanticModel, stepsType, context.CancellationToken);
 
             if (step is null)
             {
@@ -100,9 +92,9 @@ public sealed class GivenWhenThenAnalyzer : DiagnosticAnalyzer
 
             var stepOutOfOrder = step.Value switch
             {
-                Step.Given when hasWhen => "Given steps must come before the When step.",
-                Step.When when hasWhen => "A test can have only one When step. Split the test, or make the earlier steps Given steps.",
-                Step.Then when !hasWhen => "Then steps must come after the When step.",
+                TestStep.Given when hasWhen => "Given steps must come before the When step.",
+                TestStep.When when hasWhen => "A test can have only one When step. Split the test, or make the earlier steps Given steps.",
+                TestStep.Then when !hasWhen => "Then steps must come after the When step.",
                 _ => null,
             };
 
@@ -111,8 +103,8 @@ public sealed class GivenWhenThenAnalyzer : DiagnosticAnalyzer
                 Report(context, statement, stepOutOfOrder);
             }
 
-            hasWhen |= step == Step.When;
-            hasThen |= step == Step.Then && hasWhen;
+            hasWhen |= step == TestStep.When;
+            hasThen |= step == TestStep.Then && hasWhen;
             currentStep = step;
             currentStepStatement = statement;
             currentStepHasCode = false;
@@ -136,7 +128,7 @@ public sealed class GivenWhenThenAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeStepPlacement(SyntaxNodeAnalysisContext context, INamedTypeSymbol stepsType)
     {
         var invocation = (InvocationExpressionSyntax)context.Node;
-        if (StepOf(invocation, context.SemanticModel, stepsType, context.CancellationToken) is not { } step)
+        if (TestSteps.StepOf(invocation, context.SemanticModel, stepsType, context.CancellationToken) is not { } step)
         {
             return;
         }
@@ -160,28 +152,6 @@ public sealed class GivenWhenThenAnalyzer : DiagnosticAnalyzer
         {
             Report(context, invocation, $"The {step} step must have a description that is a constant, non-empty string.");
         }
-    }
-
-    private static Step? AsStep(StatementSyntax statement, SemanticModel semanticModel, INamedTypeSymbol stepsType, System.Threading.CancellationToken cancellationToken) =>
-        statement is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax invocation }
-            ? StepOf(invocation, semanticModel, stepsType, cancellationToken)
-            : null;
-
-    private static Step? StepOf(InvocationExpressionSyntax invocation, SemanticModel semanticModel, INamedTypeSymbol stepsType, System.Threading.CancellationToken cancellationToken)
-    {
-        if (semanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol is not IMethodSymbol method
-            || !SymbolEqualityComparer.Default.Equals(method.ContainingType, stepsType))
-        {
-            return null;
-        }
-
-        return method.Name switch
-        {
-            nameof(Step.Given) => Step.Given,
-            nameof(Step.When) => Step.When,
-            nameof(Step.Then) => Step.Then,
-            _ => null,
-        };
     }
 
     private static void Report(SyntaxNodeAnalysisContext context, SyntaxNode node, string message) =>

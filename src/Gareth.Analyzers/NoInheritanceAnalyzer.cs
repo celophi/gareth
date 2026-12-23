@@ -23,7 +23,8 @@ public sealed class NoInheritanceAnalyzer : DiagnosticAnalyzer
             "project or in another project whose assembly name starts the same way, such as 'Gareth.'. Inheriting " +
             "from a framework or library type, such as Exception, Attribute or DiagnosticAnalyzer, is allowed, " +
             "because those types can only be used that way. Implementing interfaces is allowed.",
-        helpLinkUri: RuleHelp.LinkFor(DiagnosticId));
+        helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
+        customTags: RuleTags.CannotBeSwitchedOff);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 

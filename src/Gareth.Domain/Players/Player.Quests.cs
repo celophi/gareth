@@ -15,28 +15,39 @@ public sealed partial class Player
     public QuestChapterRecord QuestChapterAt(long masterQuestChapterId) => _questLog.ChapterAt(masterQuestChapterId);
 
     public QuestBattle StartQuest(
-        long masterQuestChapterId,
-        IReadOnlyList<QuestEnemy> enemies,
+        QuestStart start,
         IMasterDataProvider masterDataProvider,
         IRandomProvider randomProvider,
-        bool isRetry,
         bool chargesStamina,
         DateTimeOffset now)
     {
-        var chapter = masterDataProvider.GetQuestChapter(masterQuestChapterId);
-        if (!isRetry)
+        var chapter = masterDataProvider.GetQuestChapter(start.MasterQuestChapterId);
+        if (!start.IsRetry)
         {
             EnsureEventOpen(chapter.MasterQuestEpisodeId, masterDataProvider, now);
             _ticketBook.EnsureLeft(masterDataProvider.FindPlayLimit(chapter.MasterQuestEpisodeId), now, Region);
         }
 
-        if (chargesStamina && !isRetry)
+        if (chargesStamina && !start.IsRetry)
         {
             ChargeStamina(chapter, masterDataProvider, now);
         }
 
-        return _questLog.BeginBattle(masterQuestChapterId, enemies, DropTrialsRatioOf(chapter, masterDataProvider, now), masterDataProvider, randomProvider);
+        UseHelpers(start.Helpers.Select(helper => helper.Friend), now);
+
+        return _questLog.BeginBattle(
+            start,
+            _partyBook.SelectedPartyId,
+            IsResumable(chapter, masterDataProvider),
+            DropTrialsRatioOf(chapter, masterDataProvider, now),
+            masterDataProvider,
+            randomProvider);
     }
+
+    private static bool IsResumable(QuestChapterMasterInfo chapter, IMasterDataProvider masterDataProvider) =>
+        RankingEventOf(chapter.MasterQuestEpisodeId, masterDataProvider) is null;
+
+    public QuestBattle? ResumableBattle => _questLog.Battle is { CanResume: true } battle ? battle : null;
 
     private int DropTrialsRatioOf(QuestChapterMasterInfo chapter, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
         masterDataProvider.QuestCampaignsOf(chapter.MasterQuestChapterId, chapter.MasterQuestEpisodeId)
@@ -59,29 +70,12 @@ public sealed partial class Player
     public QuestFinishOutcome FinishQuest(
         QuestPlay play, IMasterDataProvider masterDataProvider, IEquipmentLotteryService equipmentLotteryService, DateTimeOffset now)
     {
-        var continues = _questLog.ContinuesUsedIn(play.MasterQuestChapterId);
-        var recordBefore = QuestChapterAt(play.MasterQuestChapterId);
-        var (drops, shownDropIds) = _questLog.SettleDrops(play, masterDataProvider);
-        _questLog.RecordPlay(play.MasterQuestChapterId, play.IsCleared, play.ClearTime);
-        var newTreasureChests = _questLog.OpenTreasureChests(play, masterDataProvider);
         var masterInfo = masterDataProvider.GetQuestChapter(play.MasterQuestChapterId);
-        var newMissions = _questLog.AchieveMissions(play, continues, masterInfo, masterDataProvider);
-        var record = QuestChapterAt(play.MasterQuestChapterId);
-        var isFirstCleared = play.IsCleared && record.ClearCount == 1;
+        var settled = _questLog.Settle(play, masterInfo, masterDataProvider);
         var abyss = masterDataProvider.AbyssOfEpisode(masterInfo.MasterQuestEpisodeId);
         var rewards = QuestRewards.Of(
-            masterInfo,
-            play.IsCleared,
-            isFirstCleared,
-            abyss is not null,
-            [
-                .. newTreasureChests.Select(chest => chest.MasterRewardGroupId),
-                .. drops.Select(drop => drop.MasterRewardGroupId),
-                .. newMissions.Select(mission => mission.MasterRewardGroupId),
-            ],
-            masterDataProvider,
-            now,
-            Region);
+            masterInfo, play.IsCleared, settled.IsFirstCleared, abyss is not null, settled.FoundRewardGroupIds, masterDataProvider, now, Region);
+
         var abyssRecord = abyss is null ? null : _abyssLog.Finish(abyss, masterInfo, play, PartyCharacters(), now, Region);
         var rankingEvent = RankingEventOf(masterInfo.MasterQuestEpisodeId, masterDataProvider);
         var members = MembersFor(rankingEvent);
@@ -89,60 +83,50 @@ public sealed partial class Player
         var tickets = play.IsCleared
             ? _ticketBook.Consume(masterDataProvider.FindPlayLimit(masterInfo.MasterQuestEpisodeId), now, Region)
             : TicketsFor(masterInfo.MasterQuestEpisodeId, masterDataProvider);
-        var lucre = play.IsCleared ? masterInfo.RewardGold : 0;
-        var unitExp = play.IsCleared && !play.IsIgnoreExp ? masterInfo.RewardUnitExp : 0;
-        var grownCharacters = GrowParty(members, unitExp, masterDataProvider);
-        var bonds = GrowBonds(members, play.IsCleared, masterDataProvider);
-        var userExp = play.IsCleared ? masterInfo.RewardUserExp : 0;
-        GainRankExp(userExp, masterDataProvider, now);
-        var usedItems = _wallet.UseItems(play.UsedItems);
-        var tutorialItems = ReceiveTutorialGifts();
+
+        var growth = GrowFrom(play, masterInfo, members, masterDataProvider, now);
+
         var timeRank = masterDataProvider.FindQuestTimeRank(masterInfo.MasterQuestTimeRankId);
         var clearTimeRank = play.IsCleared ? timeRank?.RankOf(play.ClearTime) ?? 0 : 0;
-        var bestTimeRankBefore = recordBefore.ClearCount > 0 ? timeRank?.RankOf(recordBefore.ClearTime) ?? 0 : 0;
+        var bestTimeRankBefore = settled.Before.ClearCount > 0 ? timeRank?.RankOf(settled.Before.ClearTime) ?? 0 : 0;
         var eventPoints = play.IsCleared
             ? EventPointBonus.Of(
                 masterInfo,
                 timeRank?.BonusRateOf(clearTimeRank) ?? 0,
                 CharacterBonusRateOf(members, masterInfo.MasterQuestEpisodeId, masterDataProvider),
-                [.. rewards.Clear, .. isFirstCleared ? masterDataProvider.QuestRewardsOf(masterInfo.FirstClearMasterRewardGroupId) : []],
-                drops.SelectMany(drop => masterDataProvider.QuestRewardsOf(drop.MasterRewardGroupId)))
+                [.. rewards.Clear, .. settled.IsFirstCleared ? masterDataProvider.QuestRewardsOf(masterInfo.FirstClearMasterRewardGroupId) : []],
+                settled.Drops.SelectMany(drop => masterDataProvider.QuestRewardsOf(drop.MasterRewardGroupId)))
             : EventPointBonus.None;
-        var granted = Grant([.. rewards.All, .. eventPoints.Paid], lucre, equipmentLotteryService, masterDataProvider, now);
-        var (episodeMemoryGems, heldEpisodeMemoryGems) = isFirstCleared && masterInfo.MasterMemoryGemId > 0
-            ? KeepMemoryGems([new Balance(masterInfo.MasterMemoryGemId, 1)], masterDataProvider, now)
-            : ([], []);
+        var lucre = play.IsCleared ? masterInfo.RewardGold : 0;
+        var (granted, masterMemoryGemId) = PayFor(
+            play, masterInfo, settled.IsFirstCleared, [.. rewards.All, .. eventPoints.Paid], lucre, equipmentLotteryService, masterDataProvider, now);
+
         RecordMissions([.. BattleCounts(play), .. play.IsCleared ? QuestClearCounts(play, masterInfo, members, masterDataProvider) : []]);
 
         return new QuestFinishOutcome(
             UserId,
             StatusAt(now, masterDataProvider),
-            record.ToView(masterInfo),
-            isFirstCleared,
-            userExp,
-            unitExp,
+            settled.After.ToView(masterInfo),
+            settled.IsFirstCleared,
+            growth.UserExp,
+            growth.UnitExp,
             lucre,
             rewards.Clear,
-            granted with
-            {
-                Items = [.. granted.Items.Concat(tutorialItems).UnionBy(usedItems, item => item.MasterId)],
-                MemoryGems = [.. granted.MemoryGems, .. episodeMemoryGems],
-                Gifts = [.. granted.Gifts, .. heldEpisodeMemoryGems],
-            },
-            shownDropIds,
-            [.. grownCharacters.Select(ViewOf)],
-            [.. newMissions.Select(mission => mission.MasterQuestMissionId)])
+            granted,
+            settled.ShownDropIds,
+            [.. growth.Characters.Select(ViewOf)],
+            [.. settled.NewMissions.Select(mission => mission.MasterQuestMissionId)])
         {
-            MasterMemoryGemId = episodeMemoryGems.Count + heldEpisodeMemoryGems.Count > 0 ? masterInfo.MasterMemoryGemId : 0,
+            MasterMemoryGemId = masterMemoryGemId,
             TowerClearRewardIds = [.. rewards.TowerFloors.Select(floor => floor.Id)],
             Abyss = abyssRecord,
             AbyssClearRewardIds = [.. rewards.AbyssFloors.Select(floor => floor.Id)],
             PartyMembers = [.. MembersFor(rankingEvent).Select(member => member with
             {
                 IsLinkLevelUp = !member.IsSupport
-                    && bonds.LeveledUpIdentityIds.Contains(IdentityOf(member.MasterCharacterId, masterDataProvider)),
+                    && growth.Bonds.LeveledUpIdentityIds.Contains(IdentityOf(member.MasterCharacterId, masterDataProvider)),
             })],
-            Bonds = bonds,
+            Bonds = growth.Bonds,
             ClearTimeRank = clearTimeRank,
             IsClearTimeRankUp = clearTimeRank > bestTimeRankBefore,
             EventPoints = eventPoints,
@@ -151,6 +135,45 @@ public sealed partial class Player
             RankingEntrant = ranking is null ? null : RankingEntrantOf(ranking.MasterEventId),
             OwnedWeapons = OwnedWeaponsOf(masterDataProvider),
         };
+    }
+
+    private QuestGrowth GrowFrom(
+        QuestPlay play, QuestChapterMasterInfo masterInfo, IReadOnlyList<QuestPartyMember> members, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        var unitExp = play.IsCleared && !play.IsIgnoreExp ? masterInfo.RewardUnitExp : 0;
+        var characters = GrowParty(members, unitExp, masterDataProvider);
+        var bonds = GrowBonds(members, play.IsCleared, masterDataProvider);
+        var userExp = play.IsCleared ? masterInfo.RewardUserExp : 0;
+        GainRankExp(userExp, masterDataProvider, now);
+
+        return new QuestGrowth(userExp, unitExp, characters, bonds);
+    }
+
+    private (GrantedRewards Granted, long MasterMemoryGemId) PayFor(
+        QuestPlay play,
+        QuestChapterMasterInfo masterInfo,
+        bool isFirstCleared,
+        IReadOnlyList<QuestRewardMasterInfo> rewards,
+        int lucre,
+        IEquipmentLotteryService equipmentLotteryService,
+        IMasterDataProvider masterDataProvider,
+        DateTimeOffset now)
+    {
+        var usedItems = _wallet.UseItems(play.UsedItems);
+        var tutorialItems = ReceiveTutorialGifts();
+        var granted = Grant(rewards, lucre, equipmentLotteryService, masterDataProvider, now);
+        var (episodeMemoryGems, heldEpisodeMemoryGems) = isFirstCleared && masterInfo.MasterMemoryGemId > 0
+            ? KeepMemoryGems([new Balance(masterInfo.MasterMemoryGemId, 1)], masterDataProvider, now)
+            : ([], []);
+
+        return (
+            granted with
+            {
+                Items = [.. granted.Items.Concat(tutorialItems).UnionBy(usedItems, item => item.MasterId)],
+                MemoryGems = [.. granted.MemoryGems, .. episodeMemoryGems],
+                Gifts = [.. granted.Gifts, .. heldEpisodeMemoryGems],
+            },
+            episodeMemoryGems.Count + heldEpisodeMemoryGems.Count > 0 ? masterInfo.MasterMemoryGemId : 0);
     }
 
     private int CharacterBonusRateOf(IReadOnlyList<QuestPartyMember> members, long masterQuestEpisodeId, IMasterDataProvider masterDataProvider)

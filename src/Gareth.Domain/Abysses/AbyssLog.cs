@@ -74,7 +74,7 @@ public sealed class AbyssLog(IEnumerable<AbyssRecord> records)
             {
                 IsChallenging = false,
                 IsSectionStarted = true,
-                BossDamage = record.BossDamage + play.BossDamage,
+                BossDamage = play.BossDamage > 0 ? play.BossDamage : record.BossDamage,
                 QuestStage = play.QuestStage > 0 ? play.QuestStage : record.QuestStage,
             });
         }

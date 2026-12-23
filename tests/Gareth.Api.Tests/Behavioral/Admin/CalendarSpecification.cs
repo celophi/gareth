@@ -24,12 +24,12 @@ public sealed class CalendarSpecification : IDisposable
         FutureEpisodeId, "release.event_ranking_202701_1", new DateTimeOffset(2027, 1, 20, 6, 0, 0, TimeSpan.Zero), null);
 
     private readonly BehavioralTestContext<Program> _context = new(WebApplicationFactoryFixture.CommandLineArguments());
-    private readonly Mock<IGameDatabaseProvider> _database;
+    private readonly Mock<IGameDatabaseProvider> _databaseMock;
     private readonly HttpClient _httpClient;
 
     public CalendarSpecification()
     {
-        _database = _context.MockSignedRequests().Database;
+        _databaseMock = _context.MockSignedRequests().Database;
         _context.Mock<IMasterDataProvider>().Setup(a => a.EventSchedule()).Returns([StoryEvent, ShortEvent, FutureEvent]);
         _httpClient = _context.CreateClient();
     }
@@ -61,7 +61,7 @@ public sealed class CalendarSpecification : IDisposable
         var status = await response.ReadContentAsAsync<GameCalendarStatus>();
         status.WeeksBack.Should().Be(235);
         status.GameDate.Should().Be(new DateOnly(2022, 6, 12));
-        _database.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 235 && saved.EarlierShiftWeeks.SequenceEqual(new[] { 0 }))), Times.Once());
+        _databaseMock.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 235 && saved.EarlierShiftWeeks.SequenceEqual(new[] { 0 }))), Times.Once());
     }
 
     [Fact(DisplayName = "Admin calendar should go back to today's date")]
@@ -75,7 +75,7 @@ public sealed class CalendarSpecification : IDisposable
 
         Then("I expect no weeks back, kept with 2022 as the date before");
         (await response.ReadContentAsAsync<GameCalendarStatus>()).WeeksBack.Should().Be(0);
-        _database.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 0 && saved.EarlierShiftWeeks.SequenceEqual(new[] { 235 }))), Times.Once());
+        _databaseMock.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 0 && saved.EarlierShiftWeeks.SequenceEqual(new[] { 235 }))), Times.Once());
     }
 
     [Theory(DisplayName = "Admin calendar should refuse a game date ")]
@@ -91,7 +91,7 @@ public sealed class CalendarSpecification : IDisposable
         Then("I expect it refused, and nothing kept");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "GameDateOutOfRange", "The game date must be a date in the last hundred years, and not in the future.", expectedDetail);
-        _database.Verify(a => a.SaveCalendarAsync(It.IsAny<CalendarDataModel>()), Times.Never());
+        _databaseMock.Verify(a => a.SaveCalendarAsync(It.IsAny<CalendarDataModel>()), Times.Never());
     }
 
     [Fact(DisplayName = "Admin calendar should open an event by showing the game a date in its first week")]
@@ -117,7 +117,7 @@ public sealed class CalendarSpecification : IDisposable
 
         Then("I expect it refused, and nothing kept");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(expectedType, expectedTitle, expectedDetail);
-        _database.Verify(a => a.SaveCalendarAsync(It.IsAny<CalendarDataModel>()), Times.Never());
+        _databaseMock.Verify(a => a.SaveCalendarAsync(It.IsAny<CalendarDataModel>()), Times.Never());
     }
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body = null)

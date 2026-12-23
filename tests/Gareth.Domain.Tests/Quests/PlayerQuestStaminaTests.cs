@@ -1,5 +1,6 @@
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Tests.Quests;
@@ -35,7 +36,7 @@ public class PlayerQuestStaminaTests
         var masterDataProvider = _masterDataProviderMock.Object;
 
         When("I start the quest");
-        _player.StartQuest(ChapterId, [], masterDataProvider, _randomProviderMock.Object, isRetry, chargesStamina, Defaults.UtcNow);
+        _player.StartQuest(new QuestStart(ChapterId, [], isRetry), masterDataProvider, _randomProviderMock.Object, chargesStamina, Defaults.UtcNow);
 
         Then("I expect the stamina left");
         _player.StatusAt(Defaults.UtcNow, masterDataProvider).Stamina.Quantity.Should().Be(staminaLeft);

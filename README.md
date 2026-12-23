@@ -76,7 +76,8 @@ These have been played on a phone: the story from the opening to the end of chap
   (`GARETH_CHARGE_STAMINA`, see [configuration](docs/configuration.md));
 - Twillwool Tower, with the Spell Shards paid every 10 floors;
 - the Gingham Riftspire (the abyss): two tries a day and more bought with spirit crystals, two uses of each ally a run,
-  retreating, going on from the stage where a lost try ended, and the checkpoint every 10 floors with its Miasma Skein.;
+  retreating, going on from the stage where a lost try ended with the boss's damage kept, and the checkpoint every 10
+  floors with its Miasma Skein;
 - ranked events, played again by setting the game's date back on the dashboard, without a restart (see
   [old events](docs/tools.md#old-events)): the
   ranked party of three, scores (a battle that runs out of time still scores), the rankings with the players just
@@ -84,8 +85,7 @@ These have been played on a phone: the story from the opening to the end of chap
 - quests that can only be played a few times a day or a week;
 - events, played by setting the game's date back on the dashboard: story events, treasure rushes, boss rushes, gift
   quests, challenges and the gear dungeons. Event points are paid, with the bonus for the clear rank and for the
-  event's bonus allies, and can be spent at the event's EP Trader. The co-op events' screens open, but their quests
-  need co-op play (below);
+  event's bonus allies, and can be spent at the event's EP Trader. The co-op events' quests can be played solo;
 - link levels (*Character Bonds*): each ally's bond grows as it fights, and its rewards can be collected one by one or
   all at once;
 - weapon experience: each kind of weapon gains experience in battle, levels up, and shows on the *Profile* screen;
@@ -95,7 +95,9 @@ These have been played on a phone: the story from the opening to the end of chap
 - friends: searching by player ID, the suggested and similarly ranked lists, sending, accepting, rejecting and
   cancelling requests, unfriending, friends' profiles, the badge on the home screen, the friend limit of the player's
   rank, the missions that count friends, and friends as helpers in the quests that allow them (training, events and
-  high level quests), each friend once a game day.
+  high level quests), each friend once a game day;
+- picking a battle back up after the game closes mid-fight: on the next start the game asks to resume it, and
+  declining ends it.
 
 Items, lucre, gems and trade points are kept, and items can be sold. The day changes at 4 am in the player's region,
 as in the game, once the game is patched by this version of Gareth.
@@ -114,8 +116,6 @@ Little beyond that has been tested.
 - **Co-op play.** No co-op rooms can be found or joined. These menus open and say so, without sending the player back
   to the title screen.
 - **Friend helper power.** A helper's power always shows 0.
-- **Boss damage in the abyss.** In testing, the game reported no damage after a lost boss stage, so a boss may start
-  again at full health on the next try.
 - **Buying gems.** Gems can't be bought; players get them from login bonuses and quests.
 - **Security.** The server checks that each request comes from the phone its player signed up on, but the phone works
   out its own quest results, and the server can only check some of them, so players can cheat. Nobody has reviewed

@@ -1,4 +1,3 @@
-using System.Net;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.Signing;
@@ -250,8 +249,9 @@ public class ClientIdSpecification : IClassFixture<WebApplicationFactoryFixture>
             GameHttpRequest.Signed("/api/user/client/id", """{"x_uid":"1000000000000001"}"""u8.ToArray(), Defaults.XUid),
             TestContext.Current.CancellationToken);
 
-        Then("I expect the response to be bad request");
-        response.ShouldHaveStatusCode(HttpStatusCode.BadRequest);
+        Then("I expect a bad request whose problem says the body could not be read");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "https://tools.ietf.org/html/rfc9110#section-15.5.1", "The request body could not be read.");
     }
 
     #region Helpers

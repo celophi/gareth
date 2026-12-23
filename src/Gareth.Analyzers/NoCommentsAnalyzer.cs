@@ -23,7 +23,8 @@ public sealed class NoCommentsAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: "C# and Razor files must not contain comments of any kind: line, block or XML documentation " +
             "comments in C#, and Razor or HTML comments in Razor files. Generated code is exempt.",
-        helpLinkUri: RuleHelp.LinkFor(DiagnosticId));
+        helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
+        customTags: RuleTags.CannotBeSwitchedOff);
 
     private static readonly string[] RazorFileSuffixes = [".razor", ".cshtml"];
 

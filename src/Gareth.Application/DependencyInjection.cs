@@ -15,6 +15,7 @@ using Gareth.Application.Missions;
 using Gareth.Application.Operations;
 using Gareth.Application.Parties;
 using Gareth.Application.Players;
+using Gareth.Application.Quests;
 using Gareth.Application.Rankings;
 using Gareth.Domain;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,7 @@ public static class DependencyInjection
             .AddTransient<ICalendarService, CalendarService>()
             .AddTransient<IPlayerChanges, PlayerChanges>()
             .AddTransient<IPlayerService, PlayerService>()
+            .AddTransient<IQuestService, QuestService>()
             .AddTransient<IEquipmentService, EquipmentService>()
             .AddTransient<IMemoryGemService, MemoryGemService>()
             .AddTransient<IItemService, ItemService>()

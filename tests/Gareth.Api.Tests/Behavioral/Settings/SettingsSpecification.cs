@@ -31,6 +31,7 @@ public sealed class SettingsSpecification
     [InlineData("a trusted proxy network is not a network", "Proxy:TrustedNetworks", "172.16.0.0/12, the-proxy")]
     [InlineData("the request limit is below 0", "Limits:RequestsPerMinute", "-1")]
     [InlineData("the new account limit is below 0", "Limits:NewAccountsPerHour", "-1")]
+    [InlineData("the asset limit is below 0", "Limits:AssetMegabytesPerDay", "-1")]
     public void Test1(string _, string setting, string value)
     {
         Given("the setting has a value it can't use");
@@ -116,6 +117,7 @@ public sealed class SettingsSpecification
         {
             NewAccountsPerHour = 10,
             RequestsPerMinute = 600,
+            AssetMegabytesPerDay = 20000,
         });
         services.GetRequiredService<IOptions<ProxyOptions>>().Value.Networks().Should().BeEmpty();
         services.GetRequiredService<IOptions<AdminOptions>>().Value.Port.Should().BeNull();

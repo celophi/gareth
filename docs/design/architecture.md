@@ -33,7 +33,8 @@ There are four containers, all in `compose.yaml`:
 - **server** is the game server. It answers the game on port 8900, hands out the game's asset files, and has a
   separate admin API on port 8901 that only listens on localhost.
 - **dashboard** is a small website for whoever runs the server. It shows what's going on and lets you change things
-  like the game date. It only talks to the server through the admin API, with the admin key.
+  like the game date. It only talks to the server through the admin API, with the admin key. It only opens on
+  localhost, and if you set a dashboard password it asks for that too.
 - **mongodb** holds the players and everything else that changes.
 - **proxy** is Caddy, and it only runs when you host on a domain with HTTPS. It gets the certificate and passes
   requests on to the server. At home on your own network you can skip it and use plain HTTP.

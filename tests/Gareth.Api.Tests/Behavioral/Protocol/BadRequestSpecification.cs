@@ -45,8 +45,8 @@ public sealed class BadRequestSpecification : IDisposable
         var response = await _httpClient.SendAsync(request, TestContext.Current.CancellationToken);
 
         Then("I expect a bad request whose problem says the body could not be read");
-        response.ShouldHaveStatusCode(System.Net.HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Contain("The request body could not be read.");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "https://tools.ietf.org/html/rfc9110#section-15.5.1", "The request body could not be read.");
     }
 
     [Theory(DisplayName = "A server should refuse a request with a missing entry in a list that needs every entry: ")]
@@ -67,8 +67,8 @@ public sealed class BadRequestSpecification : IDisposable
         var response = await _httpClient.PostGameAsync(path, payload, Defaults.PlayerId);
 
         Then("I expect a bad request whose problem says the body could not be read");
-        response.ShouldHaveStatusCode(System.Net.HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Contain("The request body could not be read.");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "https://tools.ietf.org/html/rfc9110#section-15.5.1", "The request body could not be read.");
     }
 
     [Theory(DisplayName = "A server should refuse a request body the game protocol cannot read: ")]
@@ -85,8 +85,9 @@ public sealed class BadRequestSpecification : IDisposable
         When("I send it");
         var response = await _httpClient.SendAsync(request, TestContext.Current.CancellationToken);
 
-        Then("I expect bad request and no player lookup");
-        response.ShouldHaveStatusCode(System.Net.HttpStatusCode.BadRequest);
+        Then("I expect a bad request whose problem says the body could not be read, and no player lookup");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "https://tools.ietf.org/html/rfc9110#section-15.5.1", "The request body could not be read.");
         _gameDatabaseProviderMock.Verify(a => a.GetPlayerByNumberAsync(It.IsAny<long>()), Times.Never());
     }
 }

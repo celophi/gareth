@@ -53,13 +53,13 @@ public sealed class MasterDataProviderTests : IDisposable
     {
         Given("a character table with one character");
         WriteTable("MasterCharacter", """[{"MasterCharacterId":600210305001,"Rarity":4,"MasterWeaponId":3201000021}]""");
+
+        When("I create the provider");
         var provider = CreateProvider();
 
-        When("I get the known and an unknown character");
+        Then("I expect the stored character for the known one and the default for an unknown one");
         var known = provider.GetCharacter(600210305001);
         var unknown = provider.GetCharacter(600299999001);
-
-        Then("I expect the stored character and the default");
         known.Should().Be(new CharacterMasterInfo(600210305001, 4, 3201000021));
         unknown.Should().Be(new CharacterMasterInfo(600299999001, 3, 0));
     }
@@ -69,13 +69,13 @@ public sealed class MasterDataProviderTests : IDisposable
     {
         Given("a lottery table with one lottery");
         WriteTable("MasterLottery", """[{"MasterLotteryId":6002000101,"MasterLotteryShopId":6001000001,"MasterLotteryRateGroupId":2,"ReplaceRateGroupStep":"","ReplaceRateGroupStepId":"","RewardCount":1,"GemCost":300,"TicketCost":1,"LimitDrawCount":1,"ConsumeItemId":1080002,"Point":1}]""");
+
+        When("I create the provider");
         var provider = CreateProvider();
 
-        When("I find the known and an unknown lottery");
+        Then("I expect the stored lottery for the known one and null for an unknown one");
         var known = provider.FindLottery(6002000101);
         var unknown = provider.FindLottery(123);
-
-        Then("I expect the stored lottery and null");
         known.Should().Be(new LotteryMasterInfo(6002000101, 6001000001, 2, 1, 300, 1, 1, 1080002, 1, 0, 0));
         unknown.Should().BeNull();
     }
@@ -98,13 +98,13 @@ public sealed class MasterDataProviderTests : IDisposable
               {"MasterLotteryRewardId":3,"MasterLotteryRewardGroupId":7,"LotteryRewardType":3,"LotteryRewardId":600210202001}
             ]
             """);
+
+        When("I create the provider");
         var provider = CreateProvider();
 
-        When("I get rate group two and reward group seven");
+        Then("I expect only the rows of rate group two and reward group seven when I get them");
         var rateGroups = provider.RateGroupsOf(2);
         var rewards = provider.RewardsOf(7);
-
-        Then("I expect only the rows of those groups");
         rateGroups.Should().Equal(new LotteryRateGroup(7, 9000), new LotteryRateGroup(9, 1000));
         rewards.Should().Equal(
             new LotteryRewardMasterInfo(1, 3, 600210201001),
@@ -121,13 +121,13 @@ public sealed class MasterDataProviderTests : IDisposable
               {"MasterRewardId":411400000101,"MasterRewardGroupId":420014000001,"RewardType":1,"RewardItemId":0,"Quantity":10}
             ]
             """);
+
+        When("I create the provider");
         var provider = CreateProvider();
 
-        When("I get a group and find a reward from the other group");
+        Then("I expect a group's row, and a reward from the other group found by its id");
         var group = provider.QuestRewardsOf(420013002000);
         var found = provider.FindReward(411400000101);
-
-        Then("I expect the group's row and the found reward");
         group.Should().Equal(new QuestRewardMasterInfo(411300200001, 420013002000, (RewardType)6, 520001002000, 1));
         found.Should().Be(new QuestRewardMasterInfo(411400000101, 420014000001, (RewardType)1, 0, 10));
     }
@@ -471,13 +471,13 @@ public sealed class MasterDataProviderTests : IDisposable
     {
         Given("a weapon table with one knife");
         WriteTable("MasterWeapon", """[{"MasterWeaponId":3201000021,"WeaponType":7}]""");
+
+        When("I create the provider");
         var provider = CreateProvider();
 
-        When("I get the type of the knife and of an unknown weapon");
+        Then("I expect the knife's type, and the lance for an unknown weapon");
         var knife = provider.WeaponTypeOf(3201000021);
         var unknown = provider.WeaponTypeOf(1);
-
-        Then("I expect the knife's type and the lance");
         knife.Should().Be(7);
         unknown.Should().Be(8);
     }
@@ -541,13 +541,13 @@ public sealed class MasterDataProviderTests : IDisposable
     {
         Given("a weapon table with Randi's custom sword");
         WriteTable("MasterWeapon", """[{"MasterWeaponId":3201000071,"WeaponType":10,"MasterIdentityId":600100010201,"CustomWeaponType":1}]""");
+
+        When("I create the provider");
         var provider = CreateProvider();
 
-        When("I find the sword and an unknown weapon");
+        Then("I expect the sword's columns, and null for an unknown weapon");
         var sword = provider.FindWeapon(3201000071);
         var unknown = provider.FindWeapon(1);
-
-        Then("I expect the sword's columns and null");
         sword.Should().Be(new WeaponMasterInfo(3201000071, 10, 600100010201, 1));
         sword!.IsCustom.Should().BeTrue();
         unknown.Should().BeNull();
@@ -682,10 +682,10 @@ public sealed class MasterDataProviderTests : IDisposable
 
         When("I read them");
         var provider = CreateProvider();
-        var chained = provider.FindMission(8001010002)!;
-        var daily = provider.FindMission(8001020003)!;
 
         Then("I expect the chain's trigger kept, the unused trigger dropped, and an unknown release never open");
+        var chained = provider.FindMission(8001010002)!;
+        var daily = provider.FindMission(8001020003)!;
         chained.Should().Be(new MissionMasterInfo(
             8001010002, 1, 1, 8001010001, 14, string.Empty, string.Empty, 420021000020, 1, new ReleaseWindow(new DateTime(2021, 11, 24, 6, 0, 0), null, false)));
         daily.UnlockingTriggerId.Should().Be(0);
@@ -756,11 +756,11 @@ public sealed class MasterDataProviderTests : IDisposable
             ]
             """);
 
-        When("I find it");
+        When("I create the provider");
         var provider = CreateProvider();
-        var piece = provider.FindFixedEquipment(3014001101)!;
 
         Then("I expect its piece, level and sub-options in table id order");
+        var piece = provider.FindFixedEquipment(3014001101)!;
         piece.Should().BeEquivalentTo(new FixedEquipmentMasterInfo(
             3014001101, 3001001101, 3, 12, 3004010101, [new(3006030102, 10620, 2), new(3006030611, 10230, 0)]));
         provider.FindFixedEquipment(1).Should().BeNull();
@@ -845,13 +845,13 @@ public sealed class MasterDataProviderTests : IDisposable
         WriteTable("MasterEvent", """[{"ReleaseLabel":"release.event","MasterEventId":320000001001,"MasterQuestEpisodeId":200000032001,"EventType":3,"IsFullParty":false,"ResultReleaseLabel":"release.result"},{"MasterEventId":330000001001,"MasterQuestEpisodeId":200000033001,"EventType":1,"IsFullParty":true}]""");
         WriteTable("MasterEventRankingReward", """[{"MasterEventRankingRewardId":340000100112,"MasterEventId":320000001001,"MaxRank":2,"MinRank":3,"MasterRewardGroupId":420054100002},{"MasterEventRankingRewardId":340000100111,"MasterEventId":320000001001,"MaxRank":1,"MinRank":1,"MasterRewardGroupId":420054100001}]""");
         WriteTable("MasterQuestEpisode", """[{"MasterQuestEpisodeId":200000031003,"DefaultPlayCount":3,"PlayCountResetType":1},{"MasterQuestEpisodeId":200000031004,"DefaultPlayCount":0,"PlayCountResetType":0}]""");
+
+        When("I create the provider");
         var provider = CreateProvider();
 
-        When("I read the events, the rewards and the play limits");
+        Then("I expect both events, the ranked one with its windows, and an unknown event or episode missing");
         var ranked = provider.FindEvent(320000001001);
         var byEpisode = provider.EventOfEpisode(200000033001);
-
-        Then("I expect both events, the ranked one with its windows, and an unknown event or episode missing");
         provider.Events().Should().HaveCount(2);
         ranked.Should().Be(new EventMasterInfo(
             320000001001,

@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using Gareth.Domain.Providers;
@@ -146,8 +145,9 @@ public class InitializeSpecification : IClassFixture<WebApplicationFactoryFixtur
         When("I initialize a device with a body that is not json");
         var response = await _httpClient.PostAsync("/v1.0/auth/initialize", new StringContent("device_id=1", Encoding.UTF8, "text/plain"), TestContext.Current.CancellationToken);
 
-        Then("I expect the response to be bad request");
-        response.ShouldHaveStatusCode(HttpStatusCode.BadRequest);
+        Then("I expect a bad request whose problem says the body could not be read");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "https://tools.ietf.org/html/rfc9110#section-15.5.1", "The request body could not be read.");
     }
 
     #region Helpers

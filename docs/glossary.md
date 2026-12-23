@@ -50,6 +50,7 @@ They follow the game client's own names.
 | **Lottery book** | Lotteries | A player's record of each lottery: draws, the current step and points |
 | **Exchange ledger** | Exchanges | A player's record of each shop exchange, with the limits and when they reset |
 | **Login bonus calendar** | LoginBonuses | A player's record of each login bonus, with the rule for which day comes next, once per game day |
+| **Resume** | Quests | Pick a battle back up after the app closed mid-fight. The player's battle in progress keeps its party, boost items, enemies, revives used and helper, and sign-in sends them back so the game can ask "Resume quest?". Declining it ends the battle |
 | **Revive** | Quests | Spend spirit crystals to stand a fallen party up again, as many times as the quest allows. The game calls it a continue |
 | **Memory gem** | MemoryGems | A gem a character wears for stats and a passive skill. Each story episode gives one, and gems are levelled with gem exp items, limit broken with copies and sold |
 | **Memory gem case** | MemoryGems | A player's memory gems and the next gem number, with the rules for locking, equipping, levelling, limit breaking and selling them |

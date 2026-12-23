@@ -79,23 +79,38 @@ public class MissionGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         _player.MissionsSeenAt.Should().Be(Defaults.UtcNow.ToUnixTimeSeconds());
     }
 
-    [Fact(DisplayName = "Mission gets should count one login on the first call of each game day")]
+    [Fact(DisplayName = "Mission gets should count one login on the first call of a game day, and no more on later calls that day")]
     public async Task Test2()
     {
-        When("I get the missions twice on one game day, then again after the 4 am day change in the Americas");
+        Given("the missions got once today");
         await GetMissionsAsync();
+
+        When("I get the missions again later the same game day");
         _now = Defaults.UtcNow.AddHours(2);
         var sameDay = await GetMissionsAsync();
+
+        Then("I expect one login");
+        sameDay.Should().Contain((LoginSevenId, 1, (int)MissionStatus.Progress));
+    }
+
+    [Fact(DisplayName = "Mission gets should count another login on the first call of the next game day")]
+    public async Task Test3()
+    {
+        Given("the missions got twice on one game day");
+        await GetMissionsAsync();
+        _now = Defaults.UtcNow.AddHours(2);
+        await GetMissionsAsync();
+
+        When("I get the missions again after the 4 am day change in the Americas");
         _now = new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero);
         var nextDay = await GetMissionsAsync();
 
-        Then("I expect one login after the first day and two after the second");
-        sameDay.Should().Contain((LoginSevenId, 1, (int)MissionStatus.Progress));
+        Then("I expect two logins");
         nextDay.Should().Contain((LoginSevenId, 2, (int)MissionStatus.Progress));
     }
 
     [Fact(DisplayName = "Mission gets should reset the daily missions when a new game day starts")]
-    public async Task Test3()
+    public async Task Test4()
     {
         Given("a daily mission cleared yesterday and not received");
         _player = _player with
@@ -114,7 +129,7 @@ public class MissionGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
     }
 
     [Fact(DisplayName = "Mission gets should send received missions and the next step of their chain, carrying the count over")]
-    public async Task Test4()
+    public async Task Test5()
     {
         Given("the 7-day login mission received after 9 logins, seen today");
         _player = _player with
@@ -132,7 +147,7 @@ public class MissionGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
     }
 
     [Fact(DisplayName = "Mission gets should move to the next bingo sheet once the first has all eight lines")]
-    public async Task Test5()
+    public async Task Test6()
     {
         Given("the first sheet complete");
         _player = _player with { BingoSheets = [new BingoSheetDataModel { MasterBingoMissionSheetId = FirstSheetId, LineCount = 8 }] };

@@ -31,9 +31,9 @@ public class AndroidBinaryXmlTests
         When("I set it to true");
         var patch = ClientPatches.Cleartext;
         manifest.SetBooleanAttribute(patch.Element, AndroidNamespace, patch.Attribute, patch.ResourceId, patch.Value);
-        var after = AndroidBinaryXml.Parse(manifest.ToBytes()).Elements();
 
         Then("I expect it between extractNativeLibs and resizeableActivity, as a true boolean");
+        var after = AndroidBinaryXml.Parse(manifest.ToBytes()).Elements();
         after.Single(element => element.Name == "application").Attributes.Select(attribute => attribute.ToString()).Should().Equal(
             $"{AndroidNamespace}:label(0x01010001)=[03]Fixture",
             $"{AndroidNamespace}:allowBackup(0x01010280)=[12]0x00000000",

@@ -23,35 +23,63 @@ public class PlayerPartiesAndLotteriesTests
     [Fact(DisplayName = "Confirming the tutorial lottery twice should count it once")]
     public void Test2()
     {
-        Given("a newly enrolled player");
+        Given("a newly enrolled player who confirmed the tutorial lottery once");
         var player = Player.Enroll(AccountNumber.From(Defaults.AccountNumber), Defaults.RegisteredAt);
-
-        When("I confirm the tutorial lottery twice");
         player.ConfirmTutorialLottery(Player.TutorialLotteryId, Defaults.UtcNow);
+
+        When("I confirm the tutorial lottery again");
         var lottery = player.ConfirmTutorialLottery(Player.TutorialLotteryId, Defaults.UtcNow);
 
         Then("I expect a draw count of one");
         lottery.DrawCount.Should().Be(1);
     }
 
-    [Fact(DisplayName = "The daily draw count should count draws on the same day and reset on the next")]
+    [Fact(DisplayName = "The daily draw count should count draws on the same day")]
     public void Test3()
     {
         Given("a lottery drawn twice today");
-        var lottery = new LotteryRecord(6002000201, 0, Defaults.RegisteredAt, Defaults.RegisteredAt)
-            .DrawnAt(Defaults.UtcNow, GameRegion.Americas)
-            .DrawnAt(Defaults.UtcNow.AddHours(1), GameRegion.Americas);
+        var lottery = DrawnTwiceToday();
 
-        When("I read its daily count later today and tomorrow, and draw again tomorrow");
+        When("I read its daily count later today");
         var laterToday = lottery.DailyDrawCountAt(Defaults.UtcNow.AddHours(2), GameRegion.Americas);
+
+        Then("I expect two draws today");
+        laterToday.Should().Be(2);
+    }
+
+    [Fact(DisplayName = "The daily draw count should reset on the next day")]
+    public void Test4()
+    {
+        Given("a lottery drawn twice today");
+        var lottery = DrawnTwiceToday();
+
+        When("I read its daily count tomorrow, before drawing");
         var tomorrowBeforeDrawing = lottery.DailyDrawCountAt(Defaults.UtcNow.AddDays(1), GameRegion.Americas);
+
+        Then("I expect none tomorrow before drawing");
+        tomorrowBeforeDrawing.Should().Be(0);
+    }
+
+    [Fact(DisplayName = "The daily draw count should start again from one when drawn on the next day, keeping the total")]
+    public void Test5()
+    {
+        Given("a lottery drawn twice today");
+        var lottery = DrawnTwiceToday();
+
+        When("I draw again tomorrow");
         var tomorrow = lottery.DrawnAt(Defaults.UtcNow.AddDays(1), GameRegion.Americas);
 
-        Then("I expect two draws today, none tomorrow before drawing, and one tomorrow after, three in total");
-        laterToday.Should().Be(2);
-        tomorrowBeforeDrawing.Should().Be(0);
+        Then("I expect one draw tomorrow, three in total");
         tomorrow.DailyDrawCountAt(Defaults.UtcNow.AddDays(1), GameRegion.Americas).Should().Be(1);
         tomorrow.DrawCount.Should().Be(3);
     }
 
+    #region Helpers
+
+    private static LotteryRecord DrawnTwiceToday() =>
+        new LotteryRecord(6002000201, 0, Defaults.RegisteredAt, Defaults.RegisteredAt)
+            .DrawnAt(Defaults.UtcNow, GameRegion.Americas)
+            .DrawnAt(Defaults.UtcNow.AddHours(1), GameRegion.Americas);
+
+    #endregion
 }

@@ -1,8 +1,5 @@
-using Gareth.Domain.Abysses;
 using Gareth.Domain.Characters;
-using Gareth.Domain.Parties;
 using Gareth.Domain.Players;
-using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
 using Gareth.Domain.Staminas;
 
@@ -18,7 +15,7 @@ public interface IPlayerService
 
     Task<int> GemsOfAsync(AccountNumber number);
 
-    Task<Player> SignInAsync(UserId userId);
+    Task<PlayerSave> SignInAsync(UserId userId);
 
     Task<UserStatus> GetStatusAsync(UserId userId);
 
@@ -30,28 +27,7 @@ public interface IPlayerService
 
     Task<GrantedRewards> CompleteTutorialsAsync(UserId userId, IEnumerable<long> masterTutorialIds);
 
-    Task<(Player Player, QuestChapterView QuestChapter, QuestBattle Battle)> StartQuestAsync(
-        UserId userId, long masterQuestChapterId, IReadOnlyList<QuestEnemy> enemies, IReadOnlyList<AccountNumber> helpers, bool isRetry, bool chargesStamina);
-
-    Task<QuestContinueOutcome> ContinueQuestAsync(UserId userId);
-
-    Task CancelQuestAsync(UserId userId);
-
-    Task<QuestFinishOutcome> FinishQuestAsync(UserId userId, QuestPlay play);
-
     Task<TutorialCharacterChoice> GrantTutorialCharacterAsync(UserId userId, long masterCharacterId);
 
-    IReadOnlyList<PlayerWeapon> WeaponsOf(Player player);
-
     IReadOnlyList<WeaponLevel> WeaponLevelsOf(Player player);
-
-    IReadOnlyList<LinkLevel> LinkLevelsOf(Player player);
-
-    IReadOnlyList<AbyssRecord> AbyssesOf(Player player);
-
-    IReadOnlyList<QuestChapterView> QuestChaptersOf(Player player);
-
-    IReadOnlyList<EpisodeTicket> TicketsOf(Player player, long masterQuestEpisodeId);
-
-    IReadOnlyList<RankingParty> RankingPartiesOf(Player player);
 }

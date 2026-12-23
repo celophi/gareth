@@ -522,6 +522,14 @@ QuestCancelResponseViewModel.code: Int32
 QuestContinueResponseViewModel.code: Int32
 QuestContinueResponseViewModel.gem: GemStructViewModel
 QuestContinueResponseViewModel.remainingContinueCount: Int32
+QuestEnemyStructViewModel.appearCount: Int32
+QuestEnemyStructViewModel.damage: Int32
+QuestEnemyStructViewModel.defeatCount: Int32
+QuestEnemyStructViewModel.enemyId: Int64
+QuestEnemyStructViewModel.isRandom: Boolean
+QuestEnemyStructViewModel.masterEnemyId: Int64
+QuestEnemyStructViewModel.masterQuestDropGroupId: Int64
+QuestEnemyStructViewModel.masterQuestDropIds: IReadOnlyList<Int64>
 QuestEpisodeRequestViewModel.masterQuestEpisodeId: Int64
 QuestFinishAbyssStructViewModel.abyss: AbyssStructViewModel
 QuestFinishAbyssStructViewModel.abyssCharacters: IReadOnlyList<AbyssCharacterStructViewModel>
@@ -587,6 +595,7 @@ QuestMultiGetsResponseViewModel.code: Int32
 QuestMultiGetsResponseViewModel.rooms: IReadOnlyList<Object>
 QuestMultiJoinResponseViewModel.code: Int32
 QuestMultiJoinResponseViewModel.room: Object
+QuestStartRequestViewModel.boostItemIds: IReadOnlyList<Int64>
 QuestStartRequestViewModel.enemies: IReadOnlyList<JsonElement>
 QuestStartRequestViewModel.friendSupporters: IReadOnlyList<JsonElement>
 QuestStartRequestViewModel.isRetry: Boolean?
@@ -597,6 +606,15 @@ QuestStartResponseViewModel.items: IReadOnlyList<Object>
 QuestStartResponseViewModel.questChapter: QuestChapterStructViewModel
 QuestStartResponseViewModel.tickets: IReadOnlyList<QuestEpisodeTicketStructViewModel>
 QuestStartResponseViewModel.userStatus: UserStatusStructViewModel
+QuestStatusStructViewModel.assetHash: String
+QuestStatusStructViewModel.boostItemIds: IReadOnlyList<Int64>
+QuestStatusStructViewModel.continueCount: Int32
+QuestStatusStructViewModel.enemies: IReadOnlyList<QuestEnemyStructViewModel>
+QuestStatusStructViewModel.friendSupporters: IReadOnlyList<QuestFriendSupporterStructViewModel>
+QuestStatusStructViewModel.masterQuestChapterId: Int64
+QuestStatusStructViewModel.masterQuestEpisodeId: Int64
+QuestStatusStructViewModel.partyId: Int32
+QuestStatusStructViewModel.questMultiRoomId: String
 QuestSupporterGetsRequestViewModel.attribute: Int32?
 QuestSupporterGetsResponseViewModel.code: Int32
 QuestSupporterGetsResponseViewModel.supporters: IReadOnlyList<QuestFriendSupporterStructViewModel>
@@ -701,7 +719,7 @@ UserGetsResponseViewModel.parties: IReadOnlyList<PartyStructViewModel>
 UserGetsResponseViewModel.points: IReadOnlyList<PointStructViewModel>
 UserGetsResponseViewModel.questChapters: IReadOnlyList<QuestChapterStructViewModel>
 UserGetsResponseViewModel.questEpisodeTickets: IReadOnlyList<QuestEpisodeTicketStructViewModel>
-UserGetsResponseViewModel.questStatuses: IReadOnlyList<Object>
+UserGetsResponseViewModel.questStatuses: IReadOnlyList<QuestStatusStructViewModel>
 UserGetsResponseViewModel.rankingParties: IReadOnlyList<RankingPartyStructViewModel>
 UserGetsResponseViewModel.stamps: IReadOnlyList<Object>
 UserGetsResponseViewModel.supportParties: IReadOnlyList<SupportPartyStructViewModel>

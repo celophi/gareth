@@ -77,7 +77,7 @@ public partial class RankingSpecification : IClassFixture<WebApplicationFactoryF
         json.GetProperty("eventReport").GetRawText().Should().Be($$"""{"masterEventId":{{EventId}},"reportUserIds":[],"lastReportedAt":0}""");
     }
 
-    [Theory(DisplayName = "Ranking list should send only the player's own entry when asked for it, and nothing when")]
+    [Theory(DisplayName = "Ranking list should send only the player's own entry when asked for it and ")]
     [InlineData("the player has a score", true, 1)]
     [InlineData("the player has no score", false, 0)]
     public async Task Test2(string _, bool hasScore, int count)

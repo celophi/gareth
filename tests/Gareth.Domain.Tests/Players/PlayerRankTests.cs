@@ -35,22 +35,24 @@ public class PlayerRankTests
             .Returns([0, 3, 6, 10]);
     }
 
-    [Theory(DisplayName = "Player should add a won quest's user exp to the rank and raise the level when")]
+    [Theory(DisplayName = "Player should add a won quest's user exp to the rank and raise the level when ")]
     [InlineData("one clear reaches level 2", 1, 3, 2)]
     [InlineData("two clears reach level 3", 2, 6, 3)]
     [InlineData("three clears stay short of level 4", 3, 9, 3)]
     public void Test1(string _, int clears, long expectedExp, int expectedLevel)
     {
-        When("I clear a quest worth 3 user exp that many times");
-        QuestFinishOutcome? outcome = null;
-        for (var clear = 0; clear < clears; clear++)
+        Given("a quest worth 3 user exp cleared one time fewer than that");
+        for (var clear = 1; clear < clears; clear++)
         {
-            outcome = FinishQuest(true);
+            FinishQuest(true);
         }
+
+        When("I clear it once more");
+        var outcome = FinishQuest(true);
 
         Then("I expect the rank's exp to be the running total and its level to follow it");
         _player.Rank.Should().Be(new UserRank(expectedExp, expectedLevel));
-        outcome!.UserExp.Should().Be(3);
+        outcome.UserExp.Should().Be(3);
         outcome.Status.Rank.Should().Be(new UserRank(expectedExp, expectedLevel));
     }
 

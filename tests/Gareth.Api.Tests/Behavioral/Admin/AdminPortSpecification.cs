@@ -11,12 +11,12 @@ public sealed class AdminPortSpecification : IDisposable
     private const int GamePort = 8900;
 
     private readonly BehavioralTestContext<Program> _context = new(WithAdminPort());
-    private readonly Mock<IGameDatabaseProvider> _database;
+    private readonly Mock<IGameDatabaseProvider> _databaseMock;
 
     public AdminPortSpecification()
     {
-        _database = _context.Mock<IGameDatabaseProvider>();
-        _database.Setup(a => a.CountAccountsAsync()).ReturnsAsync(3);
+        _databaseMock = _context.Mock<IGameDatabaseProvider>();
+        _databaseMock.Setup(a => a.CountAccountsAsync()).ReturnsAsync(3);
         _context.Mock<IResponseSigningProvider>().Setup(a => a.PublicKeyFingerprint).Returns("9f86d081884c7d65");
     }
 
@@ -40,7 +40,7 @@ public sealed class AdminPortSpecification : IDisposable
 
         Then("I expect not found, and the accounts not counted");
         response.Response.StatusCode.Should().Be((int)HttpStatusCode.NotFound);
-        _database.Verify(a => a.CountAccountsAsync(), Times.Never());
+        _databaseMock.Verify(a => a.CountAccountsAsync(), Times.Never());
     }
 
     [Fact(DisplayName = "Admin port should hide admin requests on the game port that name the admin port in their Host header")]
