@@ -11,9 +11,9 @@ down. The project is in the early stages of development and is experimental.
   <img src="docs/images/banner.png" alt="Gareth: open source Echoes of Mana server project" width="100%">
 </p>
 
-**Gareth is a work in progress, and exists as a proof of concept.** It shows that the client can be brought back: a new
-player can get through the tutorial and into the first story battles. Many of the game's features are not available yet,
-and some that are there are incomplete or broken. Expect rough edges, and don't expect the full game.
+**Gareth is a work in progress.** A new player can get from the opening into chapter 6 of the story, with summons,
+character growth, gear, missions, the tower, the abyss, old events, ranked events and friends along the way. Co-op rooms
+and buying spirit crystals don't work yet. Expect rough edges.
 
 The project includes:
 
@@ -39,106 +39,16 @@ the game's own code, in libraries such as `Gareth.Master.dll` and `Gareth.Sound.
 
 ## Project status
 
-### Limited Support
+[Status](docs/status.md) lists what's been played on a phone, and what doesn't work yet.
 
-These have been played on a phone: the story from the opening to the end of chapter 3, and parts of chapters 4 to 6
-(as far as 6-11, which opens the abyss):
+## Running a server
 
-- the opening and the tutorials;
-- the home screen;
-- summons paid with spirit crystals (gems) or tickets, at the prices the game shows (the first ×10 at half price, and
-  step-ups), including characters the player already has, which give another copy;
-- parties, co-op parties and the support party, and the *Recommended* button, which fills a party with the strongest
-  allies of the chosen element;
-- story scenes and story battles, with their results screens;
-- treasure chests and battle items;
-- equipment: pieces drop from quests, and players can wear, lock, upgrade, sell and reset them (a reset costs hammers,
-  which some quests drop, and lucre);
-- weapons: allies can change to another weapon they are allowed to use, swap one with another ally, and be locked;
-- mana boards, unlocked with crystals;
-- enemy drops, paid when the battle is won (tried in the *Item Dungeon* of the *Training* tab);
-- the beginner login bonus, whose first day gives a ticket for a harvest of 4★ characters, and the everyday login bonus;
-- character levels: allies start at level 1, gain experience in battle, and can be levelled with Experience Tomes and
-  strengthened with Stat Serums;
-- the Lucre Shop and the traders;
-- spirit crystals in place of missing mana board crystals;
-- the gift box, which gets the characters and memory gems that don't fit in a full box, and buying more ally slots;
-- player rank, which grows with each quest won, and quest missions (clear rank, allies fainting, no revives), which
-  pay their spirit crystals;
-- reviving a fallen party with spirit crystals, as many times as the quest allows;
-- memory gems: each story episode gives its gem, and players can equip, level up, limit break and sell them;
-- character growth: limit breaking with copies or material allies, evolving to the next star, awakening with Awaken
-  Orbs, and selling allies;
-- missions: the daily, regular and special lists, the beginner bingo cards with their lines, mission points and
-  mission levels, and the titles and equipment that missions give;
-- stamina: quests cost it (half during the game's campaigns), it comes back over time up to a cap that grows with the
-  player's rank, and it can be refilled with AP Fillers or spirit crystals. Operators can turn the cost off
-  (`GARETH_CHARGE_STAMINA`, see [configuration](docs/configuration.md));
-- Twillwool Tower, with the Spell Shards paid every 10 floors;
-- the Gingham Riftspire (the abyss): two tries a day and more bought with spirit crystals, two uses of each ally a run,
-  retreating, going on from the stage where a lost try ended with the boss's damage kept, and the checkpoint every 10
-  floors with its Miasma Skein;
-- ranked events, played again by setting the game's date back on the dashboard, without a restart (see
-  [old events](docs/tools.md#old-events)): the
-  ranked party of three, scores (a battle that runs out of time still scores), the rankings with the players just
-  above and below, reporting a player, and the rank rewards, which arrive in the gift box once the results are out;
-- quests that can only be played a few times a day or a week;
-- events, played by setting the game's date back on the dashboard: story events, treasure rushes, boss rushes, gift
-  quests, challenges and the gear dungeons. Event points are paid, with the bonus for the clear rank and for the
-  event's bonus allies, and can be spent at the event's EP Trader. The co-op events' quests can be played solo;
-- link levels (*Character Bonds*): each ally's bond grows as it fights, and its rewards can be collected one by one or
-  all at once;
-- weapon experience: each kind of weapon gains experience in battle, levels up, and shows on the *Profile* screen;
-- the campaign that doubles the drops of the daily *Stat Serum* quests, and the Knitwit Icons that some quests drop;
-- the account menu: *Data Transfer* moves a player to another phone with an ID and a password, and *Delete User Data*
-  starts a new game on the phone. The old player is kept on the server;
-- friends: searching by player ID, the suggested and similarly ranked lists, sending, accepting, rejecting and
-  cancelling requests, unfriending, friends' profiles, the badge on the home screen, the friend limit of the player's
-  rank, the missions that count friends, and friends as helpers in the quests that allow them (training, events and
-  high level quests), each friend once a game day;
-- picking a battle back up after the game closes mid-fight: on the next start the game asks to resume it, and
-  declining ends it;
-- power: each ally's power on the party, co-op, support and ranked party screens, and each helper's, worked out from
-  its level, limit breaks, awakening, Mana Board, Stat Serums, memory gem and gear.
-
-Items, lucre, gems and trade points are kept, and items can be sold. The day changes at 4 am in the player's region,
-as in the game, once the game is patched by this version of Gareth.
-
-Little beyond that has been tested.
-
-### Unsupported
-
-- **Exact power.** Power lands close to the original game's, but passive skills, titles and weapon
-  effects aren't counted yet.
-- **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. With the
-  game's date set back, three of them appeared and were paid; the others were not seen.
-- **One date for everyone.** The game's date applies to the whole server, so every player sees the same events.
-- **More tries.** No quest in the game's data sells more tries, so the button does nothing.
-- **Some missions.** Missions that count multiplayer, series effects, points earned, or evolving or limit breaking one
-  named ally never move.
-- **Co-op play.** No co-op rooms can be found or joined. These menus open and say so, without sending the player back
-  to the title screen.
-- **Buying gems.** Gems can't be bought; players get them from login bonuses and quests.
-- **Security.** The server checks that each request comes from the phone its player signed up on, but the phone works
-  out its own quest results, and the server can only check some of them, so players can cheat. Nobody has reviewed
-  Gareth's security. Only let people you trust reach your server.
-
-This list covers the known gaps. Features of the game that it doesn't mention may not work either.
-
-## Running a Server
-
-You need:
-
-- the game's APK, and the asset files from a phone that still has the game's last update;
-- a computer with Docker and about 20 GB of free space.
-
-Gareth is built for version 1.13.1 and its English data. The tools warn you if yours are different, and let you try
-anyway, but that is not supported.
-
-**[Back up the game](docs/getting-started.md#3-back-up-the-game) and store the copy somewhere safe before you go on.**
+You need the game's APK and the asset files from a phone that still has the game's last update, and a computer with
+Docker and about 20 GB free. **[Back up the game](docs/getting-started.md#3-back-up-the-game) first, and keep the copy
+somewhere safe.** The game can't be downloaded anymore.
 
 With the [.NET 10 SDK](https://dotnet.microsoft.com/download) and
-[adb](https://developer.android.com/tools/releases/platform-tools), it takes four commands:
+[adb](https://developer.android.com/tools/releases/platform-tools), it's four commands:
 
 ```bash
 git clone https://github.com/celophi/gareth.git
@@ -150,32 +60,26 @@ cd gareth
 ./gareth deploy
 ```
 
-- `backup` copies the game's files off the phone connected to your computer, and checks them.
-- `start` builds the server's data from your files and starts the server and the dashboard. `--address` is where phones
-  reach the server: your computer's address on your own network, or a domain name such as `https://mana.example.com`
-  for the internet.
-- `patch` makes a copy of the game that connects to that address.
-- `deploy` installs it on the phone connected to your computer.
-
-On Windows, type `.\gareth` in place of `./gareth`. If you would rather not build anything, each
-[release](https://github.com/celophi/gareth/releases) has the same commands as a program for Windows, macOS and Linux,
-and ready-made Docker images.
-
-The [getting started guide](docs/getting-started.md) covers every step, from copying the game off your phone to playing
-over the internet.
+Each [release](https://github.com/celophi/gareth/releases) also has these commands as a program for Windows, macOS and
+Linux, if you'd rather not build anything. The [getting started guide](docs/getting-started.md) walks through every
+step, including playing over the internet.
 
 ## Documentation
 
+For running a server:
+
 - [Getting started](docs/getting-started.md): from your own copy of the game to a phone playing on your server.
-- [Tools](docs/tools.md): what each command does, and its options.
-- [Configuration](docs/configuration.md): the server's and the dashboard's settings.
-- [Glossary](docs/glossary.md): the terms the code uses.
-- [Design](docs/design/README.md): how Gareth works on the inside, with diagrams.
+- [Tools](docs/tools.md): every command and its options.
+- [Configuration](docs/configuration.md): the settings, and what protects the server.
+- [Status](docs/status.md): what works and what doesn't.
+
+For changing the code: [CONTRIBUTING.md](CONTRIBUTING.md), and the [design docs](docs/design/README.md) on how Gareth
+works inside.
 
 ## Contributing
 
-Help is welcome, whether that is a bug report, a fix or a missing feature. [CONTRIBUTING.md](CONTRIBUTING.md) explains how
-to run Gareth from source, how the code is organised, and the rules it follows.
+Help is welcome, whether that's a bug report, a fix or a missing feature. [CONTRIBUTING.md](CONTRIBUTING.md) has how to
+run Gareth from source and what a pull request needs.
 
 ## Legal
 

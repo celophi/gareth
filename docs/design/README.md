@@ -8,6 +8,8 @@ The diagrams are written in [Mermaid](https://mermaid.js.org/), so GitHub draws 
 code like everything else.
 
 - [Architecture](architecture.md): the big pieces, what runs where, and how the code is split up.
+- [Where code goes](code.md): what goes in each project, and the patterns to follow.
+- [Testing](testing.md): the kinds of tests, where yours goes, and the coverage check.
 - [Requests](requests.md): what happens to every request the game sends, from the phone to the database and back.
 - [Signing in](sign-in.md): how a phone gets an account, how every request is checked, and moving or deleting a player.
 - [Data](data.md): what's stored in MongoDB, and how a player is put together.

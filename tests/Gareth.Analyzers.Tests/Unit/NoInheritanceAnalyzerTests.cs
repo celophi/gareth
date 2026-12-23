@@ -100,7 +100,7 @@ public sealed class NoInheritanceAnalyzerTests
 
         Then("I expect it to link to the rule's documentation");
         diagnostic.Descriptor.HelpLinkUri.Should().Be(
-            "https://github.com/celophi/gareth/blob/master/CONTRIBUTING.md#bsp0008");
+            "https://github.com/celophi/gareth/blob/master/docs/coding-rules.md#bsp0008");
     }
 
     [Theory(DisplayName = "No inheritance analyzer should not report a type when the type ")]

@@ -54,7 +54,7 @@ public sealed class OpenTheoryNameAnalyzerTests
         diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
         diagnostic.Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
             .ToString(diagnostic.Location.SourceSpan).Should().Be("DisplayName = \"Library should lend a book\"");
-        diagnostic.Descriptor.HelpLinkUri.Should().Be("https://github.com/celophi/gareth/blob/master/CONTRIBUTING.md#bsp0015");
+        diagnostic.Descriptor.HelpLinkUri.Should().Be("https://github.com/celophi/gareth/blob/master/docs/coding-rules.md#bsp0015");
         diagnostic.Descriptor.CustomTags.Should().Contain(WellKnownDiagnosticTags.NotConfigurable);
     }
 

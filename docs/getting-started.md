@@ -1,7 +1,7 @@
 # Getting started
 
 This guide takes you from your own copy of the game to a phone playing on your own server, at home or over the
-internet. Please follow this guide carefully especially the message blow.
+internet. Read the warning below before anything else.
 
 > [!CAUTION]
 > ## Create a Backup of the Game
@@ -96,7 +96,7 @@ The game is backed up. Copy both files to another drive or computer as well: the
 ```
 
 If it says anything else, **don't uninstall the game**. A copy that fails halfway is deleted, so you can run `backup`
-again. It never writes over an earlier backup: to make another one, name a new folder with `--output`.
+again. If `backup` doesn't work on your phone, [copy the game by hand](#copying-the-game-by-hand). It never writes over an earlier backup: to make another one, name a new folder with `--output`.
 
 ### Keep it safe
 
@@ -119,66 +119,6 @@ a rooted phone can copy it. Gareth doesn't need it, but uninstalling the game de
 - **If the phone is already rooted**, you can copy that folder yourself with a root file manager or a root shell.
   `backup` doesn't do it for you. Never share the copy: it holds the account's private key.
 - **If it matters to you and the phone is not rooted**, leave the game on that phone and play on another one.
-
-### Copy it by hand instead
-
-You only need this if `backup` doesn't work on your phone. Make the folder the tools look in:
-
-```bash
-mkdir -p data/originals     # on Windows: mkdir data\originals
-```
-
-#### The APK
-
-Ask the phone where it is:
-
-```bash
-adb shell pm path com.square_enix.android_googleplay.EchoesofManaww
-```
-
-It answers `package:` and a path that ends in `base.apk`. Copy that file, with your own path in place of this one. If it lists several
-files, the game was installed in parts, which Gareth doesn't support.
-
-```bash
-adb pull /data/app/.../base.apk data/originals/echoes-of-mana.apk
-```
-
-#### The assets
-
-```bash
-adb pull /sdcard/Android/data/com.square_enix.android_googleplay.EchoesofManaww/files/UnityCache
-```
-
-This copies about 6 GB in 20,000 small files. **It shows nothing for the first 10 minutes or so**, while it lists them.
-The whole copy took 20 minutes on the phone this guide was tried with. Keep yours plugged in.
-
-Then pack the folder into a zip. It can have any name:
-
-```bash
-zip -r -0 data/originals/device-data.zip UnityCache             # Linux
-tar -a -cf data/originals/device-data.zip UnityCache            # Windows and macOS
-```
-
-You can delete the `UnityCache` folder after the next step.
-
-#### Check them
-
-```bash
-./gareth verify
-```
-
-```
-Checking the files in /home/you/gareth/data/originals
-  APK          echoes-of-mana.apk: 1.13.1 (7542), usually named com.square_enix.android_googleplay.EchoesofManaww_1.13.1-7542.apk
-  device data  device-data.zip: 1.13.1 (7542), all 9985 files
-Found the APK and a complete device data backup for 1.13.1 (7542).
-```
-
-If it finds missing or damaged files, copy the assets again.
-
-**If `verify` warns that these are not the files Gareth is built for**, you can still go on. The next steps warn you too,
-and then try. But Gareth is made for version 1.13.1 with its English data, and nothing else is tested or supported: a
-step may fail, or the game may not work properly. [Tools](tools.md#the-originals) says what to expect.
 
 ## 4. Choose the server's address
 
@@ -392,7 +332,67 @@ file, the server can be reached.
 | The game stops at a black screen after a quest | Open an issue and name the quest |
 | The game asks for an item at story battle 1-7 and shows "No items to display" | Restart the game. Players who got this far on an older version of Gareth are given the item they need when they log in |
 | The game shows "[S1-" and a number, then "You will be returned to the title screen" | The server refused something the game asked for, such as a quest with no tries left today or an event that has ended. `docker compose logs server` names it in a line that ends `rejected: <reason>` |
-| The game shows `ServerError` and returns to the title screen | It asked for something that is [not supported yet](../README.md#unsupported), such as buying spirit crystals |
+| The game shows `ServerError` and returns to the title screen | It asked for something that is [not supported yet](status.md#what-doesnt-work), such as buying spirit crystals |
 
 Still stuck? [Open an issue](https://github.com/celophi/gareth/issues) with what you did and what you saw. Don't attach
 the game's files, your keys or your backup.
+
+## Copying the game by hand
+
+You only need this if `backup` doesn't work on your phone. Make the folder the tools look in:
+
+```bash
+mkdir -p data/originals     # on Windows: mkdir data\originals
+```
+
+#### The APK
+
+Ask the phone where it is:
+
+```bash
+adb shell pm path com.square_enix.android_googleplay.EchoesofManaww
+```
+
+It answers `package:` and a path that ends in `base.apk`. Copy that file, with your own path in place of this one. If it lists several
+files, the game was installed in parts, which Gareth doesn't support.
+
+```bash
+adb pull /data/app/.../base.apk data/originals/echoes-of-mana.apk
+```
+
+#### The assets
+
+```bash
+adb pull /sdcard/Android/data/com.square_enix.android_googleplay.EchoesofManaww/files/UnityCache
+```
+
+This copies about 6 GB in 20,000 small files. **It shows nothing for the first 10 minutes or so**, while it lists them.
+The whole copy took 20 minutes on the phone this guide was tried with. Keep yours plugged in.
+
+Then pack the folder into a zip. It can have any name:
+
+```bash
+zip -r -0 data/originals/device-data.zip UnityCache             # Linux
+tar -a -cf data/originals/device-data.zip UnityCache            # Windows and macOS
+```
+
+You can delete the `UnityCache` folder after the next step.
+
+#### Check them
+
+```bash
+./gareth verify
+```
+
+```
+Checking the files in /home/you/gareth/data/originals
+  APK          echoes-of-mana.apk: 1.13.1 (7542), usually named com.square_enix.android_googleplay.EchoesofManaww_1.13.1-7542.apk
+  device data  device-data.zip: 1.13.1 (7542), all 9985 files
+Found the APK and a complete device data backup for 1.13.1 (7542).
+```
+
+If it finds missing or damaged files, copy the assets again.
+
+**If `verify` warns that these are not the files Gareth is built for**, you can still go on. The next steps warn you too,
+and then try. But Gareth is made for version 1.13.1 with its English data, and nothing else is tested or supported: a
+step may fail, or the game may not work properly. [Tools](tools.md#the-originals) says what to expect.

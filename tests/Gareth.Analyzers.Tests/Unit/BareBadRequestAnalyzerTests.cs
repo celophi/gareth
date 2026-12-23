@@ -87,7 +87,7 @@ public sealed class BareBadRequestAnalyzerTests
         diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
         diagnostic.Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
             .ToString(diagnostic.Location.SourceSpan).Should().Be("TypedResults.BadRequest()");
-        diagnostic.Descriptor.HelpLinkUri.Should().Be("https://github.com/celophi/gareth/blob/master/CONTRIBUTING.md#bsp0012");
+        diagnostic.Descriptor.HelpLinkUri.Should().Be("https://github.com/celophi/gareth/blob/master/docs/coding-rules.md#bsp0012");
         diagnostic.Descriptor.CustomTags.Should().Contain(WellKnownDiagnosticTags.NotConfigurable);
     }
 

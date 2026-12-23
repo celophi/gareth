@@ -7,7 +7,7 @@ body:
       value: |
         **Don't attach or paste any of the game's files, keys or backups.** That includes the APK, patched or not, asset files, `.pem` files, `.env` and `data/`. Screenshots are fine.
 
-        The [getting started guide](https://github.com/celophi/gareth/blob/master/docs/getting-started.md#when-something-goes-wrong) covers common problems, and the README lists [what isn't supported yet](https://github.com/celophi/gareth#unsupported).
+        The [getting started guide](https://github.com/celophi/gareth/blob/master/docs/getting-started.md#when-something-goes-wrong) covers common problems, and the status page lists [what isn't supported yet](https://github.com/celophi/gareth/blob/master/docs/status.md#what-doesnt-work).
   - type: textarea
     id: problem
     attributes:

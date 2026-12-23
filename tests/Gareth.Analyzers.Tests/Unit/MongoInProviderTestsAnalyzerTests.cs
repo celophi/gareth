@@ -86,7 +86,7 @@ public sealed class MongoInProviderTestsAnalyzerTests
         var diagnostic = diagnostics.Should().ContainSingle().Subject;
         diagnostic.Id.Should().Be("BSP0017");
         diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
-        diagnostic.Descriptor.HelpLinkUri.Should().Be("https://github.com/celophi/gareth/blob/master/CONTRIBUTING.md#bsp0017");
+        diagnostic.Descriptor.HelpLinkUri.Should().Be("https://github.com/celophi/gareth/blob/master/docs/coding-rules.md#bsp0017");
         diagnostic.Descriptor.CustomTags.Should().Contain(WellKnownDiagnosticTags.NotConfigurable);
     }
 
