@@ -108,4 +108,5 @@ app.MapWebEndpoints();
 app.MapCdnEndpoints();
 app.MapAdminEndpoints();
 
+app.Services.GetService<IStartupValidator>()?.Validate();
 app.Run();
