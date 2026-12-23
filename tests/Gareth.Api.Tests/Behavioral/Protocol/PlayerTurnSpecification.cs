@@ -7,10 +7,16 @@ namespace Gareth.Api.Tests.Behavioral.Protocol;
 
 public class PlayerTurnSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(10);
+
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
     private readonly Mock<Domain.Providers.IMasterDataProvider> _masterDataProviderMock;
+
+    private readonly TaskCompletionSource _firstLoadStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _firstLoadReleased = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private bool _pauseFirstLoad;
 
     private PlayerDataModel _player = new()
     {
@@ -33,7 +39,12 @@ public class PlayerTurnSpecification : IClassFixture<WebApplicationFactoryFixtur
             .Returns(async () =>
             {
                 var player = _player;
-                await Task.Delay(50);
+                if (_pauseFirstLoad)
+                {
+                    _pauseFirstLoad = false;
+                    _firstLoadStarted.SetResult();
+                    await _firstLoadReleased.Task;
+                }
 
                 return player;
             });
@@ -62,8 +73,14 @@ public class PlayerTurnSpecification : IClassFixture<WebApplicationFactoryFixtur
     [Fact(DisplayName = "Two game requests should both keep their change when one player sends them at the same time")]
     public async Task Test1()
     {
-        When("I sell two pieces with two requests at once");
-        var responses = await Task.WhenAll(SellAsync("e00000001"), SellAsync("e00000002"));
+        Given("a first sale paused while it reads the player, and a second sale sent meanwhile");
+        _pauseFirstLoad = true;
+        var first = SellAsync("e00000001");
+        await _firstLoadStarted.Task.WaitAsync(Deadline, TestContext.Current.CancellationToken);
+        var second = SellAsync("e00000002");
+
+        When("the first sale goes on");
+        var responses = await LetTheFirstGoOnAsync(first, second);
 
         Then("I expect both to succeed");
         responses.Should().AllSatisfy(response => response.ShouldBeOk());
@@ -88,6 +105,13 @@ public class PlayerTurnSpecification : IClassFixture<WebApplicationFactoryFixtur
     }
 
     #region Helpers
+
+    private Task<HttpResponseMessage[]> LetTheFirstGoOnAsync(Task<HttpResponseMessage> first, Task<HttpResponseMessage> second)
+    {
+        _firstLoadReleased.SetResult();
+
+        return Task.WhenAll(first, second).WaitAsync(Deadline, TestContext.Current.CancellationToken);
+    }
 
     private Task<HttpResponseMessage> SellAsync(string equipmentId) =>
         _httpClient.PostGameAsync(

@@ -27,6 +27,7 @@ unused `using` (IDE0005).
 | [BSP0017](#bsp0017) | Only provider tests touch MongoDB |
 | [BSP0018](#bsp0018) | Rules can't be switched off |
 | [BSP0019](#bsp0019) | The Api goes through application services |
+| [BSP0020](#bsp0020) | Tests don't sleep |
 
 If a rule is wrong for some code, change the rule, with its tests.
 
@@ -154,3 +155,19 @@ after "should " and let its rows say the rest.
 
 **Only provider tests touch MongoDB.** Other tests don't use the driver, BSON documents or the serializer. They go
 through the provider or a repository, and the provider's own tests cover how data is stored.
+
+### BSP0020
+
+**Tests don't sleep.** No `Task.Delay` or `Thread.Sleep` in a test project. A sleep guesses how long something takes,
+and on a slow machine the guess is wrong. Wait for a signal instead: a task, a `TaskCompletionSource` a mock completes,
+or a process's exit. Give it a long deadline with `WaitAsync`, only so a bug fails the test instead of hanging it.
+
+```csharp
+var recorded = new TaskCompletionSource<RequestLogDataModel>(TaskCreationOptions.RunContinuationsAsynchronously);
+requestLogMock
+    .Setup(a => a.AppendAsync(It.IsAny<RequestLogDataModel>()))
+    .Callback((RequestLogDataModel entry) => recorded.TrySetResult(entry))
+    .Returns(Task.CompletedTask);
+
+var entry = await recorded.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+```

@@ -9,8 +9,11 @@ public sealed class ForwardedHeadersSpecification : IDisposable
     private const string Player = "203.0.113.9";
     private const string Proxy = "172.18.0.5";
 
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(10);
+
+    private readonly TaskCompletionSource<RequestLogDataModel> _recorded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private BehavioralTestContext<Program>? _context;
-    private Mock<IRequestLogProvider>? _requestLogMock;
 
     public void Dispose() => _context?.Dispose();
 
@@ -74,7 +77,11 @@ public sealed class ForwardedHeadersSpecification : IDisposable
         var arguments = WebApplicationFactoryFixture.CommandLineArguments();
         arguments["Proxy:TrustedNetworks"] = trustedNetworks;
         _context = new BehavioralTestContext<Program>(arguments);
-        _requestLogMock = _context.Mock<IRequestLogProvider>();
+        var requestLogMock = _context.Mock<IRequestLogProvider>();
+        requestLogMock
+            .Setup(a => a.AppendAsync(It.IsAny<RequestLogDataModel>()))
+            .Callback((RequestLogDataModel entry) => _recorded.TrySetResult(entry))
+            .Returns(Task.CompletedTask);
     }
 
     private Task<HttpContext> SendMaintenanceRequestAsync(string from, string forwardedFor) =>
@@ -87,15 +94,8 @@ public sealed class ForwardedHeadersSpecification : IDisposable
             context.Connection.RemoteIpAddress = IPAddress.Parse(from);
         });
 
-    private async Task<string?> ClientAddressRecordedAsync()
-    {
-        for (var attempt = 0; attempt < 100 && _requestLogMock!.Invocations.Count == 0; attempt++)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(20), TestContext.Current.CancellationToken);
-        }
-
-        return _requestLogMock!.Invocations.Select(invocation => invocation.Arguments[0]).OfType<RequestLogDataModel>().Single().ClientAddress;
-    }
+    private async Task<string?> ClientAddressRecordedAsync() =>
+        (await _recorded.Task.WaitAsync(Deadline, TestContext.Current.CancellationToken)).ClientAddress;
 
     #endregion
 }
