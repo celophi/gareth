@@ -2,6 +2,7 @@ using Gareth.Domain.Abysses;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Identity;
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Parties;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
@@ -45,6 +46,9 @@ internal class PlayerService(
     public async Task<int> GemsOfAsync(AccountNumber number) =>
         (await playerRepository.GetByNumberAsync(number))?.Gems ?? 0;
 
+    public async Task<IReadOnlyList<GemSpend>> GemSpendsOfAsync(AccountNumber number) =>
+        (await playerRepository.GetByNumberAsync(number))?.GemSpends ?? [];
+
     public async Task<Player> SignInAsync(UserId userId) =>
         (await playerChanges.ApplyAsync(userId, player => (Player: player, Gifts: player.ReceiveTutorialGifts()), signIn => signIn.Gifts.Count > 0))
             .Player;
@@ -77,7 +81,7 @@ internal class PlayerService(
         });
 
     public Task<QuestContinueOutcome> ContinueQuestAsync(UserId userId) =>
-        playerChanges.ApplyAsync(userId, player => player.ContinueQuest(masterDataProvider));
+        playerChanges.ApplyAsync(userId, player => player.ContinueQuest(masterDataProvider, timeProvider.GetUtcNow()));
 
     public Task CancelQuestAsync(UserId userId) =>
         playerChanges.ApplyAsync(userId, player => player.CancelQuest());

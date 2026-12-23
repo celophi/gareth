@@ -220,7 +220,7 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         document.Names.Should().Equal(
             "_id", "name", "comment", "gender", "favoriteMasterCharacterId", "completedTutorialIds", "characters",
             "parties", "selectedPartyId", "multiParties", "selectedMultiPartyId", "supportSlots", "questChapters", "lotteries", "characterSequence", "equipments", "equipmentSequence",
-            "memoryGems", "memoryGemSequence", "items", "points", "manaBoards", "questBattle", "lastPaidQuestDrops", "loginBonuses", "gems", "exchanges", "region", "extendCharacterCount",
+            "memoryGems", "memoryGemSequence", "items", "points", "manaBoards", "questBattle", "lastPaidQuestDrops", "loginBonuses", "gems", "gemSpends", "exchanges", "region", "extendCharacterCount",
             "extendMemoryGemCount", "extendEquipmentCount", "gifts", "giftSequence", "starterCharacters", "rankExp", "rankLevel", "weapons", "stamina", "eventStamina", "registeredAt", "missions", "bingoSheets", "missionsSeenAt",
             "titleIds", "abysses", "episodeTickets", "rankings", "rankingParties", "linkLevels", "weaponLevels", "helperUses", "version");
         document["_id"].AsInt64.Should().Be(1);
@@ -234,12 +234,20 @@ public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContai
         await _database.InsertPlayerIfAbsentAsync(_player with { Version = 4 });
 
         When("I save a change read at version 4");
-        var save = await _database.UpdatePlayerAsync(_player with { Name = "Changed", Version = 4 });
+        var save = await _database.UpdatePlayerAsync(_player with
+        {
+            Name = "Changed",
+            Gems = 70,
+            GemSpends = [new GemSpendDataModel { Amount = 30, Purpose = "Lottery 6002000101", SpentAt = Defaults.UtcNowUnixSeconds }],
+            Version = 4,
+        });
 
         Then("I expect it saved at version 5");
         save.Should().Be(PlayerSave.Saved);
         var stored = await _database.GetPlayerByNumberAsync(1);
         stored!.Name.Should().Be("Changed");
+        stored.Gems.Should().Be(70);
+        stored.GemSpends.Should().Equal(new GemSpendDataModel { Amount = 30, Purpose = "Lottery 6002000101", SpentAt = Defaults.UtcNowUnixSeconds });
         stored.Version.Should().Be(5);
     }
 

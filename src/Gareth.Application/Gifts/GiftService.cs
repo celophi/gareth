@@ -16,7 +16,7 @@ internal class GiftService(
     public Task<Player> ExtendAsync(UserId userId, int extendsType) =>
         playerChanges.ApplyAsync(userId, player =>
         {
-            player.ExtendPossession(extendsType, masterDataProvider);
+            player.ExtendPossession(extendsType, masterDataProvider, timeProvider.GetUtcNow());
 
             return player;
         });

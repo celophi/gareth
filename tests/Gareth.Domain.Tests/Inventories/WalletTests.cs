@@ -1,4 +1,5 @@
 using Gareth.Domain.Inventories;
+using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Tests.Inventories;
 
@@ -64,5 +65,53 @@ public class WalletTests
         wallet.Should().BeEquivalentTo(new { Gems = 0, Lucre = new Balance(Balances.LucrePointId, 0) });
         wallet.Items.All.Should().BeEmpty();
         wallet.Points.All.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A wallet should record a successful gem spend with its amount, purpose and time")]
+    public void Test5()
+    {
+        Given("a wallet with 100 gems");
+        var wallet = _wallet;
+
+        When("I spend 30 gems on a lottery");
+        var remaining = wallet.SpendGems(30, "Lottery 6002000101", Defaults.UtcNow);
+
+        Then("I expect the balance and a matching spend record");
+        remaining.Should().Be(70);
+        wallet.GemSpends.Should().Equal(new GemSpend(30, "Lottery 6002000101", Defaults.UtcNow));
+    }
+
+    [Fact(DisplayName = "A wallet should record only successful positive gem spends")]
+    public void Test6()
+    {
+        Given("a wallet with 100 gems");
+        var wallet = _wallet;
+
+        When("I spend nothing and then attempt to spend more than I have");
+        wallet.SpendGems(0, "Free action", Defaults.UtcNow);
+        var overspend = () => wallet.SpendGems(101, "Too expensive", Defaults.UtcNow);
+
+        Then("I expect neither action in the history and no balance change");
+        overspend.Should().Throw<GameException>();
+        wallet.Gems.Should().Be(100);
+        wallet.GemSpends.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A wallet should keep the newest one thousand gem spends in order")]
+    public void Test7()
+    {
+        Given("a wallet with enough gems for one thousand and one spends");
+        var wallet = new Wallet(Wallet.GemSpendHistoryLimit + 1, [], []);
+
+        When("I spend one gem repeatedly");
+        for (var index = 0; index <= Wallet.GemSpendHistoryLimit; index++)
+        {
+            wallet.SpendGems(1, $"Spend {index}", Defaults.UtcNow.AddSeconds(index));
+        }
+
+        Then("I expect the newest records and no oldest record");
+        wallet.GemSpends.Should().HaveCount(Wallet.GemSpendHistoryLimit);
+        wallet.GemSpends[0].Purpose.Should().Be($"Spend {Wallet.GemSpendHistoryLimit}");
+        wallet.GemSpends[^1].Purpose.Should().Be("Spend 1");
     }
 }
