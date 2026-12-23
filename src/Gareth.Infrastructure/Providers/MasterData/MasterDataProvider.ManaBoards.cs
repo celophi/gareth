@@ -23,7 +23,9 @@ internal sealed partial class MasterDataProvider
                 panel.RequiredLevel,
                 panel.StatusType,
                 panel.SortOrder,
-                panel.MaterialsFor(character.Attribute)))]
+                panel.MaterialsFor(character.Attribute),
+                panel.RewardValue,
+                panel.RewardType))]
             : [];
 
     public int ManaBoardItemGemPriceOf(long masterItemId) => manaBoardItemGemPrices.GetValueOrDefault(masterItemId);
@@ -76,6 +78,10 @@ internal sealed partial class MasterDataProvider
         public int StatusType { get; init; }
 
         public int SortOrder { get; init; }
+
+        public int RewardValue { get; init; }
+
+        public int RewardType { get; init; }
 
         public int RequiredItemAmount1 { get; init; }
 

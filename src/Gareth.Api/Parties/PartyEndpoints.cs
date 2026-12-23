@@ -3,6 +3,7 @@ using Gareth.Api.Protocol;
 using Gareth.Application.Parties;
 using Gareth.Application.Players;
 using Gareth.Domain.Parties;
+using Gareth.Domain.Providers;
 
 namespace Gareth.Api.Parties;
 
@@ -26,13 +27,14 @@ public static class PartyEndpoints
 
     private static async Task<GameResult> GetPartiesAsync(
         HttpRequest httpRequest,
-        IPlayerService playerService)
+        IPlayerService playerService,
+        IMasterDataProvider masterDataProvider)
     {
         var player = await playerService.GetAsync(httpRequest.PlayerId());
 
         return new GameResult(new PartyGetsResponseViewModel(
             0,
-            [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)]));
+            [.. player.PartiesWithPower(masterDataProvider).Select(PartyStructViewModel.From)]));
     }
 
     private static async Task<GameResult> SetPartiesAsync(
@@ -72,13 +74,14 @@ public static class PartyEndpoints
 
     private static async Task<GameResult> GetMultiPartiesAsync(
         HttpRequest httpRequest,
-        IPlayerService playerService)
+        IPlayerService playerService,
+        IMasterDataProvider masterDataProvider)
     {
         var player = await playerService.GetAsync(httpRequest.PlayerId());
 
         return new GameResult(new PartyMultiGetsResponseViewModel(
             0,
-            [.. player.MultiPartiesOrStarter().Select(MultiPartyStructViewModel.From)]));
+            [.. player.MultiPartiesWithPower(masterDataProvider).Select(MultiPartyStructViewModel.From)]));
     }
 
     private static async Task<GameResult> SetMultiPartiesAsync(
@@ -114,11 +117,12 @@ public static class PartyEndpoints
 
     private static async Task<GameResult> GetSupportPartyAsync(
         HttpRequest httpRequest,
-        IPlayerService playerService)
+        IPlayerService playerService,
+        IMasterDataProvider masterDataProvider)
     {
         var player = await playerService.GetAsync(httpRequest.PlayerId());
 
-        return new GameResult(new PartySupportGetsResponseViewModel(0, SupportPartyStructViewModel.From(player.SupportSlotsOrStarter())));
+        return new GameResult(new PartySupportGetsResponseViewModel(0, SupportPartyStructViewModel.From(player.SupportSlotsWithPower(masterDataProvider))));
     }
 
     private static async Task<GameResult> SetSupportPartyAsync(

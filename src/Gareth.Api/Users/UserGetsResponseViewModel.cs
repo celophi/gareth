@@ -1,6 +1,7 @@
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Application.Players;
 using Gareth.Domain.Players;
+using Gareth.Domain.Providers;
 
 namespace Gareth.Api.Users;
 
@@ -60,7 +61,8 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<object> Tokens { get; init; } = [];
 
-    public static UserGetsResponseViewModel From(Player player, IPlayerService playerService, DateTimeOffset now) => new()
+    public static UserGetsResponseViewModel From(
+        Player player, IPlayerService playerService, IMasterDataProvider masterDataProvider, DateTimeOffset now) => new()
     {
         Tutorials = [.. player.CompletedTutorialIds.Select(id => new TutorialStructViewModel(id))],
         Characters = [.. player.AllCharacters().Select(character => CharacterStructViewModel.From(player.ViewOf(character)))],
@@ -71,9 +73,9 @@ public sealed record UserGetsResponseViewModel
         Weapons = [.. playerService.WeaponsOf(player).Select(WeaponStructViewModel.From)],
         WeaponLevels = [.. playerService.WeaponLevelsOf(player).Select(WeaponLevelStructViewModel.From)],
         LinkLevels = [.. playerService.LinkLevelsOf(player).Select(LinkLevelStructViewModel.From)],
-        Parties = [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
-        MultiParties = [.. player.MultiPartiesOrStarter().Select(MultiPartyStructViewModel.From)],
-        SupportParties = [SupportPartyStructViewModel.From(player.SupportSlotsOrStarter())],
+        Parties = [.. player.PartiesWithPower(masterDataProvider).Select(PartyStructViewModel.From)],
+        MultiParties = [.. player.MultiPartiesWithPower(masterDataProvider).Select(MultiPartyStructViewModel.From)],
+        SupportParties = [SupportPartyStructViewModel.From(player.SupportSlotsWithPower(masterDataProvider))],
         QuestChapters = [.. playerService.QuestChaptersOf(player).Select(QuestChapterStructViewModel.From)],
         Lotteries = [.. player.Lotteries.Select(lottery => LotteryStructViewModel.From(lottery, now, player.Region))],
         Exchanges = [.. player.Exchanges.Select(ExchangeStructViewModel.From)],

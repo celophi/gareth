@@ -196,7 +196,9 @@ public sealed class MasterDataProviderTests : IDisposable
         var equipments = CreateProvider().EquipmentsOf(540);
 
         Then("I expect the first series' pieces");
-        equipments.Should().Equal(new EquipmentMasterInfo(11, 1), new EquipmentMasterInfo(12, 2));
+        equipments.Should().Equal(
+            new EquipmentMasterInfo(11, 1) { MasterEquipmentSeriesId = 1 },
+            new EquipmentMasterInfo(12, 2) { MasterEquipmentSeriesId = 1 });
     }
 
     [Fact(DisplayName = "Master data provider should group main options by kind of equipment, and sub options and their rates by rarity")]
@@ -1118,5 +1120,50 @@ public sealed class MasterDataProviderTests : IDisposable
 
         Then("I expect types 1, 6 and 7 in order");
         weaponTypes.Should().Equal(1, 6, 7);
+    }
+
+    [Fact(DisplayName = "Master data provider should load the status and equipment option tables used by party power")]
+    public void Test51()
+    {
+        Given("the character, gem and equipment status tables required for power");
+        WriteTable("MasterCharacter", """[{"MasterCharacterId":100,"MasterCharacterStatusId":101,"MasterCharacterAwakingStatusId":102}]""");
+        WriteTable("MasterCharacterStatus", """[{"MasterCharacterStatusId":101,"MinHp":10,"MinMp":2,"MinPhyAtk":3,"MinPhyDef":4,"MinMagAtk":5,"MinMagDef":6,"MinLuck":7,"MaxHp":100,"MaxMp":20,"MaxPhyAtk":30,"MaxPhyDef":40,"MaxMagAtk":50,"MaxMagDef":60,"MaxLuck":70,"LimitbreakMaxHp":200,"LimitbreakMaxMp":21,"LimitbreakMaxPhyAtk":31,"LimitbreakMaxPhyDef":41,"LimitbreakMaxMagAtk":51,"LimitbreakMaxMagDef":61,"LimitbreakMaxLuck":71}]""");
+        WriteTable("MasterCharacterAwakingStatus", """[{"MasterCharacterAwakingStatusId":102,"MaxHp":300,"MaxMp":22,"MaxPhyAtk":32,"MaxPhyDef":42,"MaxMagAtk":52,"MaxMagDef":62,"MaxLuck":72}]""");
+        WriteTable("MasterMemoryGem", """[{"MasterMemoryGemId":200,"MasterMemoryGemStatusId":201}]""");
+        WriteTable("MasterMemoryGemStatus", """[{"MasterMemoryGemStatusId":201,"MinHp":1,"MaxHp":100,"MaxPhyAtk":50}]""");
+        WriteTable("MasterMemoryGemRarityStatus", """[{"MasterMemoryGemRarityStatusId":202,"Rarity":4,"Level":40,"Hp":287,"PhyAtk":289,"PhyDef":231,"MagAtk":140,"MagDef":112}]""");
+        WriteTable("MasterEquipmentMainOption", """[{"MasterEquipmentMainOptionId":300,"EquipmentType":1,"EfficacyType":1,"EfficacyValueType":1,"MasterEquipmentMainOptionEffectGroupId":301,"MainOptionStatusGroupId":302}]""");
+        WriteTable("MasterEquipmentMainOptionEffect", """[{"MasterEquipmentMainOptionEffectId":303,"MasterEquipmentMainOptionEffectGroupId":301,"Rarity":5,"EfficacyType":1,"EfficacyValueType":1,"DefaultValue":92,"UpValue":14,"MaxValue":358}]""");
+        WriteTable("MasterEquipmentMainOptionStatus", """[{"MasterEquipmentMainOptionStatusId":304,"GroupId":302,"Level":20,"Value":265}]""");
+        WriteTable("MasterEquipment", """[{"MasterEquipmentId":400,"MasterEquipmentSeriesId":401,"EquipmentType":1}]""");
+        WriteTable("MasterEquipmentSeries", """[{"MasterEquipmentSeriesId":401,"EfficacyTarget":1,"EfficacyType":3,"EfficacyValueType":2,"Value":11800,"MasterEquipmentFilterId":402}]""");
+
+        When("I create the master data provider");
+        var provider = CreateProvider();
+
+        Then("I expect it to find the stat ranges, milestones, option values and set bonus");
+        provider.GetCharacter(100).MasterCharacterStatusId.Should().Be(101);
+        provider.GetCharacter(100).MasterCharacterAwakingStatusId.Should().Be(102);
+        provider.FindCharacterStatus(101).Should().Be(new CharacterStatusMasterInfo(
+            101,
+            new CombatStats(10, 2, 3, 4, 5, 6, 7),
+            new CombatStats(100, 20, 30, 40, 50, 60, 70),
+            new CombatStats(200, 21, 31, 41, 51, 61, 71)));
+        provider.FindCharacterAwakingStatus(102).Should().Be(new CombatStats(300, 22, 32, 42, 52, 62, 72));
+        provider.FindCharacterStatus(999).Should().BeNull();
+        provider.FindMemoryGem(200)!.MasterMemoryGemStatusId.Should().Be(201);
+        provider.FindMemoryGemStatus(201).Should().Be(new MemoryGemStatusMasterInfo(
+            201, new CombatStats(1, 0, 0, 0, 0, 0, 0), new CombatStats(100, 0, 50, 0, 0, 0, 0)));
+        provider.FindMemoryGemRarityStatus(4, 40).Should().Be(new CombatStats(287, 0, 289, 231, 140, 112, 0));
+        provider.FindMemoryGemRarityStatus(4, 41).Should().Be(new CombatStats(287, 0, 289, 231, 140, 112, 0));
+        provider.FindMemoryGemRarityStatus(4, 39).Should().BeNull();
+        provider.FindEquipmentMainOption(300)!.MainOptionStatusGroupId.Should().Be(302);
+        provider.FindEquipmentMainOption(300)!.MasterEquipmentMainOptionEffectGroupId.Should().Be(301);
+        provider.FindEquipmentMainOptionEffect(301, 5).Should().Be(
+            new EquipmentMainOptionEffectMasterInfo(301, 5, 1, 1, 92, 14, 358));
+        provider.FindEquipmentMainOptionStatus(302, 20).Should().Be(265);
+        provider.FindEquipmentMainOptionStatus(302, 1).Should().Be(0);
+        provider.FindEquipment(400).Should().Be(new EquipmentMasterInfo(400, 1) { MasterEquipmentSeriesId = 401 });
+        provider.FindEquipmentSeries(401).Should().Be(new EquipmentSeriesMasterInfo(401, 1, 3, 2, 11800, 402));
     }
 }

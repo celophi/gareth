@@ -6,6 +6,10 @@ public partial interface IMasterDataProvider
 
     IReadOnlyList<EquipmentMasterInfo> EquipmentsOf(long masterLotteryEquipmentSeriesGroupId);
 
+    EquipmentMasterInfo? FindEquipment(long masterEquipmentId);
+
+    EquipmentSeriesMasterInfo? FindEquipmentSeries(long masterEquipmentSeriesId);
+
     IReadOnlyList<EquipmentMainOptionMasterInfo> EquipmentMainOptionsOf(int equipmentType);
 
     IReadOnlyList<EquipmentSubOptionMasterInfo> EquipmentSubOptionsOf(int rarity);

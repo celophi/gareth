@@ -102,18 +102,24 @@ as in the game, once the game is patched by this version of Gareth.
 
 Little beyond that has been tested.
 
+### Power (first pass)
+
+- **Party and helper power.** Gareth estimates power from character level, limit breaks, awakening, Mana Board panels,
+  stat serums, memory gems, equipment and matching three-piece sets. It uses the game's master-data stat weights for
+  physical and magical attacks. This is a first pass: passive skills, titles, weapon effects and the original server's
+  final rounding still need validation, so scores can differ from the original game. We plan to improve the calculation
+  as more evidence becomes available.
+
 ### Unsupported
 
 - **Event login bonuses.** They run only on their original dates in 2022 and 2023, so none appear today. With the
   game's date set back, three of them appeared and were paid; the others were not seen.
 - **One date for everyone.** The game's date applies to the whole server, so every player sees the same events.
 - **More tries.** No quest in the game's data sells more tries, so the button does nothing.
-- **Party power.** The party screen shows 0 power.
 - **Some missions.** Missions that count multiplayer, series effects, points earned, or evolving or limit breaking one
   named ally never move.
 - **Co-op play.** No co-op rooms can be found or joined. These menus open and say so, without sending the player back
   to the title screen.
-- **Friend helper power.** A helper's power always shows 0.
 - **Boss damage in the abyss.** In testing, the game reported no damage after a lost boss stage, so a boss may start
   again at full health on the next try.
 - **Buying gems.** Gems can't be bought; players get them from login bonuses and quests.

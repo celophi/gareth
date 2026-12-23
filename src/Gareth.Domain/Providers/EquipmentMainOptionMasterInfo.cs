@@ -6,6 +6,10 @@ public sealed record EquipmentMainOptionMasterInfo(
     int EfficacyValueType,
     bool EnableDuplicatedWithSubOption)
 {
+    public int MasterEquipmentMainOptionEffectGroupId { get; init; }
+
+    public int MainOptionStatusGroupId { get; init; }
+
     public bool AllowsBeside(EquipmentSubOptionMasterInfo subOption) =>
         EnableDuplicatedWithSubOption
         || subOption.EfficacyType != EfficacyType

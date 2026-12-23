@@ -6,6 +6,7 @@ using Gareth.Application.Identity;
 using Gareth.Application.Players;
 using Gareth.Application.Rankings;
 using Gareth.Domain.Players;
+using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Api.Users;
@@ -103,18 +104,20 @@ public static class UserEndpoints
         HttpRequest httpRequest,
         IPlayerService playerService,
         IRankingService rankingService,
+        IMasterDataProvider masterDataProvider,
         TimeProvider timeProvider)
     {
         await rankingService.PayRewardsAsync(httpRequest.PlayerId());
         var player = await playerService.SignInAsync(httpRequest.PlayerId());
 
-        return new GameResult(UserGetsResponseViewModel.From(player, playerService, timeProvider.GetUtcNow()));
+        return new GameResult(UserGetsResponseViewModel.From(player, playerService, masterDataProvider, timeProvider.GetUtcNow()));
     }
 
     private static async Task<GameResult> UpdateUserAsync(
         GameRequest<UserUpdateRequestViewModel> request,
         HttpRequest httpRequest,
-        IPlayerService playerService)
+        IPlayerService playerService,
+        IMasterDataProvider masterDataProvider)
     {
         var player = await playerService.UpdateProfileAsync(
             httpRequest.PlayerId(),
@@ -127,9 +130,9 @@ public static class UserEndpoints
         return new GameResult(new UserUpdateResponseViewModel(
             0,
             UserStatusStructViewModel.From(playerService.StatusOf(player)),
-            [.. player.PartiesOrStarter().Select(PartyStructViewModel.From)],
-            [.. player.MultiPartiesOrStarter().Select(MultiPartyStructViewModel.From)],
-            [SupportPartyStructViewModel.From(player.SupportSlotsOrStarter())],
+            [.. player.PartiesWithPower(masterDataProvider).Select(PartyStructViewModel.From)],
+            [.. player.MultiPartiesWithPower(masterDataProvider).Select(MultiPartyStructViewModel.From)],
+            [SupportPartyStructViewModel.From(player.SupportSlotsWithPower(masterDataProvider))],
             RewardStructViewModel.Empty));
     }
 }
