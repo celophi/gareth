@@ -23,3 +23,4 @@ BSP0015 | Testing | Error | OpenTheoryNameAnalyzer, [Documentation](../../CONTRI
 BSP0016 | Testing | Error | DisplayNameAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0016)
 BSP0017 | Testing | Error | MongoInProviderTestsAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0017)
 BSP0018 | Maintainability | Error | RulesStayOnAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0018)
+BSP0019 | Design | Error | ApiThroughServicesAnalyzer, [Documentation](../../CONTRIBUTING.md#bsp0019)

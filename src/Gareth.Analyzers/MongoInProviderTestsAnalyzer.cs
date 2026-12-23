@@ -65,11 +65,10 @@ public sealed class MongoInProviderTestsAnalyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            var member = name.FirstAncestorOrSelf<MemberDeclarationSyntax>(node => node is not BaseTypeDeclarationSyntax and not BaseNamespaceDeclarationSyntax)
-                ?? (SyntaxNode)name;
+            var member = MemberNames.MemberAround(name);
             if (reportedMembers.Add(member))
             {
-                context.ReportDiagnostic(Diagnostic.Create(Rule, name.GetLocation(), MemberNameOf(member, user)));
+                context.ReportDiagnostic(Diagnostic.Create(Rule, name.GetLocation(), MemberNames.NameOf(member, user)));
             }
         }
     }
@@ -107,14 +106,4 @@ public sealed class MongoInProviderTestsAnalyzer : DiagnosticAnalyzer
 
         return false;
     }
-
-    private static string MemberNameOf(SyntaxNode member, ISymbol user) =>
-        member switch
-        {
-            MethodDeclarationSyntax method => method.Identifier.Text,
-            ConstructorDeclarationSyntax constructor => constructor.Identifier.Text,
-            PropertyDeclarationSyntax property => property.Identifier.Text,
-            BaseFieldDeclarationSyntax field => field.Declaration.Variables[0].Identifier.Text,
-            _ => user.Name,
-        };
 }

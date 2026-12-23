@@ -45,13 +45,15 @@ The domain is modelled with domain-driven design, as Eric Evans describes it. Th
   - `Protocol/` has the codecs, `GameRequest<T>`, `GameResult` and the middleware, which includes the check that refuses
     any request under `/api` that its player's device didn't sign.
   - `Ggl/` has the Gree Game Library endpoints.
-  - `Users/`, `Titles/` and `Maintenance/` have the game endpoints.
+  - The other folders, one per feature, such as `Users/`, `Quests/` and `Parties/`, have the game endpoints.
   - Each feature folder has its endpoints and its own request and response view models. A view model that several
     features send, such as `UserStatusStructViewModel`, is in `Protocol/ViewModels/` and ends in `Struct`. A request
     view model turns itself into what the service takes, with a `To…()` method such as `ToParty()`.
   - An endpoint gets the player's id with `httpRequest.PlayerId()`, which parses the header once per request, and
     passes the `UserId` to the service.
   - `Admin/` serves the dashboard.
+  - An endpoint calls application services and nothing below them: no game data, repositories or domain services
+    ([BSP0019](#bsp0019)).
 - **Application** (`Gareth.Application`): one service per module (`PlayerService`, `EquipmentService`,
   `ManaBoardService` and so on). A service loads an aggregate, gathers what it needs, calls one method on it and
   saves it. It holds no game rules: see [where code goes](#where-code-goes).
@@ -170,18 +172,9 @@ read `IConfiguration` by key: [BSP0009](#bsp0009) stops it.
 
 ### What the API serves
 
-| Area | Endpoints |
-| --- | --- |
-| Maintenance | `GET /maintenance` |
-| Gree Game Library (GGL) | `/v1.0/auth/initialize`, `/authorize`, `/x_uid`; `/v1.0/moderate/keywordlist`, `/restriction`, `/filtering/commit`; `/v1.0/payment/balance`, `/history`, `/productlist`, `/refund/balance` |
-| Users and title | `api/user/client/id`, `/gets`, `/update`; `api/title/start` |
-| Tutorial | `api/tutorial/sets`, `/lottery/sets` |
-| Home | `api/home/update`, `api/loginbonus/receive`, `api/mission/gets` |
-| Parties | `api/party/gets`, `/sets`, `/multi/gets` |
-| Quests | `api/quest/start`, `/finish`, `/supporter/gets` |
-| Gacha | `api/lottery/gets`, `/draw` |
-| Assets | `GET /assets/...`, the asset bundles the game's own CDN used to serve |
-| Web pages | `/web/...`, an empty page for the in-game web views |
+Every route the server answers is in [`docs/routes.txt`](docs/routes.txt), with its method and its name. Each
+route is named with `.WithName(...)`, such as `QuestStart` for `api/quest/start`. A test checks the list against the
+server, so when you add or rename a route, update the file to match.
 
 `initialize` creates a device account, keyed by the GGL uuid, and the game enrolls a player for one at `client/id`.
 Both are stored in MongoDB. From then on, every request under `/api`, and `authorize` and `x_uid`, must be signed with the
@@ -193,10 +186,18 @@ key the device sent to `initialize`.
 dotnet test
 ```
 
-- `tests/Gareth.Api.Tests/Behavioral/` has one specification per endpoint. Each one runs the whole API in memory with
+- `tests/Gareth.Api.Tests/Behavioral/` has one specification per route. Each one runs the whole API in memory with
   only providers mocked, and sends real encoded game bodies, signed by `TestDevice` the way a phone signs them.
-  When endpoints share a setup, one specification covers them, split into partial files named after each endpoint,
-  such as `GiftSpecification.Receive.cs`. A specification's constructor sets up the account, the response signer and the clock that every signed request
+  `GameRoutesSpecification` holds them to a few rules, so you can find a route's tests from its name:
+  - The specification is named after the route: `QuestStartSpecification` for `QuestStart`. A big one can be split
+    into partial files, such as `QuestFinishSpecification.Drops.cs`.
+  - It sits in the folder that matches the endpoints' folder in `Gareth.Api`, so `Quests/` for `Gareth.Api.Quests`.
+  - Every test in it starts with the route in words: "Quest start should ...".
+  - A test of something no one route owns, such as signing or the request limits, goes in a folder that has no
+    endpoints in `Gareth.Api`: `Protocol/`, `ErrorHandling/`, `Limits/` or `Proxies/`.
+
+  A test of what one route leaves behind for another belongs to the route it calls. Checking that a started battle
+  comes back in `user/gets` is a `UserGets` test. A specification's constructor sets up the account, the response signer and the clock that every signed request
   needs with `MockSignedRequests()`. Any database or signer a specification doesn't mock throws when it is used, so
   no test reaches a real one by accident.
 - `tests/Gareth.Api.Tests/Unit/` covers the codecs, checked against golden bytes, the OAuth header parsing, each
@@ -238,7 +239,8 @@ dotnet scripts/coverage.cs --open   # the same, then open the HTML report
 The script is a .NET 10 file-based app, so it runs the same way on Windows, macOS and Linux with only the
 SDK. On macOS and Linux, `./scripts/coverage.cs` also works.
 
-The script restores the local tools and runs `dotnet test --coverage`. It then merges each test project's
+The script restores the local tools, then builds every other script in `scripts/` and `.github/scripts/`, so a script
+that breaks a rule fails here and not only in CI. Then it runs `dotnet test --coverage`. It then merges each test project's
 Cobertura file with ReportGenerator into `artifacts/coverage/`:
 
 - `index.html` is the report. It marks every uncovered line and branch.
@@ -386,6 +388,20 @@ people write can't pass as generated either, because most rules skip generated c
 `.designer.cs` name, an `<auto-generated>` header or a `[GeneratedCode]` attribute outside the build output is
 reported. `Directory.Build.props` stops the build of any project the analyzers don't run on. If a rule is wrong for
 some code, change the rule.
+
+### BSP0019
+
+**The API goes through application services.** An endpoint, a view model or anything else in `Gareth.Api` doesn't use
+the domain's providers (game data, the calendar, randomness, ids), a repository, a domain service, or infrastructure
+that only services use. It calls a service, and the service gathers what the domain needs. A view model may still read
+a record of game data that a service returned to it, such as a `QuestRewardMasterInfo`. Test projects aren't checked.
+
+```csharp
+// BSP0019: 'MapAsync' uses 'IMasterDataProvider', from the domain's providers (game data, calendar, randomness, ids). ...
+var chapter = masterData.GetQuestChapter(request.MasterQuestChapterId);
+```
+
+Fixed: the service looks the chapter up and returns what the endpoint sends.
 
 ## Versions and releases
 

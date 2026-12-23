@@ -596,6 +596,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         IReadOnlyList<JsonElement> Items,
         IReadOnlyList<JsonElement> Points,
         IReadOnlyList<JsonElement> Gems,
+        IReadOnlyList<JsonElement> Equipments,
         IReadOnlyList<JsonElement> LotteryEquipmentRewards);
 
     #endregion

@@ -21,6 +21,16 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     private const long RankingEventId = 320000001001;
     private const long RankingEpisodeId = 200000032001;
     private const long RankingRewardGroupId = 420054100001;
+    private const long KeptLanceId = 3201000051;
+    private const long DuffleOnlyLanceId = 3201000045;
+    private const long KeptKnifeId = 3201000068;
+    private const long HawkeyeIdentity = 600100021201;
+    private const long DuffleIdentity = 600100011103;
+    private const long BattleChapterId = 1101001;
+    private const long BattleEpisodeId = 1101;
+    private const int Fire = 4;
+    private const string HelperCharacterId = "c00000003";
+    private const long HelperMasterCharacterId = 600100140001;
 
     private readonly HttpClient _httpClient;
 
@@ -485,7 +495,198 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         body.SupportParties.Single().Slots.Should().OnlyContain(slot => slot.Score == 1800);
     }
 
+    [Fact(DisplayName = "User gets should send the kept weapons, the worn ones and the lock")]
+    public async Task Test17()
+    {
+        Given("the avatar locked with a custom lance, and two more custom weapons kept");
+        _player = _player! with
+        {
+            Weapons =
+            [
+                new() { MasterWeaponId = KeptLanceId, RegisteredAt = Defaults.RegisteredAtUnixSeconds + 60 },
+                new() { MasterWeaponId = DuffleOnlyLanceId, RegisteredAt = Defaults.RegisteredAtUnixSeconds + 60 },
+                new() { MasterWeaponId = KeptKnifeId, RegisteredAt = Defaults.RegisteredAtUnixSeconds + 60 },
+            ],
+            StarterCharacters = [new CharacterDataModel { CharacterId = StarterRoster.AvatarCharacterId, Level = 1, MasterWeaponId = KeptLanceId, IsLocked = true }],
+        };
+        _masterDataProviderMock.Setup(a => a.WeaponTypeOf(KeptLanceId)).Returns(LanceWeaponType);
+        _masterDataProviderMock.Setup(a => a.WeaponTypeOf(DuffleOnlyLanceId)).Returns(LanceWeaponType);
+        _masterDataProviderMock.Setup(a => a.WeaponTypeOf(KeptKnifeId)).Returns(KnifeWeaponType);
+
+        When("I get the user");
+        var response = await GetUserAsync();
+
+        Then("I expect the custom lance worn, every weapon owned once and the lock");
+        response.ShouldBeOk();
+        var body = await response.ReadGameJsonAsync();
+        var avatar = body.GetProperty("characters").EnumerateArray().Single(character =>
+            character.GetProperty("characterId").GetString() == StarterRoster.AvatarCharacterId);
+        avatar.GetProperty("masterWeaponId").GetInt64().Should().Be(KeptLanceId);
+        avatar.GetProperty("isLocked").GetBoolean().Should().BeTrue();
+        body.GetProperty("weapons").EnumerateArray().Select(weapon => weapon.GetProperty("masterWeaponId").GetInt64())
+            .Should().BeEquivalentTo([KeptLanceId, CompanionWeaponId, SecondCompanionWeaponId, DuffleOnlyLanceId, KeptKnifeId]);
+        body.GetProperty("weaponLevels").EnumerateArray().Select(level => level.GetProperty("weaponType").GetInt32())
+            .Should().BeEquivalentTo([LanceWeaponType, KnifeWeaponType]);
+    }
+
+    [Fact(DisplayName = "User gets should send a link level for each owned identity with link levels, stored or new")]
+    public async Task Test18()
+    {
+        Given("a player whose Duffle level is stored and who owns a Hawkeye with no stored level");
+        _player = _player! with
+        {
+            Characters = [TestCharacterGrowthMasterData.Character("c00000003", TestCharacterGrowthMasterData.StarFiveMasterId, rarity: 5)],
+            CharacterSequence = 3,
+            LinkLevels = [new LinkLevelDataModel { MasterIdentityId = DuffleIdentity, Exp = 10, Level = 2, ReceivedLevel = 2 }],
+        };
+        _masterDataProviderMock
+            .Setup(a => a.GetCharacter(It.IsAny<long>()))
+            .Returns((long id) => new CharacterMasterInfo(id, 3, 0, MasterIdentityId: id == TestCharacterGrowthMasterData.StarFiveMasterId ? HawkeyeIdentity : 0));
+        _masterDataProviderMock
+            .Setup(a => a.LinkLevelsOf(It.IsAny<long>()))
+            .Returns((long identityId) =>
+            [
+                new(identityId, 1, 0, 420023000009),
+                new(identityId, 2, 10, 420023000001),
+                new(identityId, 3, 30, 420023000002),
+            ]);
+
+        When("I get the user");
+        var response = await GetUserAsync();
+
+        Then("I expect Duffle as stored and Hawkeye new");
+        response.ShouldBeOk();
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("linkLevels").EnumerateArray().Select(level => level.GetProperty("masterIdentityId").GetInt64())
+            .Should().Equal(DuffleIdentity, HawkeyeIdentity);
+    }
+
+    [Fact(DisplayName = "User gets should send the battle in progress as a quest status, so the game offers to resume it after a restart")]
+    public async Task Test19()
+    {
+        Given("a battle in progress on party 3, with a revive used, two enemies, a drop on the second, and Riesz's Fire helper");
+        GivenABattleInProgress(TestFriends.Riesz);
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect one quest status with the chapter, its episode, the party, the boosts, the revive, every enemy with its drops, and Riesz's helper");
+        response.ShouldBeOk();
+        var statuses = (await response.ReadGameJsonAsync()).GetProperty("questStatuses");
+        statuses.GetArrayLength().Should().Be(1);
+        var status = statuses[0];
+        status.GetProperty("masterQuestChapterId").GetInt64().Should().Be(BattleChapterId);
+        status.GetProperty("masterQuestEpisodeId").GetInt64().Should().Be(BattleEpisodeId);
+        status.GetProperty("partyId").GetInt32().Should().Be(3);
+        status.GetProperty("boostItemIds").GetRawText().Should().Be("[3001]");
+        status.GetProperty("continueCount").GetInt32().Should().Be(1);
+        status.GetProperty("enemies").GetRawText().Should().Be(
+            """[{"enemyId":1,"masterEnemyId":700205073001,"masterQuestDropGroupId":0,"masterQuestDropIds":[],"damage":0,"isRandom":false,"appearCount":0,"defeatCount":0},"""
+            + """{"enemyId":2,"masterEnemyId":700205073002,"masterQuestDropGroupId":2017002,"masterQuestDropIds":[2017002001],"damage":0,"isRandom":true,"appearCount":2,"defeatCount":0}]""");
+        var helper = status.GetProperty("friendSupporters").EnumerateArray().Single();
+        helper.GetProperty("userId").GetInt64().Should().Be(TestFriends.UserIdOf(TestFriends.Riesz));
+        helper.GetProperty("attribute").GetInt32().Should().Be(Fire);
+        helper.GetProperty("characters")[0].GetProperty("characterId").GetString().Should().Be(HelperCharacterId);
+        status.GetProperty("questMultiRoomId").GetString().Should().BeEmpty();
+        status.GetProperty("assetHash").GetString().Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "User gets should leave out a helper who is no longer a friend when it sends the battle in progress")]
+    public async Task Test20()
+    {
+        Given("a battle in progress with Duran's helper, though Duran is only an application");
+        GivenABattleInProgress(TestFriends.Duran);
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect the battle with no helper");
+        response.ShouldBeOk();
+        var status = (await response.ReadGameJsonAsync()).GetProperty("questStatuses")[0];
+        status.GetProperty("friendSupporters").GetArrayLength().Should().Be(0);
+    }
+
+    [Theory(DisplayName = "User gets should send no quest status when ")]
+    [InlineData("no battle is in progress", false)]
+    [InlineData("the battle was started on an older server that kept no enemy list", true)]
+    public async Task Test21(string _, bool hasOldBattle)
+    {
+        Given("a player with no battle, or an old one that only kept its drops");
+        _player = _player! with
+        {
+            QuestBattle = hasOldBattle
+                ? new QuestBattleDataModel { MasterQuestChapterId = BattleChapterId, Enemies = [new QuestEnemyDropsDataModel { EnemyId = 2, MasterQuestDropIds = [2017002001] }] }
+                : null,
+        };
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect no quest status, so the game goes straight home");
+        response.ShouldBeOk();
+        (await response.ReadGameJsonAsync()).GetProperty("questStatuses").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact(DisplayName = "User gets should send the power of the helper in the battle in progress, worked out from the game's stats")]
+    public async Task Test22()
+    {
+        Given("a battle in progress with Riesz's Fire helper, whose character has 2,200 HP in the game data");
+        GivenABattleInProgress(TestFriends.Riesz);
+        _masterDataProviderMock.SetUpPower(HelperMasterCharacterId, 2200);
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect the helper to show 2,200 power");
+        var status = (await response.ReadGameJsonAsync()).GetProperty("questStatuses")[0];
+        status.GetProperty("friendSupporters")[0].GetProperty("score").GetInt64().Should().Be(2200);
+    }
+
     #region Helpers
+
+    private void GivenABattleInProgress(long helper)
+    {
+        _player = _player! with
+        {
+            QuestBattle = new QuestBattleDataModel
+            {
+                MasterQuestChapterId = BattleChapterId,
+                Enemies = [new QuestEnemyDropsDataModel { EnemyId = 2, MasterQuestDropIds = [2017002001] }],
+                ContinueCount = 1,
+                PartyId = 3,
+                BoostItemIds = [3001],
+                Roster =
+                [
+                    new QuestEnemyDataModel { EnemyId = 1, MasterEnemyId = 700205073001 },
+                    new QuestEnemyDataModel { EnemyId = 2, MasterEnemyId = 700205073002, MasterQuestDropGroupId = 2017002, IsRandom = true, AppearCount = 2 },
+                ],
+                Helpers = [new QuestHelperDataModel { Friend = helper, Attribute = Fire }],
+            },
+        };
+        _gameDatabaseProviderMock.SetUpFriends(
+            () => [_player!, .. TestFriends.Players().Where(player => player.Number != Defaults.AccountNumber).Select(WithAFireHelper)],
+            TestFriends.Friendships);
+        _masterDataProviderMock
+            .Setup(a => a.GetQuestChapter(It.IsAny<long>()))
+            .Returns(new QuestChapterMasterInfo(BattleChapterId, BattleEpisodeId, 0, 0, 0, 0, 0, 0, 0, 0));
+    }
+
+    private static PlayerDataModel WithAFireHelper(PlayerDataModel friend) => friend with
+    {
+        Characters =
+        [
+            new CharacterDataModel
+            {
+                CharacterId = HelperCharacterId,
+                MasterCharacterId = HelperMasterCharacterId,
+                Rarity = 4,
+                Level = 30,
+                RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+            },
+        ],
+        CharacterSequence = 3,
+        SupportSlots = [new SupportPartySlotDataModel { Attribute = Fire, CharacterId = HelperCharacterId }],
+    };
 
     private Task<HttpResponseMessage> GetUserAsync() =>
         _httpClient.PostGameAsync("/api/user/gets", _request, Defaults.PlayerId);

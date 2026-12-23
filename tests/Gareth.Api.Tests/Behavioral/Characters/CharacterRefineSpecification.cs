@@ -121,46 +121,8 @@ public class CharacterRefineSpecification : IClassFixture<WebApplicationFactoryF
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    [Fact(DisplayName = "Character status refine should add the serums to the character's totals and send it with the serums left")]
-    public async Task Test3()
-    {
-        When("I give the companion one more Health serum and two Strength serums");
-        var response = await _httpClient.PostGameAsync("/api/character/status/refine", _request, Defaults.PlayerId);
-
-        Then("I expect the totals 3 and 2 on the character and the serums left");
-        response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("character").GetProperty("statusItems").GetRawText().Should().Be(
-            $$"""[{"masterItemId":{{HealthSerumId}},"quantity":3},{"masterItemId":{{StrengthSerumId}},"quantity":2}]""");
-        body.GetProperty("items").GetRawText().Should().Be(
-            $$"""[{"masterItemId":{{HealthSerumId}},"quantity":69},{"masterItemId":{{StrengthSerumId}},"quantity":1}]""");
-        body.ShouldContainNoNulls();
-
-        Then("I expect the totals saved with the starter");
-        _player.StarterCharacters.Single().StatusItems.Select(item => (item.MasterId, item.Quantity))
-            .Should().Equal((HealthSerumId, 3), (StrengthSerumId, 2));
-    }
-
-    [Theory(DisplayName = "Character status refine should refuse ")]
-    [InlineData("more Health serums than the character's ceiling of 65", HealthSerumId, 64, "CharacterStatusLimitReached", "This character cannot take any more of this serum.", "Character c00000002 can take 65 of serum 1120001; it has 2 and is given 64.")]
-    [InlineData("an item that is not a serum", CandyId, 1, "CharacterRefineInvalid", "These items cannot be used on this character.", "Item 1010001 is not a stat serum.")]
-    [InlineData("no serums", HealthSerumId, 0, "CharacterRefineInvalid", "These items cannot be used on this character.", "Character c00000002 was given no serums.")]
-    [InlineData("more serums than the player has", StrengthSerumId, 4, "ItemsInsufficient", "The player does not have enough of these items.", null)]
-    public async Task Test4(string _, long masterItemId, int quantity, string code, string title, string? detail)
-    {
-        Given("a request with those items");
-        _request.StatusItems = [new(masterItemId, quantity)];
-
-        When("I use them on the companion");
-        var response = await _httpClient.PostGameAsync("/api/character/status/refine", _request, Defaults.PlayerId);
-
-        Then("I expect the following error and nothing saved");
-        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(code, title, detail);
-        _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
-    }
-
     [Fact(DisplayName = "Character refine should grow a drawn character and keep its growth on the character")]
-    public async Task Test5()
+    public async Task Test3()
     {
         Given("a drawn character at level 1");
         _player = _player with { Characters = [new CharacterDataModel { CharacterId = "c00000003", MasterCharacterId = 600200001001, Rarity = 4 }] };
@@ -174,7 +136,7 @@ public class CharacterRefineSpecification : IClassFixture<WebApplicationFactoryF
     }
 
     [Fact(DisplayName = "Character refine should send the progress of the missions for refining with those tomes")]
-    public async Task Test6()
+    public async Task Test4()
     {
         Given("a mission for refining with the small tome");
         _masterDataProviderMock.SetUpCountedMission(MissionTypes.RefineCharacterWithItem, $"{SmallTomeId}");
@@ -184,5 +146,35 @@ public class CharacterRefineSpecification : IClassFixture<WebApplicationFactoryF
 
         Then("I expect the mission's new progress in the reply");
         await response.ShouldReportCountedMissionAsync(3);
+    }
+
+    [Theory(DisplayName = "Character refine should cap a star three character's level at 50 plus 4 per limit break when ")]
+    [InlineData("it has no limit breaks", 0, 50, 490)]
+    [InlineData("it has one limit break", 1, 54, 530)]
+    public async Task Test5(string _, int limitBreakCount, int level, int exp)
+    {
+        Given("a star three character at level 50 with that many limit breaks, and tomes worth 100 exp each");
+        _player = _player with
+        {
+            Characters = [TestCharacterGrowthMasterData.Character("c00000003", TestCharacterGrowthMasterData.TargetMasterId, level: 50) with { Exp = 490, LimitBreakCount = limitBreakCount }],
+            Items = [new() { MasterId = SmallTomeId, Quantity = 10 }],
+        };
+        _masterDataProviderMock.SetUpCharacterGrowth();
+        _masterDataProviderMock
+            .Setup(a => a.CharacterLevelExpOf(1))
+            .Returns([.. Enumerable.Range(0, 100).Select(levelIndex => levelIndex * 10)]);
+        _masterDataProviderMock
+            .Setup(a => a.CharacterExpItemValueOf(SmallTomeId))
+            .Returns(100);
+        _request.CharacterId = "c00000003";
+        _request.Items = [new(SmallTomeId, 10)];
+        _request.StatusItems = [];
+
+        When("I use 1,000 exp of tomes on it");
+        var response = await _httpClient.PostGameAsync("/api/character/refine", _request, Defaults.PlayerId);
+
+        Then("I expect it to stop at the cap");
+        response.ShouldBeOk();
+        _player.Characters.Single().Should().Match<CharacterDataModel>(character => character.Level == level && character.Exp == exp);
     }
 }

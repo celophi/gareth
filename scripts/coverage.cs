@@ -9,11 +9,24 @@ const string ResultFile = "coverage.cobertura.xml";
 const double MinimumBranchCoverage = 90.0;
 const int CoverageBelowMinimumExitCode = 3;
 var reportDirectory = Path.Combine("artifacts", "coverage");
+string[] scriptDirectories = ["scripts", Path.Combine(".github", "scripts")];
 
 var root = RepositoryRoot();
 RepositoryFileProvider.MoveInto(root);
 
 Run("tool", "restore");
+
+var thisScript = AppContext.GetData("EntryPointFilePath") as string;
+foreach (var script in scriptDirectories
+    .SelectMany(directory => RepositoryFileProvider.FilesIn(directory, "*.cs"))
+    .Where(script => Path.GetFullPath(script) != thisScript))
+{
+    var buildExitCode = Run("build", script);
+    if (buildExitCode != 0)
+    {
+        return buildExitCode;
+    }
+}
 
 foreach (var staleResult in RepositoryFileProvider.DirectoriesIn("tests")
     .Select(project => Path.Combine(project, "bin", "TestResults", ResultFile))
@@ -174,6 +187,8 @@ namespace Gareth.Scripts.Providers
         public static void MoveInto(string directory) => Directory.SetCurrentDirectory(directory);
 
         public static IEnumerable<string> DirectoriesIn(string directory) => Directory.EnumerateDirectories(directory);
+
+        public static IEnumerable<string> FilesIn(string directory, string pattern) => Directory.EnumerateFiles(directory, pattern);
 
         public static bool FileExists(string path) => File.Exists(path);
 
