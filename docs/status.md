@@ -10,10 +10,12 @@ doesn't mention may not work either.
 - The opening, the tutorials and the whole of Season 1 of the story, chapters 1 to 8. Season 2 was played as far as
   3-2. It uses the same kinds of quests and rewards, so the rest should work too.
 - Full auto stands still in Scout Quests (4-5, 5-5, 6-6, 7-6), so play those by hand.
-- Two quests haven't been won on Gareth yet. In 4-3 full auto can't reach the last enemy, and 8-8 is a boss you have to
-  guide into a fall. Both look like battle problems rather than server ones, but the story only goes on once they're won.
+- Full auto gets stuck in 4-3 at a cliff: walk right along the lower path and up the gap between the cliffs, then
+  it carries on. 8-8 needs strong allies.
 - Story scenes and battles, results screens, treasure chests, battle items and enemy drops.
-- Quest missions (clear rank, nobody fainting, no revives), and reviving a party with spirit crystals.
+- Quest missions (clear rank, nobody fainting, no revives, best combo, special and element attacks, no items used),
+  and reviving a party with spirit crystals. The combo, attack and item ones are in the game's data but no quest uses
+  them, so they haven't been seen.
 - Quests that can only be played a few times a day or a week.
 - Picking a battle back up after the game closes mid-fight.
 - Stamina: quests cost it, it refills over time, and AP Fillers or spirit crystals top it up. Operators can turn the cost
@@ -38,7 +40,9 @@ doesn't mention may not work either.
 **Rewards and shops**
 
 - Player rank, the beginner and everyday login bonuses, and the gift box.
-- Missions: daily, regular and special, the beginner bingo cards, mission points and levels, and their titles and gear.
+- Missions: daily, regular and special, the beginner and event bingo cards, mission points and levels, and their titles
+  and gear. Missions for gear set effects and event points were seen in the game. The ones for ranked event
+  scores, and for evolving or limit breaking one named ally, are built but haven't been seen yet.
 - The Lucre Shop and the traders. Items, lucre, gems and trade points are kept, and items can be sold.
 - Buying more ally slots.
 - The spirit crystal shop opens with nothing to buy, and its usage log lists the last 3 months of spending.
@@ -50,9 +54,10 @@ doesn't mention may not work either.
   treasure rushes, boss rushes, gift quests, challenges and gear dungeons, with event points and the EP Trader.
 - Ranked events, with their party, scores, rankings, reports and rank rewards.
 - Co-op, once you've [set up a Photon app](coop.md): opening a room, the *Room List*, joining by number, playing a
-  quest together, the results screen with the other players, and the host removing a player. Two phones played two
-  rounds together, but only lost, so co-op wins and the co-op missions haven't been seen yet. Co-op quests can also
-  be played solo.
+  quest together, the results screen with the other players, and the host removing a player. A win pays its rewards,
+  event points and co-op missions. A host can start alone, but the quests are made for three players. Co-op quests
+  can also be played solo. Chat stamps work in rooms and in battle: everyone has the 10 basic ones, and stamps from login
+  bonuses are added.
 - The campaign that doubles *Stat Serum* drops, and Knitwit Icons.
 
 **Friends and accounts**
@@ -71,7 +76,5 @@ The day changes at 4 am in the player's region, as in the game.
 - **Event login bonuses.** They only run on their original 2022 and 2023 dates. With the date set back, three were seen
   and paid.
 - **More tries.** No quest in the game's data sells more tries, so the button does nothing.
-- **Some missions.** Ones that count series effects, points earned, or evolving or limit breaking one named
-  ally never move.
 - **Security.** The server checks every request comes from the player's own phone, but the phone works out its own
   quest results, so players can cheat. Nobody has reviewed Gareth's security. Only let people you trust in.

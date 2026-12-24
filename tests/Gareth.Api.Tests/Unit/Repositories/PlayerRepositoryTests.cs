@@ -174,6 +174,7 @@ public class PlayerRepositoryTests
         Gender = 2,
         FavoriteMasterCharacterId = 600210305001,
         TitleIds = [100000001],
+        StampGroupIds = [63002000308],
         CompletedTutorialIds = [14001000001, 14001000002],
         Region = "us",
         RankExp = 120,

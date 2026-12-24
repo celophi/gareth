@@ -16,7 +16,8 @@ public sealed record QuestPlay(
     int SpecialAttackCount = 0,
     int MaxCombo = 0,
     int BossDamage = 0,
-    int QuestStage = 0)
+    int QuestStage = 0,
+    int ElementAttackCount = 0)
 {
     public RankingScore? RankingScore { get; init; }
 

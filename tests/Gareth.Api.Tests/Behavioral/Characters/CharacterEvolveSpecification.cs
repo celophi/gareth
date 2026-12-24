@@ -1,3 +1,4 @@
+using System.Globalization;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
@@ -119,5 +120,21 @@ public class CharacterEvolveSpecification : IClassFixture<WebApplicationFactoryF
 
         Then("I expect the mission's new progress in the reply");
         await response.ShouldReportCountedMissionAsync(1);
+    }
+
+    [Theory(DisplayName = "Character evolve should count the mission for evolving one named character only when it names ")]
+    [InlineData("the evolved character", TargetMasterId, true)]
+    [InlineData("another character", OtherMasterId, false)]
+    public async Task Test5(string _, long namedMasterCharacterId, bool isCounted)
+    {
+        Given("a mission for evolving that one character");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.EvolveCharacterIdentity, namedMasterCharacterId.ToString(CultureInfo.InvariantCulture));
+
+        When("I evolve the character");
+        var response = await _httpClient.PostGameAsync("/api/character/evolve", _request, Defaults.PlayerId);
+
+        Then("I expect the mission counted only when it names the evolved character");
+        var missions = (await response.ReadGameJsonAsync()).GetProperty("missions").EnumerateArray();
+        missions.Any(mission => mission.GetProperty("masterMissionId").GetInt64() == TestMissionMasterData.CountedMissionId).Should().Be(isCounted);
     }
 }

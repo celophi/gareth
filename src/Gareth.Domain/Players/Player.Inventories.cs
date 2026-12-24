@@ -1,5 +1,6 @@
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
@@ -46,10 +47,18 @@ public sealed partial class Player
         var (memoryGems, heldMemoryGems) = KeepMemoryGems(QuantitiesOf(rewards, RewardType.MemoryGem), masterDataProvider, now);
         List<long> titleIds = [.. QuantitiesOf(rewards, RewardType.Title).Select(title => title.MasterId)];
         titleIds.ForEach(AddTitle);
+        List<long> stampGroupIds = [.. QuantitiesOf(rewards, RewardType.Stamp).Select(stamp => stamp.MasterId).Distinct()];
+        stampGroupIds.ForEach(AddStampGroup);
+        var points = QuantitiesOf(rewards, RewardType.Point).ToList();
+        if (points.Count > 0)
+        {
+            RecordMissions(points.Select(point => new MissionCount(
+                MissionTypes.PointAddTotalQuantity, point.Quantity, mission => mission.ConditionA == point.MasterId)));
+        }
 
         return new(
             _wallet.ReceiveItems(QuantitiesOf(rewards, RewardType.Item)),
-            _wallet.ReceivePoints(QuantitiesOf(rewards, RewardType.Point).Append(new Balance(Balances.LucrePointId, lucre))),
+            _wallet.ReceivePoints(points.Append(new Balance(Balances.LucrePointId, lucre))),
             gems > 0 ? Gems : null)
         {
             Weapons = KeepWeapons(QuantitiesOf(rewards, RewardType.Weapon).Select(weapon => weapon.MasterId), now),
@@ -58,6 +67,7 @@ public sealed partial class Player
             Characters = characters,
             Gifts = [.. heldCharacters, .. heldMemoryGems],
             TitleIds = titleIds,
+            StampGroupIds = stampGroupIds,
             Equipments = [.. QuantitiesOf(rewards, RewardType.FixedEquipment)
                 .SelectMany(piece => Enumerable.Repeat(piece.MasterId, piece.Quantity))
                 .Select(masterFixedEquipmentId => GrantFixedEquipment(masterFixedEquipmentId, masterDataProvider, now))

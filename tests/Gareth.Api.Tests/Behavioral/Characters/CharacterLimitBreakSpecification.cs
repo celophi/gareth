@@ -1,3 +1,4 @@
+using System.Globalization;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
@@ -188,5 +189,32 @@ public class CharacterLimitBreakSpecification : IClassFixture<WebApplicationFact
 
         Then("I expect the mission's new progress in the reply");
         await response.ShouldReportCountedMissionAsync(2);
+    }
+
+    [Fact(DisplayName = "Character limit break should count the mission for limit breaking one named ally once for each material")]
+    public async Task Test9()
+    {
+        Given("a mission for limit breaking any version of the target's ally");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.LimitBreakCharacterIdentity, TargetIdentityId.ToString(CultureInfo.InvariantCulture));
+
+        When("I limit break the character with two materials");
+        var response = await _httpClient.PostGameAsync("/api/character/limitbreak", _request, Defaults.PlayerId);
+
+        Then("I expect the mission at two");
+        await response.ShouldReportCountedMissionAsync(2);
+    }
+
+    [Fact(DisplayName = "Character limit break should not count the mission for limit breaking another ally")]
+    public async Task Test10()
+    {
+        Given("a mission for limit breaking an ally the target is not");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.LimitBreakCharacterIdentity, "600100010101");
+
+        When("I limit break the character");
+        var response = await _httpClient.PostGameAsync("/api/character/limitbreak", _request, Defaults.PlayerId);
+
+        Then("I expect the mission left out of the reply");
+        var missions = (await response.ReadGameJsonAsync()).GetProperty("missions").EnumerateArray();
+        missions.Should().NotContain(mission => mission.GetProperty("masterMissionId").GetInt64() == TestMissionMasterData.CountedMissionId);
     }
 }

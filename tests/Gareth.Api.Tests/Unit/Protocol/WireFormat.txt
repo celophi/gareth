@@ -590,7 +590,7 @@ RewardStructViewModel.lotteryEquipmentRewards: IReadOnlyList<Object>
 RewardStructViewModel.memoryGems: IReadOnlyList<MemoryGemStructViewModel>
 RewardStructViewModel.missions: IReadOnlyList<MissionStructViewModel>
 RewardStructViewModel.points: IReadOnlyList<PointStructViewModel>
-RewardStructViewModel.stamps: IReadOnlyList<Object>
+RewardStructViewModel.stamps: IReadOnlyList<StampStructViewModel>
 RewardStructViewModel.titles: IReadOnlyList<Object>
 RewardStructViewModel.userStatuses: IReadOnlyList<Object>
 RewardStructViewModel.weaponLevels: IReadOnlyList<WeaponLevelStructViewModel>
@@ -601,6 +601,7 @@ StaminaStructViewModel.maxQuantity: Int32
 StaminaStructViewModel.quantity: Int32
 StaminaStructViewModel.recoveryCountByGem: Int32
 StaminaStructViewModel.recoveryCountByItem: Int32
+StampStructViewModel.masterMultiStampGroupId: Int64
 SupportPartySlotStructViewModel.attribute: Int32
 SupportPartySlotStructViewModel.characterId: String
 SupportPartySlotStructViewModel.score: Int64
@@ -663,6 +664,7 @@ QuestFinishRequestViewModel.characters: IReadOnlyList<QuestFinishCharacterViewMo
 QuestFinishRequestViewModel.clearTime: Int32?
 QuestFinishRequestViewModel.comboMaxCount: Int32?
 QuestFinishRequestViewModel.consumeBattleItems: IReadOnlyList<ItemStructViewModel>
+QuestFinishRequestViewModel.elementAttacks: IReadOnlyList<QuestFinishSkillViewModel>
 QuestFinishRequestViewModel.enemies: IReadOnlyList<QuestFinishEnemyViewModel>
 QuestFinishRequestViewModel.isCleared: Boolean?
 QuestFinishRequestViewModel.isIgnoreExp: Boolean?
@@ -834,7 +836,7 @@ UserGetsResponseViewModel.questChapters: IReadOnlyList<QuestChapterStructViewMod
 UserGetsResponseViewModel.questEpisodeTickets: IReadOnlyList<QuestEpisodeTicketStructViewModel>
 UserGetsResponseViewModel.questStatuses: IReadOnlyList<QuestStatusStructViewModel>
 UserGetsResponseViewModel.rankingParties: IReadOnlyList<RankingPartyStructViewModel>
-UserGetsResponseViewModel.stamps: IReadOnlyList<Object>
+UserGetsResponseViewModel.stamps: IReadOnlyList<StampStructViewModel>
 UserGetsResponseViewModel.supportParties: IReadOnlyList<SupportPartyStructViewModel>
 UserGetsResponseViewModel.titles: IReadOnlyList<TitleStructViewModel>
 UserGetsResponseViewModel.tokens: IReadOnlyList<Object>

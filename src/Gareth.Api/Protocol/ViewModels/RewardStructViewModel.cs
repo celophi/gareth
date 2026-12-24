@@ -14,7 +14,7 @@ public sealed record RewardStructViewModel(
     IReadOnlyList<WeaponLevelStructViewModel> WeaponLevels,
     IReadOnlyList<object> Costumes,
     IReadOnlyList<PointStructViewModel> Points,
-    IReadOnlyList<object> Stamps,
+    IReadOnlyList<StampStructViewModel> Stamps,
     IReadOnlyList<object> Titles,
     IReadOnlyList<GiftStructViewModel> Gifts,
     IReadOnlyList<object> LotteryEquipmentRewards,
@@ -59,6 +59,7 @@ public sealed record RewardStructViewModel(
             Characters = [.. Characters, .. granted.Characters.Select(CharacterStructViewModel.From)],
             Gifts = [.. Gifts, .. granted.Gifts.Select(GiftStructViewModel.From)],
             Titles = [.. Titles, .. granted.TitleIds.Select(titleId => new TitleStructViewModel(titleId))],
+            Stamps = [.. Stamps, .. granted.StampGroupIds.Select(stampGroupId => new StampStructViewModel(stampGroupId))],
             Weapons = [.. granted.Weapons.Select(WeaponStructViewModel.From)],
             LotteryEquipmentRewards = [.. granted.LotteryEquipmentRolls
                 .Select(roll => (object)new

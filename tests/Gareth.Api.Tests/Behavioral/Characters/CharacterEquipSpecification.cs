@@ -1,5 +1,7 @@
 using Gareth.Api.Characters;
 using Gareth.Domain.Characters;
+using Gareth.Domain.Missions;
+using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.Database;
 
@@ -7,9 +9,12 @@ namespace Gareth.Api.Tests.Behavioral.Characters;
 
 public class CharacterEquipSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
+    private const long MenosSeriesId = 3002000001;
+
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
 
     private readonly PlayerDataModel _player = new()
     {
@@ -36,6 +41,8 @@ public class CharacterEquipSpecification : IClassFixture<WebApplicationFactoryFi
         var mocks = webApplicationFactory.MockSignedRequests();
         _gameDatabaseProviderMock = mocks.Database;
         _gameDatabaseProviderMock.MockPlayerStore(() => _player);
+
+        _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
 
 
 
@@ -116,6 +123,23 @@ public class CharacterEquipSpecification : IClassFixture<WebApplicationFactoryFi
         Then("I expect the following error and no save");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(expectedError, expectedMessage);
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "Character equip should measure the gear set missions and send their new progress")]
+    public async Task Test5()
+    {
+        Given("an armor set mission and a third armor piece of the avatar's series");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.EquipmentSeries);
+        _masterDataProviderMock.Setup(a => a.FindEquipment(It.IsAny<long>()))
+            .Returns((long id) => new EquipmentMasterInfo(id, (int)(id / 100 % 10)) { MasterEquipmentSeriesId = MenosSeriesId });
+        _player.Equipments.Add(new() { EquipmentId = "e00000004", MasterEquipmentId = 3001001301 });
+        _request.EquipmentIds = ["e00000001", "e00000002", "e00000004"];
+
+        When("I equip the avatar with the whole set");
+        var response = await EquipAsync();
+
+        Then("I expect the mission at one ally with a set");
+        await response.ShouldReportCountedMissionAsync(1);
     }
 
     #region Helpers

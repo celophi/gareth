@@ -13,5 +13,5 @@ public sealed record CharacterEquipResponseViewModel(
         0,
         [.. change.Characters.Select(CharacterStructViewModel.From)],
         [.. change.Equipments.Select(EquipmentStructViewModel.From)],
-        []);
+        [.. change.Missions.Select(MissionStructViewModel.From)]);
 }

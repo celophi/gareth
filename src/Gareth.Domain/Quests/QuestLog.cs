@@ -191,6 +191,10 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
             QuestMissionType.ClearRank => rank >= mission.RequiredValue,
             QuestMissionType.NotContinue => continues == 0,
             QuestMissionType.DeadCharacter => play.KnockOuts <= mission.RequiredValue,
+            QuestMissionType.MaxCombo => play.MaxCombo >= mission.RequiredValue,
+            QuestMissionType.SpecialAttackCount => play.SpecialAttackCount >= mission.RequiredValue,
+            QuestMissionType.ElementAttackCount => play.ElementAttackCount >= mission.RequiredValue,
+            QuestMissionType.DontUseItem => play.UsedItems.All(item => item.Quantity <= 0),
             _ => false,
         };
 }

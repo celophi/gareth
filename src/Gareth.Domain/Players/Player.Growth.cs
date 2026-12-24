@@ -43,7 +43,9 @@ public sealed partial class Player
             [],
             () => _roster.Grow(target, target.Rarity, target.LimitBreakCount + materials.Count));
 
-        RecordMissions(new MissionCount(MissionTypes.LimitBreakCharacter, materials.Count));
+        RecordMissions(
+            new MissionCount(MissionTypes.LimitBreakCharacter, materials.Count),
+            new MissionCount(MissionTypes.LimitBreakCharacterIdentity, materials.Count, mission => master.MasterIdentityId != 0 && mission.ConditionA == master.MasterIdentityId));
 
         return growth;
     }
@@ -88,7 +90,9 @@ public sealed partial class Player
             [],
             () => _roster.Grow(target, target.Rarity + 1, target.LimitBreakCount));
 
-        RecordMissions(new MissionCount(MissionTypes.EvolveCharacter, 1));
+        RecordMissions(
+            new MissionCount(MissionTypes.EvolveCharacter, 1),
+            new MissionCount(MissionTypes.EvolveCharacterIdentity, 1, mission => mission.ConditionA == target.MasterCharacterId));
 
         return growth;
     }
