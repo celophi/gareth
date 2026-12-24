@@ -35,10 +35,15 @@ public sealed partial class Player
 
         UseHelpers(start.Helpers.Select(helper => helper.Friend), now);
 
+        if (start.IsCoop && !chapter.CanMultiplay)
+        {
+            throw new GameException(GameErrorType.CoopUnavailable, $"Chapter {chapter.MasterQuestChapterId} can't be played in co-op.");
+        }
+
         return _questLog.BeginBattle(
             start,
-            _partyBook.SelectedPartyId,
-            IsResumable(chapter, masterDataProvider),
+            start.IsCoop ? _partyBook.SelectedMultiPartyId : _partyBook.SelectedPartyId,
+            !start.IsCoop && IsResumable(chapter, masterDataProvider),
             DropTrialsRatioOf(chapter, masterDataProvider, now),
             masterDataProvider,
             randomProvider);
@@ -71,6 +76,7 @@ public sealed partial class Player
         QuestPlay play, IMasterDataProvider masterDataProvider, IEquipmentLotteryService equipmentLotteryService, DateTimeOffset now)
     {
         var masterInfo = masterDataProvider.GetQuestChapter(play.MasterQuestChapterId);
+        var coopRoomId = play.IsCoop ? _questLog.Battle?.CoopRoomId ?? string.Empty : string.Empty;
         var settled = _questLog.Settle(play, masterInfo, masterDataProvider);
         var abyss = masterDataProvider.AbyssOfEpisode(masterInfo.MasterQuestEpisodeId);
         var rewards = QuestRewards.Of(
@@ -78,7 +84,7 @@ public sealed partial class Player
 
         var abyssRecord = abyss is null ? null : _abyssLog.Finish(abyss, masterInfo, play, PartyCharacters(), now, Region);
         var rankingEvent = RankingEventOf(masterInfo.MasterQuestEpisodeId, masterDataProvider);
-        var members = MembersFor(rankingEvent);
+        var members = MembersFor(play, rankingEvent);
         var ranking = SubmitRanking(rankingEvent, masterInfo, play, masterDataProvider, now);
         var tickets = play.IsCleared
             ? _ticketBook.Consume(masterDataProvider.FindPlayLimit(masterInfo.MasterQuestEpisodeId), now, Region)
@@ -101,7 +107,12 @@ public sealed partial class Player
         var (granted, masterMemoryGemId) = PayFor(
             play, masterInfo, settled.IsFirstCleared, [.. rewards.All, .. eventPoints.Paid], lucre, equipmentLotteryService, masterDataProvider, now);
 
-        RecordMissions([.. BattleCounts(play), .. play.IsCleared ? QuestClearCounts(play, masterInfo, members, masterDataProvider) : []]);
+        RecordMissions(
+        [
+            .. BattleCounts(play),
+            .. play.IsCleared ? QuestClearCounts(play, masterInfo, members, masterDataProvider) : [],
+            .. play.IsCleared && play.IsCoop ? CoopClearCounts(masterInfo) : [],
+        ]);
 
         return new QuestFinishOutcome(
             UserId,
@@ -121,7 +132,7 @@ public sealed partial class Player
             TowerClearRewardIds = [.. rewards.TowerFloors.Select(floor => floor.Id)],
             Abyss = abyssRecord,
             AbyssClearRewardIds = [.. rewards.AbyssFloors.Select(floor => floor.Id)],
-            PartyMembers = [.. MembersFor(rankingEvent).Select(member => member with
+            PartyMembers = [.. MembersFor(play, rankingEvent).Select(member => member with
             {
                 IsLinkLevelUp = !member.IsSupport
                     && growth.Bonds.LeveledUpIdentityIds.Contains(IdentityOf(member.MasterCharacterId, masterDataProvider)),
@@ -134,8 +145,18 @@ public sealed partial class Player
             Ranking = ranking,
             RankingEntrant = ranking is null ? null : RankingEntrantOf(ranking.MasterEventId),
             OwnedWeapons = OwnedWeaponsOf(masterDataProvider),
+            CoopRoomId = coopRoomId,
         };
     }
+
+    private IReadOnlyList<QuestPartyMember> MembersFor(QuestPlay play, EventMasterInfo? rankingEvent) =>
+        play.IsCoop ? _partyBook.CoopMembers(AllCharacters()) : MembersFor(rankingEvent);
+
+    private static IReadOnlyList<MissionCount> CoopClearCounts(QuestChapterMasterInfo masterInfo) =>
+    [
+        new MissionCount(MissionTypes.QuestMultiPlay, 1),
+        new MissionCount(MissionTypes.QuestChapterMultiPlay, 1, mission => mission.ConditionA == masterInfo.MasterQuestChapterId),
+    ];
 
     private QuestGrowth GrowFrom(
         QuestPlay play, QuestChapterMasterInfo masterInfo, IReadOnlyList<QuestPartyMember> members, IMasterDataProvider masterDataProvider, DateTimeOffset now)

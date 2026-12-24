@@ -3,6 +3,7 @@ using Gareth.Api.Cdn;
 using Gareth.Api.Characters;
 using Gareth.Api.Equipments;
 using Gareth.Api.Abysses;
+using Gareth.Api.Coop;
 using Gareth.Api.Friends;
 using Gareth.Api.ErrorHandling;
 using Gareth.Api.Ggl;
@@ -57,6 +58,7 @@ builder.Services
     .AddSettings<ProxyOptions, ProxyOptionsValidator>(ProxyOptions.Section)
     .AddSettings<LimitsOptions, LimitsOptionsValidator>(LimitsOptions.Section)
     .AddSettings<GameplayOptions>(GameplayOptions.Section)
+    .AddSettings<CoopOptions, CoopOptionsValidator>(CoopOptions.Section)
     .AddSettings<CdnOptions, CdnOptionsValidator>(CdnOptions.Section);
 
 builder.Services
@@ -89,6 +91,7 @@ app.MapMigrationEndpoints();
 app.MapTitleEndpoints();
 app.MapTutorialEndpoints();
 app.MapQuestEndpoints();
+app.MapCoopEndpoints();
 app.MapStaminaEndpoints();
 app.MapPartyEndpoints();
 app.MapFriendEndpoints();

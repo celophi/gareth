@@ -50,4 +50,6 @@ public sealed record QuestFinishOutcome(
     public bool IsClearTimeRankUp { get; init; }
 
     public EventPointBonus EventPoints { get; init; } = EventPointBonus.None;
+
+    public string CoopRoomId { get; init; } = string.Empty;
 }

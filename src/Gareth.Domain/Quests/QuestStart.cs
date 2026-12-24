@@ -5,4 +5,8 @@ public sealed record QuestStart(long MasterQuestChapterId, IReadOnlyList<QuestEn
     public IReadOnlyList<long> BoostItemIds { get; init; } = [];
 
     public IReadOnlyList<QuestHelper> Helpers { get; init; } = [];
+
+    public string CoopRoomId { get; init; } = string.Empty;
+
+    public bool IsCoop => CoopRoomId.Length > 0;
 }

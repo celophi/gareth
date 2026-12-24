@@ -11,9 +11,9 @@ down. The project is in the early stages of development and is experimental.
   <img src="docs/images/banner.png" alt="Gareth: open source Echoes of Mana server project" width="100%">
 </p>
 
-**Gareth is a work in progress.** A new player can get from the opening into chapter 6 of the story, with summons,
-character growth, gear, missions, the tower, the abyss, old events, ranked events and friends along the way. Co-op rooms
-and buying spirit crystals don't work yet. Expect rough edges.
+**Gareth is a work in progress.** A new player can play the whole first season of the story and on into the second, with summons,
+character growth, gear, missions, the tower, the abyss, old events, ranked events and friends along the way. Co-op works
+with your own Photon app. Buying spirit crystals doesn't work yet. Expect rough edges.
 
 The project includes:
 
@@ -71,6 +71,7 @@ For running a server:
 - [Getting started](docs/getting-started.md): from your own copy of the game to a phone playing on your server.
 - [Tools](docs/tools.md): every command and its options.
 - [Configuration](docs/configuration.md): the settings, and what protects the server.
+- [Setting up co-op](docs/coop.md): the free Photon app co-op battles need.
 - [Status](docs/status.md): what works and what doesn't.
 
 For changing the code: [CONTRIBUTING.md](CONTRIBUTING.md), and the [design docs](docs/design/README.md) on how Gareth

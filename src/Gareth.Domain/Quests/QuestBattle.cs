@@ -10,6 +10,8 @@ public sealed record QuestBattle(long MasterQuestChapterId, IReadOnlyList<QuestE
 
     public IReadOnlyList<QuestHelper> Helpers { get; init; } = [];
 
+    public string CoopRoomId { get; init; } = string.Empty;
+
     public bool CanResume => Roster.Count > 0;
 
     public IReadOnlyList<long> DropsOf(long enemyId) =>

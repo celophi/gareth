@@ -13,6 +13,8 @@ public static class MissionTypes
     public const int BattleSkill = 28;
     public const int BattleSpecialAttack = 29;
     public const int BattleMaxCombo = 34;
+    public const int QuestChapterMultiPlay = 40;
+    public const int QuestMultiPlay = 41;
     public const int CharacterCollection = 44;
     public const int MemoryGemCollection = 52;
     public const int RefineEquipment = 53;

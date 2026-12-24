@@ -285,4 +285,28 @@ public enum GameErrorType
 
     [Description("The usage log page is invalid. The offset must be 0 or more and the limit 1 or more.")]
     PaymentHistoryPageInvalid,
+
+    [Description("Co-op is off on this server, or this quest can't be played in co-op.")]
+    CoopUnavailable,
+
+    [Description("No open co-op room has this number.")]
+    CoopRoomNotFound,
+
+    [Description("This co-op room has already started its battle.")]
+    CoopRoomNotOpen,
+
+    [Description("The host removed this player from the co-op room.")]
+    CoopRoomKicked,
+
+    [Description("This co-op room no longer exists.")]
+    CoopRoomGone,
+
+    [Description("This co-op room is full.")]
+    CoopRoomFull,
+
+    [Description("This co-op room is only for players who have cleared its quest.")]
+    CoopRoomNeedsClear,
+
+    [Description("Only the host can change a co-op room.")]
+    CoopRoomNotHost,
 }

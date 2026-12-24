@@ -102,6 +102,8 @@ internal sealed partial class MasterDataProvider
                 ContinueGemAmount = row.ContinueGemAmount,
                 ChapterNum = row.ChapterNum,
                 ChapterUnlockValue = row.ChapterUnlockValue,
+                CanMultiplay = row.CanMultiplay != 0,
+                MultiPlayerCount = row.MultiPlayerCount,
             });
 
     private static Dictionary<long, QuestEpisodeRow> ReadEpisodes(Stream stream) =>
@@ -186,6 +188,10 @@ internal sealed partial class MasterDataProvider
         public long MasterQuestTimeRankId { get; init; }
 
         public int CanContinue { get; init; }
+
+        public int CanMultiplay { get; init; }
+
+        public int MultiPlayerCount { get; init; }
 
         public int MaxContinueCount { get; init; }
 

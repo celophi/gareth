@@ -68,8 +68,12 @@ POST      /api/quest/episodeticket/charge    QuestEpisodeTicketCharge
 POST      /api/quest/event/ranking/list      QuestEventRankingList
 POST      /api/quest/event/report            QuestEventReport
 POST      /api/quest/finish                  QuestFinish
+POST      /api/quest/multi/finish            QuestMultiFinish
 POST      /api/quest/multi/gets              QuestMultiGets
 POST      /api/quest/multi/join              QuestMultiJoin
+POST      /api/quest/multi/open              QuestMultiOpen
+POST      /api/quest/multi/start             QuestMultiStart
+POST      /api/quest/multi/update            QuestMultiUpdate
 POST      /api/quest/start                   QuestStart
 POST      /api/quest/supporter/gets          QuestSupporterGets
 POST      /api/quest/unlock                  QuestUnlock
