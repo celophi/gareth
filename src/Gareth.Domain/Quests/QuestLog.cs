@@ -48,6 +48,7 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
             BoostItemIds = start.BoostItemIds,
             Roster = isResumable ? start.Enemies : [],
             Helpers = start.Helpers,
+            CoopRoomId = start.CoopRoomId,
         };
 
         return Battle;

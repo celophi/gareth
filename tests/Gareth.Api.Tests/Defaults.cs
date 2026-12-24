@@ -23,6 +23,8 @@ public static class Defaults
     public const string Signature = "test-signature";
     public const string AdminKey = "test-admin-key";
     public const string Hdr = "test-hdr";
+
+    public const string PhotonAppId = "0f8fad5b-d9cb-469f-a165-70867728950e";
     public const string Authorization =
         "OAuth oauth_consumer_key=\"701804407732287\", xoauth_requestor_id=\"a1b2c3d4e5f60718293a4b5c6d7e8f90\", oauth_signature_method=\"RSA-SHA1\"";
 }

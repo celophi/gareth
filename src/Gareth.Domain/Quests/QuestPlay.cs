@@ -19,4 +19,6 @@ public sealed record QuestPlay(
     int QuestStage = 0)
 {
     public RankingScore? RankingScore { get; init; }
+
+    public bool IsCoop { get; init; }
 }

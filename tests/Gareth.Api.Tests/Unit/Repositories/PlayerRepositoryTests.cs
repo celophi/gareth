@@ -296,6 +296,7 @@ public class PlayerRepositoryTests
                 },
             ],
             Helpers = [new QuestHelperDataModel { Friend = 2, Attribute = 3 }],
+            CoopRoomId = "room-1",
         },
         LastPaidQuestDrops = new PaidQuestDropsDataModel { MasterQuestChapterId = 210010001101, MasterQuestDropIds = [271021001102] },
         Stamina = new StaminaDataModel

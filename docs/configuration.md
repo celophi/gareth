@@ -26,6 +26,7 @@ the ones marked with a star. After you change one yourself, run `start` again.
 | `GARETH_NEW_ACCOUNTS_PER_HOUR` | `10` | How many accounts one address can make an hour. `0` turns the limit off |
 | `GARETH_ASSET_MB_PER_DAY` | `20000` | How many megabytes of the game's assets one address can download a day (UTC). A new phone downloads about 7,000. `0` turns the limit off |
 | `GARETH_CHARGE_STAMINA` | `true` | Whether quests cost stamina. Set it to `false` to let players play without waiting for stamina |
+| `GARETH_PHOTON_APP_ID` | none | The App ID of your Photon app, which co-op battles go through. Empty turns co-op off. [Setting up co-op](coop.md) has the steps |
 
 The compose file passes them on as the settings below. To change another setting, add it to the service's
 `environment`, with `__` in place of `:`. For example, `Maintenance__Enabled: 1`.
@@ -42,6 +43,7 @@ The compose file passes them on as the settings below. To change another setting
 | `Ggl:AppId` | Api | `x_app_id` returned with the x_uid |
 | `Ggl:PlaceholderKeyword` | Api | The one word in the name filter list the game downloads, chosen so it never matches a real name. With an empty list the game refuses every name |
 | `Gameplay:ChargeStamina` | Api | Whether quests cost stamina (default `true`). With `false` the bar still shows, but nothing is taken from it |
+| `Coop:PhotonAppId` | Api | The Photon App ID above, sent to phones with each co-op room. Empty turns co-op off. Anything else must be an App ID |
 | `Admin:ApiKey` | Api | Key the admin endpoints require in `X-Admin-Key`. Empty refuses every admin call |
 | `Admin:Port` | Api | When set, the admin endpoints answer only on this port, and every other port says they don't exist. The Docker image sets `8901` and listens on both ports |
 | `Proxy:TrustedNetworks` | Api | Networks such as `172.16.0.0/12,10.0.0.0/8`, separated by commas or spaces, whose forwarded headers the server believes. Empty believes none, and the server sees the proxy's address as the client's |

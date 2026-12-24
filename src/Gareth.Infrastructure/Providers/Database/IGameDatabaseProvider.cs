@@ -62,6 +62,20 @@ internal interface IGameDatabaseProvider
 
     Task DeleteFriendshipsOfAsync(long number);
 
+    Task<bool> InsertCoopRoomAsync(CoopRoomDataModel room);
+
+    Task<CoopRoomDataModel?> GetCoopRoomAsync(string id);
+
+    Task<CoopRoomDataModel?> GetCoopRoomByNumberAsync(int number);
+
+    Task<List<CoopRoomDataModel>> ListOpenCoopRoomsAsync(long? masterQuestChapterId, long checkedInSince, int limit);
+
+    Task ReplaceCoopRoomAsync(CoopRoomDataModel room);
+
+    Task CloseCoopRoomsHostedByAsync(long host);
+
+    Task DeleteCoopRoomsCheckedInBeforeAsync(long checkedInBefore);
+
     Task<CalendarDataModel?> GetCalendarAsync();
 
     Task SaveCalendarAsync(CalendarDataModel calendar);

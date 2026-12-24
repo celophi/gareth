@@ -42,6 +42,7 @@ internal static class QuestLogMapping
                 Friend = helper.Friend.Value,
                 Attribute = helper.Attribute,
             })],
+            CoopRoomId = battle.CoopRoomId.Length > 0 ? battle.CoopRoomId : null,
         },
         LastPaidQuestDrops = player.LastPaidQuestDrops is not { } paid ? null : new PaidQuestDropsDataModel
         {
@@ -68,6 +69,7 @@ internal static class QuestLogMapping
             Roster = [.. data.QuestBattle.Roster.Select(enemy => new QuestEnemy(
                 enemy.EnemyId, enemy.MasterQuestDropGroupId, enemy.MasterEnemyId, enemy.IsRandom, enemy.AppearCount))],
             Helpers = [.. data.QuestBattle.Helpers.Select(helper => new QuestHelper(AccountNumber.From(helper.Friend), helper.Attribute))],
+            CoopRoomId = data.QuestBattle.CoopRoomId ?? string.Empty,
         },
         data.LastPaidQuestDrops is null
             ? null

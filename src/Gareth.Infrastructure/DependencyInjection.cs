@@ -1,3 +1,4 @@
+using Gareth.Domain.Coop;
 using Gareth.Domain.Friends;
 using Gareth.Domain.Identity;
 using Gareth.Domain.Operations;
@@ -34,6 +35,7 @@ public static class DependencyInjection
             .AddTransient<IDeviceAccountRepository, DeviceAccountRepository>()
             .AddTransient<IDataTransferRepository, DataTransferRepository>()
             .AddTransient<IFriendshipRepository, FriendshipRepository>()
+            .AddTransient<ICoopRoomRepository, CoopRoomRepository>()
             .AddTransient<IPlayerRepository, PlayerRepository>()
             .AddTransient<IRequestLogRepository, RequestLogRepository>();
 

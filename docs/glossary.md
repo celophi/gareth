@@ -89,6 +89,8 @@ They follow the game client's own names.
 | **Friendship** | Friends | Two players and where they stand: applied (waiting for an answer) or friends. Kept apart from both players, one per pair. Denying, cancelling and unfriending remove it |
 | **Friend list** | Friends | One player's friendships, split into friends, applications sent and applications received |
 | **Helper** | Friends | A friend whose support party joins a quest. The client calls it a supporter |
+| **Co-op room** | Coop | A room for up to three players to play one quest together: its number, host, guests, removed players and settings. Kept apart from the players. Only the host changes it |
+| **Photon** | Coop | The game networking service co-op battles go through. Each server uses its operator's own Photon app |
 | **Helper log** | Friends | A player's record of which friends they used as a helper on the current game day. Each friend helps once a game day, at most three a quest |
 | **Lottery** | Gacha (planned) | A gacha banner. A draw picks rewards by the lottery's rate groups |
 | **Request record** | Operations | One logged client request: time, method, path, status, duration and player id |

@@ -6,7 +6,7 @@ using MongoDB.Driver;
 
 namespace Gareth.Api.Tests.Unit.Providers;
 
-public sealed class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContainerFixture>, IAsyncLifetime
+public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<MongoDbContainerFixture>, IAsyncLifetime
 {
     private readonly string _connectionString;
     private readonly MongoGameDatabaseProvider _database;

@@ -18,6 +18,7 @@ public sealed class WebApplicationFactoryFixture : IMockSource, IDisposable
         ["Limits:NewAccountsPerHour"] = 0,
         ["Limits:RequestsPerMinute"] = 0,
         ["Limits:AssetMegabytesPerDay"] = 0,
+        ["Coop:PhotonAppId"] = Defaults.PhotonAppId,
     };
 
     public Mock<T> Mock<T>(MockBehavior behavior = MockBehavior.Default)

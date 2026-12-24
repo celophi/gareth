@@ -22,6 +22,13 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public const string FriendshipPairIndexName = "pair_unique";
     public const string FriendshipApplicantIndexName = "applicant";
     public const string FriendshipTargetIndexName = "target";
+    public const string CoopRoomsCollectionName = "coopRooms";
+    public const string CoopRoomNumberIndexName = "number_unique";
+    public const string CoopRoomListIndexName = "chapter_status_checkedIn";
+    public const string CoopRoomHostIndexName = "host";
+
+    private const int OpenCoopRoomStatus = 1;
+    private const int ClosedCoopRoomStatus = 3;
 
     private const string RankDistanceField = "rankDistance";
     private const string LastSeenField = "lastSeen";
@@ -78,6 +85,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     private readonly IMongoCollection<CalendarDataModel> _settings;
     private readonly IMongoCollection<DataTransferDataModel> _transfers;
     private readonly IMongoCollection<FriendshipDataModel> _friendships;
+    private readonly IMongoCollection<CoopRoomDataModel> _coopRooms;
 
     public MongoGameDatabaseProvider(string connectionString)
     {
@@ -93,6 +101,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         _settings = database.GetCollection<CalendarDataModel>(SettingsCollectionName);
         _transfers = database.GetCollection<DataTransferDataModel>(DataTransfersCollectionName);
         _friendships = database.GetCollection<FriendshipDataModel>(FriendshipsCollectionName);
+        _coopRooms = database.GetCollection<CoopRoomDataModel>(CoopRoomsCollectionName);
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -123,6 +132,22 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
                 new CreateIndexModel<FriendshipDataModel>(
                     Builders<FriendshipDataModel>.IndexKeys.Ascending(friendship => friendship.Target),
                     new CreateIndexOptions { Name = FriendshipTargetIndexName }),
+            ],
+            cancellationToken);
+        await _coopRooms.Indexes.CreateManyAsync(
+            [
+                new CreateIndexModel<CoopRoomDataModel>(
+                    Builders<CoopRoomDataModel>.IndexKeys.Ascending(room => room.Number),
+                    new CreateIndexOptions { Unique = true, Name = CoopRoomNumberIndexName }),
+                new CreateIndexModel<CoopRoomDataModel>(
+                    Builders<CoopRoomDataModel>.IndexKeys
+                        .Ascending(room => room.MasterQuestChapterId)
+                        .Ascending(room => room.Status)
+                        .Descending(room => room.CheckedInAt),
+                    new CreateIndexOptions { Name = CoopRoomListIndexName }),
+                new CreateIndexModel<CoopRoomDataModel>(
+                    Builders<CoopRoomDataModel>.IndexKeys.Ascending(room => room.Host.Number),
+                    new CreateIndexOptions { Name = CoopRoomHostIndexName }),
             ],
             cancellationToken);
     }
@@ -334,6 +359,46 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         _friendships.DeleteManyAsync(Builders<FriendshipDataModel>.Filter.Or(
             Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.Applicant, number),
             Builders<FriendshipDataModel>.Filter.Eq(friendship => friendship.Target, number)));
+
+    public async Task<bool> InsertCoopRoomAsync(CoopRoomDataModel room)
+    {
+        try
+        {
+            await _coopRooms.InsertOneAsync(room);
+
+            return true;
+        }
+        catch (MongoWriteException exception) when (exception.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        {
+            return false;
+        }
+    }
+
+    public async Task<CoopRoomDataModel?> GetCoopRoomAsync(string id) =>
+        await _coopRooms.Find(room => room.Id == id).FirstOrDefaultAsync();
+
+    public async Task<CoopRoomDataModel?> GetCoopRoomByNumberAsync(int number) =>
+        await _coopRooms.Find(room => room.Number == number).FirstOrDefaultAsync();
+
+    public Task<List<CoopRoomDataModel>> ListOpenCoopRoomsAsync(long? masterQuestChapterId, long checkedInSince, int limit) =>
+        _coopRooms
+            .Find(room => (masterQuestChapterId == null || room.MasterQuestChapterId == masterQuestChapterId)
+                && room.Status == OpenCoopRoomStatus
+                && room.CheckedInAt >= checkedInSince)
+            .SortByDescending(room => room.CheckedInAt)
+            .Limit(limit)
+            .ToListAsync();
+
+    public Task ReplaceCoopRoomAsync(CoopRoomDataModel room) =>
+        _coopRooms.ReplaceOneAsync(stored => stored.Id == room.Id, room);
+
+    public Task CloseCoopRoomsHostedByAsync(long host) =>
+        _coopRooms.UpdateManyAsync(
+            room => room.Host.Number == host && room.Status != ClosedCoopRoomStatus,
+            Builders<CoopRoomDataModel>.Update.Set(room => room.Status, ClosedCoopRoomStatus));
+
+    public Task DeleteCoopRoomsCheckedInBeforeAsync(long checkedInBefore) =>
+        _coopRooms.DeleteManyAsync(room => room.CheckedInAt < checkedInBefore);
 
     public async Task<CalendarDataModel?> GetCalendarAsync() =>
         await _settings.Find(calendar => calendar.Id == CalendarSettingId).FirstOrDefaultAsync();

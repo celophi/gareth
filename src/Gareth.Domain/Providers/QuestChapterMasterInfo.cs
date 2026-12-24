@@ -31,6 +31,10 @@ public sealed record QuestChapterMasterInfo(
 
     public long HardEventPointId { get; init; }
 
+    public bool CanMultiplay { get; init; }
+
+    public int MultiPlayerCount { get; init; }
+
     public const int NormalStaminaType = 1;
 
     public const int EventStaminaType = 2;

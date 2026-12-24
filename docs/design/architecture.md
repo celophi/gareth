@@ -93,7 +93,7 @@ Most of what the game does changes one player, so the player is the center of th
 coordinates them. Every change to a player is loaded, changed and saved as one piece, with a version number so two
 saves can't quietly overwrite each other.
 
-The few things that involve two players, like a friendship, are stored on their own instead of inside both players.
+The few things that involve more than one player, like a friendship or a co-op room, are stored on their own instead of inside both players.
 [Data](data.md) has more on this.
 
 [Where code goes](code.md) has the practical side: what goes in each project when you add something.

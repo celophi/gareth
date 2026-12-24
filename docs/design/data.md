@@ -14,6 +14,7 @@ MongoDB. This page is about the MongoDB side.
 | `settings` | The game date, if you've set it back from the dashboard. See [Time](time.md). |
 | `transfers` | Data transfer codes, one per player who's made one. |
 | `friendships` | Friend applications and friends, one document for each pair of players. |
+| `coopRooms` | Co-op rooms: who hosts, who's in, the room number and when the host last checked in. |
 | `receivedRequests` | Signatures of recent requests, so the same request can't be sent twice. MongoDB clears them out on its own after about 5 minutes. |
 
 Accounts, players and transfers all use the account number as their `_id`, so it's easy to find everything that
@@ -121,6 +122,31 @@ So two players can never end up with two requests to each other, even if they bo
 Players who've left are taken out of the way. When someone deletes their data on the title screen, all their
 friendships go too. Friend lists and suggestions also only show players who still have an account, and suggestions
 skip players who haven't picked a name yet.
+
+## Co-op rooms
+
+A co-op room belongs to up to three players, so like a friendship it's its own document, in `coopRooms`. The battle
+itself goes through Photon, not Gareth, so a room is mostly a noticeboard: the room number, the host's card, the
+guests, who was removed, and the settings the host picked.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Open: host opens it
+    Open --> Play: host starts the battle
+    Open --> Closed: host leaves, or opens another
+    Play --> Closed: host leaves, or opens another
+    Closed --> [*]: a day later
+```
+
+The host does most of the changing. Its game sends the whole room every 10 seconds, with the guests it sees in Photon,
+and Gareth keeps it, apart from the host's own number. Joining is the one other change: Gareth checks the player may
+join and adds them as the last guest, because the joining game reads itself from the end of that list.
+
+Each room number is unique, which MongoDB enforces. A new room draws a random number and tries again if it's taken. A
+room whose host hasn't checked in for a minute counts as gone, and rooms are deleted a day after their last check-in.
+
+A co-op battle is saved on the player like any other, with the room's id. It can't be picked back up after the game
+closes, since the other players have moved on.
 
 ## Deleting a player
 

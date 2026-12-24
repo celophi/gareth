@@ -12,6 +12,11 @@ public static class ClientErrorCodes
     public const int PointIsNotEnough = 10000014;
     public const int StaminaRecoverInvalid = 10000031;
     public const int MultiJoinNotFound = 11010001;
+    public const int MultiJoinNotOpen = 11010002;
+    public const int MultiJoinKicked = 11010003;
+    public const int MultiRoomNotFound = 11010004;
+    public const int MultiJoinNotEmpty = 11010005;
+    public const int MultiJoinNotCleared = 11010006;
     public const int ExpiredEventStart = 11020001;
     public const int ReportAlreadyExist = 11020003;
     public const int PartyIsInvalid = 12000001;
@@ -23,6 +28,8 @@ public static class ClientErrorCodes
     public const int MemoryGemRefine = 14000001;
     public const int MemoryGemLimitBreak = 14000101;
     public const int EquipmentRefine = 15000001;
+    public const int MultiRoomCanNotOpen = 16000001;
+    public const int MultiRoomUpdate = 16000002;
     public const int Lottery = 17000001;
     public const int Mission = 18000001;
     public const int Exchange = 19000001;
@@ -82,6 +89,14 @@ public static class ClientErrorCodes
         [GameErrorType.FriendTargetApplicationsFull] = FriendApplicationMaxTarget,
         [GameErrorType.FriendTargetListFull] = FriendMaxTarget,
         [GameErrorType.SerialCodeNotFound] = CodeNotExists,
+        [GameErrorType.CoopUnavailable] = MultiRoomCanNotOpen,
+        [GameErrorType.CoopRoomNotFound] = MultiJoinNotFound,
+        [GameErrorType.CoopRoomNotOpen] = MultiJoinNotOpen,
+        [GameErrorType.CoopRoomKicked] = MultiJoinKicked,
+        [GameErrorType.CoopRoomGone] = MultiRoomNotFound,
+        [GameErrorType.CoopRoomFull] = MultiJoinNotEmpty,
+        [GameErrorType.CoopRoomNeedsClear] = MultiJoinNotCleared,
+        [GameErrorType.CoopRoomNotHost] = MultiRoomUpdate,
     }.ToFrozenDictionary();
 
     private static readonly FrozenSet<GameErrorType> NotGameRequests = new HashSet<GameErrorType>

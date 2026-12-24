@@ -15,4 +15,6 @@ internal sealed record QuestBattleDataModel
     public List<QuestEnemyDataModel> Roster { get; init; } = [];
 
     public List<QuestHelperDataModel> Helpers { get; init; } = [];
+
+    public string? CoopRoomId { get; init; }
 }

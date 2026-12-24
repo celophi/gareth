@@ -56,6 +56,14 @@ public sealed class PartyBook(
         return MembersOf(party.Slots, SlotCount, characters);
     }
 
+    internal IReadOnlyList<QuestPartyMember> CoopMembers(IReadOnlyList<CharacterRecord> characters)
+    {
+        return MembersOf([.. SelectedMultiParty().Slots.Select(slot => new PartySlot(slot.CharacterId, string.Empty, 0, 0))], MultiSlotCount, characters);
+    }
+
+    internal MultiParty SelectedMultiParty() =>
+        MultiPartiesOrStarter().FirstOrDefault(party => party.PartyId == SelectedMultiPartyId) ?? MultiPartiesOrStarter()[0];
+
     internal IReadOnlyList<RankingParty> RankingPartiesOf(EventMasterInfo rankingEvent)
     {
         var stored = _rankingParties.Where(party => party.MasterQuestEpisodeId == rankingEvent.MasterQuestEpisodeId).ToList();

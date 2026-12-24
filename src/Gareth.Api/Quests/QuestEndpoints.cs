@@ -1,6 +1,3 @@
-using System.Text.Json.Nodes;
-using System.Text.Json;
-using Gareth.Api.ErrorHandling;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
 using Gareth.Application.Friends;
@@ -24,8 +21,6 @@ public static class QuestEndpoints
         quest.MapPost("/cancel", CancelAsync).WithName("QuestCancel").WithMetadata(new FinishesBattleMetadata());
         quest.MapPost("/finish", FinishAsync).WithName("QuestFinish").WithMetadata(new FinishesBattleMetadata());
         quest.MapPost("/supporter/gets", GetSupportersAsync).WithName("QuestSupporterGets");
-        quest.MapPost("/multi/gets", () => new GameResult(new QuestMultiGetsResponseViewModel(0, []))).WithName("QuestMultiGets");
-        quest.MapPost("/multi/join", () => new GameResult(new QuestMultiJoinResponseViewModel(ClientErrorCodes.MultiJoinNotFound, null))).WithName("QuestMultiJoin");
 
         quest.MapPost("/episodeticket/charge", RefuseTries).WithName("QuestEpisodeTicketCharge");
         quest.MapPost("/unlock", RefuseUnlock).WithName("QuestUnlock");
@@ -52,13 +47,15 @@ public static class QuestEndpoints
         var enemies = request.Payload.Enemies ?? [];
         var outcome = await questService.StartAsync(
             httpRequest.PlayerId(),
-            new QuestStart(request.Payload.MasterQuestChapterId, [.. enemies.Select(EnemyOf)], request.Payload.IsRetry ?? false)
+            new QuestStart(request.Payload.MasterQuestChapterId, [.. enemies.Select(QuestEnemyJson.EnemyOf)], request.Payload.IsRetry ?? false)
             {
                 BoostItemIds = request.Payload.BoostItemIds ?? [],
                 Helpers =
                 [
                     .. (request.Payload.FriendSupporters ?? [])
-                        .Select(supporter => (UserId: UserId.From(NumberOf(supporter, "userId")), Attribute: (int)NumberOf(supporter, "attribute")))
+                        .Select(supporter => (
+                            UserId: UserId.From(QuestEnemyJson.NumberOf(supporter, "userId")),
+                            Attribute: (int)QuestEnemyJson.NumberOf(supporter, "attribute")))
                         .Where(supporter => supporter.UserId is not null)
                         .Select(supporter => new QuestHelper(supporter.UserId!.AccountNumber, supporter.Attribute)),
                 ],
@@ -71,15 +68,8 @@ public static class QuestEndpoints
             UserStatusStructViewModel.From(outcome.Status),
             [.. outcome.Tickets.Select(QuestEpisodeTicketStructViewModel.From)],
             [],
-            [.. enemies.Select(enemy => WithDrops(enemy, outcome.Battle.DropsOf(NumberOf(enemy, "enemyId"))))]));
+            [.. enemies.Select(enemy => QuestEnemyJson.WithDrops(enemy, outcome.Battle))]));
     }
-
-    private static QuestEnemy EnemyOf(JsonElement enemy) => new(
-        NumberOf(enemy, "enemyId"),
-        NumberOf(enemy, "masterQuestDropGroupId"),
-        NumberOf(enemy, "masterEnemyId"),
-        enemy.ValueKind == JsonValueKind.Object && enemy.TryGetProperty("isRandom", out var isRandom) && isRandom.ValueKind == JsonValueKind.True,
-        (int)NumberOf(enemy, "appearCount"));
 
     private static async Task<GameResult> ContinueAsync(HttpRequest httpRequest, IQuestService questService)
     {
@@ -106,24 +96,7 @@ public static class QuestEndpoints
         var sentScore = request.Payload.RankingScoreDetail?.ToRankingScore();
         var outcome = await questService.FinishAsync(
             httpRequest.PlayerId(),
-            new QuestPlay(
-                request.Payload.MasterQuestChapterId,
-                request.Payload.IsCleared ?? false,
-                request.Payload.ClearTime ?? 0,
-                request.Payload.MasterTreasureChestIds ?? [],
-                ItemStructViewModel.BalancesOf(request.Payload.ConsumeBattleItems),
-                [
-                    .. (request.Payload.Enemies ?? [])
-                        .OfType<QuestFinishEnemyViewModel>()
-                        .Select(enemy => new QuestEnemyDefeat(enemy.EnemyId, enemy.DefeatCount ?? 0)),
-                ],
-                request.Payload.IsIgnoreExp ?? false,
-                (request.Payload.Characters ?? []).Sum(character => character?.DeadCount ?? 0),
-                (request.Payload.Skills ?? []).Sum(skill => skill?.Count ?? 0),
-                (request.Payload.SpecialAttacks ?? []).Sum(specialAttack => specialAttack?.Count ?? 0),
-                request.Payload.ComboMaxCount ?? 0,
-                (request.Payload.Enemies ?? []).Select(enemy => enemy?.Damage ?? 0).DefaultIfEmpty(0).Max(),
-                request.Payload.QuestStage ?? 0)
+            request.Payload.ToQuestPlay() with
             {
                 RankingScore = sentScore,
             });
@@ -157,17 +130,7 @@ public static class QuestEndpoints
             PartyCharacters = [.. outcome.PartyMembers.Select(QuestPartyCharacterStructViewModel.From)],
             UserStatus = UserStatusStructViewModel.From(outcome.Status),
             QuestChapter = QuestChapterStructViewModel.From(outcome.QuestChapter),
-            Reward = RewardStructViewModel.Empty.WithRewards(outcome.Granted).WithGrantedCharacters(outcome.Granted.Characters, outcome.OwnedWeapons) with
-            {
-                Characters =
-                [
-                    .. outcome.GrownCharacters.Select(CharacterStructViewModel.From),
-                    .. outcome.Granted.Characters.Select(CharacterStructViewModel.From),
-                ],
-                LinkLevels = [.. outcome.Bonds.LinkLevels.Select(LinkLevelStructViewModel.From)],
-                WeaponLevels = [.. (outcome.Granted.Characters.Count > 0 ? outcome.OwnedWeapons.Levels : outcome.Bonds.WeaponLevels)
-                    .Select(WeaponLevelStructViewModel.From)],
-            },
+            Reward = QuestFinishReward.Of(outcome),
             WeaponExp = outcome.Bonds.WeaponExp,
             DropRewardIds = outcome.DropRewardIds,
             TowerClearRewardIds = outcome.TowerClearRewardIds,
@@ -190,21 +153,5 @@ public static class QuestEndpoints
 
         return new GameResult(new QuestSupporterGetsResponseViewModel(0,
             [.. helpers.Select(helper => QuestFriendSupporterStructViewModel.From(helper))]));
-    }
-
-    private static long NumberOf(JsonElement enemy, string propertyName) =>
-        enemy.ValueKind == JsonValueKind.Object
-        && enemy.TryGetProperty(propertyName, out var value)
-        && value.ValueKind == JsonValueKind.Number
-        && value.TryGetInt64(out var number)
-            ? number
-            : 0;
-
-    private static JsonNode WithDrops(JsonElement enemy, IReadOnlyList<long> masterQuestDropIds)
-    {
-        var node = JsonNode.Parse(enemy.GetRawText())?.AsObject() ?? new JsonObject();
-        node["masterQuestDropIds"] = new JsonArray([.. masterQuestDropIds.Select(id => JsonValue.Create(id))]);
-
-        return node;
     }
 }

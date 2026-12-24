@@ -1,5 +1,6 @@
 using Gareth.Api.Admin;
 using Gareth.Api.Cdn;
+using Gareth.Api.Coop;
 using Gareth.Api.Ggl;
 using Gareth.Api.Limits;
 using Gareth.Api.Maintenance;
@@ -32,6 +33,7 @@ public sealed class SettingsSpecification
     [InlineData("the request limit is below 0", "Limits:RequestsPerMinute", "-1")]
     [InlineData("the new account limit is below 0", "Limits:NewAccountsPerHour", "-1")]
     [InlineData("the asset limit is below 0", "Limits:AssetMegabytesPerDay", "-1")]
+    [InlineData("the Photon app id is not an app id", "Coop:PhotonAppId", "my-photon-app")]
     public void Test1(string _, string setting, string value)
     {
         Given("the setting has a value it can't use");
@@ -113,6 +115,7 @@ public sealed class SettingsSpecification
         {
             ChargeStamina = true,
         });
+        services.GetRequiredService<IOptions<CoopOptions>>().Value.IsOn.Should().BeFalse();
         services.GetRequiredService<IOptions<LimitsOptions>>().Value.Should().Be(new LimitsOptions
         {
             NewAccountsPerHour = 10,

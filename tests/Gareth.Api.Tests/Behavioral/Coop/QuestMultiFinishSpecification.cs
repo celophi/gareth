@@ -1,0 +1,213 @@
+using System.Text.Json.Nodes;
+using Gareth.Api.Coop;
+using Gareth.Domain.Missions;
+using Gareth.Domain.Providers;
+using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Database.DataModels;
+using static Gareth.Api.Tests.Common.TestCoopRooms;
+using static Gareth.Api.Tests.Common.TestFriends;
+using static Gareth.Api.Tests.Common.TestMissionMasterData;
+
+namespace Gareth.Api.Tests.Behavioral.Coop;
+
+public class QuestMultiFinishSpecification : IClassFixture<WebApplicationFactoryFixture>
+{
+    private const long FirstMasterCharacterId = 600211101001;
+    private const long SecondMasterCharacterId = 600212101001;
+    private const long DuranLeaderMasterCharacterId = 600213101001;
+
+    private readonly HttpClient _httpClient;
+
+    private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
+    private readonly Mock<IMasterDataProvider> _masterDataProviderMock;
+
+    private readonly List<PlayerDataModel> _players = Players();
+    private readonly List<FriendshipDataModel> _friendships = Friendships();
+    private readonly List<CoopRoomDataModel> _rooms = [Room(host: Riesz, status: 2) with { Guests = [Guest(Defaults.AccountNumber, 1), Guest(Duran, 2)] }];
+
+    private bool _isCleared = true;
+
+    public QuestMultiFinishSpecification(WebApplicationFactoryFixture webApplicationFactory)
+    {
+        _players[0] = _players[0] with
+        {
+            Characters =
+            [
+                new CharacterDataModel { CharacterId = "first", MasterCharacterId = FirstMasterCharacterId, Rarity = 4, Level = 1 },
+                new CharacterDataModel { CharacterId = "second", MasterCharacterId = SecondMasterCharacterId, Rarity = 3, Level = 1 },
+            ],
+            MultiParties =
+            [
+                new MultiPartyDataModel
+                {
+                    PartyId = 1,
+                    Slots = [new MultiPartySlotDataModel { CharacterId = "first" }, new MultiPartySlotDataModel(), new MultiPartySlotDataModel { CharacterId = "second" }],
+                },
+            ],
+            QuestBattle = new QuestBattleDataModel { MasterQuestChapterId = ChapterId, PartyId = 1, CoopRoomId = RoomId },
+        };
+        _players[2] = _players[2] with
+        {
+            Characters = [new CharacterDataModel { CharacterId = "duran-leader", MasterCharacterId = DuranLeaderMasterCharacterId, Rarity = 5, Level = 30 }],
+            MultiParties = [new MultiPartyDataModel { PartyId = 1, Slots = [new MultiPartySlotDataModel { CharacterId = "duran-leader" }] }],
+        };
+
+        var mocks = webApplicationFactory.MockSignedRequests();
+        _gameDatabaseProviderMock = mocks.Database;
+        _gameDatabaseProviderMock.SetUpFriends(() => _players, () => _friendships);
+        _gameDatabaseProviderMock.SetUpCoopRooms(() => _rooms);
+        _gameDatabaseProviderMock
+            .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
+            .ReturnsAsync(PlayerSave.Saved);
+
+        _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
+        _masterDataProviderMock.SetUpMissionList();
+        _masterDataProviderMock
+            .Setup(a => a.GetCharacter(It.IsAny<long>()))
+            .Returns((long masterCharacterId) => new CharacterMasterInfo(masterCharacterId, 3, 0));
+        _masterDataProviderMock.Setup(a => a.CharacterLevelExpOf(It.IsAny<int>())).Returns([0, 10, 25, 45, 70, 100]);
+        _masterDataProviderMock.Setup(a => a.UserLevelExp).Returns([0, 3, 6, 10]);
+        _masterDataProviderMock
+            .Setup(a => a.GetQuestChapter(It.IsAny<long>()))
+            .Returns(new QuestChapterMasterInfo(ChapterId, 210038001, 10, 100, 50, 300, 0, 0, 0, 0) { CanMultiplay = true, MultiPlayerCount = 3 });
+        _masterDataProviderMock.Setup(a => a.QuestRewardsOf(It.IsAny<long>())).Returns([]);
+        _masterDataProviderMock.Setup(a => a.QuestMissionsOf(It.IsAny<int>())).Returns([]);
+        _masterDataProviderMock.Setup(a => a.TreasureChestsOf(It.IsAny<long>())).Returns([]);
+
+        _httpClient = webApplicationFactory.CreateClient();
+    }
+
+    [Fact(DisplayName = "Quest multi finish should send the other players of the room, with whether each is a friend or has an application waiting")]
+    public async Task Test1()
+    {
+        When("I clear the room's quest as a guest of Riesz, my friend, with Duran, who applied to me");
+        var response = await FinishAsync();
+
+        Then("I expect Riesz as host with the room's host character, and Duran with the leader of his co-op party, but not me");
+        response.ShouldBeOk();
+        var body = await response.ReadGameContentAsAsync<QuestMultiFinishResponseViewModel>();
+        body.Code.Should().Be(0);
+        body.Users.Should().BeEquivalentTo(
+            [
+                new { UserId = UserIdOf(Riesz), UserName = "Riesz", UserLevel = 5, UserComment = "", MasterCharacterId = 600211101001L, CharacterRarity = 4, IsHost = true, GuestNumber = 0, IsFriend = true, ExistsFriendApplication = false },
+                new { UserId = UserIdOf(Duran), UserName = "Duran", UserLevel = 40, UserComment = "", MasterCharacterId = DuranLeaderMasterCharacterId, CharacterRarity = 5, IsHost = false, GuestNumber = 2, IsFriend = false, ExistsFriendApplication = true },
+            ],
+            options => options.WithStrictOrdering());
+    }
+
+    [Fact(DisplayName = "Quest multi finish should grow and send the characters of the player's multi party")]
+    public async Task Test2()
+    {
+        When("I clear the room's quest");
+        var response = await FinishAsync();
+
+        Then("I expect my two multi party characters, grown by the chapter's experience");
+        var body = await response.ReadGameContentAsAsync<QuestMultiFinishResponseViewModel>();
+        body.PartyCharacters.Where(character => character.CharacterId.Length > 0).Select(character => (character.MasterCharacterId, character.Exp))
+            .Should().Equal((FirstMasterCharacterId, 50), (SecondMasterCharacterId, 50));
+        body.UserExp.Should().Be(100);
+        body.Lucre.Should().Be(300);
+        body.IsFirstCleared.Should().BeTrue();
+    }
+
+    [Theory(DisplayName = "Quest multi finish should count a co-op clear for the missions of type ")]
+    [InlineData(MissionTypes.QuestMultiPlay, "")]
+    [InlineData(MissionTypes.QuestChapterMultiPlay, "210038001105")]
+    public async Task Test3(int missionType, string conditionA)
+    {
+        Given("a counted co-op mission, for any quest or for this chapter");
+        _masterDataProviderMock.SetUpCountedMission(missionType, conditionA);
+
+        When("I clear the room's quest");
+        var response = await FinishAsync();
+
+        Then("I expect the mission counted once");
+        await response.ShouldReportCountedMissionAsync(1);
+    }
+
+    [Theory(DisplayName = "Quest multi finish should not count a co-op mission when ")]
+    [InlineData("the battle was lost", true, "210038001105")]
+    [InlineData("the mission is for another chapter", false, "210038001106")]
+    public async Task Test4(string _, bool isLost, string conditionA)
+    {
+        Given("a counted co-op mission, and a lost battle or a mission for another chapter");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.QuestChapterMultiPlay, conditionA);
+        _isCleared = !isLost;
+
+        When("I finish the room's quest");
+        var response = await FinishAsync();
+
+        Then("I expect the mission not counted");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("missions").EnumerateArray().Select(mission => mission.GetProperty("masterMissionId").GetInt64()).Should().NotContain(CountedMissionId);
+    }
+
+    [Fact(DisplayName = "Quest multi finish should send no other players when the room is gone")]
+    public async Task Test5()
+    {
+        Given("the room was deleted");
+        _rooms.Clear();
+
+        When("I clear the room's quest");
+        var response = await FinishAsync();
+
+        Then("I expect the rewards and no other players");
+        var body = await response.ReadGameContentAsAsync<QuestMultiFinishResponseViewModel>();
+        response.ShouldBeOk();
+        body.Users.Should().BeEmpty();
+        body.Lucre.Should().Be(300);
+    }
+
+    [Fact(DisplayName = "Quest multi finish should not look for a room when the battle was not started from one")]
+    public async Task Test6()
+    {
+        Given("my battle has no room");
+        _players[0] = _players[0] with { QuestBattle = new QuestBattleDataModel { MasterQuestChapterId = ChapterId } };
+
+        When("I finish the quest");
+        var response = await FinishAsync();
+
+        Then("I expect no other players and no room looked up");
+        (await response.ReadGameContentAsAsync<QuestMultiFinishResponseViewModel>()).Users.Should().BeEmpty();
+        _gameDatabaseProviderMock.Verify(a => a.GetCoopRoomAsync(It.IsAny<string>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "Quest multi finish should send no other players when the player was alone in the room")]
+    public async Task Test7()
+    {
+        Given("I host the room with no guests");
+        _rooms[0] = Room(status: 2);
+
+        When("I clear the room's quest");
+        var response = await FinishAsync();
+
+        Then("I expect no other players and no player cards looked up");
+        (await response.ReadGameContentAsAsync<QuestMultiFinishResponseViewModel>()).Users.Should().BeEmpty();
+        _gameDatabaseProviderMock.Verify(a => a.ListPlayerCardsAsync(It.IsAny<IReadOnlyCollection<long>>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "Quest multi finish should end the battle")]
+    public async Task Test8()
+    {
+        When("I clear the room's quest");
+        await FinishAsync();
+
+        Then("I expect the battle cleared from my save");
+        _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.QuestBattle == null)), Times.Once());
+    }
+
+    #region Helpers
+
+    private Task<HttpResponseMessage> FinishAsync() => _httpClient.PostGameAsync(
+        "/api/quest/multi/finish",
+        Request(
+            ("masterQuestChapterId", ChapterId),
+            ("isCleared", _isCleared),
+            ("clearTime", 4200),
+            ("isIgnoreExp", false),
+            ("masterMultiAchievementIds", new JsonArray()),
+            ("stamps", new JsonArray())),
+        Defaults.PlayerId);
+
+    #endregion
+}
