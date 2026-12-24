@@ -15,6 +15,7 @@ public sealed record QuestFinishRequestViewModel(
     int? ComboMaxCount,
     IReadOnlyList<QuestFinishSkillViewModel?>? Skills,
     IReadOnlyList<QuestFinishSkillViewModel?>? SpecialAttacks,
+    IReadOnlyList<QuestFinishSkillViewModel?>? ElementAttacks,
     int? QuestStage,
     RankingScoreDetailViewModel? RankingScoreDetail)
 {
@@ -35,5 +36,6 @@ public sealed record QuestFinishRequestViewModel(
         (SpecialAttacks ?? []).Sum(specialAttack => specialAttack?.Count ?? 0),
         ComboMaxCount ?? 0,
         (Enemies ?? []).Select(enemy => enemy?.Damage ?? 0).DefaultIfEmpty(0).Max(),
-        QuestStage ?? 0);
+        QuestStage ?? 0,
+        (ElementAttacks ?? []).Sum(elementAttack => elementAttack?.Count ?? 0));
 }

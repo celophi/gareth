@@ -13,6 +13,8 @@ public static class TestCharacterGrowthMasterData
     public const long RabiCoinId = 401060032;
 
     public const long TargetMasterId = 600210201001;
+
+    public const long TargetIdentityId = 600100010201;
     public const long OtherMasterId = 600210301001;
     public const long TiedTargetMasterId = 600210201002;
     public const long AnyAttributeMaterialMasterId = 600270019001;
@@ -28,7 +30,7 @@ public static class TestCharacterGrowthMasterData
 
     public static readonly IReadOnlyList<CharacterMasterInfo> Characters =
     [
-        new(TargetMasterId, 3, 3201000021) { Attribute = 2, MasterSellItemLotteryGroupId2 = SerumLotteryGroupId },
+        new(TargetMasterId, 3, 3201000021, MasterIdentityId: TargetIdentityId) { Attribute = 2, MasterSellItemLotteryGroupId2 = SerumLotteryGroupId },
         new(OtherMasterId, 3, 3201000021) { Attribute = 4 },
         new(TiedTargetMasterId, 3, 3201000021) { Attribute = 2, LimitbreakMaterialCharacterId = TiedMaterialMasterId },
         new(AnyAttributeMaterialMasterId, 3, 0) { CharacterType = CharacterMasterInfo.LimitBreakMaterialType, Attribute = CharacterMasterInfo.AnyAttribute },

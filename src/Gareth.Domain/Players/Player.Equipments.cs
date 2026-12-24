@@ -92,6 +92,7 @@ public sealed partial class Player
             .SelectMany(pair => new[] { pair.Before.CharacterId, pair.After.CharacterId })
             .Concat(namedCharacterIds)
             .ToHashSet();
+        RecordMissions();
 
         return new EquipmentChange(
             [.. AllCharacters().Where(character => characterIds.Contains(character.CharacterId)).Select(ViewOf)],

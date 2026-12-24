@@ -25,5 +25,7 @@ public sealed record GrantedRewards(
 
     public IReadOnlyList<long> TitleIds { get; init; } = [];
 
+    public IReadOnlyList<long> StampGroupIds { get; init; } = [];
+
     public IReadOnlyList<EquipmentRecord> Equipments { get; init; } = [];
 }

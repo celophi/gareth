@@ -38,7 +38,7 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<QuestEpisodeTicketStructViewModel> QuestEpisodeTickets { get; init; } = [];
 
-    public IReadOnlyList<object> Stamps { get; init; } = [];
+    public IReadOnlyList<StampStructViewModel> Stamps { get; init; } = [];
 
     public IReadOnlyList<TitleStructViewModel> Titles { get; init; } = [];
 
@@ -83,6 +83,7 @@ public sealed record UserGetsResponseViewModel
             Lotteries = [.. player.Lotteries.Select(lottery => LotteryStructViewModel.From(lottery, now, player.Region))],
             Exchanges = [.. player.Exchanges.Select(ExchangeStructViewModel.From)],
             Titles = [.. player.Profile.TitleIds.Select(titleId => new TitleStructViewModel(titleId))],
+            Stamps = [.. player.StampGroupIds.Select(stampGroupId => new StampStructViewModel(stampGroupId))],
             BingoMissionSheets = [.. player.BingoSheets.Select(BingoMissionSheetStructViewModel.From)],
             Abysses = [.. save.Abysses.Select(AbyssStructViewModel.From)],
             AbyssTickets = [.. save.Abysses.Select(AbyssTicketStructViewModel.From)],

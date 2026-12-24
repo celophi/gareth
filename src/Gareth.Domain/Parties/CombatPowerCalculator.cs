@@ -140,15 +140,9 @@ public static class CombatPowerCalculator
         var ratio = new long[stats.Length];
         var setDirect = new long[stats.Length];
         var setRatio = new long[stats.Length];
-        Dictionary<int, long> seriesByType = [];
 
         foreach (var equipment in equipments)
         {
-            if (masterDataProvider.FindEquipment(equipment.MasterEquipmentId) is { } piece)
-            {
-                seriesByType[piece.EquipmentType] = piece.MasterEquipmentSeriesId;
-            }
-
             if (masterDataProvider.FindEquipmentMainOption(equipment.MasterEquipmentMainOptionId) is { } mainOption)
             {
                 var value = masterDataProvider.FindEquipmentMainOptionStatus(mainOption.MainOptionStatusGroupId, equipment.Level);
@@ -165,8 +159,9 @@ public static class CombatPowerCalculator
             }
         }
 
-        AddSetBonus(seriesByType, 1, masterDataProvider, setDirect, setRatio);
-        AddSetBonus(seriesByType, 4, masterDataProvider, setDirect, setRatio);
+        var sets = GearSets.Of(equipments, masterDataProvider);
+        AddSetBonus(sets.ArmorSeriesId, masterDataProvider, setDirect, setRatio);
+        AddSetBonus(sets.AccessorySeriesId, masterDataProvider, setDirect, setRatio);
 
         for (var index = 0; index < stats.Length; index++)
         {
@@ -176,20 +171,9 @@ public static class CombatPowerCalculator
         }
     }
 
-    private static void AddSetBonus(
-        IReadOnlyDictionary<int, long> seriesByType,
-        int firstType,
-        IMasterDataProvider masterDataProvider,
-        long[] direct,
-        long[] ratio)
+    private static void AddSetBonus(long seriesId, IMasterDataProvider masterDataProvider, long[] direct, long[] ratio)
     {
-        if (!seriesByType.TryGetValue(firstType, out var seriesId)
-            || seriesId == 0
-            || !seriesByType.TryGetValue(firstType + 1, out var secondId)
-            || !seriesByType.TryGetValue(firstType + 2, out var thirdId)
-            || seriesId != secondId
-            || seriesId != thirdId
-            || masterDataProvider.FindEquipmentSeries(seriesId) is not { } series)
+        if (seriesId == 0 || masterDataProvider.FindEquipmentSeries(seriesId) is not { } series)
         {
             return;
         }

@@ -98,7 +98,7 @@ public partial class QuestFinishSpecification
     [InlineData("the no-continue rule, met when the battle was not continued", 3, 0, 999, true)]
     [InlineData("an A rank, met at the A time", 1, 3, 60, true)]
     [InlineData("a B rank, not met past the B time", 1, 2, 81, false)]
-    [InlineData("a type the server does not judge", 2, 0, 1, false)]
+    [InlineData("a type the server does not judge", 7, 0, 1, false)]
     public async Task Test38(string _, int missionType, int requiredValue, int clearTime, bool isAchieved)
     {
         Given("a chapter with that one mission");
@@ -226,5 +226,33 @@ public partial class QuestFinishSpecification
         var json = await response.ReadGameJsonAsync();
         json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText())
             .Should().Contain($$"""{"masterMissionId":{{TestMissionMasterData.SpecialAttackMissionId}},"progress":2,"status":1}""");
+    }
+
+    [Theory(DisplayName = "Quest finish should judge a battle mission by ")]
+    [InlineData("the best combo, met at the combo asked for", 2, 10, 10, 0, 0, 0, true)]
+    [InlineData("the best combo, not met one short", 2, 10, 9, 0, 0, 0, false)]
+    [InlineData("the special attacks, met at the count asked for", 5, 2, 0, 2, 0, 0, true)]
+    [InlineData("the special attacks, not met one short", 5, 2, 0, 1, 0, 0, false)]
+    [InlineData("the element attacks, met at the count asked for", 6, 2, 0, 0, 2, 0, true)]
+    [InlineData("the element attacks, not met one short", 6, 2, 0, 0, 1, 0, false)]
+    [InlineData("using no items, met when none was used", 13, 0, 0, 0, 0, 0, true)]
+    [InlineData("using no items, not met when one was used", 13, 0, 0, 0, 0, 1, false)]
+    public async Task Test72(
+        string _, int missionType, int requiredValue, int combo, int specialAttacks, int elementAttacks, int itemsUsed, bool isAchieved)
+    {
+        Given("a chapter with that one mission, and a battle with those numbers");
+        _missions = [new(RankSMissionId, missionType, requiredValue, MissionRewardGroupId)];
+        _player = _player! with { Items = [new() { MasterId = CandyId, Quantity = 5 }] };
+        _request.ComboMaxCount = combo;
+        _request.SpecialAttacks = [SkillLog(specialAttacks)];
+        _request.ElementAttacks = [SkillLog(elementAttacks)];
+        _request.ConsumeBattleItems = [new(CandyId, itemsUsed)];
+
+        When("I clear the quest");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the mission achieved only when its rule is met");
+        var ids = IdsOf((await response.ReadGameJsonAsync()).GetProperty("clearQuestMissionIds"));
+        (ids.Count == 1).Should().Be(isAchieved);
     }
 }

@@ -9,6 +9,7 @@ public enum RewardType
     LotteryEquipment = 6,
     Weapon = 7,
     Point = 9,
+    Stamp = 10,
     Title = 11,
     Talk = 12,
     FixedEquipment = 15,

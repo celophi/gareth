@@ -238,8 +238,18 @@ public sealed partial class Player
             WeaponLevels(masterDataProvider).FirstOrDefault(level => level.WeaponType == mission.ConditionA)?.Level ?? 0,
         MissionTypes.LinkLevel => LinkLevels(masterDataProvider).Count(level => level.Level >= mission.ConditionA),
         MissionTypes.FriendCount => _friendCount,
+        MissionTypes.RankingHighScore => _rankingLog.RecordOf(mission.ConditionA).Best?.Score.TotalScore >= mission.ConditionB ? 1 : 0,
+        MissionTypes.EquipmentSeries => GearSetsOfCharacters(masterDataProvider).Count(sets => sets.HasArmorSet),
+        MissionTypes.EquipmentAccessorySeries => GearSetsOfCharacters(masterDataProvider).Count(sets => sets.HasAccessorySet),
+        MissionTypes.EquipmentSeriesEfficacy => GearSetsOfCharacters(masterDataProvider).Count(sets => sets.Has(mission.ConditionA)),
         _ => null,
     };
+
+    private IEnumerable<GearSets> GearSetsOfCharacters(IMasterDataProvider masterDataProvider) =>
+        _armory.Pieces
+            .Where(piece => piece.CharacterId.Length > 0)
+            .GroupBy(piece => piece.CharacterId)
+            .Select(worn => GearSets.Of(worn, masterDataProvider));
 
     private int HighestAbyssFloor(IMasterDataProvider masterDataProvider) =>
         _questLog.Chapters

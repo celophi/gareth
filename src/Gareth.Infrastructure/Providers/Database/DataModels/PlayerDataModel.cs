@@ -92,6 +92,8 @@ internal sealed record PlayerDataModel
 
     public List<long> TitleIds { get; init; } = [];
 
+    public List<long> StampGroupIds { get; init; } = [];
+
     public List<AbyssDataModel> Abysses { get; init; } = [];
 
     public List<EpisodeTicketDataModel> EpisodeTickets { get; init; } = [];

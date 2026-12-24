@@ -122,6 +122,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
                 new LotteryStructViewModel(
                     Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtGameTime, 0, 0, 0, Defaults.RegisteredAtGameTime),
             ],
+            Stamps = [new StampStructViewModel(Player.PresetStampGroupId)],
         });
     }
 
@@ -640,6 +641,23 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         Then("I expect the helper to show 2,200 power");
         var status = (await response.ReadGameJsonAsync()).GetProperty("questStatuses")[0];
         status.GetProperty("friendSupporters")[0].GetProperty("score").GetInt64().Should().Be(2200);
+    }
+
+    [Fact(DisplayName = "User gets should return the preset stamps and every stamp group the player was given")]
+    public async Task Test23()
+    {
+        Given("the player was given two stamp groups from login bonuses");
+        _player = _player! with { StampGroupIds = [63002000308, 63002000303] };
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect the preset group first, then the two given groups");
+        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
+        body.Stamps.Should().Equal(
+            new StampStructViewModel(Player.PresetStampGroupId),
+            new StampStructViewModel(63002000308),
+            new StampStructViewModel(63002000303));
     }
 
     #region Helpers

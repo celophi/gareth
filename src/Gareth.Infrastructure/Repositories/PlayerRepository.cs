@@ -77,7 +77,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         MemoryGemCaseMapping.MemoryGemCaseOf(data));
 
     private static PlayerProfile ProfileOf(PlayerDataModel data) =>
-        new(data.Name, data.Comment, (Gender)data.Gender, data.FavoriteMasterCharacterId) { TitleIds = data.TitleIds };
+        new(data.Name, data.Comment, (Gender)data.Gender, data.FavoriteMasterCharacterId) { TitleIds = data.TitleIds, StampGroupIds = data.StampGroupIds };
 
     private static UserRank RankOf(PlayerDataModel data) => new(data.RankExp, Math.Max(1, data.RankLevel));
 
@@ -110,6 +110,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         Gender = (int)player.Profile.Gender,
         FavoriteMasterCharacterId = player.Profile.FavoriteMasterCharacterId,
         TitleIds = [.. player.Profile.TitleIds],
+        StampGroupIds = [.. player.Profile.StampGroupIds],
         CompletedTutorialIds = [.. player.CompletedTutorialIds],
         Region = player.Region.Code,
         RankExp = player.Rank.Exp,
