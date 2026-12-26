@@ -7,6 +7,7 @@ namespace Gareth.Api.Ggl;
 public static class GglModerationEndpoints
 {
     public const int KeywordTypeSubstring = 0;
+    public const int KeywordRankBlack = 0;
     public const int KeywordRankGray = 1;
 
     public static IEndpointRouteBuilder MapGglModerationEndpoints(this IEndpointRouteBuilder app)
@@ -24,7 +25,11 @@ public static class GglModerationEndpoints
         TypedResults.Json(
             new GglEntryResponseViewModel<KeywordListEntryViewModel>(new KeywordListEntryViewModel(
                 timeProvider.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
-                [new KeywordViewModel(1, KeywordTypeSubstring, KeywordRankGray, options.Value.PlaceholderKeyword)])),
+                [
+                    new KeywordViewModel(1, KeywordTypeSubstring, KeywordRankGray, options.Value.PlaceholderKeyword),
+                    .. options.Value.BlockedWordList.Select((word, index) =>
+                        new KeywordViewModel(index + 2, KeywordTypeSubstring, KeywordRankBlack, word)),
+                ])),
             GglJson.Options);
 
     private static IResult GetRestriction() =>

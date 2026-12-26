@@ -72,15 +72,10 @@ public static class CombatPowerCalculator
 
         var stats = Values(status.Min);
         var maximum = Values(status.Max);
-        var limitBreakMaximum = Values(status.LimitbreakMax);
+        var level = Math.Clamp(character.Level, 1, Math.Max(baseLevel, limitBreakLevel));
         for (var index = 0; index < stats.Length; index++)
         {
-            stats[index] = Interpolate(stats[index], maximum[index], character.Level, baseLevel);
-            if (character.Level > baseLevel && limitBreakLevel > baseLevel)
-            {
-                stats[index] += Interpolate(0, limitBreakMaximum[index] - maximum[index],
-                    character.Level - baseLevel + 1, limitBreakLevel - baseLevel + 1);
-            }
+            stats[index] += (long)((float)(maximum[index] - stats[index]) * (level - 1) / (baseLevel - 1));
         }
 
         foreach (var panel in masterDataProvider.ManaBoardPanelsOf(master.MasterCharacterId)
@@ -136,13 +131,13 @@ public static class CombatPowerCalculator
     private static void AddEquipment(
         long[] stats, IReadOnlyList<EquipmentRecord> equipments, IMasterDataProvider masterDataProvider)
     {
-        var direct = new long[stats.Length];
-        var ratio = new long[stats.Length];
-        var setDirect = new long[stats.Length];
-        var setRatio = new long[stats.Length];
+        var baseValues = stats.ToArray();
+        var gear = new long[stats.Length];
 
         foreach (var equipment in equipments)
         {
+            var direct = new long[stats.Length];
+            var ratio = new long[stats.Length];
             if (masterDataProvider.FindEquipmentMainOption(equipment.MasterEquipmentMainOptionId) is { } mainOption)
             {
                 var value = masterDataProvider.FindEquipmentMainOptionStatus(mainOption.MainOptionStatusGroupId, equipment.Level);
@@ -157,28 +152,40 @@ public static class CombatPowerCalculator
                     AddBonus(direct, ratio, option.EfficacyType, option.EfficacyValueType, owned.Value);
                 }
             }
+
+            for (var index = 0; index < stats.Length; index++)
+            {
+                gear[index] += FloorDivide(direct[index] * RatioBase + baseValues[index] * ratio[index], RatioBase);
+            }
         }
 
         var sets = GearSets.Of(equipments, masterDataProvider);
-        AddSetBonus(sets.ArmorSeriesId, masterDataProvider, setDirect, setRatio);
-        AddSetBonus(sets.AccessorySeriesId, masterDataProvider, setDirect, setRatio);
+        AddSetBonus(sets.ArmorSeriesId, masterDataProvider, baseValues, gear);
+        AddSetBonus(sets.AccessorySeriesId, masterDataProvider, baseValues, gear);
 
         for (var index = 0; index < stats.Length; index++)
         {
-            var baseValue = stats[index];
-            stats[index] += (long)MathF.Floor(direct[index] + (float)baseValue * ratio[index] / RatioBase);
-            stats[index] += (long)MathF.Ceiling(setDirect[index] + (float)baseValue * setRatio[index] / RatioBase);
+            stats[index] += gear[index];
         }
     }
 
-    private static void AddSetBonus(long seriesId, IMasterDataProvider masterDataProvider, long[] direct, long[] ratio)
+    private static long FloorDivide(long dividend, long divisor) =>
+        (dividend / divisor) - ((dividend % divisor) < 0 ? 1 : 0);
+
+    private static void AddSetBonus(long seriesId, IMasterDataProvider masterDataProvider, long[] baseValues, long[] gear)
     {
         if (seriesId == 0 || masterDataProvider.FindEquipmentSeries(seriesId) is not { } series)
         {
             return;
         }
 
+        var direct = new long[gear.Length];
+        var ratio = new long[gear.Length];
         AddBonus(direct, ratio, series.EfficacyType, series.EfficacyValueType, series.Value);
+        for (var index = 0; index < gear.Length; index++)
+        {
+            gear[index] += (long)MathF.Ceiling(direct[index] + (float)baseValues[index] * ratio[index] / RatioBase);
+        }
     }
 
     private static void AddBonus(long[] direct, long[] ratio, int statusType, int valueType, int value)

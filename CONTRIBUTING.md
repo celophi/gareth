@@ -14,7 +14,8 @@ By sending a change you agree to license it under the [AGPL-3.0](LICENSE), like 
 - [Architecture](docs/design/architecture.md) and [where code goes](docs/design/code.md) explain how the code is laid
   out. The rest of the [design docs](docs/design/README.md) cover requests, signing in, data and time.
 - Every number the game uses comes from the game's own data or from what the game sends. If you're not sure how the
-  original game behaved, say so in the pull request instead of guessing.
+  original game behaved, say so in the pull request instead of guessing. The few rules we did have to guess are in
+  [What we're guessing](docs/guesses.md).
 
 ## Run it from source
 

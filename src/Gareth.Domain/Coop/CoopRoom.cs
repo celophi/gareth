@@ -105,10 +105,8 @@ public sealed record CoopRoom(
 
     public CoopRoom Change(AccountNumber by, CoopRoomChange change, DateTimeOffset now)
     {
-        if (by != Host.Number)
-        {
-            throw new GameException(GameErrorType.CoopRoomNotHost, $"Player {by.Value} is not the host of co-op room {Number}.");
-        }
+        var host = by == Host.Number || TakesOver(by, change) ? by
+            : throw new GameException(GameErrorType.CoopRoomNotHost, $"Player {by.Value} is not the host of co-op room {Number}.");
 
         if (Status == CoopRoomStatus.Close)
         {
@@ -121,9 +119,9 @@ public sealed record CoopRoom(
         {
             Status = status,
             Settings = change.Settings.Tidied(),
-            Host = change.Host with { Number = Host.Number },
-            Guests = [.. change.Guests.Where(guest => guest.Number != Host.Number).DistinctBy(guest => guest.Number).Take(MaxUserCount - 1)],
-            Kicked = [.. change.Kicked.Where(number => number != Host.Number).Distinct()],
+            Host = change.Host with { Number = host },
+            Guests = [.. change.Guests.Where(guest => guest.Number != host).DistinctBy(guest => guest.Number).Take(MaxUserCount - 1)],
+            Kicked = [.. change.Kicked.Where(number => number != host).Distinct()],
             StartHostUser = change.StartHostUser,
             PlayedAt = status == CoopRoomStatus.Play ? PlayedAt ?? now : PlayedAt,
             CheckedInAt = now,
@@ -144,4 +142,7 @@ public sealed record CoopRoom(
                 $"Co-op room {Number} is for chapter {MasterQuestChapterId}, not {masterQuestChapterId}.");
         }
     }
+
+    private bool TakesOver(AccountNumber by, CoopRoomChange change) =>
+        change.Host.Number == by && Guests.Any(guest => guest.Number == by) && !Kicked.Contains(by);
 }

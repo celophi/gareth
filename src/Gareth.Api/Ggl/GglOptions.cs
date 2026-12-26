@@ -11,4 +11,12 @@ public sealed record GglOptions
 
     [Required(ErrorMessage = "Set Ggl:PlaceholderKeyword to a word no player name contains. With none, the game refuses every name.")]
     public string PlaceholderKeyword { get; init; } = string.Empty;
+
+    public string BlockedWords { get; init; } = string.Empty;
+
+    public IReadOnlyList<string> BlockedWordList =>
+        [.. BlockedWords
+            .Split([',', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(word => word.ToLowerInvariant())
+            .Distinct()];
 }

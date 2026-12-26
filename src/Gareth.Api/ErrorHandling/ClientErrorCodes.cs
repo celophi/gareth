@@ -6,6 +6,8 @@ namespace Gareth.Api.ErrorHandling;
 public static class ClientErrorCodes
 {
     public const int Common = 1000001;
+    public const int ApiLock = 1000005;
+    public const int UserDataNotFound = 5000001;
     public const int GemIsNotEnough = 10000011;
     public const int StaminaIsNotEnough = 10000012;
     public const int ItemIsNotEnough = 10000013;
@@ -20,6 +22,7 @@ public static class ClientErrorCodes
     public const int ExpiredEventStart = 11020001;
     public const int ReportAlreadyExist = 11020003;
     public const int PartyIsInvalid = 12000001;
+    public const int WeaponCanNotEquip = 12000005;
     public const int CharacterRefine = 13000001;
     public const int CharacterEvolve = 13000101;
     public const int CharacterLimitBreak = 13000201;
@@ -43,10 +46,18 @@ public static class ClientErrorCodes
     public const int GiftDoesNotExists = 21000001;
     public const int CodeNotExists = 22000001;
     public const int Abyss = 24000001;
+    public const int InviteInvalid = 25000001;
+    public const int InviteNotFound = 25000002;
+    public const int InviteUser = 25000003;
+    public const int InviteAlreadyRegister = 25000004;
     public const int TitleBack = 8000001;
+    public const int MasterDataNotFound = 99000002;
 
     private static readonly FrozenDictionary<GameErrorType, int> Codes = new Dictionary<GameErrorType, int>
     {
+        [GameErrorType.PlayerChangedConcurrently] = ApiLock,
+        [GameErrorType.PlayerNotFound] = UserDataNotFound,
+        [GameErrorType.MasterDataMissing] = MasterDataNotFound,
         [GameErrorType.GemsInsufficient] = GemIsNotEnough,
         [GameErrorType.StaminaInsufficient] = StaminaIsNotEnough,
         [GameErrorType.ItemsInsufficient] = ItemIsNotEnough,
@@ -54,9 +65,10 @@ public static class ClientErrorCodes
         [GameErrorType.LucreInsufficient] = PointIsNotEnough,
         [GameErrorType.StaminaRecoveryInvalid] = StaminaRecoverInvalid,
         [GameErrorType.EventClosed] = ExpiredEventStart,
-        [GameErrorType.EpisodeNoTriesLeft] = Common,
+        [GameErrorType.EpisodeNoTriesLeft] = ItemIsNotEnough,
         [GameErrorType.RankingReportRepeated] = ReportAlreadyExist,
         [GameErrorType.PartyNotFound] = PartyIsInvalid,
+        [GameErrorType.CharacterWeaponInvalid] = WeaponCanNotEquip,
         [GameErrorType.CharacterRefineInvalid] = CharacterRefine,
         [GameErrorType.CharacterStatusLimitReached] = CharacterRefine,
         [GameErrorType.CharacterEvolveUnavailable] = CharacterEvolve,
@@ -70,6 +82,7 @@ public static class ClientErrorCodes
         [GameErrorType.MemoryGemLimitBreakAtMaximum] = MemoryGemLimitBreak,
         [GameErrorType.EquipmentLevelAtMaximum] = EquipmentRefine,
         [GameErrorType.UpgradeStonesInvalid] = EquipmentRefine,
+        [GameErrorType.LotteryNotFound] = Lottery,
         [GameErrorType.LotteryLimitReached] = Lottery,
         [GameErrorType.BingoSheetNotFound] = Mission,
         [GameErrorType.ExchangeInvalid] = Exchange,
@@ -97,6 +110,10 @@ public static class ClientErrorCodes
         [GameErrorType.CoopRoomFull] = MultiJoinNotEmpty,
         [GameErrorType.CoopRoomNeedsClear] = MultiJoinNotCleared,
         [GameErrorType.CoopRoomNotHost] = MultiRoomUpdate,
+        [GameErrorType.InviteClosed] = InviteInvalid,
+        [GameErrorType.InviteCodeNotFound] = InviteNotFound,
+        [GameErrorType.InviteOwnCode] = InviteUser,
+        [GameErrorType.InviteAlreadyEntered] = InviteAlreadyRegister,
     }.ToFrozenDictionary();
 
     private static readonly FrozenSet<GameErrorType> NotGameRequests = new HashSet<GameErrorType>

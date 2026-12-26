@@ -51,6 +51,9 @@ opens or joins a room, so treat it as public. If strangers fill your places, mak
 - While the room is open, the host's game checks in every 10 seconds. If it goes quiet for a minute, the room drops out
   of the list and can't be joined.
 - The host can remove a player, and that player can't come back to the room.
+- If the host leaves, the game hands the room to a player still in it, who becomes the host.
 - Opening a new room closes the host's old one. Rooms are deleted a day after their last check-in.
 - At the end each player gets their own rewards, as in solo play, and sees the others on the results screen.
 - After a battle everyone goes back to the room, and the host can start another round.
+- Full auto needs *Auto Play* turned on in the room's requirements. Without it you only get semi auto, which won't
+  attack for you.

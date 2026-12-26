@@ -44,7 +44,6 @@ public class FriendApplicationDenySpecification : IClassFixture<WebApplicationFa
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpCountedMission(MissionTypes.FriendCount);
         _masterDataProviderMock.Setup(a => a.MaxFriendCountOf(It.IsAny<int>())).Returns(10);
-        _masterDataProviderMock.Setup(a => a.DefineValueOf(Defines.FriendMaxCount)).Returns(40);
 
         _httpClient = webApplicationFactory.CreateClient();
     }

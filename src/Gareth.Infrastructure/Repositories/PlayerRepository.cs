@@ -1,4 +1,5 @@
 using Gareth.Domain.Friends;
+using Gareth.Domain.Invites;
 using Gareth.Domain.Players;
 using Gareth.Domain.Rankings;
 using Gareth.Domain.SharedKernel;
@@ -33,7 +34,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
     public async Task<IReadOnlyList<PlayerCard>> GetCardsAsync(IReadOnlyCollection<AccountNumber> numbers) =>
         [.. (await database.ListPlayerCardsAsync(NumbersOf(numbers))).Select(CardOf)];
 
-    public async Task<IReadOnlyList<PlayerCard>> ListRecentCardsAsync(IReadOnlyCollection<AccountNumber> excluded, int count) =>
+    public async Task<IReadOnlyList<PlayerCard>> ListTopRankCardsAsync(IReadOnlyCollection<AccountNumber> excluded, int count) =>
         [.. (await database.ListSuggestedPlayerCardsAsync(NumbersOf(excluded), null, count)).Select(CardOf)];
 
     public async Task<IReadOnlyList<PlayerCard>> ListCardsNearRankAsync(int rankLevel, IReadOnlyCollection<AccountNumber> excluded, int count) =>
@@ -61,6 +62,9 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
                     : null)
                 .OfType<RankingEntrant>(),
         ];
+
+    public async Task<IReadOnlyList<Invitee>> ListInviteesAsync(AccountNumber inviter) =>
+        [.. (await database.ListInviteesAsync(inviter.Value)).Select(InvitationMapping.InviteeOf)];
 
     private static long[] NumbersOf(IReadOnlyCollection<AccountNumber> numbers) => [.. numbers.Select(number => number.Value)];
 
@@ -134,7 +138,8 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         .WithEpisodeTicketBook(player)
         .WithRankingLog(player)
         .WithLevelBooks(player)
-        .WithHelperLog(player);
+        .WithHelperLog(player)
+        .WithInvitation(player);
 
     private static Player Unmap(PlayerDataModel data) => Player.Reconstitute(new PlayerParts
     {
@@ -163,5 +168,6 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         LinkLevelBook = LevelBookMapping.LinkLevelBookOf(data),
         WeaponLevelBook = LevelBookMapping.WeaponLevelBookOf(data),
         HelperLog = HelperLogMapping.HelperLogOf(data),
+        Invitation = InvitationMapping.InvitationOf(data),
     });
 }

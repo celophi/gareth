@@ -73,7 +73,7 @@ internal class EquipmentSubOptionService(IMasterDataProvider masterDataProvider,
     {
         var value = RollValue(subOption);
 
-        return new EquipmentSubOption(subOption.MasterEquipmentSubOptionId, value, 0, isDefault, value == subOption.MaxValue);
+        return new EquipmentSubOption(subOption.MasterEquipmentSubOptionId, value, 0, isDefault, subOption.IsHigh(value));
     }
 
     private int RollValue(EquipmentSubOptionMasterInfo subOption)

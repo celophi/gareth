@@ -1,3 +1,5 @@
+using Gareth.Domain.Characters;
+
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
 internal sealed record PlayerDataModel
@@ -72,6 +74,8 @@ internal sealed record PlayerDataModel
 
     public List<CharacterDataModel> StarterCharacters { get; init; } = [];
 
+    public long CompanionMasterCharacterId { get; init; } = StarterRoster.HawkeyeMasterCharacterId;
+
     public long RankExp { get; init; }
 
     public int RankLevel { get; init; }
@@ -107,6 +111,10 @@ internal sealed record PlayerDataModel
     public List<WeaponLevelDataModel> WeaponLevels { get; init; } = [];
 
     public List<HelperUseDataModel> HelperUses { get; init; } = [];
+
+    public long InvitedBy { get; init; }
+
+    public List<InviteRewardDataModel> InviteRewards { get; init; } = [];
 
     public long Version { get; init; }
 

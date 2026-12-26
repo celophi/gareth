@@ -309,4 +309,16 @@ public enum GameErrorType
 
     [Description("Only the host can change a co-op room.")]
     CoopRoomNotHost,
+
+    [Description("No invite campaign is open, or the player started playing before it began.")]
+    InviteClosed,
+
+    [Description("No player has this invite code.")]
+    InviteCodeNotFound,
+
+    [Description("A player can't enter their own invite code.")]
+    InviteOwnCode,
+
+    [Description("The player has already entered an invite code.")]
+    InviteAlreadyEntered,
 }

@@ -4,6 +4,7 @@ using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Identity;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -69,6 +70,8 @@ internal class PlayerService(
         StatusOf(await GetAsync(userId));
 
     public UserStatus StatusOf(Player player) => player.StatusAt(timeProvider.GetUtcNow(), masterDataProvider);
+
+    public IReadOnlyList<GiftRecord> GiftsOf(Player player) => player.GiftsAt(timeProvider.GetUtcNow());
 
     public Task<(UserStatus UserStatus, PlayerParties Parties)> UpdateProfileAsync(UserId userId, UserUpdate update) =>
         playerChanges.ApplyAsync(userId, player =>

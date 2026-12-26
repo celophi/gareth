@@ -39,21 +39,21 @@ public sealed class FriendList(AccountNumber owner, IEnumerable<Friendship> frie
             throw new GameException(GameErrorType.FriendListFull, $"Player {Owner.Value} already has {Friends.Count} friends, the most their rank allows.");
         }
 
-        if (Sent.Count >= ownLimits.MaxApplications)
+        if (Sent.Count >= ownLimits.MaxFriends)
         {
             throw new GameException(GameErrorType.FriendApplicationsFull, $"Player {Owner.Value} already has {Sent.Count} applications waiting.");
-        }
-
-        if (target.Received.Count >= targetLimits.MaxApplications)
-        {
-            throw new GameException(
-                GameErrorType.FriendTargetApplicationsFull, $"Player {target.Owner.Value} already has {target.Received.Count} applications to answer.");
         }
 
         if (target.Friends.Count >= targetLimits.MaxFriends)
         {
             throw new GameException(
                 GameErrorType.FriendTargetListFull, $"Player {target.Owner.Value} already has {target.Friends.Count} friends, the most their rank allows.");
+        }
+
+        if (target.Received.Count >= targetLimits.MaxFriends)
+        {
+            throw new GameException(
+                GameErrorType.FriendTargetApplicationsFull, $"Player {target.Owner.Value} already has {target.Received.Count} applications to answer.");
         }
 
         var friendship = Friendship.Apply(id, Owner, target.Owner, now);

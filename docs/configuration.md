@@ -27,6 +27,7 @@ the ones marked with a star. After you change one yourself, run `start` again.
 | `GARETH_ASSET_MB_PER_DAY` | `20000` | How many megabytes of the game's assets one address can download a day (UTC). A new phone downloads about 7,000. `0` turns the limit off |
 | `GARETH_CHARGE_STAMINA` | `true` | Whether quests cost stamina. Set it to `false` to let players play without waiting for stamina |
 | `GARETH_PHOTON_APP_ID` | none | The App ID of your Photon app, which co-op battles go through. Empty turns co-op off. [Setting up co-op](coop.md) has the steps |
+| `GARETH_BLOCKED_WORDS` | none | Words players can't use in their names, separated by commas, such as `rabite,darklord`. The game checks names on the phone, so a change reaches a phone the next time the game starts. A name that contains one of them, in any case, is refused |
 
 The compose file passes them on as the settings below. To change another setting, add it to the service's
 `environment`, with `__` in place of `:`. For example, `Maintenance__Enabled: 1`.
@@ -41,7 +42,8 @@ The compose file passes them on as the settings below. To change another setting
 | `Cdn:Directory`, `Cdn:ApkPackDirectory` | Api | The hosted asset bundles and the APK's asset packs (defaults `data/server/cdn` and `data/server/assetpacks`) |
 | `Maintenance:Enabled`, `:Start`, `:End`, `:Region` | Api | The maintenance notice |
 | `Ggl:AppId` | Api | `x_app_id` returned with the x_uid |
-| `Ggl:PlaceholderKeyword` | Api | The one word in the name filter list the game downloads, chosen so it never matches a real name. With an empty list the game refuses every name |
+| `Ggl:PlaceholderKeyword` | Api | The first word in the name filter list the game downloads, chosen so it never matches a real name. With an empty list the game refuses every name |
+| `Ggl:BlockedWords` | Api | The blocked words above. Each goes into the name filter list as a word the game refuses |
 | `Gameplay:ChargeStamina` | Api | Whether quests cost stamina (default `true`). With `false` the bar still shows, but nothing is taken from it |
 | `Coop:PhotonAppId` | Api | The Photon App ID above, sent to phones with each co-op room. Empty turns co-op off. Anything else must be an App ID |
 | `Admin:ApiKey` | Api | Key the admin endpoints require in `X-Admin-Key`. Empty refuses every admin call |

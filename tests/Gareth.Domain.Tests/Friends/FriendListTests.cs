@@ -11,7 +11,7 @@ public class FriendListTests
     private static readonly AccountNumber Applied = AccountNumber.From(4);
     private static readonly AccountNumber Stranger = AccountNumber.From(5);
 
-    private static readonly FriendLimits Roomy = new(10, 40);
+    private static readonly FriendLimits Roomy = new(10);
 
     [Fact(DisplayName = "Friend list should sort a player's friendships into friends, applications received and applications sent")]
     public void Test1()
@@ -55,27 +55,50 @@ public class FriendListTests
     }
 
     [Theory(DisplayName = "Friend list should refuse an application when ")]
-    [InlineData("I already know the player", 2, 10, 40, 10, 40, GameErrorType.FriendApplicationDuplicated)]
-    [InlineData("my friend list is full", 5, 1, 40, 10, 40, GameErrorType.FriendListFull)]
-    [InlineData("my sent applications are full", 5, 10, 1, 10, 40, GameErrorType.FriendApplicationsFull)]
-    [InlineData("the target has no room for applications", 5, 10, 40, 10, 0, GameErrorType.FriendTargetApplicationsFull)]
-    [InlineData("the target's friend list is full", 5, 10, 40, 0, 40, GameErrorType.FriendTargetListFull)]
-    public void Test4(string _, long target, int ownFriends, int ownApplications, int targetFriends, int targetApplications, GameErrorType expected)
+    [InlineData("I already know the player", 2, 10, 10, GameErrorType.FriendApplicationDuplicated)]
+    [InlineData("my friend list is full", 5, 1, 10, GameErrorType.FriendListFull)]
+    public void Test4(string _, long target, int ownLimit, int targetLimit, GameErrorType expected)
     {
         When("I apply under those limits");
         var apply = () => MyList().Apply(
-            new FriendList(AccountNumber.From(target), []),
-            new FriendLimits(ownFriends, ownApplications),
-            new FriendLimits(targetFriends, targetApplications),
-            "new",
-            Defaults.UtcNow);
+            new FriendList(AccountNumber.From(target), []), new FriendLimits(ownLimit), new FriendLimits(targetLimit), "new", Defaults.UtcNow);
 
         Then("I expect the matching refusal");
         apply.Should().Throw<GameException>().Which.ErrorType.Should().Be(expected);
     }
 
-    [Fact(DisplayName = "Friend list should name the player who sent a received application")]
+    [Fact(DisplayName = "Friend list should allow as many applications sent as the player's rank allows friends")]
     public void Test5()
+    {
+        Given("a rank that allows one friend, no friends yet, and one application sent");
+        var list = new FriendList(Me, [Friendship.Apply("sent", Me, Applied, Defaults.UtcNow)]);
+
+        When("I apply to the stranger");
+        var apply = () => list.Apply(new FriendList(Stranger, []), new FriendLimits(1), Roomy, "new", Defaults.UtcNow);
+
+        Then("I expect my applications to be full");
+        apply.Should().Throw<GameException>().Which.ErrorType.Should().Be(GameErrorType.FriendApplicationsFull);
+    }
+
+    [Theory(DisplayName = "Friend list should refuse an application to a player with room for one when ")]
+    [InlineData("they have an application waiting", false, GameErrorType.FriendTargetApplicationsFull)]
+    [InlineData("they have a friend, even with an application waiting too", true, GameErrorType.FriendTargetListFull)]
+    public void Test6(string _, bool hasFriend, GameErrorType expected)
+    {
+        Given("a stranger whose rank allows one friend, with an application waiting and maybe a friend");
+        var waiting = Friendship.Apply("waiting", Applicant, Stranger, Defaults.UtcNow);
+        var friend = Friendship.Apply("theirs", Stranger, Friend, Defaults.UtcNow).Approve(Defaults.UtcNow);
+        var stranger = new FriendList(Stranger, hasFriend ? [waiting, friend] : [waiting]);
+
+        When("I apply to the stranger");
+        var apply = () => MyList().Apply(stranger, Roomy, new FriendLimits(1), "new", Defaults.UtcNow);
+
+        Then("I expect the refusal for what is full, the friend list first");
+        apply.Should().Throw<GameException>().Which.ErrorType.Should().Be(expected);
+    }
+
+    [Fact(DisplayName = "Friend list should name the player who sent a received application")]
+    public void Test7()
     {
         Given("my friend list");
         var list = MyList();
@@ -88,7 +111,7 @@ public class FriendListTests
     }
 
     [Fact(DisplayName = "Friend list should approve a received application into a friendship")]
-    public void Test6()
+    public void Test8()
     {
         Given("my friend list");
         var list = MyList();
@@ -106,18 +129,18 @@ public class FriendListTests
     [InlineData("the id is my own application", "sent", 10, 10, GameErrorType.FriendApplicationNotFound)]
     [InlineData("my friend list is full", "received", 1, 10, GameErrorType.FriendListFull)]
     [InlineData("the applicant's friend list is full", "received", 10, 0, GameErrorType.FriendTargetListFull)]
-    public void Test7(string _, string applicationId, int ownFriends, int applicantFriends, GameErrorType expected)
+    public void Test9(string _, string applicationId, int ownFriends, int applicantFriends, GameErrorType expected)
     {
         When("I approve under those limits");
         var approve = () => MyList().Approve(
-            applicationId, new FriendList(Applicant, []), new FriendLimits(ownFriends, 40), new FriendLimits(applicantFriends, 40), Defaults.UtcNow);
+            applicationId, new FriendList(Applicant, []), new FriendLimits(ownFriends), new FriendLimits(applicantFriends), Defaults.UtcNow);
 
         Then("I expect the matching refusal");
         approve.Should().Throw<GameException>().Which.ErrorType.Should().Be(expected);
     }
 
     [Fact(DisplayName = "Friend list should deny a received application and return it for deleting")]
-    public void Test8()
+    public void Test10()
     {
         Given("my friend list");
         var list = MyList();
@@ -131,7 +154,7 @@ public class FriendListTests
     }
 
     [Fact(DisplayName = "Friend list should withdraw a sent application and return it for deleting")]
-    public void Test9()
+    public void Test11()
     {
         Given("my friend list");
         var list = MyList();
@@ -145,7 +168,7 @@ public class FriendListTests
     }
 
     [Fact(DisplayName = "Friend list should end a friendship and return it for deleting")]
-    public void Test10()
+    public void Test12()
     {
         Given("my friend list");
         var list = MyList();
@@ -159,7 +182,7 @@ public class FriendListTests
     }
 
     [Fact(DisplayName = "Friend list should refuse to deny a sent application, withdraw a received one, or end a friendship it does not have")]
-    public void Test11()
+    public void Test13()
     {
         When("I try each the wrong way round");
         var list = MyList();

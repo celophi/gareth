@@ -388,6 +388,8 @@ public class PlayerRepositoryTests
             new EpisodeTicketDataModel { MasterQuestEpisodeId = 200000031004 },
         ],
         HelperUses = [new HelperUseDataModel { Friend = 2, Count = 1, LastUsedAt = LaterAt }],
+        InvitedBy = 3,
+        InviteRewards = [new InviteRewardDataModel { MasterInviteConditionId = 9001000101, Count = 2 }],
         Rankings =
         [
             new RankingDataModel

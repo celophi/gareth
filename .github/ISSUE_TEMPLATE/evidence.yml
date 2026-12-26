@@ -1,0 +1,27 @@
+name: Evidence about the original game
+description: You know how the original game did something
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Some of Gareth's rules are [our best guess](https://github.com/celophi/gareth/blob/master/docs/guesses.md). Thank you for helping us get them right. **Don't attach or paste any of the game's files.** Screenshots are fine.
+  - type: input
+    id: guess
+    attributes:
+      label: Which guess is it about?
+      description: The number from the list. Leave it empty if it isn't on the list.
+      placeholder: G3
+  - type: textarea
+    id: original
+    attributes:
+      label: What did the original game do?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What's your evidence?
+      description: A screenshot, a video link with the time to look at, or a link to an old guide or post. If it's from memory, say so.
+    validations:
+      required: true

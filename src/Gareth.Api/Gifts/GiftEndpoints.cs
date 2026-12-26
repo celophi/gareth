@@ -23,7 +23,7 @@ public static class GiftEndpoints
     {
         var player = await playerService.GetAsync(httpRequest.PlayerId());
 
-        return new GameResult(new GiftGetsResponseViewModel(0, [.. player.Gifts.Select(GiftStructViewModel.From)]));
+        return new GameResult(new GiftGetsResponseViewModel(0, [.. playerService.GiftsOf(player).Select(GiftStructViewModel.From)]));
     }
 
     private static async Task<GameResult> ReceiveAsync(

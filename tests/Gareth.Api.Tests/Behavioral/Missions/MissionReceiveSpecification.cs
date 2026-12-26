@@ -1,5 +1,6 @@
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestMissionMasterData;
@@ -43,8 +44,6 @@ public class MissionReceiveSpecification : IClassFixture<WebApplicationFactoryFi
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpMissions();
-
-
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -153,5 +152,36 @@ public class MissionReceiveSpecification : IClassFixture<WebApplicationFactoryFi
         body.GetProperty("updatedPoints").GetArrayLength().Should().Be(0);
         _player.Gems.Should().Be(1000);
         _player.Missions.Should().NotContain(mission => mission.Status == (int)MissionStatus.Received);
+    }
+
+    [Fact(DisplayName = "Mission receive should send a reward that the game data marks as a gift to the gift box, as an event mission")]
+    public async Task Test8()
+    {
+        Given("a cleared event mission that pays 300 gems as a gift");
+        const long eventMissionId = 8001039001;
+        const long giftGroupId = 420055000001;
+        IReadOnlyList<MissionMasterInfo> missions =
+        [
+            .. TestMissionMasterData.Missions,
+            new(eventMissionId, MissionMasterInfo.EventCategory, MissionTypes.QuestClear, 0, 1, string.Empty, string.Empty, giftGroupId, 1, ReleaseWindow.Always),
+        ];
+        _masterDataProviderMock.Setup(a => a.Missions).Returns(missions);
+        _masterDataProviderMock.Setup(a => a.FindMission(It.IsAny<long>()))
+            .Returns((long id) => missions.FirstOrDefault(mission => mission.MasterMissionId == id));
+        _masterDataProviderMock.Setup(a => a.QuestRewardsOf(giftGroupId))
+            .Returns([new QuestRewardMasterInfo(9, giftGroupId, RewardType.Gem, 0, 300, IsGift: true)]);
+        _player = _player with { Missions = [Record(eventMissionId, 1, MissionStatus.Clear)] };
+
+        When("I receive it");
+        _request.MasterMissionIds = [eventMissionId];
+        var response = await _httpClient.PostGameAsync("/api/mission/receive", _request, Defaults.PlayerId);
+
+        Then("I expect the gems in the gift box, sent as an event mission, and the player's gems unchanged");
+        var body = await response.ReadGameJsonAsync();
+        var gift = body.GetProperty("reward").GetProperty("gifts").EnumerateArray().Should().ContainSingle().Subject;
+        gift.GetProperty("itemCount").GetInt32().Should().Be(300);
+        gift.GetProperty("masterReasonId").GetInt64().Should().Be(430000210003);
+        _player.Gifts.Should().ContainSingle();
+        _player.Gems.Should().Be(1000);
     }
 }

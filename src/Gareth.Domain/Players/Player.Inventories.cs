@@ -1,4 +1,5 @@
 using Gareth.Domain.Equipments;
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
@@ -73,6 +74,21 @@ public sealed partial class Player
                 .Select(masterFixedEquipmentId => GrantFixedEquipment(masterFixedEquipmentId, masterDataProvider, now))
                 .OfType<EquipmentRecord>()],
         };
+    }
+
+    private GrantedRewards GrantOrSend(
+        IReadOnlyList<(QuestRewardMasterInfo Reward, long ReasonId)> rewards, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        List<GiftRecord> sent =
+        [
+            .. rewards
+                .Where(reward => reward.Reward.IsGift)
+                .Select(reward => _giftBox.Send(
+                    reward.Reward.RewardType, reward.Reward.RewardItemId, reward.Reward.Quantity, reward.ReasonId, now)),
+        ];
+        var granted = Grant([.. rewards.Where(reward => !reward.Reward.IsGift).Select(reward => reward.Reward.Reward)], 0, masterDataProvider, now);
+
+        return granted with { Gifts = [.. granted.Gifts, .. sent] };
     }
 
     private static IEnumerable<Balance> QuantitiesOf(IEnumerable<Reward> rewards, RewardType rewardType) =>

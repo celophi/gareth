@@ -10,7 +10,7 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    public const long RankingRewardReasonId = 430000540000;
+    public const long RankingRewardReasonId = GiftReasons.Ranking;
 
     public IReadOnlyList<RankingRecord> RankingRecords => _rankingLog.Records;
 

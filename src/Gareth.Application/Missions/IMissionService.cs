@@ -12,4 +12,6 @@ public interface IMissionService
     Task<BingoReceipt> ReceiveBingoSheetAsync(UserId userId, long masterBingoMissionSheetId);
 
     Task<IReadOnlyList<MissionProgress>> TalkAtHomeAsync(UserId userId);
+
+    Task<IReadOnlyList<MissionProgress>> OpenEmailRegistrationAsync(UserId userId);
 }

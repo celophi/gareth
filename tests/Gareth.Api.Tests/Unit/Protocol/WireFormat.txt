@@ -281,6 +281,16 @@ HomeUpdateResponseViewModel.gifts: IReadOnlyList<GiftStructViewModel>
 HomeUpdateResponseViewModel.missions: IReadOnlyList<Object>
 HomeUpdateResponseViewModel.receiveFriendApplicationsCount: Int32
 HomeUpdateResponseViewModel.userStatus: UserStatusStructViewModel
+InviteCodeRequestViewModel.masterInviteId: Int64
+InviteCodeResponseViewModel.code: Int32
+InviteCodeResponseViewModel.inviteCode: String
+InviteCodeResponseViewModel.invites: IReadOnlyList<InviteStructViewModel>
+InviteCodeResponseViewModel.reward: RewardStructViewModel
+InviteRegisterRequestViewModel.inviteCode: String
+InviteRegisterResponseViewModel.code: Int32
+InviteRegisterResponseViewModel.reward: RewardStructViewModel
+InviteStructViewModel.masterInviteConditionId: Int64
+InviteStructViewModel.rewardIssueCount: Int64
 ItemSellRequestViewModel.item: ItemStructViewModel
 ItemSellResponseViewModel.code: Int32
 ItemSellResponseViewModel.reward: RewardStructViewModel

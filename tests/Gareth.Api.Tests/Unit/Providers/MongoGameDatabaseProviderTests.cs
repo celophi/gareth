@@ -221,8 +221,9 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
             "_id", "name", "comment", "gender", "favoriteMasterCharacterId", "completedTutorialIds", "characters",
             "parties", "selectedPartyId", "multiParties", "selectedMultiPartyId", "supportSlots", "questChapters", "lotteries", "characterSequence", "equipments", "equipmentSequence",
             "memoryGems", "memoryGemSequence", "items", "points", "manaBoards", "questBattle", "lastPaidQuestDrops", "loginBonuses", "gems", "gemSpends", "exchanges", "region", "extendCharacterCount",
-            "extendMemoryGemCount", "extendEquipmentCount", "gifts", "giftSequence", "starterCharacters", "rankExp", "rankLevel", "weapons", "stamina", "eventStamina", "registeredAt", "missions", "bingoSheets", "missionsSeenAt",
-            "titleIds", "stampGroupIds", "abysses", "episodeTickets", "rankings", "rankingParties", "linkLevels", "weaponLevels", "helperUses", "version");
+            "extendMemoryGemCount", "extendEquipmentCount", "gifts", "giftSequence", "starterCharacters", "companionMasterCharacterId", "rankExp", "rankLevel", "weapons", "stamina", "eventStamina", "registeredAt", "missions", "bingoSheets", "missionsSeenAt",
+            "titleIds", "stampGroupIds", "abysses", "episodeTickets", "rankings", "rankingParties", "linkLevels", "weaponLevels", "helperUses", "invitedBy",
+            "inviteRewards", "version");
         document["_id"].AsInt64.Should().Be(1);
         document["items"].AsBsonArray.Single().AsBsonDocument.Names.Should().Equal("masterId", "quantity");
     }
@@ -586,17 +587,17 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         near.Should().OnlyContain(player => player.Equipments.Count == 0 && player.Items.Count == 0);
     }
 
-    [Fact(DisplayName = "Mongo game database provider should suggest the players seen most recently when no rank is given, leaving out the excluded and stopping at the limit")]
+    [Fact(DisplayName = "Mongo game database provider should suggest the highest ranked players, then seen most recently, when no rank is given, leaving out the excluded and stopping at the limit")]
     public async Task Test36()
     {
         Given("players at ranks 1 (none stored), 3, 5, 5 and 9, seen at different times, one never seen since it registered");
         await InsertSuggestablePlayersAsync();
 
-        When("I ask for three players seen recently, leaving out player 2");
-        var recent = await _database.ListSuggestedPlayerCardsAsync([2], null, 3);
+        When("I ask for three players without a rank, leaving out player 5");
+        var top = await _database.ListSuggestedPlayerCardsAsync([5], null, 3);
 
-        Then("I expect the most recently seen");
-        recent.Select(player => player.Number).Should().Equal(5L, 4L, 3L);
+        Then("I expect the two rank 5 players, the more recently seen first, then rank 3");
+        top.Select(player => player.Number).Should().Equal(4L, 3L, 2L);
     }
 
     [Fact(DisplayName = "Mongo game database provider should suggest a player with no rank stored as nearest rank 1")]
@@ -673,17 +674,17 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         near.Select(player => player.Number).Should().Equal(1L);
     }
 
-    [Fact(DisplayName = "Mongo game database provider should leave players with no device account and unnamed ones out of suggestions seen recently")]
+    [Fact(DisplayName = "Mongo game database provider should leave players with no device account and unnamed ones out of the highest ranked suggestions")]
     public async Task Test41()
     {
         Given("a playing player, one whose device left by Delete User Data, and one who never chose a name");
         await InsertLeftAndUnnamedPlayersAsync();
 
-        When("I ask for suggestions seen recently");
-        var recent = await _database.ListSuggestedPlayerCardsAsync([], null, 10);
+        When("I ask for suggestions without a rank");
+        var top = await _database.ListSuggestedPlayerCardsAsync([], null, 10);
 
         Then("I expect only the named one who still plays suggested");
-        recent.Select(player => player.Number).Should().Equal(1L);
+        top.Select(player => player.Number).Should().Equal(1L);
     }
 
     [Fact(DisplayName = "Mongo game database provider should delete every friendship and application of one player, and no others")]
@@ -770,6 +771,24 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         stored!.GemSpends.Should().Equal(
             new GemSpendDataModel { Amount = 30, Purpose = "A stamina refill", SpentAt = Defaults.UtcNowUnixSeconds },
             new GemSpendDataModel { Amount = 300, Purpose = "A harvest", SpentAt = Defaults.UtcNowUnixSeconds - 60 });
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should list the players one player invited, by number, with only their cleared chapters")]
+    public async Task Test55()
+    {
+        Given("players 3 and 2 entered player 1's invite code, and player 4 entered player 9's");
+        var chapters = new List<QuestChapterDataModel> { new() { MasterQuestChapterId = 210010001109, ClearCount = 1 } };
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 3, Name = "Three", InvitedBy = 1, QuestChapters = chapters });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 2, Name = "Two", InvitedBy = 1 });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 4, Name = "Four", InvitedBy = 9, QuestChapters = chapters });
+
+        When("I list player 1's invitees");
+        var invitees = await _database.ListInviteesAsync(1);
+
+        Then("I expect players 2 and 3, with their chapters and without their names");
+        invitees.Select(invitee => invitee.Number).Should().Equal(2, 3);
+        invitees[1].QuestChapters.Should().ContainSingle().Which.Should().BeEquivalentTo(chapters[0]);
+        invitees.Should().OnlyContain(invitee => invitee.Name.Length == 0);
     }
 
     private static DataTransferDataModel VerifiedTransfer() => new()

@@ -38,6 +38,8 @@ POST      /api/gift/gets                     GiftGets
 POST      /api/gift/receive                  GiftReceive
 POST      /api/home/talk                     HomeTalk
 POST      /api/home/update                   HomeUpdate
+POST      /api/invite/code                   InviteCode
+POST      /api/invite/register               InviteRegister
 POST      /api/item/sell                     ItemSell
 POST      /api/loginbonus/receive            LoginBonusReceive
 POST      /api/lottery/draw                  LotteryDraw

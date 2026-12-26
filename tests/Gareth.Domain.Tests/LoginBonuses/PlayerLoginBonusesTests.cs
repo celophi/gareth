@@ -1,3 +1,4 @@
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.LoginBonuses;
 using Gareth.Domain.Players;
@@ -17,6 +18,7 @@ public class PlayerLoginBonusesTests
     private const long LucrePointId = 401010001;
     private const long ComebackLoginBonusId = 51000030001;
     private const long ComebackGroupId = 420053000001;
+    private const long GiftGroupId = 420051000099;
 
     private readonly Player _player = Player.Enroll(AccountNumber.From(Defaults.AccountNumber), Defaults.RegisteredAt);
     private readonly Mock<IMasterDataProvider> _masterDataProviderMock = new() { DefaultValueProvider = EmptyListDefaultValueProvider.Instance };
@@ -68,6 +70,7 @@ public class PlayerLoginBonusesTests
                 LaterDayGroupId => [new(415100000701, groupId, RewardType.Gem, 0, 100)],
                 EverydayLucreGroupId => [new(415000000101, groupId, RewardType.Point, LucrePointId, 5000)],
                 EverydayGemGroupId => [new(415000000401, groupId, RewardType.Gem, 0, 200)],
+                GiftGroupId => [new(415100009901, groupId, RewardType.Gem, 0, 300, IsGift: true)],
                 _ => [],
             });
         _masterDataProviderMock
@@ -296,6 +299,37 @@ public class PlayerLoginBonusesTests
 
         Then("I expect nothing received");
         receipt.IsReceived.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Player should send a login bonus reward that the game data marks as a gift to the gift box, as a special login bonus")]
+    public void Test15()
+    {
+        Given("day 1 of the beginner bonus pays 300 gems as a gift");
+        _contents = [new(Player.BeginnerLoginBonusId, 1, GiftGroupId)];
+
+        When("a new player receives the login bonuses");
+        var receipt = _player.ReceiveLoginBonuses(_masterDataProviderMock.Object, null, Defaults.UtcNow);
+
+        Then("I expect the gems in the gift box, not on the player");
+        var gift = receipt.Rewards.Gifts.Should().ContainSingle().Subject;
+        (gift.RewardType, gift.ItemCount, gift.MasterReasonId).Should().Be((RewardType.Gem, 300, GiftReasons.SpecialLoginBonus));
+        _player.Gifts.Should().Equal(gift);
+        _player.Gems.Should().Be(0);
+    }
+
+    [Fact(DisplayName = "Player should send a gift from the comeback bonus as a special login bonus")]
+    public void Test16()
+    {
+        Given("a comeback bonus that pays 300 gems as a gift, and a player back after 30 days");
+        _loginBonuses = [.. _loginBonuses, new(ComebackLoginBonusId, LoginBonusMasterInfo.CameBackTargetType, 21, 1, ReleaseWindow.Always)];
+        _comebackContents[0] = new(ComebackLoginBonusId, 1, GiftGroupId);
+        _player.ReceiveLoginBonuses(_masterDataProviderMock.Object, null, Defaults.UtcNow);
+
+        When("the player receives the login bonuses");
+        var receipt = _player.ReceiveLoginBonuses(_masterDataProviderMock.Object, null, Defaults.UtcNow.AddDays(30));
+
+        Then("I expect one gift, sent as a special login bonus");
+        receipt.Rewards.Gifts.Should().ContainSingle().Which.MasterReasonId.Should().Be(GiftReasons.SpecialLoginBonus);
     }
 
     #region Helpers

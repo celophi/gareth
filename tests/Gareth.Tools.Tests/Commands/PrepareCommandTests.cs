@@ -391,6 +391,8 @@ public sealed class PrepareCommandTests : IDisposable
             ["MasterEquipmentMainOptionEffect"] = 65,
             ["MasterEquipmentMainOptionStatus"] = 260,
             ["MasterEquipmentSeries"] = 19,
+            ["MasterInvite"] = 1,
+            ["MasterInviteCondition"] = 4,
         });
         check.IsComplete.Should().BeTrue(check.Describe());
         check.Files.Should().HaveCount(9985).And.OnlyHaveUniqueItems(file => file.DownloadPath);

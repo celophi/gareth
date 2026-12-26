@@ -1,8 +1,20 @@
+using Gareth.Domain.Missions;
+using Gareth.Domain.Providers;
+using Gareth.Infrastructure.Providers.Database.DataModels;
+using static Gareth.Api.Tests.Common.TestMissionMasterData;
+
 namespace Gareth.Api.Tests.Behavioral.Users;
 
 public class UserBridgeSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
     private readonly HttpClient _httpClient;
+
+    private PlayerDataModel _player = new()
+    {
+        Number = Defaults.AccountNumber,
+        RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+        MissionsSeenAt = Defaults.UtcNow.ToUnixTimeSeconds(),
+    };
 
     private readonly TestUserGetsRequestViewModel _request = new()
     {
@@ -11,7 +23,9 @@ public class UserBridgeSpecification : IClassFixture<WebApplicationFactoryFixtur
 
     public UserBridgeSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        webApplicationFactory.MockSignedRequests();
+        var mocks = webApplicationFactory.MockSignedRequests();
+        mocks.Database.MockPlayerStore(() => _player, saved => _player = saved);
+        webApplicationFactory.Mock<IMasterDataProvider>().SetUpCountedMission(MissionTypes.EmailRegistration);
 
         _httpClient = webApplicationFactory.CreateClient();
     }
@@ -19,12 +33,24 @@ public class UserBridgeSpecification : IClassFixture<WebApplicationFactoryFixtur
     [Fact(DisplayName = "User bridge should answer with an empty token, since Gareth has no email linking")]
     public async Task Test1()
     {
-        When("I call it");
+        When("I open Email Registration");
         var response = await _httpClient.PostGameAsync("/api/user/bridge", _request, Defaults.PlayerId);
 
-        Then("I expect the empty answer");
+        Then("I expect an empty token");
         response.ShouldBeOk();
         var body = await response.ReadGameJsonAsync();
-        body.GetRawText().Should().Be("""{"code":0,"token":"","missions":[]}""");
+        body.GetProperty("token").GetString().Should().BeEmpty();
+        body.ShouldContainNoNulls();
+    }
+
+    [Fact(DisplayName = "User bridge should count the Email Registration mission and send its progress")]
+    public async Task Test2()
+    {
+        When("I open Email Registration");
+        var response = await _httpClient.PostGameAsync("/api/user/bridge", _request, Defaults.PlayerId);
+
+        Then("I expect the mission counted once and saved");
+        await response.ShouldReportCountedMissionAsync(1);
+        _player.Missions.Should().ContainEquivalentOf(Record(CountedMissionId, 1, MissionStatus.Progress));
     }
 }

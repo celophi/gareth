@@ -10,7 +10,6 @@ namespace Gareth.Api.Tests.Behavioral.Friends;
 public class FriendApplySpecification : IClassFixture<WebApplicationFactoryFixture>
 {
     private const int MaxFriends = 10;
-    private const int MaxApplications = 40;
 
     private static readonly Guid NewId = Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e");
 
@@ -37,7 +36,6 @@ public class FriendApplySpecification : IClassFixture<WebApplicationFactoryFixtu
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpCountedMission(MissionTypes.FriendCount);
         _masterDataProviderMock.Setup(a => a.MaxFriendCountOf(It.IsAny<int>())).Returns(MaxFriends);
-        _masterDataProviderMock.Setup(a => a.DefineValueOf(Defines.FriendMaxCount)).Returns(MaxApplications);
 
         webApplicationFactory.Mock<IGuidProvider>().Setup(a => a.NewGuid()).Returns(NewId);
 
@@ -128,11 +126,12 @@ public class FriendApplySpecification : IClassFixture<WebApplicationFactoryFixtu
             "FriendListFull", "This player has as many friends as their rank allows.", "Player 1 already has 1 friends, the most their rank allows.");
     }
 
-    [Fact(DisplayName = "Friend apply should refuse when the player has as many applications waiting as allowed")]
+    [Fact(DisplayName = "Friend apply should refuse when the player has as many applications waiting as their rank allows friends")]
     public async Task Test6()
     {
-        Given("one waiting application is the most allowed, and I sent one to Angela");
-        _masterDataProviderMock.Setup(a => a.DefineValueOf(Defines.FriendMaxCount)).Returns(1);
+        Given("my rank allows one friend, and I have none but applied to Angela");
+        _masterDataProviderMock.Setup(a => a.MaxFriendCountOf(4)).Returns(1);
+        _friendships = [Friendship("a-angela", Defaults.AccountNumber, Angela, isApproved: false)];
 
         When("I apply to Hawk");
         var response = await ApplyAsync(UserIdOf(Hawk));
@@ -144,11 +143,11 @@ public class FriendApplySpecification : IClassFixture<WebApplicationFactoryFixtu
             "Player 1 already has 1 applications waiting.");
     }
 
-    [Fact(DisplayName = "Friend apply should refuse when the other player has as many applications to answer as allowed")]
+    [Fact(DisplayName = "Friend apply should refuse when the other player has as many applications to answer as their rank allows friends")]
     public async Task Test7()
     {
-        Given("one waiting application is the most allowed, Lise applied to Hawk, and I sent none");
-        _masterDataProviderMock.Setup(a => a.DefineValueOf(Defines.FriendMaxCount)).Returns(1);
+        Given("Hawk's rank 2 allows one friend, and Lise applied to Hawk");
+        _masterDataProviderMock.Setup(a => a.MaxFriendCountOf(2)).Returns(1);
         _friendships = [Friendship("a-lise", Lise, Hawk, isApproved: false)];
 
         When("I apply to Hawk");

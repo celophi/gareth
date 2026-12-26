@@ -40,7 +40,7 @@ They follow the game client's own names.
 | **Balance** | Inventories | The total a player has of one item or point. Responses to the client carry balances, not the amount that was just gained |
 | **Wallet** | Inventories | A player's gems, items and points, and the rules for spending them: it refuses what the player can't pay before taking anything, and records each gem spend for the usage log |
 | **Usage log** | Inventories | The game's list of a player's spirit crystal spends: each one's amount, a reason the player can read and when, from the last three months, newest first. The client calls it the *Spirit Crystal Usage Log* |
-| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar, memory gem case, mission log, abyss log, episode ticket book, ranking log, tutorial log, link level book, weapon level book and helper log |
+| **Owned part** | Players | One area of a player's data and its rules, held by the player and saved with it, never on its own. Parts never call each other: the player coordinates. The parts are the wallet, armory, roster, party book, quest log, stamina bars, gift box, lottery book, exchange ledger, login bonus calendar, memory gem case, mission log, abyss log, episode ticket book, ranking log, tutorial log, link level book, weapon level book, helper log and invitation |
 | **Tutorial log** | Tutorials | A player's completed tutorials. It only grows: completing tutorials adds the new ids and reports which were new |
 | **Armory** | Equipments | A player's equipment pieces and the next piece number, with the rules for locking, upgrading, resetting and selling a piece |
 | **Roster** | Characters | A player's characters (the three starters' progress and the others), the next character number, kept weapons and mana boards, with the rules for experience, serums, weapon changes and panels |
@@ -48,6 +48,7 @@ They follow the game client's own names.
 | **Quest log** | Quests | A player's quest records, the battle in progress and the drops last paid, with the rules for drops, treasure chests and missions |
 | **Stamina bars** | Staminas | A player's normal and event stamina, with the rules for regeneration, charging a quest, refills and the rank-up refill |
 | **Gift box** | Gifts | A player's gifts and box extensions, with the rules for receiving gifts, extending a box and holding a character when the box is full |
+| **Invitation** | Invites | Who invited a player to *Friends of Echoes*, and how many invite rewards the player has been sent for each condition |
 | **Lottery book** | Lotteries | A player's record of each lottery: draws, the current step and points |
 | **Exchange ledger** | Exchanges | A player's record of each shop exchange, with the limits and when they reset |
 | **Login bonus calendar** | LoginBonuses | A player's record of each login bonus, with the rule for which day comes next, once per game day |
@@ -89,7 +90,7 @@ They follow the game client's own names.
 | **Friendship** | Friends | Two players and where they stand: applied (waiting for an answer) or friends. Kept apart from both players, one per pair. Denying, cancelling and unfriending remove it |
 | **Friend list** | Friends | One player's friendships, split into friends, applications sent and applications received |
 | **Helper** | Friends | A friend whose support party joins a quest. The client calls it a supporter |
-| **Co-op room** | Coop | A room for up to three players to play one quest together: its number, host, guests, removed players and settings. Kept apart from the players. Only the host changes it |
+| **Co-op room** | Coop | A room for up to three players to play one quest together: its number, host, guests, removed players and settings. Kept apart from the players. Only the host changes it, and a guest takes it over when the host leaves |
 | **Photon** | Coop | The game networking service co-op battles go through. Each server uses its operator's own Photon app |
 | **Helper log** | Friends | A player's record of which friends they used as a helper on the current game day. Each friend helps once a game day, at most three a quest |
 | **Lottery** | Gacha (planned) | A gacha banner. A draw picks rewards by the lottery's rate groups |

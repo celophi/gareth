@@ -28,7 +28,7 @@ public static class HomeEndpoints
         return new GameResult(new HomeUpdateResponseViewModel(
             0,
             UserStatusStructViewModel.From(playerService.StatusOf(player)),
-            [.. player.Gifts.Select(GiftStructViewModel.From)],
+            [.. playerService.GiftsOf(player).Select(GiftStructViewModel.From)],
             [],
             await friendService.CheckInAsync(httpRequest.PlayerId())));
     }

@@ -30,7 +30,7 @@ doesn't mention may not work either.
 - Mana boards, with spirit crystals standing in for missing crystals.
 - Memory gems: equipping, levelling, limit breaking and selling.
 - Link levels (*Character Bonds*) and their rewards.
-- Power, on every party screen and for helpers.
+- Power, on every party screen and for helpers. It matches every case we could check in videos of the original game.
 
 **Parties and equipment**
 
@@ -39,7 +39,9 @@ doesn't mention may not work either.
 
 **Rewards and shops**
 
-- Player rank, the beginner and everyday login bonuses, and the gift box.
+- Player rank, the beginner and everyday login bonuses, and the gift box. Rewards the game sends to the gift box go
+  there, with the reason it shows, such as login bonuses and treasure chests. Gifts run out after 30 days, as in
+  the original, except things that didn't fit in a full box.
 - Missions: daily, regular and special, the beginner and event bingo cards, mission points and levels, and their titles
   and gear. Missions for gear set effects and event points were seen in the game. The ones for ranked event
   scores, and for evolving or limit breaking one named ally, are built but haven't been seen yet.
@@ -54,9 +56,9 @@ doesn't mention may not work either.
   treasure rushes, boss rushes, gift quests, challenges and gear dungeons, with event points and the EP Trader.
 - Ranked events, with their party, scores, rankings, reports and rank rewards.
 - Co-op, once you've [set up a Photon app](coop.md): opening a room, the *Room List*, joining by number, playing a
-  quest together, the results screen with the other players, and the host removing a player. A win pays its rewards,
-  event points and co-op missions. A host can start alone, but the quests are made for three players. Co-op quests
-  can also be played solo. Chat stamps work in rooms and in battle: everyone has the 10 basic ones, and stamps from login
+  quest together, the results screen with the other players, the host removing a player, and a guest taking over
+  when the host leaves. A win pays its rewards, event points and co-op missions. A host can start alone, but the
+  quests are made for three players. Co-op quests can also be played solo. Chat stamps work in rooms and in battle: everyone has the 10 basic ones, and stamps from login
   bonuses are added.
 - The campaign that doubles *Stat Serum* drops, and Knitwit Icons.
 
@@ -65,12 +67,18 @@ doesn't mention may not work either.
 - Friends: search, suggestions, requests, profiles, the home badge, the friend limit and friend missions.
 - Friends as helpers in training, event and high level quests, once each a game day.
 - *Data Transfer* to another phone, and *Delete User Data*.
+- *Friends of Echoes*, the invite campaign: your code, entering a friend's code, and the rewards when invited
+  friends clear chapters 1, 3 and 5. It only runs on its original dates, August 2022 to February 2023, so set the
+  game's date back to see it ([old events](tools.md#old-events)).
+- *Email Registration* opens Square Enix's old sign-up page, which no longer works, and counts its mission. That
+  mission unlocks after chapter 2-11.
+- Operators can add words that player names can't contain, with `GARETH_BLOCKED_WORDS`
+  ([configuration](configuration.md)).
 
 The day changes at 4 am in the player's region, as in the game.
 
 ## What doesn't work
 
-- **Exact power.** It's close to the original game's, but passive skills, titles and weapon effects aren't counted.
 - **Buying spirit crystals.** Players get them from login bonuses and quests.
 - **One date for everyone.** The game's date is set for the whole server, so every player sees the same events.
 - **Event login bonuses.** They only run on their original 2022 and 2023 dates. With the date set back, three were seen

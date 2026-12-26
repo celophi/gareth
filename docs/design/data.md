@@ -31,7 +31,7 @@ flowchart LR
     player(("Player"))
     player --- progress["TutorialLog<br/>QuestLog<br/>MissionLog<br/>AbyssLog<br/>RankingLog"]
     player --- stuff["Wallet<br/>Armory<br/>MemoryGemCase<br/>GiftBox"]
-    player --- team["Roster<br/>PartyBook<br/>LinkLevelBook<br/>WeaponLevelBook"]
+    player --- team["Roster<br/>PartyBook<br/>LinkLevelBook<br/>WeaponLevelBook<br/>Invitation"]
     player --- daily["StaminaBars<br/>LoginBonusCalendar<br/>LotteryBook<br/>ExchangeLedger<br/>TicketBook<br/>HelperLog"]
 ```
 
@@ -56,6 +56,7 @@ Here's what each part looks after:
 - **RankingLog**: ranked event scores.
 - **LinkLevelBook** and **WeaponLevelBook**: link levels and weapon levels.
 - **HelperLog**: which friends you've used as a helper today.
+- **Invitation**: whose invite code you entered, and the invite rewards you've been sent.
 
 The player is the only thing the services load and save. A service never reaches into a part on its own, it asks the
 player to do something and the player passes it on to the right part. That keeps the rules in one place. For example
@@ -98,7 +99,7 @@ The first visit of a new game day saves, because it counts your login for missio
 Some screens need a little bit of a lot of players. The friend list wants a name, rank, title and favourite character for
 every friend, not their whole inventory. For those Gareth asks MongoDB for just the fields it needs, and gets back a small
 "card" instead of a whole player. Helpers work the same way: the helper list reads only the helper log, not your
-entire save.
+entire save. Invites too: the invite screen reads only the cleared chapters of the players who entered your code.
 
 These reads never change anything, so they skip the load, change and save dance completely.
 

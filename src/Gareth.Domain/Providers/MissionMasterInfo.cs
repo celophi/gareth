@@ -19,6 +19,8 @@ public sealed record MissionMasterInfo(
 
     public const int EventCategory = 3;
 
+    public const int BeginnerCategory = 4;
+
     public const int BingoCategory = 5;
 
     public const int EventBingoCategory = 6;

@@ -21,4 +21,7 @@ internal class MissionService(
 
     public Task<IReadOnlyList<MissionProgress>> TalkAtHomeAsync(UserId userId) =>
         playerChanges.ApplyAsync(userId, player => player.TalkAtHome(masterDataProvider, timeProvider.GetUtcNow()));
+
+    public Task<IReadOnlyList<MissionProgress>> OpenEmailRegistrationAsync(UserId userId) =>
+        playerChanges.ApplyAsync(userId, player => player.OpenEmailRegistration(masterDataProvider, timeProvider.GetUtcNow()));
 }

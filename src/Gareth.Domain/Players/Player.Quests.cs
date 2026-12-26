@@ -1,5 +1,6 @@
 using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
@@ -182,7 +183,13 @@ public sealed partial class Player
     {
         var usedItems = _wallet.UseItems(play.UsedItems);
         var tutorialItems = ReceiveTutorialGifts();
-        var granted = Grant(rewards, lucre, equipmentLotteryService, masterDataProvider, now);
+        List<GiftRecord> chestGifts =
+        [
+            .. rewards
+                .Where(reward => reward.IsGift)
+                .Select(reward => _giftBox.Send(reward.RewardType, reward.RewardItemId, reward.Quantity, GiftReasons.TreasureChest, now)),
+        ];
+        var granted = Grant([.. rewards.Where(reward => !reward.IsGift)], lucre, equipmentLotteryService, masterDataProvider, now);
         var (episodeMemoryGems, heldEpisodeMemoryGems) = isFirstCleared && masterInfo.MasterMemoryGemId > 0
             ? KeepMemoryGems([new Balance(masterInfo.MasterMemoryGemId, 1)], masterDataProvider, now)
             : ([], []);
@@ -192,7 +199,7 @@ public sealed partial class Player
             {
                 Items = [.. granted.Items.Concat(tutorialItems).UnionBy(usedItems, item => item.MasterId)],
                 MemoryGems = [.. granted.MemoryGems, .. episodeMemoryGems],
-                Gifts = [.. granted.Gifts, .. heldEpisodeMemoryGems],
+                Gifts = [.. granted.Gifts, .. heldEpisodeMemoryGems, .. chestGifts],
             },
             episodeMemoryGems.Count + heldEpisodeMemoryGems.Count > 0 ? masterInfo.MasterMemoryGemId : 0);
     }

@@ -1,6 +1,7 @@
 using Gareth.Application.Parties;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Players;
 using Gareth.Domain.SharedKernel;
 using Gareth.Domain.Staminas;
@@ -24,6 +25,8 @@ public interface IPlayerService
     Task<UserStatus> GetStatusAsync(UserId userId);
 
     UserStatus StatusOf(Player player);
+
+    IReadOnlyList<GiftRecord> GiftsOf(Player player);
 
     Task<StaminaRecoveryOutcome> RecoverStaminaAsync(UserId userId, StaminaRecovery recovery);
 

@@ -30,7 +30,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     private const int OpenCoopRoomStatus = 1;
     private const int ClosedCoopRoomStatus = 3;
 
-    private const string RankDistanceField = "rankDistance";
+    private const string RankOrderField = "rankOrder";
     private const string LastSeenField = "lastSeen";
     private const string AccountsField = "accounts";
 
@@ -64,6 +64,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         nameof(PlayerDataModel.Characters),
         nameof(PlayerDataModel.CharacterSequence),
         nameof(PlayerDataModel.StarterCharacters),
+        nameof(PlayerDataModel.CompanionMasterCharacterId),
         nameof(PlayerDataModel.ManaBoards),
         nameof(PlayerDataModel.Weapons),
         nameof(PlayerDataModel.Equipments),
@@ -250,6 +251,13 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
             .SortBy(player => player.Number)
             .ToListAsync();
 
+    public Task<List<PlayerDataModel>> ListInviteesAsync(long inviter) =>
+        _players
+            .Find(Builders<PlayerDataModel>.Filter.Eq(player => player.InvitedBy, inviter))
+            .Project<PlayerDataModel>(Builders<PlayerDataModel>.Projection.Include(player => player.QuestChapters))
+            .SortBy(player => player.Number)
+            .ToListAsync();
+
     public Task<List<PlayerDataModel>> ListRankedPlayersAsync(long masterEventId)
     {
         var ranked = Builders<RankingDataModel>.Filter.And(
@@ -280,9 +288,9 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public Task<List<PlayerDataModel>> ListSuggestedPlayerCardsAsync(IReadOnlyCollection<long> excluded, int? nearRank, int limit)
     {
         var rankLevel = new BsonDocument("$max", new BsonArray { new BsonDocument("$ifNull", new BsonArray { ElementOf(nameof(PlayerDataModel.RankLevel)), 1 }), 1 });
-        var rankDistance = nearRank is { } rank
+        var rankOrder = nearRank is { } rank
             ? new BsonDocument("$abs", new BsonDocument("$subtract", new BsonArray { rankLevel, rank }))
-            : (BsonValue)0;
+            : new BsonDocument("$subtract", new BsonArray { 0, rankLevel });
         var lastSeen = new BsonDocument("$ifNull", new BsonArray
         {
             ElementOf(nameof(PlayerDataModel.MissionsSeenAt)),
@@ -296,12 +304,12 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
                     Builders<PlayerDataModel>.Filter.Gt(player => player.Name, string.Empty))))
             .AppendStage<BsonDocument>(new BsonDocument("$addFields", new BsonDocument
             {
-                { RankDistanceField, rankDistance },
+                { RankOrderField, rankOrder },
                 { LastSeenField, lastSeen },
             }))
             .Sort(new BsonDocument
             {
-                { RankDistanceField, 1 },
+                { RankOrderField, 1 },
                 { LastSeenField, -1 },
                 { "_id", 1 },
             })

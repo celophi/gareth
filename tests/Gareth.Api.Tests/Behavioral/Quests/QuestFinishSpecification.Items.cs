@@ -27,6 +27,27 @@ public partial class QuestFinishSpecification
             Times.Once());
     }
 
+    [Fact(DisplayName = "Quest finish should send a treasure chest's content that the game data marks as a gift to the gift box")]
+    public async Task Test73()
+    {
+        Given("a player with 1000 gems who opens the chest whose 200 gems are a gift");
+        _player = _player! with { Gems = 1000 };
+        _request.MasterTreasureChestIds = [GiftChestId];
+
+        When("I finish the quest with a clear");
+        var response = await FinishQuestAsync();
+
+        Then("I expect one gift of 200 gems from a scout quest treasure box, and only the first clear's gems on the player");
+        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var gift = body.Reward.Gifts.Should().ContainSingle().Subject;
+        gift.GetProperty("itemCount").GetInt32().Should().Be(200);
+        gift.GetProperty("masterReasonId").GetInt64().Should().Be(430000150000);
+        body.QuestChapter.MasterTreasureChestIds.Should().Equal(GiftChestId);
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Gems == 1050 && player.Gifts.Count == 1)),
+            Times.Once());
+    }
+
     [Fact(DisplayName = "Quest finish should add the gems of a first clear and a treasure chest to the player's gems and send the new balance")]
     public async Task Test27()
     {

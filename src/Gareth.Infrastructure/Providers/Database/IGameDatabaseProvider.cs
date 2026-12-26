@@ -44,6 +44,8 @@ internal interface IGameDatabaseProvider
 
     Task<List<PlayerDataModel>> ListRankedPlayersAsync(long masterEventId);
 
+    Task<List<PlayerDataModel>> ListInviteesAsync(long inviter);
+
     Task<List<PlayerDataModel>> ListPlayerCardsAsync(IReadOnlyCollection<long> numbers);
 
     Task<List<PlayerDataModel>> ListSuggestedPlayerCardsAsync(IReadOnlyCollection<long> excluded, int? nearRank, int limit);

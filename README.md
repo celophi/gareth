@@ -73,6 +73,7 @@ For running a server:
 - [Configuration](docs/configuration.md): the settings, and what protects the server.
 - [Setting up co-op](docs/coop.md): the free Photon app co-op battles need.
 - [Status](docs/status.md): what works and what doesn't.
+- [What we're guessing](docs/guesses.md): the original game's rules we couldn't find, and how you can help.
 
 For changing the code: [CONTRIBUTING.md](CONTRIBUTING.md), and the [design docs](docs/design/README.md) on how Gareth
 works inside.

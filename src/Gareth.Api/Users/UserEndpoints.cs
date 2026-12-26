@@ -3,6 +3,7 @@ using Gareth.Api.Protocol;
 using Gareth.Application.Characters;
 using Gareth.Application.Gifts;
 using Gareth.Application.Identity;
+using Gareth.Application.Missions;
 using Gareth.Application.Players;
 using Gareth.Application.Rankings;
 using Gareth.Domain.Players;
@@ -21,7 +22,7 @@ public static class UserEndpoints
         user.MapPost("/gets", GetUserAsync).WithName("UserGets");
         user.MapPost("/update", UpdateUserAsync).WithName("UserUpdate");
         user.MapPost("/extends", ExtendAsync).WithName("UserExtends");
-        user.MapPost("/bridge", () => new GameResult(new UserBridgeResponseViewModel(0, string.Empty, []))).WithName("UserBridge");
+        user.MapPost("/bridge", OpenEmailRegistrationAsync).WithName("UserBridge");
         user.MapPost("/linklevel/receive", ReceiveLinkLevelAsync).WithName("UserLinkLevelReceive");
         user.MapPost("/linklevel/receiveall", ReceiveAllLinkLevelsAsync).WithName("UserLinkLevelReceiveAll");
         user.MapPost("/linklevel/sets", ConfirmLinkLevelsAsync).WithName("UserLinkLevelSets");
@@ -30,6 +31,13 @@ public static class UserEndpoints
         user.MapPost("/profile", GetProfileAsync).WithName("UserProfile");
 
         return app;
+    }
+
+    private static async Task<GameResult> OpenEmailRegistrationAsync(HttpRequest httpRequest, IMissionService missionService)
+    {
+        var missions = await missionService.OpenEmailRegistrationAsync(httpRequest.PlayerId());
+
+        return new GameResult(new UserBridgeResponseViewModel(0, string.Empty, [.. missions.Select(MissionStructViewModel.From)]));
     }
 
     private static async Task<GameResult> ReceiveLinkLevelAsync(
