@@ -5,13 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Some of Gareth's rules are [our best guess](https://github.com/celophi/gareth/blob/master/docs/guesses.md). Thank you for helping us get them right. **Don't attach or paste any of the game's files.** Screenshots are fine.
+        Gareth recreates rules that ran only on the original servers. [This page](https://github.com/celophi/gareth/blob/master/docs/original-game-accuracy.md) lists them and the evidence for each. Thank you for helping us get them right. **Don't attach or paste any of the game's files.** Screenshots are fine.
   - type: input
-    id: guess
+    id: rule
     attributes:
-      label: Which guess is it about?
-      description: The number from the list. Leave it empty if it isn't on the list.
-      placeholder: G3
+      label: Which rule is it about?
+      description: The number from that page. Leave it empty if the rule isn't listed.
+      placeholder: G20
   - type: textarea
     id: original
     attributes:
