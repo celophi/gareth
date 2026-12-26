@@ -222,6 +222,47 @@ public class CoopRoomTests
         admitted.Guests.Should().Equal(new CoopRoomGuest(Angela, 2), new CoopRoomGuest(Riesz, 1));
     }
 
+    [Fact(DisplayName = "Coop room should hand the room to a guest who sends itself as the host after the host leaves")]
+    public void Test14()
+    {
+        Given("a room where Riesz and Duran are guests");
+        var room = Room() with { Guests = [new CoopRoomGuest(Riesz, 1), new CoopRoomGuest(Duran, 2)] };
+
+        When("Riesz sends the room with itself as host and Duran as the only guest");
+        var changed = room.Change(
+            Riesz,
+            Change(CoopRoomStatus.Open) with { Host = HostCard() with { Number = Riesz, Name = "Riesz" }, Guests = [new(Riesz, 1), new(Duran, 2)] },
+            Defaults.UtcNow.AddSeconds(10));
+
+        Then("I expect Riesz as the host with Duran left as the only guest, checked in now");
+        changed.Host.Number.Should().Be(Riesz);
+        changed.Host.Name.Should().Be("Riesz");
+        changed.Guests.Should().Equal(new CoopRoomGuest(Duran, 2));
+        changed.CheckedInAt.Should().Be(Defaults.UtcNow.AddSeconds(10));
+    }
+
+    [Theory(DisplayName = "Coop room should refuse a change from someone other than the host when ")]
+    [InlineData("a guest sends someone else as the host")]
+    [InlineData("a player outside the room sends itself as the host")]
+    [InlineData("a kicked guest sends itself as the host")]
+    public void Test15(string reason)
+    {
+        Given("a room where Riesz is a guest and the change for the given reason");
+        var room = Room() with
+        {
+            Guests = [new CoopRoomGuest(Riesz, 1)],
+            Kicked = reason == "a kicked guest sends itself as the host" ? [Riesz] : [],
+        };
+        var by = reason == "a player outside the room sends itself as the host" ? Duran : Riesz;
+        var hostNumber = reason == "a guest sends someone else as the host" ? Duran : by;
+
+        When("that player sends the change");
+        var change = () => room.Change(by, Change(CoopRoomStatus.Open) with { Host = HostCard() with { Number = hostNumber } }, Defaults.UtcNow);
+
+        Then("I expect the not host refusal");
+        change.Should().Throw<GameException>().Which.ErrorType.Should().Be(GameErrorType.CoopRoomNotHost);
+    }
+
     #region Helpers
 
     private static CoopRoomHost HostCard() => new(Host, "Quilta", 12, 15001010002, 600211101001, 30, 4);

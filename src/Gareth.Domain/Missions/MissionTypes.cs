@@ -44,6 +44,7 @@ public static class MissionTypes
     public const int QuestEpisodeTypeClear = 95;
     public const int QuestClearMemoryGem = 96;
     public const int EquipmentSeriesEfficacy = 99;
+    public const int EmailRegistration = 100;
     public const int PointAddTotalQuantity = 103;
     public const int AbyssFloor = 104;
 }

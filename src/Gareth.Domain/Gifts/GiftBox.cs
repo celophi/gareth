@@ -37,6 +37,8 @@ public sealed class GiftBox
 
     public IReadOnlyList<GiftRecord> Gifts => _gifts;
 
+    public IReadOnlyList<GiftRecord> GiftsAt(DateTimeOffset now) => [.. _gifts.Where(gift => !gift.IsExpired(now))];
+
     internal int LimitOf(int extendsType, IMasterDataProvider masterDataProvider)
     {
         var prefix = PossessionKinds[extendsType].Prefix;
@@ -86,11 +88,14 @@ public sealed class GiftBox
         return gift with { ReceivedAt = now };
     }
 
-    internal GiftRecord Hold(RewardType rewardType, long itemId, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
-        Send(rewardType, itemId, 1, masterDataProvider.DefineValueOf(Defines.GiftOverPossessionReason), now);
+    internal GiftRecord Hold(RewardType rewardType, long itemId, DateTimeOffset now) =>
+        Send(rewardType, itemId, 1, GiftReasons.OverPossession, now);
+
+    internal void DropExpired(DateTimeOffset now) => _gifts.RemoveAll(gift => gift.IsExpired(now));
 
     internal GiftRecord Send(RewardType rewardType, long itemId, int itemCount, long masterReasonId, DateTimeOffset now)
     {
+        DropExpired(now);
         LastGiftNumber++;
         var gift = new GiftRecord($"{GiftIdPrefix}{LastGiftNumber:D8}", rewardType, itemId, itemCount, masterReasonId, now);
         _gifts.Add(gift);

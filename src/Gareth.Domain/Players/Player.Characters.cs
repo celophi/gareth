@@ -10,6 +10,8 @@ public sealed partial class Player
 {
     public IReadOnlyCollection<CharacterProgress> StarterProgress => _roster.StarterProgress;
 
+    public long CompanionMasterCharacterId => _roster.CompanionMasterCharacterId;
+
     public CharacterSet SetCharacters(IReadOnlyList<CharacterChange> changes, IMasterDataProvider masterDataProvider) =>
         new([.. _roster.SetCharacters(changes, Profile.Gender, RegisteredAt, masterDataProvider).Select(CharacterOf).Select(ViewOf)]);
 

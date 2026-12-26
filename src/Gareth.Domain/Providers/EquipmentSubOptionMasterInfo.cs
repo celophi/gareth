@@ -13,7 +13,11 @@ public sealed record EquipmentSubOptionMasterInfo(
 
     private const int PercentBaseValue = 10_000;
 
+    private const int HighPercentOfRange = 90;
+
     public int ValueStep => EfficacyValueType == PercentValueType ? PercentValueStep : 1;
 
     public int BaseValue => EfficacyValueType == PercentValueType ? PercentBaseValue : 0;
+
+    public bool IsHigh(int value) => (value - MinValue) * 100 >= (MaxValue - MinValue) * HighPercentOfRange;
 }

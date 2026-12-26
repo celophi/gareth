@@ -11,9 +11,12 @@ public sealed record GiftRecord(
     DateTimeOffset RegisteredAt,
     DateTimeOffset? ReceivedAt = null)
 {
-    public static readonly TimeSpan Lifetime = TimeSpan.FromDays(3650);
+    public const int LifetimeDays = 30;
 
     public bool IsReceived => ReceivedAt is not null;
 
-    public DateTimeOffset ExpiredAt => RegisteredAt + Lifetime;
+    public DateTimeOffset? ExpiresAt =>
+        MasterReasonId == GiftReasons.OverPossession ? null : RegisteredAt.AddDays(LifetimeDays);
+
+    public bool IsExpired(DateTimeOffset now) => ExpiresAt <= now;
 }

@@ -1,3 +1,4 @@
+using Gareth.Domain.Gifts;
 using Gareth.Domain.LoginBonuses;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -18,8 +19,15 @@ public sealed partial class Player
     {
         Region = region ?? Region;
         var received = _loginBonusCalendar.ReceiveDue(masterDataProvider, Region, now);
-        List<QuestRewardMasterInfo> rewards = [.. received.SelectMany(day => masterDataProvider.QuestRewardsOf(day.Content.MasterRewardGroupId))];
+        List<(QuestRewardMasterInfo, long)> rewards =
+        [
+            .. received.SelectMany(day => masterDataProvider.QuestRewardsOf(day.Content.MasterRewardGroupId)
+                .Select(reward => (reward, GiftReasonOf(day.Record.MasterLoginBonusId)))),
+        ];
 
-        return new LoginBonusReceipt([.. received.Select(day => day.Record)], Grant([.. rewards.Select(reward => reward.Reward)], 0, masterDataProvider, now));
+        return new LoginBonusReceipt([.. received.Select(day => day.Record)], GrantOrSend(rewards, masterDataProvider, now));
     }
+
+    private static long GiftReasonOf(long masterLoginBonusId) =>
+        masterLoginBonusId == EverydayLoginBonusId ? GiftReasons.StandardLoginBonus : GiftReasons.SpecialLoginBonus;
 }

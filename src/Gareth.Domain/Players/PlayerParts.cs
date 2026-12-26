@@ -5,6 +5,7 @@ using Gareth.Domain.Exchanges;
 using Gareth.Domain.Friends;
 using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.Invites;
 using Gareth.Domain.LoginBonuses;
 using Gareth.Domain.Lotteries;
 using Gareth.Domain.MemoryGems;
@@ -69,4 +70,6 @@ public sealed record PlayerParts
     public required WeaponLevelBook WeaponLevelBook { get; init; }
 
     public required HelperLog HelperLog { get; init; }
+
+    public required Invitation Invitation { get; init; }
 }

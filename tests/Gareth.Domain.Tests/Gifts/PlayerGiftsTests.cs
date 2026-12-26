@@ -22,7 +22,6 @@ public class PlayerGiftsTests
             .Returns((string name) => name switch
             {
                 "CHARACTER_MAX_POSSESSION_COUNT_DEFAULT" => _characterLimit,
-                "GIFT_OVER_POSSESSION_REASON_ID" => 430000000001,
                 "MEMORY_GEM_MAX_POSSESSION_COUNT_DEFAULT" or "EQUIPMENT_MAX_POSSESSION_COUNT_DEFAULT" => 250,
                 "MEMORY_GEM_MAX_POSSESSION_COUNT" or "EQUIPMENT_MAX_POSSESSION_COUNT" => 350,
                 "MEMORY_GEM_EXTEND_POSSESSION_COUNT" or "EQUIPMENT_EXTEND_POSSESSION_COUNT" => 5,
@@ -122,7 +121,29 @@ public class PlayerGiftsTests
         _player.LastGiftNumber.Should().Be(3);
     }
 
+    [Fact(DisplayName = "Player should not receive a gift that has run out, and should lose it from the box")]
+    public void Test6()
+    {
+        Given("a player with one chest gift sent 30 days ago and one sent a day later");
+        var player = TestPlayers.With(parts => parts with
+        {
+            GiftBox = new GiftBox(
+                [ChestGift("g00000001", Defaults.UtcNow), ChestGift("g00000002", Defaults.UtcNow.AddDays(1))], PossessionExtensions.None, 2),
+        });
+        var now = Defaults.UtcNow.AddDays(30);
+
+        When("the player collects both");
+        var receipt = player.ReceiveGifts(["g00000001", "g00000002"], _masterDataProviderMock.Object, now);
+
+        Then("I expect only the later one received, and nothing left in the box");
+        receipt.ReceivedGifts.Select(gift => gift.GiftId).Should().Equal("g00000002");
+        player.Gifts.Should().BeEmpty();
+    }
+
     #region Helpers
+
+    private static GiftRecord ChestGift(string giftId, DateTimeOffset sentAt) =>
+        new(giftId, RewardType.Item, 1080002, 1, GiftReasons.TreasureChest, sentAt);
 
     private static ExchangeItemMasterInfo TraderItem =>
         new(42030001001, ExchangeItemMasterInfo.PointConsumeType, 401010001, 0, TraderRewardGroupId, 0, 0, 0);

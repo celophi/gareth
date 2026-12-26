@@ -691,9 +691,6 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         _masterDataProviderMock
             .Setup(a => a.DefineValueOf("CHARACTER_MAX_POSSESSION_COUNT_DEFAULT"))
             .Returns(3);
-        _masterDataProviderMock
-            .Setup(a => a.DefineValueOf("GIFT_OVER_POSSESSION_REASON_ID"))
-            .Returns(430000000001);
 
         When("I draw the lottery");
         var response = await DrawAsync();
@@ -703,7 +700,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var reward = body.GetProperty("reward");
         reward.GetProperty("characters").GetArrayLength().Should().Be(0);
         reward.GetProperty("gifts").GetRawText().Should().Be(
-            $$"""[{"giftId":"g00000001","rewardType":3,"itemId":{{DrawnMasterCharacterId}},"itemCount":1,"masterRewardId":0,"masterReasonId":430000000001,"isReceived":false,"registeredAt":{{Defaults.UtcNowUnixSeconds}},"startAt":{{Defaults.UtcNowUnixSeconds}},"expiredAt":{{Defaults.UtcNowUnixSeconds + (3650 * 86400)}},"receivedAt":0}]""");
+            $$"""[{"giftId":"g00000001","rewardType":3,"itemId":{{DrawnMasterCharacterId}},"itemCount":1,"masterRewardId":0,"masterReasonId":430000000001,"isReceived":false,"registeredAt":{{Defaults.UtcNowUnixSeconds}},"startAt":{{Defaults.UtcNowUnixSeconds}},"expiredAt":0,"receivedAt":0}]""");
 
         Then("I expect the gift saved and no drawn character kept");
         _player!.Gifts.Should().ContainSingle(gift => gift.ItemId == DrawnMasterCharacterId && gift.ReceivedAt == null);

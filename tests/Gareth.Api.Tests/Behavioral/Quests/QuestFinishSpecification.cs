@@ -20,6 +20,8 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
     private const long GemChestId = 261002;
     private const long EmptyChestId = 261003;
     private const long TitleChestId = 261004;
+    private const long GiftChestId = 261005;
+    private const long GiftChestRewardGroupId = 706;
     private const long TitleChestRewardGroupId = 704;
     private const long CandyChestRewardGroupId = 701;
     private const long GemChestRewardGroupId = 702;
@@ -122,6 +124,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
                 CandyDropRewardGroupId => [new(7103, CandyDropRewardGroupId, RewardType.Item, CandyId, 1)],
                 KnitwitDropRewardGroupId => [new(7105, KnitwitDropRewardGroupId, RewardType.Character, KnitwitIconId, 1)],
                 TitleChestRewardGroupId => [new(7104, TitleChestRewardGroupId, RewardType.Title, 600210305001, 1)],
+                GiftChestRewardGroupId => [new(7106, GiftChestRewardGroupId, RewardType.Gem, 0, 200, IsGift: true)],
                 MissionRewardGroupId => [new(411200000101, MissionRewardGroupId, RewardType.Gem, 0, 10)],
                 CompleteRewardGroupId => [new(411200000201, CompleteRewardGroupId, RewardType.Gem, 0, 30)],
                 _ => [],
@@ -140,6 +143,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
                 new(GemChestId, GemChestRewardGroupId),
                 new(EmptyChestId, 0),
                 new(TitleChestId, TitleChestRewardGroupId),
+                new(GiftChestId, GiftChestRewardGroupId),
             ]);
         _masterDataProviderMock
             .Setup(a => a.FindQuestDrop(CandyDropId))
@@ -597,7 +601,8 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         IReadOnlyList<JsonElement> Points,
         IReadOnlyList<JsonElement> Gems,
         IReadOnlyList<JsonElement> Equipments,
-        IReadOnlyList<JsonElement> LotteryEquipmentRewards);
+        IReadOnlyList<JsonElement> LotteryEquipmentRewards,
+        IReadOnlyList<JsonElement> Gifts);
 
     #endregion
 }

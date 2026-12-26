@@ -24,6 +24,7 @@ internal static class RosterMapping
             LimitBreakCount = character.LimitBreakCount,
         })],
         CharacterSequence = player.CharacterSeq,
+        CompanionMasterCharacterId = player.CompanionMasterCharacterId,
         StarterCharacters = [.. player.StarterProgress.Select(progress => new CharacterDataModel
         {
             CharacterId = progress.CharacterId,
@@ -74,5 +75,6 @@ internal static class RosterMapping
         }),
         data.CharacterSequence,
         data.Weapons.Select(weapon => new PlayerWeapon(weapon.MasterWeaponId, UnixTime.From(weapon.RegisteredAt))),
-        data.ManaBoards.Select(board => new ManaBoard(board.CharacterId, board.UnlockedPanelIds)));
+        data.ManaBoards.Select(board => new ManaBoard(board.CharacterId, board.UnlockedPanelIds)),
+        data.CompanionMasterCharacterId);
 }

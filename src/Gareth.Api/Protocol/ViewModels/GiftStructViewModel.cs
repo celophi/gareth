@@ -25,6 +25,6 @@ public sealed record GiftStructViewModel(
         gift.IsReceived,
         GameTime.Of(gift.RegisteredAt),
         GameTime.Of(gift.RegisteredAt),
-        GameTime.Of(gift.ExpiredAt),
+        GameTime.Of(gift.ExpiresAt),
         GameTime.Of(gift.ReceivedAt));
 }

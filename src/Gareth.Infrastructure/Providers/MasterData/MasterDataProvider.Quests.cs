@@ -127,7 +127,12 @@ internal sealed partial class MasterDataProvider
             .ToDictionary(
                 group => group.Key,
                 group => group.Select(row => new QuestRewardMasterInfo(
-                    row.MasterRewardId, row.MasterRewardGroupId, (RewardType)row.RewardType, row.RewardItemId, row.Quantity)).ToList());
+                    row.MasterRewardId,
+                    row.MasterRewardGroupId,
+                    (RewardType)row.RewardType,
+                    row.RewardItemId,
+                    row.Quantity,
+                    row.ReceiveType == QuestRewardRow.GiftReceiveType)).ToList());
 
     private static Dictionary<long, long> ReadTutorialRewardGroups(Stream stream) =>
         JsonSerializer.Deserialize<List<TutorialRow>>(stream, SerializationOptions)!
@@ -215,6 +220,8 @@ internal sealed partial class MasterDataProvider
 
     private sealed record QuestRewardRow
     {
+        public const int GiftReceiveType = 1;
+
         public long MasterRewardId { get; init; }
 
         public long MasterRewardGroupId { get; init; }
@@ -224,6 +231,8 @@ internal sealed partial class MasterDataProvider
         public long RewardItemId { get; init; }
 
         public int Quantity { get; init; }
+
+        public int ReceiveType { get; init; }
     }
 
     private sealed record QuestEpisodeRow

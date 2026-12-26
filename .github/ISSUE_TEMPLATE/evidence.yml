@@ -1,0 +1,27 @@
+name: Evidence about the original game
+description: You know how the original game did something
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gareth recreates rules that ran only on the original servers. [This page](https://github.com/celophi/gareth/blob/master/docs/original-game-accuracy.md) lists them and the evidence for each. Thank you for helping us get them right. **Don't attach or paste any of the game's files.** Screenshots are fine.
+  - type: input
+    id: rule
+    attributes:
+      label: Which rule is it about?
+      description: The number from that page. Leave it empty if the rule isn't listed.
+      placeholder: G20
+  - type: textarea
+    id: original
+    attributes:
+      label: What did the original game do?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What's your evidence?
+      description: A screenshot, a video link with the time to look at, or a link to an old guide or post. If it's from memory, say so.
+    validations:
+      required: true

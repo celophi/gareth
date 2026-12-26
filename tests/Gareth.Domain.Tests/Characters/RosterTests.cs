@@ -1,4 +1,5 @@
 using Gareth.Domain.Characters;
+using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 
 namespace Gareth.Domain.Tests.Characters;
@@ -48,5 +49,34 @@ public class RosterTests
 
         Then("I expect the character unchanged");
         roster.Characters.Single().Should().Be(character);
+    }
+
+    [Fact(DisplayName = "A new roster should start with the hero, Honeycomb and Duffle, as the original game did")]
+    public void Test3()
+    {
+        Given("a new roster");
+        var roster = Roster.Empty;
+
+        When("I list its characters");
+        var characters = roster.All(Gender.Male, Defaults.UtcNow);
+
+        Then("I expect the hero at 1 star, and Honeycomb and Duffle at 2 stars, all at level 1");
+        characters.Select(character => (character.MasterCharacterId, character.Rarity, character.Level, character.MasterWeaponId)).Should().Equal(
+            (600211101001, 1, 1, 3201000032),
+            (StarterRoster.HoneycombMasterCharacterId, 2, 1, 3201000028),
+            (600211103001, 2, 1, 3201000002));
+    }
+
+    [Fact(DisplayName = "A roster saved with Hawkeye should keep Hawkeye")]
+    public void Test4()
+    {
+        Given("the roster of a player who started with Hawkeye");
+        var roster = new Roster([], [], Roster.StarterSequence, [], [], StarterRoster.HawkeyeMasterCharacterId);
+
+        When("I look at the first companion");
+        var companion = roster.Of(StarterRoster.CompanionCharacterId, Gender.Male, Defaults.UtcNow);
+
+        Then("I expect Hawkeye at 3 stars with the knife");
+        companion.Should().BeEquivalentTo(new { MasterCharacterId = StarterRoster.HawkeyeMasterCharacterId, Rarity = 3, MasterWeaponId = 3201000021L });
     }
 }

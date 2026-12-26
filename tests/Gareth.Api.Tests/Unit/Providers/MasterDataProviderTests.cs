@@ -614,6 +614,7 @@ public sealed class MasterDataProviderTests : IDisposable
                 ContinueGemAmount = 50,
                 ChapterNum = 1,
                 ChapterUnlockValue = 210010001109,
+                EpisodeType = 1,
             });
         provider.QuestRewardsOf(420013002000).Should().ContainSingle(reward => reward.IsLotteryEquipment);
         provider.LotteryEquipmentsOf(520001002000).Should().NotBeEmpty();

@@ -5,6 +5,7 @@ using Gareth.Domain.Exchanges;
 using Gareth.Domain.Friends;
 using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
+using Gareth.Domain.Invites;
 using Gareth.Domain.LoginBonuses;
 using Gareth.Domain.Lotteries;
 using Gareth.Domain.MemoryGems;
@@ -48,6 +49,7 @@ public static class TestPlayers
         LinkLevelBook = LinkLevelBook.Empty,
         WeaponLevelBook = WeaponLevelBook.Empty,
         HelperLog = HelperLog.Empty,
+        Invitation = Invitation.Empty,
     };
 
     public static Player With(Func<PlayerParts, PlayerParts>? change = null) => Player.Reconstitute(change is null ? Parts : change(Parts));

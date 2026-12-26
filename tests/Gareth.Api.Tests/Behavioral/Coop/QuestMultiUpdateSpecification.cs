@@ -176,6 +176,23 @@ public class QuestMultiUpdateSpecification : IClassFixture<WebApplicationFactory
             "CoopRoomGone", "This co-op room no longer exists.", "The update names no co-op room.");
     }
 
+    [Fact(DisplayName = "Quest multi update should make a guest the host when it sends the room as its own after the host leaves")]
+    public async Task Test10()
+    {
+        Given("I am the only guest in a room hosted by player 2, and I send the room with myself as host and no guests");
+        _rooms[0] = Room(host: 2, checkedInAt: Earlier) with { Guests = [Guest(Defaults.AccountNumber, 1)] };
+        _room["hostUser"]!["userId"] = Defaults.UserId;
+        _room["guestUsers"] = new JsonArray();
+
+        When("I update the room");
+        var response = await UpdateAsync();
+
+        Then("I expect the room stored with me as its host and no guests");
+        response.ShouldBeOk();
+        _rooms[0].Host.Number.Should().Be(Defaults.AccountNumber);
+        _rooms[0].Guests.Should().BeEmpty();
+    }
+
     #region Helpers
 
     private static JsonObject SentRoom(int status) => new()

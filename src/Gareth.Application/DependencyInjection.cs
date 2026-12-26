@@ -8,6 +8,7 @@ using Gareth.Application.Friends;
 using Gareth.Application.Gifts;
 using Gareth.Application.Identity;
 using Gareth.Application.Inventories;
+using Gareth.Application.Invites;
 using Gareth.Application.LoginBonuses;
 using Gareth.Application.Lotteries;
 using Gareth.Application.ManaBoards;
@@ -49,6 +50,7 @@ public static class DependencyInjection
             .AddTransient<ICoopService, CoopService>()
             .AddTransient<IAbyssService, AbyssService>()
             .AddTransient<IRankingService, RankingService>()
+            .AddTransient<IInviteService, InviteService>()
             .AddTransient<IAccountOverviewService, AccountOverviewService>()
             .AddTransient<IRequestLogService, RequestLogService>();
 }

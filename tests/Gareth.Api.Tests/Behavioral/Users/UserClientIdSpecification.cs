@@ -1,3 +1,4 @@
+using Gareth.Domain.Characters;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.Signing;
@@ -162,6 +163,7 @@ public class UserClientIdSpecification : IClassFixture<WebApplicationFactoryFixt
         _gameDatabaseProviderMock.Verify(
             a => a.InsertPlayerIfAbsentAsync(ItShould.Be(new PlayerDataModel
             {
+                CompanionMasterCharacterId = StarterRoster.HoneycombMasterCharacterId,
                 Number = 1,
                 Name = string.Empty,
                 Comment = string.Empty,

@@ -37,15 +37,15 @@ public class FriendRecommendSpecification : IClassFixture<WebApplicationFactoryF
         _httpClient = webApplicationFactory.CreateClient();
     }
 
-    [Fact(DisplayName = "Friend recommend should ask for up to ten players seen most recently, leaving out the player, friends and applications")]
+    [Fact(DisplayName = "Friend recommend should ask for up to ten of the highest ranked players and show the most recently seen first, leaving out the player, friends and applications")]
     public async Task Test1()
     {
         When("I look at the recommended players");
         var response = await _httpClient.PostGameAsync("/api/friend/recommend", _request, Defaults.PlayerId);
 
-        Then("I expect the players found, in the order found");
+        Then("I expect the players found, the most recently seen first");
         await response.ShouldBeOkWithGameResponseAsync(new FriendProfilesResponseViewModel(
-            0, [Profile(Hawk, "Hawk", 2, seenDaysAgo: 5), Profile(Lise, "Lise", 10, seenDaysAgo: 4)]));
+            0, [Profile(Lise, "Lise", 10, seenDaysAgo: 4), Profile(Hawk, "Hawk", 2, seenDaysAgo: 5)]));
 
         Then("I expect them asked without a rank, and without me, Riesz, Duran or Angela");
         _gameDatabaseProviderMock.Verify(

@@ -53,6 +53,7 @@ services:
       Limits__AssetMegabytesPerDay: ${GARETH_ASSET_MB_PER_DAY:-20000}
       Gameplay__ChargeStamina: ${GARETH_CHARGE_STAMINA:-true}
       Coop__PhotonAppId: ${GARETH_PHOTON_APP_ID:-}
+      Ggl__BlockedWords: ${GARETH_BLOCKED_WORDS:-}
     volumes:
       - type: bind
         source: ${GARETH_DATA:-./data/server}

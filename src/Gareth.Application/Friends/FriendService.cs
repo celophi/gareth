@@ -61,7 +61,8 @@ internal class FriendService(
     }
 
     public async Task<IReadOnlyList<PlayerCard>> RecommendAsync(UserId userId) =>
-        await playerRepository.ListRecentCardsAsync((await ListOfAsync(userId.AccountNumber)).KnownNumbers, SuggestionCount);
+        [.. (await playerRepository.ListTopRankCardsAsync((await ListOfAsync(userId.AccountNumber)).KnownNumbers, SuggestionCount))
+            .OrderByDescending(card => card.LastSeenAt)];
 
     public async Task<PlayerCard> SearchAsync(UserId userId, long targetUserId)
     {
@@ -188,9 +189,7 @@ internal class FriendService(
     private async Task<IReadOnlyList<MissionProgress>> CountFriendsAsync(UserId userId, FriendList friends) =>
         (await playerChanges.ApplyAsync(userId, player => player.CountFriends(friends.Friends.Count), counted => counted.Missions.Count > 0)).Missions;
 
-    private FriendLimits LimitsOf(PlayerCard? card) => new(
-        masterDataProvider.MaxFriendCountOf(card?.Rank.Level ?? 1),
-        (int)masterDataProvider.DefineValueOf(Defines.FriendMaxCount));
+    private FriendLimits LimitsOf(PlayerCard? card) => new(masterDataProvider.MaxFriendCountOf(card?.Rank.Level ?? 1));
 
     private async Task<IReadOnlyList<PlayerCard>> CardsOfAsync(IReadOnlyList<AccountNumber> numbers) =>
         numbers.Count == 0 ? [] : await playerRepository.GetCardsAsync(numbers);

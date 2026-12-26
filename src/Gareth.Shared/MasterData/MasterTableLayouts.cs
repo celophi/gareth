@@ -885,6 +885,26 @@ public static class MasterTableLayouts
             new("Value", WholeNumber, 6),
             new("MasterEquipmentFilterId", LongNumber, 8),
         ]),
+        new("MasterInvite",
+        [
+            new("ReleaseLabel", Text, 0),
+            new("MasterInviteId", LongNumber, 1),
+            new("SenderInviteConditionGroupId", LongNumber, 2),
+            new("ReceiverInviteConditionGroupId", LongNumber, 3),
+            new("ValidRegisteredAt", Text, 9),
+        ]),
+        new("MasterInviteCondition",
+        [
+            new("ReleaseLabel", Text, 0),
+            new("MasterInviteConditionId", LongNumber, 1),
+            new("MasterInviteConditionGroupId", LongNumber, 2),
+            new("InviteType", WholeNumber, 3),
+            new("InviteConditionType", WholeNumber, 5),
+            new("ConditionValue1", Text, 6),
+            new("MasterRewardGroupId", LongNumber, 8),
+            new("RewardIssueCount", WholeNumber, 9),
+            new("SortOrder", WholeNumber, 10),
+        ]),
     ];
 
     public static string TextOf(IEnumerable<MasterTableLayout> tables) =>

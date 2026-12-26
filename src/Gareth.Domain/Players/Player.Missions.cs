@@ -1,4 +1,5 @@
 using Gareth.Domain.Equipments;
+using Gareth.Domain.Gifts;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
@@ -35,6 +36,9 @@ public sealed partial class Player
     public IReadOnlyList<MissionProgress> TalkAtHome(IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
         TrackMissions([new MissionCount(MissionTypes.TalkAtHome, 1)], masterDataProvider, now);
 
+    public IReadOnlyList<MissionProgress> OpenEmailRegistration(IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+        TrackMissions([new MissionCount(MissionTypes.EmailRegistration, 1)], masterDataProvider, now);
+
     public IReadOnlyList<MissionProgress> RefreshMissions(IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         TrackMissions([], masterDataProvider, now);
@@ -54,7 +58,11 @@ public sealed partial class Player
 
         var (points, levelRewards) = AddMissionPoints(received, masterDataProvider);
         var granted = GrantMissionRewards(
-            [.. received.SelectMany(mission => masterDataProvider.QuestRewardsOf(mission.MasterRewardGroupId)), .. levelRewards],
+            [
+                .. received.SelectMany(mission => masterDataProvider.QuestRewardsOf(mission.MasterRewardGroupId)
+                    .Select(reward => (reward, GiftReasons.OfMission(mission)))),
+                .. levelRewards.Select(reward => (reward, GiftReasons.MissionPoints)),
+            ],
             masterDataProvider,
             now);
         OpenChainedMissions(received, masterDataProvider, now);
@@ -91,9 +99,19 @@ public sealed partial class Player
 
         var (points, levelRewards) = AddMissionPoints(received, masterDataProvider);
         var missionRewards = GrantMissionRewards(
-            [.. received.SelectMany(mission => masterDataProvider.QuestRewardsOf(mission.MasterRewardGroupId))], masterDataProvider, now);
+            [
+                .. received.SelectMany(mission => masterDataProvider.QuestRewardsOf(mission.MasterRewardGroupId)
+                    .Select(reward => (reward, GiftReasons.OfMission(mission)))),
+            ],
+            masterDataProvider,
+            now);
         var sheetRewards = GrantMissionRewards(
-            [.. sheetRewardGroups.SelectMany(masterDataProvider.QuestRewardsOf), .. levelRewards], masterDataProvider, now);
+            [
+                .. sheetRewardGroups.SelectMany(masterDataProvider.QuestRewardsOf).Select(reward => (reward, GiftReasons.BingoMission)),
+                .. levelRewards.Select(reward => (reward, GiftReasons.MissionPoints)),
+            ],
+            masterDataProvider,
+            now);
         var missions = TrackMissions([], masterDataProvider, now).ToList();
         if (completes)
         {
@@ -274,8 +292,8 @@ public sealed partial class Player
     }
 
     private GrantedRewards GrantMissionRewards(
-        IReadOnlyList<QuestRewardMasterInfo> rewards, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
-        Grant([.. rewards.Select(reward => reward.Reward)], 0, masterDataProvider, now);
+        IReadOnlyList<(QuestRewardMasterInfo Reward, long ReasonId)> rewards, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+        GrantOrSend(rewards, masterDataProvider, now);
 
     private void AddTitle(long masterTitleId) =>
         Profile = Profile.TitleIds.Contains(masterTitleId) ? Profile : Profile with { TitleIds = [.. Profile.TitleIds, masterTitleId] };

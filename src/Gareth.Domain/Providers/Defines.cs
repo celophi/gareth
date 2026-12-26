@@ -19,7 +19,6 @@ public static class Defines
     public const string MemoryGemMaxLimitBreak = "memorygem.max_limit_break";
     public const string MemoryGemLimitBreakLucre = "MEMORY_GEM_LIMIT_BREAK_REQUIRED_LUCRE_VALUE";
     public const string MemoryGemSellMaxCount = "MEMORY_GEM_SELL_MAX_SELECT_COUNT";
-    public const string GiftOverPossessionReason = "GIFT_OVER_POSSESSION_REASON_ID";
     public const string StaminaRecoveryTime = "STAMINA_RECOVERY_TIME";
     public const string EventStaminaRecoveryTime = "EVENT_STAMINA_RECOVERY_TIME";
     public const string StaminaRecoveryAmount = "STAMINA_RECOVERY_AMOUNT";
@@ -28,7 +27,6 @@ public static class Defines
     public const string EquipmentMaxLevelOfRarity = "equipment.max_level_rarity_";
     public const string EquipmentSellExpRatio = "EQUIPMENT_SELL_GAIN_EXP_RATIO";
     public const string EquipmentMaxSubOptionCount = "EQUIPMENT_MAX_SUBOPTION_COUNT";
-    public const string FriendMaxCount = "FRIEND_MAX_COUNT";
     public const string PartyHpCoefficient = "PARTY_HP_COEFFICIENT";
     public const string PartyMpCoefficient = "PARTY_MP_COEFFICIENT";
     public const string PartyPhyAtkCoefficientForPhy = "PARTY_PHY_ATK_COEFFICIENT_FOR_PHY";

@@ -110,7 +110,7 @@ public sealed partial class Player
             }
             else
             {
-                held.Add(_giftBox.Hold(RewardType.MemoryGem, masterMemoryGemId, masterDataProvider, now));
+                held.Add(_giftBox.Hold(RewardType.MemoryGem, masterMemoryGemId, now));
             }
         }
 

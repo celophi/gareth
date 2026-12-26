@@ -11,7 +11,8 @@ public sealed class Roster(
     IEnumerable<CharacterProgress> starterProgress,
     int sequence,
     IEnumerable<PlayerWeapon> keptWeapons,
-    IEnumerable<ManaBoard> manaBoards)
+    IEnumerable<ManaBoard> manaBoards,
+    long companionMasterCharacterId)
 {
     public const int StarterSequence = 2;
 
@@ -24,13 +25,15 @@ public sealed class Roster(
     private readonly Dictionary<string, IReadOnlyList<long>> _manaBoards =
         manaBoards.ToDictionary(board => board.CharacterId, board => board.UnlockedPanelIds);
 
-    public static Roster Empty => new([], [], StarterSequence, [], []);
+    public static Roster Empty => new([], [], StarterSequence, [], [], StarterRoster.HoneycombMasterCharacterId);
 
     public IReadOnlyList<CharacterRecord> Characters => _characters;
 
     public IReadOnlyCollection<CharacterProgress> StarterProgress => _starterProgress.Values;
 
     public int Sequence { get; private set; } = sequence;
+
+    public long CompanionMasterCharacterId { get; } = companionMasterCharacterId;
 
     public IReadOnlyList<PlayerWeapon> KeptWeapons => _keptWeapons;
 
@@ -41,7 +44,7 @@ public sealed class Roster(
             .. new[]
                 {
                     StarterRoster.Avatar(gender, registeredAt),
-                    StarterRoster.Companion(registeredAt),
+                    StarterRoster.Companion(CompanionMasterCharacterId, registeredAt),
                     StarterRoster.SecondCompanion(registeredAt),
                 }
                 .Select(WithProgress)

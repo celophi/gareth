@@ -7,7 +7,8 @@ public sealed record QuestRewardMasterInfo(
     long MasterRewardGroupId,
     RewardType RewardType,
     long RewardItemId,
-    int Quantity)
+    int Quantity,
+    bool IsGift = false)
 {
     public Reward Reward => new(RewardType, RewardItemId, Quantity);
 
