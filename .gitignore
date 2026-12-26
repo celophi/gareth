@@ -495,3 +495,4 @@ keys/
 /*.zip
 /*.archive
 *.apk
+*.pid
