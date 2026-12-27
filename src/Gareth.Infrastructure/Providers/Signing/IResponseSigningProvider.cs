@@ -1,8 +1,8 @@
+using Gareth.Domain.Providers;
+
 namespace Gareth.Infrastructure.Providers.Signing;
 
-public interface IResponseSigningProvider
+public interface IResponseSigningProvider : ISigningKeyProvider
 {
-    string PublicKeyFingerprint { get; }
-
     string Sign(byte[] data);
 }

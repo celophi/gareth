@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Options;
 
-namespace Gareth.Api.Cdn;
+namespace Gareth.Infrastructure.Providers.Cdn;
 
 [OptionsValidator]
 public sealed partial class CdnOptionsValidator : IValidateOptions<CdnOptions>

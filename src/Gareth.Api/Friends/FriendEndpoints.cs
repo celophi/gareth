@@ -1,8 +1,6 @@
 using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Application.Friends;
-using Gareth.Domain.Missions;
-using Gareth.Domain.Players;
 
 namespace Gareth.Api.Friends;
 
@@ -28,13 +26,13 @@ public static class FriendEndpoints
     }
 
     private static async Task<GameResult> GetFriendsAsync(HttpRequest httpRequest, IFriendService friendService) =>
-        Profiles(await friendService.GetFriendsAsync(httpRequest.PlayerId()));
+        new(FriendProfilesResponseViewModel.From(await friendService.GetFriendsAsync(httpRequest.PlayerId())));
 
     private static async Task<GameResult> GetNearRankAsync(HttpRequest httpRequest, IFriendService friendService) =>
-        Profiles(await friendService.NearRankAsync(httpRequest.PlayerId()));
+        new(FriendProfilesResponseViewModel.From(await friendService.NearRankAsync(httpRequest.PlayerId())));
 
     private static async Task<GameResult> GetRecommendedAsync(HttpRequest httpRequest, IFriendService friendService) =>
-        Profiles(await friendService.RecommendAsync(httpRequest.PlayerId()));
+        new(FriendProfilesResponseViewModel.From(await friendService.RecommendAsync(httpRequest.PlayerId())));
 
     private static async Task<GameResult> SearchAsync(
         GameRequest<FriendTargetRequestViewModel> request, HttpRequest httpRequest, IFriendService friendService) =>
@@ -43,21 +41,21 @@ public static class FriendEndpoints
 
     private static async Task<GameResult> ApplyAsync(
         GameRequest<FriendTargetRequestViewModel> request, HttpRequest httpRequest, IFriendService friendService) =>
-        Missions(await friendService.ApplyAsync(httpRequest.PlayerId(), request.Payload.TargetUserId));
+        new(FriendMissionsResponseViewModel.From(await friendService.ApplyAsync(httpRequest.PlayerId(), request.Payload.TargetUserId)));
 
     private static async Task<GameResult> RemoveAsync(
         GameRequest<FriendTargetRequestViewModel> request, HttpRequest httpRequest, IFriendService friendService) =>
-        Missions(await friendService.RemoveAsync(httpRequest.PlayerId(), request.Payload.TargetUserId));
+        new(FriendMissionsResponseViewModel.From(await friendService.RemoveAsync(httpRequest.PlayerId(), request.Payload.TargetUserId)));
 
     private static async Task<GameResult> GetReceivedAsync(HttpRequest httpRequest, IFriendService friendService) =>
-        Applications(await friendService.GetReceivedAsync(httpRequest.PlayerId()));
+        new(FriendApplicationsResponseViewModel.From(await friendService.GetReceivedAsync(httpRequest.PlayerId())));
 
     private static async Task<GameResult> GetSentAsync(HttpRequest httpRequest, IFriendService friendService) =>
-        Applications(await friendService.GetSentAsync(httpRequest.PlayerId()));
+        new(FriendApplicationsResponseViewModel.From(await friendService.GetSentAsync(httpRequest.PlayerId())));
 
     private static async Task<GameResult> ApproveAsync(
         GameRequest<FriendApplicationRequestViewModel> request, HttpRequest httpRequest, IFriendService friendService) =>
-        Missions(await friendService.ApproveAsync(httpRequest.PlayerId(), request.Payload.ApplicationId ?? string.Empty));
+        new(FriendMissionsResponseViewModel.From(await friendService.ApproveAsync(httpRequest.PlayerId(), request.Payload.ApplicationId ?? string.Empty)));
 
     private static async Task<GameResult> DenyAsync(
         GameRequest<FriendApplicationRequestViewModel> request, HttpRequest httpRequest, IFriendService friendService)
@@ -74,13 +72,4 @@ public static class FriendEndpoints
 
         return new GameResult(new FriendAnswerResponseViewModel(0));
     }
-
-    private static GameResult Profiles(IReadOnlyList<PlayerCard> cards) =>
-        new(new FriendProfilesResponseViewModel(0, [.. cards.Select(UserProfileStructViewModel.From)]));
-
-    private static GameResult Applications(IReadOnlyList<FriendApplication> applications) =>
-        new(new FriendApplicationsResponseViewModel(0, [.. applications.Select(FriendApplicationStructViewModel.From)]));
-
-    private static GameResult Missions(IReadOnlyList<MissionProgress> missions) =>
-        new(new FriendMissionsResponseViewModel(0, [.. missions.Select(MissionStructViewModel.From)]));
 }

@@ -8,10 +8,18 @@ namespace Gareth.Application.Lotteries;
 
 internal class LotteryService(
     IPlayerChanges playerChanges,
+    IPlayerRepository playerRepository,
     IMasterDataProvider masterDataProvider,
     IRandomProvider randomProvider,
     TimeProvider timeProvider) : ILotteryService
 {
+    public async Task<LotteryOverview> ListAsync(UserId userId)
+    {
+        var player = await playerRepository.GetByNumberAsync(userId.AccountNumber) ?? throw new GameException(GameErrorType.PlayerNotFound);
+
+        return new LotteryOverview([.. player.Lotteries], player.Region, timeProvider.GetUtcNow());
+    }
+
     public Task<LotteryDrawOutcome> DrawAsync(UserId userId, long masterLotteryId) =>
         playerChanges.ApplyAsync(
             userId,

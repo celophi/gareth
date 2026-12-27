@@ -19,8 +19,8 @@ public static class MigrationEndpoints
     private static async Task<GameResult> GetNameAsync(HttpRequest httpRequest, IPlayerService playerService)
     {
         var userId = UserId.For(GameSender.AccountNumberOf(httpRequest));
-        var player = await playerService.GetProfileAsync(userId.Value);
+        var name = await playerService.GetNameAsync(userId.AccountNumber);
 
-        return new GameResult(new MigrationNameResponseViewModel(0, player.Profile.Name, userId.Value));
+        return new GameResult(new MigrationNameResponseViewModel(0, name, userId.Value));
     }
 }

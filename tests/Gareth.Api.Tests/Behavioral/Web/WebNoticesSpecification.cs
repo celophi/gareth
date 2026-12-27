@@ -1,29 +1,49 @@
-using System.Net;
-using Gareth.Api.Tests.Behavioral.Notices;
+using Gareth.Infrastructure.Providers.Database;
 
-using static Gareth.Api.Tests.Behavioral.Notices.NoticeRouteTestHarness;
+using static Gareth.Api.Tests.Common.TestNotices;
 
 namespace Gareth.Api.Tests.Behavioral.Web;
 
-public sealed class WebNoticesSpecification : IDisposable
+public sealed class WebNoticesSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
-    private readonly NoticeRouteTestHarness _test = new();
+    private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
+    private readonly HttpClient _httpClient;
 
-    public void Dispose() => _test.Dispose();
-    [Fact(DisplayName = "Web notices should list active notices")]
+    public WebNoticesSpecification(WebApplicationFactoryFixture webApplicationFactory)
+    {
+        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
+        webApplicationFactory.Mock<TimeProvider>().Setup(a => a.GetUtcNow()).Returns(() => Defaults.UtcNow);
+        _gameDatabaseProviderMock.SetUpActiveNotices();
+        _httpClient = webApplicationFactory.CreateClient();
+    }
+
+    [Fact(DisplayName = "Web notices should show the notices active now, with safe HTML and an escaped title")]
     public async Task Test1()
     {
-        Given("an active notice");
-        _test.NoticeServiceMock.Setup(a => a.ListActiveAsync(Now, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([Sample]);
-        _test.NoticeServiceMock.Setup(a => a.GetImageIdsAsync(Sample.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new HashSet<string>());
+        Given("two active notices, one with unsafe HTML and a title with a tag in it");
+        _gameDatabaseProviderMock.SetUpActiveNotices(
+            Notice() with { Title = "<img src=x onerror=alert(1)>", Html = UnsafeHtml },
+            Notice() with { Id = "second", Title = "Second notice" });
 
-        When("I open the notice page");
-        var response = await _test.Client.GetAsync("/web/notice", TestContext.Current.CancellationToken);
+        When("I open the page");
+        var response = await _httpClient.GetAsync("/web/notice", TestContext.Current.CancellationToken);
 
-        Then("I expect the notice title");
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Contain(Sample.Title);
+        Then("I expect both notices, linked to their own pages");
+        response.ShouldBeOk();
+        var page = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        page.ShouldBeSafe();
+        page.Should().Contain("&lt;img src=x onerror=alert(1)&gt;").And.Contain("Second notice").And.Contain("/web/notice/detail/second");
+        page.Should().NotContain(NoNotices);
+    }
+
+    [Fact(DisplayName = "Web notices should say there are none when no notice is active")]
+    public async Task Test2()
+    {
+        When("I open the page with no active notices");
+        var response = await _httpClient.GetAsync("/web/notice", TestContext.Current.CancellationToken);
+
+        Then("I expect the page that says so");
+        response.ShouldBeOk();
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Contain(NoNotices);
     }
 }

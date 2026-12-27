@@ -2,9 +2,6 @@ using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
 using Gareth.Application.Friends;
 using Gareth.Application.Quests;
-using Gareth.Application.Rankings;
-using Gareth.Domain.Players;
-using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
 using Microsoft.Extensions.Options;
 
@@ -44,23 +41,7 @@ public static class QuestEndpoints
         IQuestService questService,
         IOptions<GameplayOptions> gameplayOptions)
     {
-        var enemies = request.Payload.Enemies ?? [];
-        var outcome = await questService.StartAsync(
-            httpRequest.PlayerId(),
-            new QuestStart(request.Payload.MasterQuestChapterId, [.. enemies.Select(QuestEnemyJson.EnemyOf)], request.Payload.IsRetry ?? false)
-            {
-                BoostItemIds = request.Payload.BoostItemIds ?? [],
-                Helpers =
-                [
-                    .. (request.Payload.FriendSupporters ?? [])
-                        .Select(supporter => (
-                            UserId: UserId.From(QuestEnemyJson.NumberOf(supporter, "userId")),
-                            Attribute: (int)QuestEnemyJson.NumberOf(supporter, "attribute")))
-                        .Where(supporter => supporter.UserId is not null)
-                        .Select(supporter => new QuestHelper(supporter.UserId!.AccountNumber, supporter.Attribute)),
-                ],
-            },
-            gameplayOptions.Value.ChargeStamina);
+        var outcome = await questService.StartAsync(httpRequest.PlayerId(), request.Payload.ToQuestStart(), gameplayOptions.Value.ChargeStamina);
 
         return new GameResult(new QuestStartResponseViewModel(
             0,
@@ -68,7 +49,7 @@ public static class QuestEndpoints
             UserStatusStructViewModel.From(outcome.Status),
             [.. outcome.Tickets.Select(QuestEpisodeTicketStructViewModel.From)],
             [],
-            [.. enemies.Select(enemy => QuestEnemyJson.WithDrops(enemy, outcome.Battle))]));
+            [.. (request.Payload.Enemies ?? []).Select(enemy => QuestEnemyJson.WithDrops(enemy, outcome.Battle))]));
     }
 
     private static async Task<GameResult> ContinueAsync(HttpRequest httpRequest, IQuestService questService)
@@ -89,28 +70,14 @@ public static class QuestEndpoints
     private static async Task<GameResult> FinishAsync(
         GameRequest<QuestFinishRequestViewModel> request,
         HttpRequest httpRequest,
-        IQuestService questService,
-        IRankingService rankingService,
-        ILoggerFactory loggerFactory)
+        IQuestService questService)
     {
-        var sentScore = request.Payload.RankingScoreDetail?.ToRankingScore();
-        var outcome = await questService.FinishAsync(
+        var (outcome, standing) = await questService.FinishAsync(
             httpRequest.PlayerId(),
             request.Payload.ToQuestPlay() with
             {
-                RankingScore = sentScore,
+                RankingScore = request.Payload.RankingScoreDetail?.ToRankingScore(),
             });
-        if (sentScore is not null && outcome.Ranking is { } ranking && ranking.Run.Score != sentScore)
-        {
-            loggerFactory.CreateLogger(typeof(QuestEndpoints)).LogWarning(
-                "Player {PlayerId} sent a ranked score the game data does not allow on chapter {ChapterId}: {SentScore}, kept as {KeptScore}",
-                httpRequest.PlayerId().Value,
-                request.Payload.MasterQuestChapterId,
-                sentScore,
-                ranking.Run.Score);
-        }
-
-        var standing = await rankingService.StandingAfterAsync(outcome.UserId, outcome.RankingEntrant, outcome.Ranking);
 
         return new GameResult(new QuestFinishResponseViewModel
         {

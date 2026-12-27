@@ -81,4 +81,24 @@ internal interface IGameDatabaseProvider
     Task<CalendarDataModel?> GetCalendarAsync();
 
     Task SaveCalendarAsync(CalendarDataModel calendar);
+
+    Task<List<NoticeDataModel>> ListNoticesAsync(CancellationToken cancellationToken = default);
+
+    Task<List<NoticeDataModel>> ListActiveNoticesAsync(DateTime utcNow, CancellationToken cancellationToken = default);
+
+    Task<NoticeDataModel?> GetNoticeAsync(string id, CancellationToken cancellationToken = default);
+
+    Task InsertNoticeAsync(NoticeDataModel notice, CancellationToken cancellationToken = default);
+
+    Task<bool> ReplaceNoticeAsync(NoticeDataModel notice, CancellationToken cancellationToken = default);
+
+    Task<bool> DeleteNoticeAsync(string id, CancellationToken cancellationToken = default);
+
+    Task InsertNoticeImageAsync(NoticeImageDataModel image, CancellationToken cancellationToken = default);
+
+    Task DeleteNoticeImagesAsync(string noticeId, IReadOnlyList<string> imageIds, CancellationToken cancellationToken = default);
+
+    Task<NoticeImageDataModel?> GetNoticeImageAsync(string noticeId, string imageId, CancellationToken cancellationToken = default);
+
+    Task<List<string>> ListNoticeImageIdsAsync(string noticeId, CancellationToken cancellationToken = default);
 }

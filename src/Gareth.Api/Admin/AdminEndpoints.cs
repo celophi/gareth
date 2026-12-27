@@ -1,12 +1,9 @@
-using System.Globalization;
 using System.Reflection;
 using Gareth.Api.Maintenance;
 using Gareth.Api.Protocol;
 using Gareth.Application.Calendars;
 using Gareth.Application.Identity;
 using Gareth.Application.Operations;
-using Gareth.Domain.SharedKernel;
-using Gareth.Infrastructure.Providers.Signing;
 using Gareth.Shared;
 using Microsoft.Extensions.Options;
 
@@ -15,6 +12,9 @@ namespace Gareth.Api.Admin;
 public static class AdminEndpoints
 {
     public const int DefaultRequestCount = 100;
+
+    private static readonly string Version =
+        typeof(AdminEndpoints).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 
     public static IEndpointRouteBuilder MapAdminEndpoints(this IEndpointRouteBuilder app)
     {
@@ -35,17 +35,20 @@ public static class AdminEndpoints
     }
 
     private static async Task<IResult> GetStatusAsync(
-        IAccountOverviewService accountOverviewService,
-        IResponseSigningProvider signingProvider,
+        IServerOverviewService serverOverviewService,
         IOptions<GameProtocolOptions> gameOptions,
-        IOptions<MaintenanceOptions> maintenanceOptions) =>
-        TypedResults.Ok(new ServerStatus(
-            typeof(AdminEndpoints).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown",
-            await accountOverviewService.CountAsync(),
-            signingProvider.PublicKeyFingerprint,
+        IOptions<MaintenanceOptions> maintenanceOptions)
+    {
+        var overview = await serverOverviewService.GetAsync();
+
+        return TypedResults.Ok(new ServerStatus(
+            Version,
+            overview.AccountCount,
+            overview.SigningKeyFingerprint,
             gameOptions.Value.ServerHash,
-            string.IsNullOrEmpty(gameOptions.Value.CatalogHash) ? null : gameOptions.Value.CatalogHash,
-            maintenanceOptions.Value.Enabled > 0));
+            gameOptions.Value.PreparedCatalogHash,
+            maintenanceOptions.Value.IsOn));
+    }
 
     private static async Task<IResult> ListAccountsAsync(IAccountOverviewService accountOverviewService) =>
         TypedResults.Ok((await accountOverviewService.ListAsync())
@@ -84,33 +87,19 @@ public static class AdminEndpoints
     }
 
     private static IResult GetCalendar(ICalendarService calendarService) =>
-        TypedResults.Ok(StatusOf(calendarService.Overview()));
+        TypedResults.Ok(calendarService.Overview().ToStatus());
 
     private static async Task<IResult> ChangeGameDateAsync(GameDateChange change, ICalendarService calendarService)
     {
-        if (string.Equals(change.GameDate, GameDateChange.Today, StringComparison.OrdinalIgnoreCase))
-        {
-            return TypedResults.Ok(StatusOf(await calendarService.ShowTodayAsync()));
-        }
+        var overview = await calendarService.ShowDateAsync(change.ToDate());
 
-        return DateOnly.TryParseExact(change.GameDate, GameDateChange.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-            ? TypedResults.Ok(StatusOf(await calendarService.ShowDateAsync(date)))
-            : throw new GameException(GameErrorType.GameDateOutOfRange, $"Give the game date as {GameDateChange.DateFormat} or {GameDateChange.Today}.");
+        return TypedResults.Ok(overview.ToStatus());
     }
 
-    private static async Task<IResult> OpenEventAsync(EventOpening opening, ICalendarService calendarService) =>
-        TypedResults.Ok(StatusOf(await calendarService.OpenEventAsync(opening.MasterQuestEpisodeId)));
+    private static async Task<IResult> OpenEventAsync(EventOpening opening, ICalendarService calendarService)
+    {
+        var overview = await calendarService.OpenEventAsync(opening.MasterQuestEpisodeId);
 
-    private static GameCalendarStatus StatusOf(CalendarOverview overview) =>
-        new(
-            overview.Calendar.Weeks,
-            DateOnly.FromDateTime(overview.ShownNow.UtcDateTime),
-            [.. overview.Events.Select(scheduled => new ScheduledEventSummary(
-                scheduled.Event.MasterQuestEpisodeId,
-                EventNames.Of(scheduled.Event.ReleaseLabel),
-                scheduled.Event.ReleaseLabel,
-                scheduled.Event.OpenAt,
-                scheduled.Event.CloseAt,
-                scheduled.IsOpen,
-                scheduled.Opening is not null))]);
+        return TypedResults.Ok(overview.ToStatus());
+    }
 }

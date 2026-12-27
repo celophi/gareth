@@ -59,8 +59,7 @@ builder.Services
     .AddSettings<ProxyOptions, ProxyOptionsValidator>(ProxyOptions.Section)
     .AddSettings<LimitsOptions, LimitsOptionsValidator>(LimitsOptions.Section)
     .AddSettings<GameplayOptions>(GameplayOptions.Section)
-    .AddSettings<CoopOptions, CoopOptionsValidator>(CoopOptions.Section)
-    .AddSettings<CdnOptions, CdnOptionsValidator>(CdnOptions.Section);
+    .AddSettings<CoopOptions, CoopOptionsValidator>(CoopOptions.Section);
 
 builder.Services
     .AddApplication()

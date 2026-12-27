@@ -1,7 +1,6 @@
 using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Application.Gifts;
-using Gareth.Application.Players;
 
 namespace Gareth.Api.Gifts;
 
@@ -19,11 +18,11 @@ public static class GiftEndpoints
 
     private static async Task<GameResult> GetGiftsAsync(
         HttpRequest httpRequest,
-        IPlayerService playerService)
+        IGiftService giftService)
     {
-        var player = await playerService.GetAsync(httpRequest.PlayerId());
+        var gifts = await giftService.ListAsync(httpRequest.PlayerId());
 
-        return new GameResult(new GiftGetsResponseViewModel(0, [.. playerService.GiftsOf(player).Select(GiftStructViewModel.From)]));
+        return new GameResult(new GiftGetsResponseViewModel(0, [.. gifts.Select(GiftStructViewModel.From)]));
     }
 
     private static async Task<GameResult> ReceiveAsync(

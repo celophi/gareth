@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Gareth.Analyzers;
 
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class MongoInProviderTestsAnalyzer : DiagnosticAnalyzer
+public sealed class MongoInProvidersAnalyzer : DiagnosticAnalyzer
 {
     public const string DiagnosticId = "BSP0017";
 
@@ -18,14 +18,15 @@ public sealed class MongoInProviderTestsAnalyzer : DiagnosticAnalyzer
 
     internal static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
-        title: "Only provider tests use MongoDB directly",
-        messageFormat: "'{0}' uses MongoDB directly. Only provider tests, in a Providers namespace, may: test through the provider or the repository instead.",
-        category: "Testing",
+        title: "Only providers use MongoDB directly",
+        messageFormat: "'{0}' uses MongoDB directly. Only a provider and its tests, in a Providers namespace, may: go through the provider instead.",
+        category: "Design",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "MongoDB is reached only through the database provider, so only the provider's own tests, in a " +
-            "Providers namespace, use its types: the driver, BSON documents and the serializer. Other tests go " +
-            "through the provider or the repository, and the provider tests cover how data is stored.",
+        description: "MongoDB is reached only through a provider, so only providers and their own tests, in a Providers " +
+            "namespace, use its types: the driver, BSON documents, the serializer and the mapping attributes. A " +
+            "repository goes through the provider, which behavioral tests can then mock, and the provider's tests " +
+            "cover how data is stored.",
         helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
         customTags: RuleTags.CannotBeSwitchedOff);
 
@@ -38,9 +39,7 @@ public sealed class MongoInProviderTestsAnalyzer : DiagnosticAnalyzer
 
         context.RegisterCompilationStartAction(startContext =>
         {
-            var compilation = startContext.Compilation;
-            if (TestMethods.IsTestFrameworkReferencedBy(compilation)
-                && compilation.ReferencedAssemblyNames.Any(assembly => IsMongoName(assembly.Name)))
+            if (startContext.Compilation.ReferencedAssemblyNames.Any(assembly => IsMongoName(assembly.Name)))
             {
                 startContext.RegisterSemanticModelAction(AnalyzeFile);
             }

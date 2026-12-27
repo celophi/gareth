@@ -14,6 +14,4 @@ internal class AccountOverviewService(
         return [.. (await deviceAccountRepository.ListAsync())
             .Select(account => new AccountOverview(account, players.GetValueOrDefault(account.Number)))];
     }
-
-    public Task<int> CountAsync() => deviceAccountRepository.CountAsync();
 }

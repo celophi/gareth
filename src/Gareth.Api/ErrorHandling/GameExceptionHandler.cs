@@ -29,7 +29,8 @@ internal sealed class GameExceptionHandler(IProblemDetailsService problemDetails
             return true;
         }
 
-        httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+        var statusCode = HttpStatusCodes.StatusOf(gameException.ErrorType);
+        httpContext.Response.StatusCode = statusCode;
 
         if (httpContext.Request.Path.StartsWithSegments(GameRoutes.GglMigration))
         {
@@ -50,7 +51,7 @@ internal sealed class GameExceptionHandler(IProblemDetailsService problemDetails
                 Type = gameException.ErrorType.ToString(),
                 Title = gameException.ErrorType.GetDescription(),
                 Detail = gameException.Details,
-                Status = StatusCodes.Status400BadRequest,
+                Status = statusCode,
             },
         });
     }

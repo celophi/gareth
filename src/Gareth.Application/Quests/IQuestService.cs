@@ -11,7 +11,7 @@ public interface IQuestService
 
     Task CancelAsync(UserId userId);
 
-    Task<QuestFinishOutcome> FinishAsync(UserId userId, QuestPlay play);
+    Task<QuestFinish> FinishAsync(UserId userId, QuestPlay play);
 
     IReadOnlyList<QuestChapterView> ChaptersOf(Player player);
 

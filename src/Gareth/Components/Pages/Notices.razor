@@ -97,7 +97,7 @@ else
         <div class="notice-upload">
             <label for="notice-image">Add an image</label>
             <InputFile id="notice-image" OnChange="UploadImageAsync" accept="image/png,image/jpeg,image/webp" disabled="@(busy || editingId is null)" />
-            <p class="hint">Save the notice first, then upload a PNG, JPEG or WebP image up to 2 MB. Its image tag is added to the editor; save again to show it.</p>
+            <p class="hint">Save the notice first, then upload a PNG, JPEG or WebP image up to 2 MB. Its image tag is added to the editor; save again to show it. Saving deletes the notice's images that are no longer in its content.</p>
         </div>
 
         @if (changeError is not null)
@@ -331,9 +331,15 @@ else
             html = string.IsNullOrWhiteSpace(html) ? imageTag : $"{html}\n{imageTag}";
             changed = "Image uploaded. Save changes to show it on the notice board.";
         }
-        catch (Exception exception) when (exception is HttpRequestException or IOException)
+        catch (HttpRequestException exception)
         {
-            changeError = "Could not upload the image. Check its format and try again.";
+            changeError = exception.StatusCode == System.Net.HttpStatusCode.BadRequest
+                ? exception.Message
+                : "Could not upload the image. Is the API running?";
+        }
+        catch (IOException)
+        {
+            changeError = "Could not read the image. Choose it again.";
         }
         finally
         {

@@ -47,6 +47,7 @@ doesn't mention may not work either.
   scores, and for evolving or limit breaking one named ally, are built but haven't been seen yet.
 - The Lucre Shop and the traders. Items, lucre, gems and trade points are kept, and items can be sold.
 - Buying more ally slots.
+- The notice board, with [notices](notices.md) you write on the dashboard.
 - The spirit crystal shop opens with nothing to buy, and its usage log lists the last 3 months of spending.
 
 **Events and other modes**

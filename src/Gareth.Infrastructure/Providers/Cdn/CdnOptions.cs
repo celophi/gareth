@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Gareth.Api.Cdn;
+namespace Gareth.Infrastructure.Providers.Cdn;
 
 public sealed record CdnOptions
 {

@@ -22,6 +22,8 @@ public sealed record LotteryDrawOutcome(
 
     public required GameRegion Region { get; init; }
 
+    public required DateTimeOffset DrawnAt { get; init; }
+
     public IReadOnlyList<MissionProgress> Missions { get; init; } = [];
 
     public LotteryDrawOutcome WithMissions(IReadOnlyList<MissionProgress> missions) => this with { Missions = missions };

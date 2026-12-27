@@ -16,4 +16,5 @@ public sealed record PlayerSave(
     IReadOnlyList<QuestChapterView> QuestChapters,
     IReadOnlyList<AbyssRecord> Abysses,
     IReadOnlyList<RankingParty> RankingParties,
-    ResumableQuest? Quest);
+    ResumableQuest? Quest,
+    DateTimeOffset SignedInAt);

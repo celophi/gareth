@@ -9,7 +9,7 @@ public interface IDataTransferService
 
     Task SetPasswordAsync(DeviceAccount account, string? password);
 
-    Task<DataTransfer> VerifyAsync(string? code, string? password);
+    Task<VerifiedTransfer> VerifyAsync(string? code, string? password);
 
     Task EnsureVerifiedAsync(AccountNumber number);
 

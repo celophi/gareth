@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Gareth.Api.Limits;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,6 +14,9 @@ public sealed partial class GameRoutesSpecification : IDisposable
     private const string RoutesFile = "docs/routes.txt";
     private const string AnyMethod = "ANY";
 
+    private const string AdminPrefix = "/admin/";
+
+    private static readonly string[] RoutesWithoutARequestLimit = ["/assets/{**relativePath}", "/favicon.ico", "/maintenance"];
     private static readonly string[] RoutesOutsideTheGame = ["/admin", "/assets", "/favicon.ico", "/maintenance", "/openapi", "/web"];
 
     private readonly BehavioralTestContext<Program> _context = new(WebApplicationFactoryFixture.CommandLineArguments());
@@ -126,6 +130,37 @@ public sealed partial class GameRoutesSpecification : IDisposable
 
         Then("I expect each to begin with the route in words, so a test sits with the route it is about");
         string.Join(Environment.NewLine, strays).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Every behavioral test should be in a class whose name ends in Specification")]
+    public void Test7()
+    {
+        Given("the classes in the behavioral folders that have tests");
+        var testClasses = typeof(GameRoutesSpecification).Assembly.GetTypes()
+            .Where(type => type.Namespace?.StartsWith(SpecificationNamespace, StringComparison.Ordinal) == true)
+            .Where(type => type.GetMethods().Any(method => method.GetCustomAttribute<FactAttribute>() is not null));
+
+        When("I look for other names");
+        var strays = testClasses
+            .Where(type => !type.Name.EndsWith(SpecificationSuffix, StringComparison.Ordinal))
+            .Select(type => type.FullName)
+            .ToList();
+
+        Then("I expect none, since the checks that give each route its own specification only see classes with that name");
+        string.Join(Environment.NewLine, strays).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Every public route should have a request limit, unless it is listed as cheap to answer or limited another way")]
+    public void Test8()
+    {
+        Given("the server's own routes, without the admin routes, which need a key");
+        var routes = ServerRoutes().Where(route => !route.Path.StartsWith(AdminPrefix, StringComparison.Ordinal));
+
+        When("I look for the ones the request limit doesn't cover");
+        var unlimited = routes.Where(route => !RequestLimits.Covers(route.Path)).Select(route => route.Path).Distinct().ToList();
+
+        Then("I expect only the listed ones: assets have a daily limit by size, and the others never read the database");
+        unlimited.Should().BeEquivalentTo(RoutesWithoutARequestLimit);
     }
 
     private IEnumerable<RouteEndpoint> RouteEndpoints() =>

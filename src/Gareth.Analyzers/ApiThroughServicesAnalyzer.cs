@@ -29,7 +29,6 @@ public sealed class ApiThroughServicesAnalyzer : DiagnosticAnalyzer
     [
         InfrastructureAssemblyName,
         InfrastructureAssemblyName + ".Settings",
-        InfrastructureAssemblyName + ".Providers.Cdn",
         InfrastructureAssemblyName + ".Providers.Signing",
     ];
 
@@ -43,8 +42,8 @@ public sealed class ApiThroughServicesAnalyzer : DiagnosticAnalyzer
         description: "Endpoints turn a request into a call to an application service and its result into a response. The " +
             "service loads the player, gathers the game data, the time and any domain service, and the domain decides. " +
             "So a project built on Gareth.Application doesn't use the domain's providers, repositories or services, nor " +
-            "Gareth.Infrastructure beyond its set-up, its settings and the providers only the edge needs (CDN files " +
-            "and response signing). Records of game data that a service returns may be read. Test projects are exempt.",
+            "Gareth.Infrastructure beyond its set-up, its settings and the provider only the edge needs (response " +
+            "signing). Records of game data that a service returns may be read. Test projects are exempt.",
         helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
         customTags: RuleTags.CannotBeSwitchedOff);
 

@@ -2,9 +2,6 @@ using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Quests;
 using Gareth.Application.Coop;
-using Gareth.Domain.Coop;
-using Gareth.Domain.Quests;
-using Gareth.Domain.SharedKernel;
 using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Coop;
@@ -32,18 +29,14 @@ public static class CoopEndpoints
         IOptions<CoopOptions> coopOptions,
         IOptions<GameProtocolOptions> protocolOptions)
     {
-        if (!coopOptions.Value.IsOn)
-        {
-            throw new GameException(GameErrorType.CoopUnavailable, "Co-op is off: set Coop:PhotonAppId to turn it on.");
-        }
-
-        var room = await coopService.OpenAsync(httpRequest.PlayerId(), request.Payload.ToOpening() with
+        var opening = request.Payload.ToOpening() with
         {
             ApplicationVersion = httpRequest.Headers[GameHeaders.ClientVersion].ToString(),
             AssetHash = protocolOptions.Value.CatalogHash ?? string.Empty,
-        });
+        };
+        var room = await coopService.OpenAsync(httpRequest.PlayerId(), opening, coopOptions.Value.IsOn);
 
-        return RoomResult(room, coopOptions);
+        return new GameResult(QuestMultiRoomResponseViewModel.From(room, coopOptions.Value));
     }
 
     private static async Task<GameResult> GetsAsync(
@@ -62,8 +55,12 @@ public static class CoopEndpoints
         GameRequest<QuestMultiJoinRequestViewModel> request,
         HttpRequest httpRequest,
         ICoopService coopService,
-        IOptions<CoopOptions> coopOptions) =>
-        RoomResult(await coopService.JoinAsync(httpRequest.PlayerId(), request.Payload.Number), coopOptions);
+        IOptions<CoopOptions> coopOptions)
+    {
+        var room = await coopService.JoinAsync(httpRequest.PlayerId(), request.Payload.Number);
+
+        return new GameResult(QuestMultiRoomResponseViewModel.From(room, coopOptions.Value));
+    }
 
     private static async Task<GameResult> UpdateAsync(
         GameRequest<QuestMultiUpdateRequestViewModel> request,
@@ -71,12 +68,10 @@ public static class CoopEndpoints
         ICoopService coopService,
         IOptions<CoopOptions> coopOptions)
     {
-        var sent = request.Payload.Room
-            ?? throw new GameException(GameErrorType.CoopRoomGone, "The update names no co-op room.");
         var userId = httpRequest.PlayerId();
-        var room = await coopService.UpdateAsync(userId, sent.QuestMultiRoomId ?? string.Empty, sent.ToChange(userId.AccountNumber));
+        var room = await coopService.UpdateAsync(userId, request.Payload.RoomId(), request.Payload.ToChange(userId.AccountNumber));
 
-        return RoomResult(room, coopOptions);
+        return new GameResult(QuestMultiRoomResponseViewModel.From(room, coopOptions.Value));
     }
 
     private static async Task<GameResult> StartAsync(
@@ -85,15 +80,7 @@ public static class CoopEndpoints
         ICoopService coopService,
         IOptions<GameplayOptions> gameplayOptions)
     {
-        var enemies = request.Payload.Enemies ?? [];
-        var outcome = await coopService.StartAsync(
-            httpRequest.PlayerId(),
-            new QuestStart(request.Payload.MasterQuestChapterId, [.. enemies.Select(QuestEnemyJson.EnemyOf)], request.Payload.IsRetry ?? false)
-            {
-                BoostItemIds = request.Payload.BoostItemIds ?? [],
-                CoopRoomId = request.Payload.QuestMultiRoomId ?? string.Empty,
-            },
-            gameplayOptions.Value.ChargeStamina);
+        var outcome = await coopService.StartAsync(httpRequest.PlayerId(), request.Payload.ToQuestStart(), gameplayOptions.Value.ChargeStamina);
 
         return new GameResult(new QuestStartResponseViewModel(
             0,
@@ -101,7 +88,7 @@ public static class CoopEndpoints
             UserStatusStructViewModel.From(outcome.Status),
             [.. outcome.Tickets.Select(QuestEpisodeTicketStructViewModel.From)],
             [],
-            [.. enemies.Select(enemy => QuestEnemyJson.WithDrops(enemy, outcome.Battle))]));
+            [.. (request.Payload.Enemies ?? []).Select(enemy => QuestEnemyJson.WithDrops(enemy, outcome.Battle))]));
     }
 
     private static async Task<GameResult> FinishAsync(
@@ -109,7 +96,4 @@ public static class CoopEndpoints
         HttpRequest httpRequest,
         ICoopService coopService) =>
         new(QuestMultiFinishResponseViewModel.From(await coopService.FinishAsync(httpRequest.PlayerId(), request.Payload.ToQuestPlay())));
-
-    private static GameResult RoomResult(CoopRoom room, IOptions<CoopOptions> coopOptions) =>
-        new(new QuestMultiRoomResponseViewModel(0, QuestMultiRoomStructViewModel.From(room, coopOptions.Value.PhotonAppId ?? string.Empty)));
 }

@@ -47,12 +47,17 @@ If a service needs to change a player in a new way, add a method to `Player`.
 - A view model that several features send, like `UserStatusStructViewModel`, lives in `Protocol/ViewModels/` and ends in
   `Struct`.
 - A request view model turns itself into what the service takes, with a `To…()` method like `ToParty()`.
-- An endpoint gets the player with `httpRequest.PlayerId()`, calls one service, and maps the answer. It doesn't reach
-  past the service ([BSP0019](../coding-rules.md#bsp0019)).
+- An endpoint gets the player with `httpRequest.PlayerId()`, calls one service once, and maps the answer. It doesn't
+  decide anything ([BSP0023](../coding-rules.md#bsp0023)) or reach past the service
+  ([BSP0019](../coding-rules.md#bsp0019)). That goes for the dashboard's endpoints too: a notice's longest title is a
+  rule, so it's in `Notice`.
+- A response view model that takes some work to build has a `From(...)` method. An answer that isn't JSON is an `IResult`
+  of its own, like `NoticePage` or `DownloadResult`.
 - Every route has a name, `.WithName("QuestStart")`, and is listed in [routes.txt](../routes.txt). A test checks the
   list against the server, so update it when you add or rename a route.
 - To refuse a request, throw a `GameException` ([BSP0012](../coding-rules.md#bsp0012)). Only a few error codes keep
-  the player on their screen; the rest send them back to the title.
+  the player on their screen; the rest send them back to the title. Outside the game's own routes a refusal is a 400, or a
+  404 for the error types listed in `HttpStatusCodes`.
 
 ## The domain
 
@@ -67,7 +72,7 @@ If a service needs to change a player in a new way, add a method to `Player`.
 ## Infrastructure
 
 - Repositories, and the providers that wrap everything outside the process: MongoDB, the game data files, the response
-  signer, the request log and randomness. Tests mock the providers.
+  signer, the CDN files, the request log, randomness, and the library that cleans a notice's HTML. Tests mock the providers.
 - `PlayerRepository` saves the player through one converter per part, in `Repositories/PlayerMapping/`. A new field
   touches only its part's converter and the data model.
 - `MasterDataProvider` reads the game data, split into partial files by topic, like `MasterDataProvider.Quests.cs`.

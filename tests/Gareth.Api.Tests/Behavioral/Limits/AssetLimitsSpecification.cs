@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using Gareth.Infrastructure.Providers.Database;
 using Microsoft.AspNetCore.Http;
 
 namespace Gareth.Api.Tests.Behavioral.Limits;
@@ -95,6 +96,24 @@ public sealed class AssetLimitsSpecification : IDisposable
         statuses.Append(fifth.Response.StatusCode).Should().AllBeEquivalentTo((int)HttpStatusCode.OK);
     }
 
+    [Fact(DisplayName = "Asset limits should count a notice's images with the other downloads")]
+    public async Task Test6()
+    {
+        Given("a limit of 1 MB of assets a day, used up by one address, and an active notice with an image");
+        Start(assetMegabytesPerDay: 1);
+        var database = _context!.Mock<IGameDatabaseProvider>();
+        database.SetUpNotice(TestNotices.Notice, TestNotices.ImageId);
+        database.Setup(a => a.GetNoticeImageAsync(TestNotices.NoticeId, TestNotices.ImageId, It.IsAny<CancellationToken>())).ReturnsAsync(TestNotices.Image());
+        await GetAsync(Player);
+
+        When("the address asks for the image");
+        var image = await GetAsync(Player, TestNotices.ImageUrl);
+
+        Then("I expect it refused until midnight UTC, and served to another address");
+        image.Response.StatusCode.Should().Be((int)HttpStatusCode.ServiceUnavailable);
+        (await GetAsync(OtherPlayer, TestNotices.ImageUrl)).Response.StatusCode.Should().Be((int)HttpStatusCode.OK);
+    }
+
     #region Helpers
 
     private void Start(int assetMegabytesPerDay)
@@ -112,11 +131,11 @@ public sealed class AssetLimitsSpecification : IDisposable
         _context.Mock<TimeProvider>().Setup(a => a.GetUtcNow()).Returns(() => _now);
     }
 
-    private Task<HttpContext> GetAsync(string from) =>
+    private Task<HttpContext> GetAsync(string from, string path = $"/assets/{Bundle}") =>
         _context!.Server.SendAsync(context =>
         {
             context.Request.Method = HttpMethods.Get;
-            context.Request.Path = $"/assets/{Bundle}";
+            context.Request.Path = path;
             context.Connection.RemoteIpAddress = IPAddress.Parse(from);
         });
 

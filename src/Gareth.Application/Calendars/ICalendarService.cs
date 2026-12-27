@@ -10,9 +10,7 @@ public interface ICalendarService
 
     CalendarOverview Overview();
 
-    Task<CalendarOverview> ShowTodayAsync();
-
-    Task<CalendarOverview> ShowDateAsync(DateOnly date);
+    Task<CalendarOverview> ShowDateAsync(DateOnly? date);
 
     Task<CalendarOverview> OpenEventAsync(long masterQuestEpisodeId);
 }

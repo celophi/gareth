@@ -22,7 +22,7 @@ the ones marked with a star. After you change one yourself, run `start` again.
 | `GARETH_DASHBOARD_PASSWORD` | none | A password the dashboard asks for before it opens. Empty opens it without one |
 | `GARETH_DATABASE_PORT` | `27017` | MongoDB's port. Only this computer can reach it |
 | `GARETH_ADMIN_PORT` | `8901` | The admin API's port, for `start` and the dashboard. Only this computer can reach it |
-| `GARETH_REQUESTS_PER_MINUTE` | `600` | How many game requests one address can make a minute. `0` turns the limit off |
+| `GARETH_REQUESTS_PER_MINUTE` | `600` | How many game requests one address can make a minute, counting the notice pages and their images. `0` turns the limit off |
 | `GARETH_NEW_ACCOUNTS_PER_HOUR` | `10` | How many accounts one address can make an hour. `0` turns the limit off |
 | `GARETH_ASSET_MB_PER_DAY` | `20000` | How many megabytes of the game's assets one address can download a day (UTC). A new phone downloads about 7,000. `0` turns the limit off |
 | `GARETH_CHARGE_STAMINA` | `true` | Whether quests cost stamina. Set it to `false` to let players play without waiting for stamina |
