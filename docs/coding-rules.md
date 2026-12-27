@@ -36,6 +36,7 @@ unused `using` (IDE0005).
 | [BSP0026](#bsp0026) | A player is saved only by `PlayerChanges` |
 | [BSP0027](#bsp0027) | Dashboard tests use a page the way a person does |
 | [BSP0028](#bsp0028) | HTML is written in Razor files |
+| [BSP0029](#bsp0029) | Only the notice page shows raw HTML |
 
 If a rule is wrong for some code, change the rule, with its tests.
 
@@ -203,6 +204,22 @@ html.Append("<h1>").Append(WebUtility.HtmlEncode(notice.Title)).Append("</h1>");
 ```
 
 Tests may hold HTML, because they check it.
+
+### BSP0029
+
+**Only the notice page shows raw HTML.** `MarkupString` switches off Razor's protection, so a script in the text would run.
+Write the tags in the Razor file, and put only text in them.
+
+```razor
+@* No *@
+@((MarkupString)$"<strong>{account.Name}</strong>")
+
+@* Yes *@
+<strong>@account.Name</strong>
+```
+
+`NoticePage.razor` is the one exception, because operators write notices as HTML. Even there it only takes the value of a
+`CleanHtml`, and the only way to get one of those is to clean the HTML.
 
 ## Tests
 

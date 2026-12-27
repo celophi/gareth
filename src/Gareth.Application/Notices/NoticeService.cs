@@ -11,17 +11,19 @@ internal sealed class NoticeService(
     TimeProvider timeProvider) : INoticeService
 {
     public async Task<IReadOnlyList<Notice>> ListAsync(CancellationToken cancellationToken = default) =>
-        await CleanAllAsync(await noticeRepository.ListAsync(cancellationToken), cancellationToken);
+        await EachAsync(await noticeRepository.ListAsync(cancellationToken), notice => CleanAsync(notice, cancellationToken));
 
-    public async Task<IReadOnlyList<Notice>> ListActiveAsync(CancellationToken cancellationToken = default) =>
-        await CleanAllAsync(await noticeRepository.ListActiveAsync(timeProvider.GetUtcNow(), cancellationToken), cancellationToken);
+    public async Task<IReadOnlyList<PublishedNotice>> ListActiveAsync(CancellationToken cancellationToken = default) =>
+        await EachAsync(
+            await noticeRepository.ListActiveAsync(timeProvider.GetUtcNow(), cancellationToken),
+            notice => PublishAsync(notice, cancellationToken));
 
     public async Task<Notice> GetAsync(string id, CancellationToken cancellationToken = default) =>
         await CleanAsync(await ExistingAsync(id, cancellationToken), cancellationToken);
 
-    public async Task<Notice?> FindActiveAsync(string id, CancellationToken cancellationToken = default) =>
+    public async Task<PublishedNotice?> FindActiveAsync(string id, CancellationToken cancellationToken = default) =>
         await noticeRepository.GetAsync(id, cancellationToken) is { } notice && notice.IsActiveAt(timeProvider.GetUtcNow())
-            ? await CleanAsync(notice, cancellationToken)
+            ? await PublishAsync(notice, cancellationToken)
             : null;
 
     public async Task<Notice> CreateAsync(NoticeDraft draft, CancellationToken cancellationToken = default)
@@ -79,22 +81,25 @@ internal sealed class NoticeService(
             ?? throw new GameException(GameErrorType.NoticeImageNotFound, $"Notice {noticeId} shows no image {imageId} now.");
     }
 
-    private async Task<IReadOnlyList<Notice>> CleanAllAsync(IReadOnlyList<Notice> notices, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<T>> EachAsync<T>(IReadOnlyList<Notice> notices, Func<Notice, Task<T>> make)
     {
-        var clean = new List<Notice>(notices.Count);
+        var made = new List<T>(notices.Count);
         foreach (var notice in notices)
         {
-            clean.Add(await CleanAsync(notice, cancellationToken));
+            made.Add(await make(notice));
         }
 
-        return clean;
+        return made;
     }
+
+    private async Task<PublishedNotice> PublishAsync(Notice notice, CancellationToken cancellationToken) =>
+        new(notice.Id, notice.Title, CleanHtml.Of(notice, await noticeRepository.GetImageIdsAsync(notice.Id, cancellationToken), noticeHtmlProvider));
 
     private async Task<Notice> CleanAsync(Notice notice, CancellationToken cancellationToken) =>
         Clean(notice, await noticeRepository.GetImageIdsAsync(notice.Id, cancellationToken));
 
     private Notice Clean(Notice notice, IReadOnlySet<string> imageIds) =>
-        notice with { Html = noticeHtmlProvider.Clean(notice.Html, notice.Id, imageIds) };
+        notice with { Html = CleanHtml.Of(notice, imageIds, noticeHtmlProvider).Value };
 
     private async Task<Notice> ExistingAsync(string id, CancellationToken cancellationToken) =>
         await noticeRepository.GetAsync(id, cancellationToken) ?? throw NotFound(id);

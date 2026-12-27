@@ -10,13 +10,13 @@ public sealed class NoticePageResult : IResult
 
     public static readonly NoticePageResult Empty = Of([]);
 
-    private readonly IReadOnlyList<Notice> _notices;
+    private readonly IReadOnlyList<PublishedNotice> _notices;
 
-    private NoticePageResult(IReadOnlyList<Notice> notices) => _notices = notices;
+    private NoticePageResult(IReadOnlyList<PublishedNotice> notices) => _notices = notices;
 
-    public static NoticePageResult Of(IReadOnlyList<Notice> notices) => new(notices);
+    public static NoticePageResult Of(IReadOnlyList<PublishedNotice> notices) => new(notices);
 
-    public static NoticePageResult Of(Notice? notice) => notice is null ? Empty : Of([notice]);
+    public static NoticePageResult Of(PublishedNotice? notice) => notice is null ? Empty : Of([notice]);
 
     public async Task ExecuteAsync(HttpContext httpContext)
     {
