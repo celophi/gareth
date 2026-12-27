@@ -204,8 +204,126 @@ public sealed class GarethApiClientTests : IDisposable
         await get.Should().ThrowAsync<HttpRequestException>();
     }
 
-    [Fact(DisplayName = "Gareth api client should list saved notices from the admin endpoint")]
+    [Fact(DisplayName = "Gareth api client should get an account's balances from the admin endpoint")]
     public async Task Test13()
+    {
+        Given("the api responds with account balances");
+        _responseContent = AccountJson;
+
+        When("I get the account");
+        var account = await _apiClient.GetAccountAsync(1000001, Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect the account endpoint and returned balances");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.Method.Should().Be(HttpMethod.Get);
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000001"));
+        account.Should().Be(new AccountBalanceSummary(1000001, "Quilta", 1200, 80));
+    }
+
+    [Fact(DisplayName = "Gareth api client should put a guarded Lucre balance change")]
+    public async Task Test14()
+    {
+        Given("the api accepts a Lucre balance change");
+        _responseContent = AccountJson;
+
+        When("I set Lucre");
+        await _apiClient.SetLucreAsync(1000001, new AccountBalanceChange(1000, 1200), Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect the guarded change at the Lucre endpoint");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.Method.Should().Be(HttpMethod.Put);
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000001/lucre"));
+        (await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken))
+            .Should().Be("""{"expectedAmount":1000,"amount":1200}""");
+    }
+
+    [Fact(DisplayName = "Gareth api client should put a guarded free crystal balance change")]
+    public async Task Test15()
+    {
+        Given("the api accepts a crystal balance change");
+        _responseContent = AccountJson;
+
+        When("I set free crystals");
+        var account = await _apiClient.SetFreeCrystalsAsync(1000001, new AccountBalanceChange(50, 80), Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect the guarded change at the crystal endpoint and fresh balances");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.Method.Should().Be(HttpMethod.Put);
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000001/crystals"));
+        (await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken))
+            .Should().Be("""{"expectedAmount":50,"amount":80}""");
+        account.Should().Be(new AccountBalanceSummary(1000001, "Quilta", 1200, 80));
+    }
+
+    [Fact(DisplayName = "Gareth api client should surface a conflict and its reason for a stale balance change")]
+    public async Task Test16()
+    {
+        Given("the api rejects a stale Lucre change");
+        _statusCode = HttpStatusCode.Conflict;
+        _responseContent = """{"title":"Conflict","detail":"The balance changed."}""";
+
+        When("I set Lucre");
+        var change = () => _apiClient.SetLucreAsync(1000001, new AccountBalanceChange(1000, 1200), Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect a conflict error with the server's reason");
+        (await change.Should().ThrowAsync<HttpRequestException>()).Which
+            .Should().Match<HttpRequestException>(exception => exception.StatusCode == HttpStatusCode.Conflict && exception.Message == "The balance changed.");
+    }
+
+    [Fact(DisplayName = "Gareth api client should throw when an account response is empty")]
+    public async Task Test17()
+    {
+        Given("the api returns no account details");
+        _responseContent = "null";
+
+        When("I get the account");
+        var get = () => _apiClient.GetAccountAsync(1000001, Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect an http request error");
+        await get.Should().ThrowAsync<HttpRequestException>();
+    }
+
+    [Fact(DisplayName = "Gareth api client should update one harvest's trader points with the previous balance as a guard")]
+    public async Task Test18()
+    {
+        Given("the api responds with the updated harvest balance");
+        _responseContent = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80,"traderPoints":[{"masterLotteryPointItemId":6007002001,"name":"Release Celebration Harvest","quantity":2600,"maxLimit":10000,"isOpen":true}]}""";
+
+        When("I set the Release Celebration trader points");
+        var account = await _apiClient.SetTraderPointsAsync(1000001, 6007002001, new AccountBalanceChange(200, 2600), Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect the request to identify only that harvest and return its balance");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.Method.Should().Be(HttpMethod.Put);
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000001/trader-points/6007002001"));
+        (await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken))
+            .Should().Be("""{"expectedAmount":200,"amount":2600}""");
+        account.TraderPoints.Should().ContainSingle().Which.Should().Be(new TraderPointSummary(6007002001, "Release Celebration Harvest", 2600, 10000, true));
+    }
+
+    [Fact(DisplayName = "Gareth api client should update only the specified upgrade item with the previous amount as a guard")]
+    public async Task Test19()
+    {
+        Given("the api responds with the updated serum balance");
+        _responseContent = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80,"upgradeItems":[{"masterItemId":1120001,"name":"HP Serum","category":"Serums","quantity":9999,"maxLimit":99999,"isOpen":false}]}""";
+
+        When("I set the HP Serum balance");
+        var account = await _apiClient.SetUpgradeItemAsync(1000001, 1120001, new AccountBalanceChange(0, 9999), Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect a guarded request for that item and the refreshed balance");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.Method.Should().Be(HttpMethod.Put);
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000001/upgrade-items/1120001"));
+        (await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken))
+            .Should().Be("""{"expectedAmount":0,"amount":9999}""");
+        account.UpgradeItems.Should().ContainSingle().Which.Should().Be(new UpgradeItemSummary(1120001, "HP Serum", "Serums", 9999, 99999, false));
+    }
+
+    private const string CalendarJson = """{"weeksBack":236,"gameDate":"2022-05-24","events":[]}""";
+    private const string AccountJson = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80}""";
+
+    [Fact(DisplayName = "Gareth api client should list saved notices from the admin endpoint")]
+    public async Task Test20()
     {
         Given("the api has a notice");
         _responseContent = $"[{NoticeJson}]";
@@ -219,7 +337,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     [Fact(DisplayName = "Gareth api client should treat a null notice list as empty")]
-    public async Task Test14()
+    public async Task Test21()
     {
         Given("the api responds with null");
         _responseContent = "null";
@@ -232,7 +350,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     [Fact(DisplayName = "Gareth api client should create a notice with its UTC schedule")]
-    public async Task Test15()
+    public async Task Test22()
     {
         Given("the api accepts a new notice");
         _responseContent = NoticeJson;
@@ -251,7 +369,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     [Fact(DisplayName = "Gareth api client should escape a notice id when updating it")]
-    public async Task Test16()
+    public async Task Test23()
     {
         Given("the api accepts an update");
         _responseContent = NoticeJson;
@@ -269,7 +387,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     [Fact(DisplayName = "Gareth api client should delete a notice through the admin endpoint")]
-    public async Task Test17()
+    public async Task Test24()
     {
         Given("the api accepts deletion");
         _statusCode = HttpStatusCode.NoContent;
@@ -284,7 +402,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     [Fact(DisplayName = "Gareth api client should send an uploaded image with its type and return its URL")]
-    public async Task Test18()
+    public async Task Test25()
     {
         Given("the api accepts an uploaded PNG");
         _responseContent = """{"url":"/web/notice/image/notice-1/image-1"}""";
@@ -307,7 +425,7 @@ public sealed class GarethApiClientTests : IDisposable
     [InlineData("update")]
     [InlineData("delete")]
     [InlineData("image upload")]
-    public async Task Test19(string operation)
+    public async Task Test26(string operation)
     {
         Given("the api rejects an invalid notice change");
         _statusCode = HttpStatusCode.BadRequest;
@@ -330,7 +448,7 @@ public sealed class GarethApiClientTests : IDisposable
     [Theory(DisplayName = "Gareth api client should reject an empty successful response from ")]
     [InlineData("notice creation")]
     [InlineData("image upload")]
-    public async Task Test20(string operation)
+    public async Task Test27(string operation)
     {
         Given("the api answers with no result");
         _responseContent = "null";
@@ -344,7 +462,6 @@ public sealed class GarethApiClientTests : IDisposable
         await call.Should().ThrowAsync<HttpRequestException>();
     }
 
-    private const string CalendarJson = """{"weeksBack":236,"gameDate":"2022-05-24","events":[]}""";
     private const string NoticeJson = """{"id":"notice-1","title":"Welcome","html":"<p>Body</p>","startsAt":"2026-12-26T16:05:00+00:00","endsAt":"2026-12-31T16:00:00+00:00"}""";
     private static readonly NoticeRecord SampleNotice = new("notice-1", "Welcome", "<p>Body</p>",
         new DateTimeOffset(2026, 12, 26, 16, 5, 0, TimeSpan.Zero),

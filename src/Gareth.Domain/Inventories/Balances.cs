@@ -1,3 +1,5 @@
+using Gareth.Domain.SharedKernel;
+
 namespace Gareth.Domain.Inventories;
 
 public sealed class Balances(IEnumerable<Balance> balances, int limit)
@@ -14,6 +16,16 @@ public sealed class Balances(IEnumerable<Balance> balances, int limit)
         [.. _quantities.Where(entry => entry.Value > 0).Select(entry => new Balance(entry.Key, entry.Value))];
 
     public Balance Of(long masterId) => new(masterId, _quantities.GetValueOrDefault(masterId));
+
+    public int LimitOf(int maxLimit) => Math.Min(maxLimit, limit);
+
+    internal bool Edit(long masterId, BalanceEdit edit, int maxLimit, GameErrorType invalid)
+    {
+        var isChanged = edit.Changes(Of(masterId).Quantity, LimitOf(maxLimit), invalid);
+        _quantities[masterId] = edit.Amount;
+
+        return isChanged;
+    }
 
     internal IReadOnlyList<Balance> Receive(IEnumerable<Balance> received)
     {

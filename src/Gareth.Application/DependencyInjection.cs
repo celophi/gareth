@@ -60,6 +60,7 @@ public static class DependencyInjection
             .AddTransient<IAssetService, AssetService>()
             .AddTransient<IHomeService, HomeService>()
             .AddTransient<IKeywordService, KeywordService>()
+            .AddTransient<IPlayerBalanceService, PlayerBalanceService>()
             .AddTransient<IRequestLogService, RequestLogService>()
             .AddTransient<INoticeService, NoticeService>();
 }

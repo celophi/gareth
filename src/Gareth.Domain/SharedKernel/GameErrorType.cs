@@ -196,6 +196,12 @@ public enum GameErrorType
     [Description("The player was changed by another request. Try again.")]
     PlayerChangedConcurrently,
 
+    [Description("An account balance must be a whole number from zero to 999,999,999.")]
+    AccountBalanceInvalid,
+
+    [Description("This account balance changed since it was displayed. Reload the account and try again.")]
+    AccountBalanceChanged,
+
     [Description("This party does not exist.")]
     PartyNotFound,
 
@@ -321,6 +327,18 @@ public enum GameErrorType
 
     [Description("The player has already entered an invite code.")]
     InviteAlreadyEntered,
+
+    [Description("This harvest trader-point item is not in the game's catalog.")]
+    TraderPointItemNotFound,
+
+    [Description("Trader points must be a whole number within this harvest's limit.")]
+    TraderPointBalanceInvalid,
+
+    [Description("This upgrade item is not in the editable item catalog.")]
+    UpgradeItemNotFound,
+
+    [Description("The upgrade item balance must be a whole number within this item's stack limit.")]
+    UpgradeItemBalanceInvalid,
 
     [Description("The notice is invalid.")]
     NoticeInvalid,

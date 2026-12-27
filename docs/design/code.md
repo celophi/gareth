@@ -64,10 +64,25 @@ If a service needs to change a player in a new way, add a method to `Player`.
 - One folder per part of the player, like `Abysses/`, `Friends/` or `MemoryGems/`. A new part gets its own folder, not a
   place in `Players/`.
 - `Player` is split into partial files by topic, like `Player.Equipments.cs`.
-- Each aggregate root has one repository interface, and the repository lives in Infrastructure.
+- Each aggregate root has one repository interface, and the repository lives in Infrastructure. Nothing else loads or
+  saves it ([BSP0024](../coding-rules.md#bsp0024)).
 - `Providers/` has the interfaces for game data, randomness and ids, and the game data records.
 - Every game number comes from the game's data or from what the game sends. Don't make one up, and don't add a
   fallback for data the game always has.
+
+## Changing a player from the dashboard
+
+An administrator's edit goes the same way as a request from the game. `Player` has a method that checks it and makes the
+change, such as `EditLucre`, and a service saves it through `IPlayerChanges`. That way the dashboard can't save a player the
+game wouldn't allow.
+
+`Operations/` in the application is only for showing things to the administrator, such as the list of accounts. It
+never changes a player.
+
+## Names
+
+Use the game's own words, in code and on the dashboard: Lucre, not gil or gold. The [glossary](../glossary.md) has them.
+If a word isn't there, look at how the game's screens say it, and add it.
 
 ## Infrastructure
 

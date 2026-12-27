@@ -6,7 +6,10 @@ public static class HttpStatusCodes
 {
     public static int StatusOf(GameErrorType errorType) => errorType switch
     {
-        GameErrorType.NoticeNotFound or GameErrorType.NoticeImageNotFound or GameErrorType.AssetNotFound => StatusCodes.Status404NotFound,
+        GameErrorType.NoticeNotFound or GameErrorType.NoticeImageNotFound or GameErrorType.AssetNotFound
+            or GameErrorType.PlayerNotFound or GameErrorType.TraderPointItemNotFound or GameErrorType.UpgradeItemNotFound
+            => StatusCodes.Status404NotFound,
+        GameErrorType.AccountBalanceChanged => StatusCodes.Status409Conflict,
         _ => StatusCodes.Status400BadRequest,
     };
 }

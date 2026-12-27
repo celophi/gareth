@@ -18,8 +18,9 @@ with your own Photon app. Buying spirit crystals doesn't work yet. Expect rough 
 The project includes:
 
 - **a game server**, which answers the client and hosts the game's assets;
-- **a dashboard**, which shows the server's status and traffic, the accounts and recent requests, and sets the date the
-  game shows;
+- **a dashboard**, which shows the server's status and traffic, the accounts and recent requests, sets the date the
+  game shows, and lets you change how much Lucre and how many free spirit crystals, trader points and upgrade items a
+  player has;
 - **command line tools**, which prepare the server's data and patch the client, using your own copy of the game.
 
 > Gareth is a fan project. It is not affiliated with or endorsed by Square Enix or Wright Flyer Studios. It does not

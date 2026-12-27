@@ -28,3 +28,5 @@ BSP0020 | Testing | Error | NoSleepInTestsAnalyzer, [Documentation](../../docs/c
 BSP0021 | Testing | Error | BehavioralMocksAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0021)
 BSP0022 | Design | Error | StoredTypeAttributesAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0022)
 BSP0023 | Design | Error | EndpointShapeAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0023)
+BSP0024 | Design | Error | StoredTypeOwnerAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0024)
+BSP0025 | Design | Error | ProjectReferenceAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0025)

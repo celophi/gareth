@@ -31,6 +31,8 @@ unused `using` (IDE0005).
 | [BSP0021](#bsp0021) | Behavioral tests mock only providers and the clock |
 | [BSP0022](#bsp0022) | Stored types are mapped with attributes |
 | [BSP0023](#bsp0023) | An endpoint calls one service and returns a view model |
+| [BSP0024](#bsp0024) | A stored type is loaded and saved by one class |
+| [BSP0025](#bsp0025) | A project references only the projects it's allowed to |
 
 If a rule is wrong for some code, change the rule, with its tests.
 
@@ -139,6 +141,32 @@ internal sealed record CounterDataModel
 ```
 
 You can rename the property freely. Don't change the name in the attribute, or what's already saved is no longer read.
+
+### BSP0024
+
+**Each stored type is loaded and saved by one class**, usually its repository. Only `PlayerRepository` uses
+`PlayerDataModel`, for example. Everything else asks the repository for a `Player` and saves it through
+`IPlayerChanges`. A second class that writes the document skips the player's rules and the check for two saves at once,
+and can save a player that no longer loads.
+
+Providers and static classes that only convert, like `WalletMapping`, don't count. The error shows up on every class
+that uses the type, so also on the repository. The other one is what needs to change.
+
+### BSP0025
+
+**A project references only the projects it's allowed to.** The domain knows no other project, and the application knows
+only the domain.
+
+| Project | May reference |
+| --- | --- |
+| `Gareth.Domain`, `Gareth.Shared` | nothing |
+| `Gareth.Application` | `Gareth.Domain` |
+| `Gareth.Infrastructure` | `Gareth.Domain`, `Gareth.Shared` |
+| `Gareth.Api` | all of the above |
+| `Gareth`, `Gareth.Tools` | `Gareth.Shared` |
+
+So a service doesn't take or return the dashboard's types from `Gareth.Shared`. `Gareth.Api` converts them, as
+`AccountBalanceMapping` does.
 
 ## Tests
 

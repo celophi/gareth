@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.MasterData;
@@ -342,7 +343,11 @@ public sealed class MasterDataProviderTests : IDisposable
 
         Then("I expect the banner's item, its limit and its exchange never opening for a release the data lacks, and null for another banner");
         provider.FindLotteryPointItem(6001020391).Should().Be(
-            new LotteryPointItemMasterInfo(6007002039, 6001020391, 10000, 1, 420034000023, ReleaseWindow.Never));
+            new LotteryPointItemMasterInfo(6007002039, 6001020391, 10000, 1, 420034000023, ReleaseWindow.Never)
+            {
+                ReleaseLabel = "x",
+                Release = ReleaseWindow.Never,
+            });
         provider.FindLotteryPointItem(6001000001).Should().BeNull();
     }
 
@@ -368,21 +373,29 @@ public sealed class MasterDataProviderTests : IDisposable
                 new ReleaseWindow(new DateTime(2022, 7, 15, 4, 0, 0, DateTimeKind.Unspecified), new DateTime(2022, 9, 30, 3, 59, 59, DateTimeKind.Unspecified), true)));
     }
 
-    [Fact(DisplayName = "Master data provider should list every trade point item with its exchange release")]
+    [Fact(DisplayName = "Master data provider should list every trade point item with its start and exchange releases")]
     public void Test20()
     {
-        Given("a trade point item that exchanges from 2023/12/31 6:00:00 UTC and one that never exchanges");
-        WriteTable("MasterLotteryPointItem", """[{"ReleaseLabel":"x","MasterLotteryPointItemId":6007002039,"MasterLotteryShopId":6001020391,"ItemCategory":9,"MaxLimit":10000,"AutoExchangeRate":1,"AutoExchangeMasterRewardGroupId":420034000023,"AutoExchangeReleaseLabel":"release.close"},{"ReleaseLabel":"x","MasterLotteryPointItemId":6007002001,"MasterLotteryShopId":6001020011,"ItemCategory":9,"MaxLimit":10000,"AutoExchangeRate":0,"AutoExchangeMasterRewardGroupId":0,"AutoExchangeReleaseLabel":""}]""");
-        WriteTable("MasterRelease", """[{"MasterReleaseId":301060300,"ReleaseLabel":"release.close","OpenAt":"2023/12/31 6:00:00","CloseAt":"","IsLocal":false,"Region":15}]""");
+        Given("trade point items that open from 2023/01/01, with one exchanging from 2023/12/31");
+        WriteTable("MasterLotteryPointItem", """[{"ReleaseLabel":"release.start","MasterLotteryPointItemId":6007002039,"MasterLotteryShopId":6001020391,"ItemCategory":9,"MaxLimit":10000,"AutoExchangeRate":1,"AutoExchangeMasterRewardGroupId":420034000023,"AutoExchangeReleaseLabel":"release.close"},{"ReleaseLabel":"release.start","MasterLotteryPointItemId":6007002001,"MasterLotteryShopId":6001020011,"ItemCategory":9,"MaxLimit":10000,"AutoExchangeRate":0,"AutoExchangeMasterRewardGroupId":0,"AutoExchangeReleaseLabel":""}]""");
+        WriteTable("MasterRelease", """[{"MasterReleaseId":301060299,"ReleaseLabel":"release.start","OpenAt":"2023/01/01 6:00:00","CloseAt":"","IsLocal":false,"Region":15},{"MasterReleaseId":301060300,"ReleaseLabel":"release.close","OpenAt":"2023/12/31 6:00:00","CloseAt":"","IsLocal":false,"Region":15}]""");
 
         When("I create the provider");
         var provider = CreateProvider();
 
-        Then("I expect both items in id order, the first without an exchange");
+        Then("I expect both items in id order with their start windows, and the first without an exchange");
         provider.LotteryPointItems.Should().Equal(
-            new LotteryPointItemMasterInfo(6007002001, 6001020011, 10000),
+            new LotteryPointItemMasterInfo(6007002001, 6001020011, 10000)
+            {
+                ReleaseLabel = "release.start",
+                Release = new ReleaseWindow(new DateTime(2023, 1, 1, 6, 0, 0, DateTimeKind.Unspecified), null, false),
+            },
             new LotteryPointItemMasterInfo(
-                6007002039, 6001020391, 10000, 1, 420034000023, new ReleaseWindow(new DateTime(2023, 12, 31, 6, 0, 0, DateTimeKind.Unspecified), null, false)));
+                6007002039, 6001020391, 10000, 1, 420034000023, new ReleaseWindow(new DateTime(2023, 12, 31, 6, 0, 0, DateTimeKind.Unspecified), null, false))
+            {
+                ReleaseLabel = "release.start",
+                Release = new ReleaseWindow(new DateTime(2023, 1, 1, 6, 0, 0, DateTimeKind.Unspecified), null, false),
+            });
     }
 
     [Fact(DisplayName = "Master data provider should read the character levels, the tomes' exp, the serums and the serum ceilings")]
@@ -1172,5 +1185,42 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.FindEquipmentMainOptionStatus(302, 1).Should().Be(0);
         provider.FindEquipment(400).Should().Be(new EquipmentMasterInfo(400, 1) { MasterEquipmentSeriesId = 401 });
         provider.FindEquipmentSeries(401).Should().Be(new EquipmentSeriesMasterInfo(401, 1, 3, 2, 11800, 402));
+    }
+
+    [Fact(DisplayName = "Master data provider should load curated upgrade items and apply a shifted game date to their releases")]
+    public void Test52()
+    {
+        Given("an April 2022 game date while the actual clock is in December 2026");
+        WriteTable("MasterCharacterExpItem", """[{"ReleaseLabel":"release.initial","MasterCharacterExpItemId":1020001,"Value":10,"MaxLimit":99999,"Price":30},{"ReleaseLabel":"release.initial","MasterCharacterExpItemId":9999999,"Value":10,"MaxLimit":99999,"Price":30}]""");
+        WriteTable("MasterMemoryGemExpItem", """[{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030001,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030002,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030003,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030004,"MaxLimit":99999,"Price":0,"Value":0}]""");
+        WriteTable("MasterStatusWaterItem", """[{"ReleaseLabel":"release.status_water_start","MasterStatusWaterItemId":1120001,"StatusType":1,"Value":10,"MaxLimit":99999,"Price":0}]""");
+        WriteTable("MasterCharacterAwakeItem", """[{"ReleaseLabel":"release.initial","MasterCharacterAwakeItemId":1070001,"Value":1,"MaxLimit":99999,"Price":10}]""");
+        var crystalIds = Enumerable.Range(1041, 8).SelectMany(element => Enumerable.Range(1, 3).Select(tier => element * 1000L + tier)).ToList();
+        var crystalRows = crystalIds
+            .Select(id => new { ReleaseLabel = "release.initial", MasterManaBoardItemId = id, MaxLimit = 99999, Price = 0, Value = 0 })
+            .Append(new { ReleaseLabel = "release.initial", MasterManaBoardItemId = 1041004L, MaxLimit = 99999, Price = 0, Value = 0 })
+            .Append(new { ReleaseLabel = "release.initial", MasterManaBoardItemId = 1049000L, MaxLimit = 99999, Price = 0, Value = 0 });
+        WriteTable("MasterManaBoardItem", JsonSerializer.Serialize(crystalRows));
+        WriteTable("MasterLotteryPointItem", """[{"ReleaseLabel":"release.lottery_202204_release_start","MasterLotteryPointItemId":6007002001,"MasterLotteryShopId":6001002001,"MaxLimit":10000,"AutoExchangeReleaseLabel":"release.lottery_202204_release_point_exchange"}]""");
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.initial","OpenAt":"","CloseAt":"","IsLocal":false,"Region":15},{"ReleaseLabel":"release.status_water_start","OpenAt":"2022/08/04 6:00:00","CloseAt":"","IsLocal":false,"Region":15},{"ReleaseLabel":"release.lottery_202204_release_start","OpenAt":"2022/04/01 6:00:00","CloseAt":"","IsLocal":false,"Region":15},{"ReleaseLabel":"release.lottery_202204_release_point_exchange","OpenAt":"2022/06/06 6:00:00","CloseAt":"","IsLocal":false,"Region":15}]""");
+        var actualNow = new DateTimeOffset(2026, 12, 26, 12, 0, 0, TimeSpan.Zero);
+        var calendar = GameCalendar.Showing(new DateOnly(2022, 4, 30), actualNow);
+
+        When("I load the master data for the shifted calendar");
+        var provider = new MasterDataProvider(new MasterDataOptions { Directory = _directory }, calendar);
+
+        Then("I expect the release harvest available, future serum unavailable, and only curated upgrade items editable");
+        var points = provider.LotteryPointItems.Single();
+        points.Release.IsOpenAt(actualNow, GameRegion.Americas).Should().BeTrue();
+        points.AutoExchangeRelease!.HasOpenedBy(actualNow, GameRegion.Americas).Should().BeFalse();
+        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1020001, 99999, ReleaseWindow.Always));
+        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1030001, 99999, ReleaseWindow.Always));
+        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1030002, 99999, ReleaseWindow.Always));
+        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1030003, 99999, ReleaseWindow.Always));
+        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1070001, 99999, ReleaseWindow.Always));
+        provider.UpgradeItems.Select(item => item.MasterItemId).Where(id => id / 10000 == 104).Should().Equal(crystalIds);
+        provider.UpgradeItems.Single(item => item.MasterItemId == 1120001).Release.IsOpenAt(actualNow, GameRegion.Americas).Should().BeFalse();
+        provider.UpgradeItems.Should().NotContain(item => item.MasterItemId == 9999999);
+        provider.UpgradeItems.Should().NotContain(item => item.MasterItemId == 1030004 || item.MasterItemId == 1041004 || item.MasterItemId == 1049000);
     }
 }
