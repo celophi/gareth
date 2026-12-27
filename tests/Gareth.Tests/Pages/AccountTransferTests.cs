@@ -171,4 +171,23 @@ public sealed class AccountTransferTests : BunitContext
         cut.Find("[role=alert]").TextContent.Should().Contain(shown);
         cut.FindAll("[role=status]").Should().BeEmpty();
     }
+
+    [Theory(DisplayName = "Account transfer should reject an invalid player export when it has ")]
+    [InlineData("no package", "null")]
+    [InlineData("an unsupported format", """{"formatVersion":2,"sourceUserId":1000002,"playerName":"Trevor","player":{"name":"Trevor"},"sha256":"hash"}""")]
+    [InlineData("an invalid source ID", """{"formatVersion":1,"sourceUserId":0,"playerName":"Trevor","player":{"name":"Trevor"},"sha256":"hash"}""")]
+    [InlineData("no player object", """{"formatVersion":1,"sourceUserId":1000002,"playerName":"Trevor","player":[],"sha256":"hash"}""")]
+    public void Test9(string _, string contents)
+    {
+        Given("the destination account is shown");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient());
+        var cut = Render<AccountTransfer>(parameters => parameters.Add(page => page.Account, Destination));
+
+        When("I choose an export without a valid player package");
+        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(contents, "invalid.json"));
+
+        Then("I expect a format error and no import confirmation form");
+        cut.Find("[role=alert]").TextContent.Should().Contain("Choose a Gareth player export in format version 1");
+        cut.FindAll("#player-import-button").Should().BeEmpty();
+    }
 }
