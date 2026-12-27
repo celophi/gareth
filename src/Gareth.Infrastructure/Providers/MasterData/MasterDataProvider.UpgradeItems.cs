@@ -7,6 +7,7 @@ internal sealed partial class MasterDataProvider
 {
     private readonly Dictionary<long, UpgradeItemRow> upgradeItemRows =
         Load("MasterCharacterExpItem.json", stream => ReadUpgradeItems(stream, "MasterCharacterExpItemId", id => id is >= 1020001 and <= 1020003), options.Directory)
+            .Concat(Load("MasterEquipmentExpItem.json", stream => ReadUpgradeItems(stream, "MasterEquipmentExpItemId", id => id is >= 1050001 and <= 1050003), options.Directory))
             .Concat(Load("MasterMemoryGemExpItem.json", stream => ReadUpgradeItems(stream, "MasterMemoryGemExpItemId", id => id is >= 1030001 and <= 1030003), options.Directory))
             .Concat(Load("MasterStatusWaterItem.json", stream => ReadUpgradeItems(stream, "MasterStatusWaterItemId", id => id is >= 1120001 and <= 1120007), options.Directory))
             .Concat(Load("MasterCharacterAwakeItem.json", stream => ReadUpgradeItems(stream, "MasterCharacterAwakeItemId", id => id == 1070001), options.Directory))

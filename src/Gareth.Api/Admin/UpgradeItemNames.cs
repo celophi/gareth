@@ -4,6 +4,7 @@ public static class UpgradeItemNames
 {
     private const string Tomes = "Experience Tomes";
     private const string EchoMaterials = "Echo materials";
+    private const string AltenaAlloys = "Altena Alloys";
     private const string AwakeningOrbs = "Awakening Orbs";
     private const string Serums = "Serums";
     private const string ElementalCrystals = "Elemental crystals";
@@ -16,6 +17,9 @@ public static class UpgradeItemNames
         [1030001] = ("Echo Seed", EchoMaterials),
         [1030002] = ("Echo Sprout", EchoMaterials),
         [1030003] = ("Echo Bloom", EchoMaterials),
+        [1050001] = ("Small Altena Alloy", AltenaAlloys),
+        [1050002] = ("Medium Altena Alloy", AltenaAlloys),
+        [1050003] = ("Large Altena Alloy", AltenaAlloys),
         [1041001] = ("Gnome Copper", ElementalCrystals),
         [1041002] = ("Gnome Silver", ElementalCrystals),
         [1041003] = ("Gnome Gold", ElementalCrystals),

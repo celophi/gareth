@@ -417,16 +417,17 @@ public class AccountDetailTests : BunitContext
         cut.Find("[data-item-id='1070001'] [role=alert]").TextContent.Should().Be("Enter a whole number from 0 to 99,999.");
     }
 
-    [Fact(DisplayName = "Account detail should show echo materials and elemental crystals alongside existing and future inventory categories")]
+    [Fact(DisplayName = "Account detail should show alloys, echo materials, and elemental crystals alongside existing and future inventory categories")]
     public void Test17()
     {
-        Given("the account has Echo Seed, Salamando Copper, a tome, and an item in a future category");
+        Given("the account has an alloy, Echo Seed, Salamando Copper, a tome, and an item in a future category");
         var withMaterials = new AccountBalanceSummary(UserId, "Quilta", 1200, 80)
         {
             UpgradeItems =
             [
                 new UpgradeItemSummary(1044001, "Salamando Copper", "Elemental crystals", 7, 99999, true),
                 new UpgradeItemSummary(1030001, "Echo Seed", "Echo materials", 0, 99999, true),
+                new UpgradeItemSummary(1050001, "Small Altena Alloy", "Altena Alloys", 12, 99999, true),
                 new UpgradeItemSummary(9900001, "Future Token", "Future materials", 1, 99999, true),
                 new UpgradeItemSummary(1020001, "Experience Tome (S)", "Experience Tomes", 50, 99999, true),
             ],
@@ -439,7 +440,8 @@ public class AccountDetailTests : BunitContext
         Then("I expect only the returned categories and a separate editor for each material");
         cut.Find("#upgrade-items-heading").TextContent.Should().Be("Inventory items");
         cut.FindAll(".upgrade-items-editor h3").Select(heading => heading.TextContent)
-            .Should().Equal("Experience Tomes", "Echo materials", "Elemental crystals", "Future materials");
+            .Should().Equal("Experience Tomes", "Altena Alloys", "Echo materials", "Elemental crystals", "Future materials");
+        cut.Find("[data-item-id='1050001']").TextContent.Should().Contain("Small Altena Alloy").And.Contain("Current: 12");
         cut.Find("[data-item-id='1030001']").TextContent.Should().Contain("Echo Seed").And.Contain("Current: 0");
         cut.Find("#upgrade-amount-1030001").GetAttribute("value").Should().Be("0");
         cut.Find("[data-item-id='1044001']").TextContent.Should().Contain("Salamando Copper").And.Contain("Current: 7");
