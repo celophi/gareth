@@ -22,6 +22,8 @@ public sealed class Wallet(int gems, IEnumerable<Balance> items, IEnumerable<Bal
 
     public Balances Points { get; } = new(points, Balances.PointLimit);
 
+    public bool IsWithinLimits => Gems is >= 0 and <= GemLimit && Items.IsWithinLimit && Points.IsWithinLimit;
+
     public Balance Lucre => Points.Of(Balances.LucrePointId);
 
     public static DateTimeOffset OldestGemSpendKeptAt(DateTimeOffset now) => now.AddMonths(-GemSpendHistoryMonths);

@@ -33,6 +33,17 @@ public sealed class StoredTypeOwnerAnalyzerTests
         }
         """;
 
+    private const string DomainSource = """
+        namespace Library.Domain
+        {
+            public sealed record Book(string Id);
+
+            public sealed record StoredBook(string Id);
+
+            public sealed record Shelf(string Name);
+        }
+        """;
+
     private const string RepositorySource = """
         namespace Library.Infrastructure.Repositories
         {
@@ -55,7 +66,7 @@ public sealed class StoredTypeOwnerAnalyzerTests
 
     [Theory(DisplayName = "Stored type owner analyzer should report both classes when a stored type is also used by ")]
     [InlineData("a service that loads it without naming it", "public sealed class Transfer(IDatabaseProvider database) { public async System.Threading.Tasks.Task<bool> HasAsync(string id) => await database.GetBookAsync(id) is not null; }", "GetBookAsync")]
-    [InlineData("a service that saves several", "public sealed class Transfer(IDatabaseProvider database) { public System.Threading.Tasks.Task ClearAsync() => database.SaveBooksAsync([]); }", "SaveBooksAsync")]
+    [InlineData("a service that saves several", "public sealed class Transfer(IDatabaseProvider database) { public System.Threading.Tasks.Task SaveAsync(Library.Domain.Book book) => database.SaveBooksAsync([]); }", "SaveBooksAsync")]
     [InlineData("a service that makes one", "public sealed class Transfer { public object Make() => new BookDataModel(); }", "BookDataModel")]
     [InlineData("a service that keeps a list of them", "public sealed class Transfer { public System.Collections.Generic.List<BookDataModel> Books { get; } = []; }", "List<BookDataModel>")]
     [InlineData("a class inside a service", "public sealed class Transfer { private sealed class Copy { public BookDataModel? Book { get; set; } } }", "BookDataModel")]
@@ -144,9 +155,69 @@ public sealed class StoredTypeOwnerAnalyzerTests
             && diagnostic.Descriptor.CustomTags.Contains(WellKnownDiagnosticTags.NotConfigurable));
     }
 
+    [Theory(DisplayName = "Stored type owner analyzer should report the one class that uses a stored type when it writes ")]
+    [InlineData("what it read from a file", "public Task ImportAsync(string json) => database.SaveBooksAsync([Parse(json)]); private static BookDataModel Parse(string json) => new() { Id = json };", "ImportAsync")]
+    [InlineData("the document itself, handed over by another method", "public Task ImportAsync(string json) => WriteAsync(new BookDataModel { Id = json }); private Task WriteAsync(BookDataModel book) => database.SaveBooksAsync([book]);", "WriteAsync")]
+    [InlineData("from another kind of object", "public Task ImportAsync(Library.Domain.Shelf shelf) => database.SaveBooksAsync([new BookDataModel { Id = shelf.Name }]);", "ImportAsync")]
+    [InlineData("inside a lambda", "public Task ImportAsync(string json) => Task.Run(() => database.SaveBooksAsync([new BookDataModel { Id = json }]));", "ImportAsync")]
+    [InlineData("through a method it passes on", "public Func<BookDataModel[], Task> Import() => database.SaveBooksAsync;", "Import")]
+    [InlineData("from a property", "public Task Import => database.SaveBooksAsync([]);", "SaveBooksAsync")]
+    public async Task Test6(string _, string members, string reported)
+    {
+        Given("a repository, the only class that uses the stored type, that writes it that way");
+        var source = WithRepository(members);
+
+        When("I analyze the file");
+        var diagnostics = await AnalyzerRunner.GetDiagnosticsAsync(_analyzer, source, referenceTestFrameworks: false);
+
+        Then("I expect the write reported, saying to make a book first");
+        var diagnostic = diagnostics.Should().ContainSingle().Subject;
+        diagnostic.GetMessage(CultureInfo.InvariantCulture).Should().Be(
+            $"'{reported}' writes the stored type 'BookDataModel' without being given a 'Book'. Turn what you have into a 'Book' first, so its rules apply, and save that.");
+        TextOf(diagnostic).Should().Be("SaveBooksAsync");
+    }
+
+    [Theory(DisplayName = "Stored type owner analyzer should not report a repository that writes ")]
+    [InlineData("a book it's given", "public Task SaveAsync(Library.Domain.Book book) => database.SaveBooksAsync([new BookDataModel { Id = book.Id }]);")]
+    [InlineData("several books it's given", "public Task SaveAsync(System.Collections.Generic.IReadOnlyList<Library.Domain.Book> books) => database.SaveBooksAsync([.. books.Select(book => new BookDataModel { Id = book.Id })]);")]
+    [InlineData("a domain object whose name says more", "public Task SaveAsync(Library.Domain.StoredBook book) => database.SaveBooksAsync([new BookDataModel { Id = book.Id }]);")]
+    public async Task Test7(string _, string members)
+    {
+        Given("a repository, the only class that uses the stored type, that writes it that way");
+        var source = WithRepository(members);
+
+        When("I analyze the file");
+        var diagnostics = await AnalyzerRunner.GetDiagnosticsAsync(_analyzer, source, referenceTestFrameworks: false);
+
+        Then("I expect nothing reported");
+        diagnostics.Should().BeEmpty();
+    }
+
+    private static string WithRepository(string members) =>
+        $$"""
+        {{DatabaseSource}}
+
+        {{DomainSource}}
+
+        namespace Library.Infrastructure.Repositories
+        {
+            using System;
+            using System.Linq;
+            using System.Threading.Tasks;
+            using Library.Infrastructure.Providers.Database;
+
+            public sealed class BookRepository(IDatabaseProvider database)
+            {
+                {{members}}
+            }
+        }
+        """;
+
     private static string WithService(string service) =>
         $$"""
         {{DatabaseSource}}
+
+        {{DomainSource}}
 
         {{RepositorySource}}
 

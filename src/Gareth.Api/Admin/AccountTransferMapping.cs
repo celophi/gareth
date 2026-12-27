@@ -1,4 +1,4 @@
-using Gareth.Application.Operations;
+using Gareth.Application.Players;
 using Gareth.Domain.Players;
 using Gareth.Shared;
 
@@ -6,14 +6,14 @@ namespace Gareth.Api.Admin;
 
 public static class AccountTransferMapping
 {
-    public static PlayerTransferData? ToData(this AccountPlayerImportRequest request) =>
+    public static PlayerTransferFile? ToFile(this AccountPlayerImportRequest request) =>
         request.Package is { } package
-            ? new PlayerTransferData(package.FormatVersion, package.SourceUserId, package.PlayerName, package.Player, package.Sha256)
+            ? new PlayerTransferFile(package.FormatVersion, package.SourceUserId, package.PlayerName, package.Player, package.Sha256)
             : null;
 
-    public static PlayerTransferPackage ToPackage(this PlayerTransferData data) =>
-        new(data.FormatVersion, data.SourceUserId, data.PlayerName, data.Player) { Sha256 = data.Sha256 };
+    public static PlayerTransferPackage ToPackage(this PlayerTransferFile file) =>
+        new(file.FormatVersion, file.SourceUserId, file.PlayerName, file.Player) { Sha256 = file.Sha256 };
 
-    public static AccountPlayerImportSummary ToSummary(this PlayerTransferImportResult result, long userId) =>
-        new(userId, result.Name, result.Version);
+    public static AccountPlayerImportSummary ToImportSummary(this Player player) =>
+        new(player.UserId.Value, string.IsNullOrWhiteSpace(player.Profile.Name) ? null : player.Profile.Name);
 }

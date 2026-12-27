@@ -1,5 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Shared;
@@ -37,10 +40,10 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         _databaseMock.Setup(database => database.GetAccountByNumberAsync(2)).ReturnsAsync(() => _targetAccount);
         _databaseMock.Setup(database => database.GetPlayerByNumberAsync(6)).ReturnsAsync(() => _source);
         _databaseMock.Setup(database => database.GetPlayerByNumberAsync(2)).ReturnsAsync(() => _target);
-        _databaseMock.Setup(database => database.ReplacePlayerIfVersionAsync(It.IsAny<PlayerDataModel>(), It.IsAny<long>()))
-            .Returns((PlayerDataModel saved, long _) =>
+        _databaseMock.Setup(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
+            .Returns((PlayerDataModel saved) =>
             {
-                _target = saved;
+                _target = saved with { Version = saved.Version + 1 };
                 return Task.FromResult(PlayerSave.Saved);
             });
         _client = _context.CreateClient();
@@ -58,7 +61,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         var response = await ImportAsync(new AccountPlayerImportRequest(package, 3));
 
         Then("I expect his save at the destination number and the device identity unchanged");
-        await response.ShouldBeOkWithResponseAsync(new AccountPlayerImportSummary(1000002, "Trevor", 4));
+        await response.ShouldBeOkWithResponseAsync(new AccountPlayerImportSummary(1000002, "Trevor"));
         _target.Number.Should().Be(2);
         _target.Version.Should().Be(4);
         _target.Name.Should().Be("Trevor");
@@ -73,7 +76,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         _source.Number.Should().Be(6);
         _targetAccount!.Uuid.Should().Be("target-uuid");
         _targetAccount.DevicePublicKey.Should().Be("target-key");
-        _databaseMock.Verify(database => database.ReplacePlayerIfVersionAsync(It.IsAny<PlayerDataModel>(), 3), Times.Once());
+        _databaseMock.Verify(database => database.UpdatePlayerAsync(It.Is<PlayerDataModel>(saved => saved.Version == 3)), Times.Once());
         _databaseMock.Verify(database => database.ReplaceAccountAsync(It.IsAny<AccountDataModel>()), Times.Never());
     }
 
@@ -89,23 +92,28 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         Then("I expect a conflict and no replacement");
         response.ShouldHaveStatusCode(HttpStatusCode.Conflict);
         _target.Name.Should().Be("Fresh");
-        _databaseMock.Verify(database => database.ReplacePlayerIfVersionAsync(It.IsAny<PlayerDataModel>(), It.IsAny<long>()), Times.Never());
+        _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    [Fact(DisplayName = "Admin import account player should reject a concurrent destination save")]
+    [Fact(DisplayName = "Admin import account player should reject a destination save that changes during the import")]
     public async Task Test3()
     {
-        Given("another request wins the atomic version check during import");
+        Given("the player saves at the same moment as the import");
         var package = await ExportAsync();
-        _databaseMock.Setup(database => database.ReplacePlayerIfVersionAsync(It.IsAny<PlayerDataModel>(), 3))
-            .ReturnsAsync(PlayerSave.Conflict);
+        _databaseMock.Setup(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
+            .Returns(() =>
+            {
+                _target = _target with { Version = 4 };
+                return Task.FromResult(PlayerSave.Conflict);
+            });
 
         When("I import the exported progress");
         var response = await ImportAsync(new AccountPlayerImportRequest(package, 3));
 
-        Then("I expect a conflict without replacing the player");
+        Then("I expect a conflict after one try, without replacing the player");
         response.ShouldHaveStatusCode(HttpStatusCode.Conflict);
         _target.Name.Should().Be("Fresh");
+        _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Once());
     }
 
     [Fact(DisplayName = "Admin import account player should reject an altered transfer file before saving")]
@@ -122,7 +130,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
             "AccountTransferInvalid",
             "This player transfer file is invalid or incompatible with this version of Gareth.",
             "The transfer file's player checksum does not match its contents.");
-        _databaseMock.Verify(database => database.ReplacePlayerIfVersionAsync(It.IsAny<PlayerDataModel>(), It.IsAny<long>()), Times.Never());
+        _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
     [Fact(DisplayName = "Admin import account player should reject an incompatible transfer format")]
@@ -138,8 +146,8 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "AccountTransferInvalid",
             "This player transfer file is invalid or incompatible with this version of Gareth.",
-            "Expected a Gareth player transfer file with format version 1 and a nonnegative target version.");
-        _databaseMock.Verify(database => database.ReplacePlayerIfVersionAsync(It.IsAny<PlayerDataModel>(), It.IsAny<long>()), Times.Never());
+            "Expected a Gareth player transfer file with format version 1.");
+        _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
     [Fact(DisplayName = "Admin import account player should return not found when the destination device account is missing")]
@@ -154,7 +162,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
 
         Then("I expect not found without replacing a player");
         response.ShouldHaveStatusCode(HttpStatusCode.NotFound);
-        _databaseMock.Verify(database => database.ReplacePlayerIfVersionAsync(It.IsAny<PlayerDataModel>(), It.IsAny<long>()), Times.Never());
+        _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
     [Fact(DisplayName = "Admin import account player should require the admin key before reading either account")]
@@ -170,7 +178,64 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         Then("I expect unauthorized and no database reads or writes");
         response.ShouldHaveStatusCode(HttpStatusCode.Unauthorized);
         _databaseMock.Verify(database => database.GetAccountByNumberAsync(It.IsAny<long>()), Times.Never());
-        _databaseMock.Verify(database => database.ReplacePlayerIfVersionAsync(It.IsAny<PlayerDataModel>(), It.IsAny<long>()), Times.Never());
+        _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    [Theory(DisplayName = "Admin import account player should reject a file with a matching checksum but with ")]
+    [InlineData("the same item twice", "items", """[{"masterId":1020001,"quantity":1},{"masterId":1020001,"quantity":2}]""", "The player save is damaged and can't be read.")]
+    [InlineData("an empty item", "items", "[null]", "This version of Gareth can't read the player save's field items.")]
+    [InlineData("an empty character", "characters", "[null]", "This version of Gareth can't read the player save's field characters.")]
+    [InlineData("no items at all", "items", "null", "This version of Gareth can't read the player save's field items.")]
+    [InlineData("crystals below zero", "gems", "-500", "The player save has an amount below zero or above the game's limit.")]
+    [InlineData("more of an item than the game allows", "items", """[{"masterId":1020001,"quantity":2000000000}]""", "The player save has an amount below zero or above the game's limit.")]
+    [InlineData("a character twice", "characters", """[{"characterId":"c00000003","level":1},{"characterId":"c00000003","level":2}]""", "The player save has the same character id twice.")]
+    [InlineData("a date that doesn't exist", "registeredAt", "900000000000000000", "The player save is damaged and can't be read.")]
+    [InlineData("no registration date", "registeredAt", "0", "The player save has no registration date.")]
+    [InlineData("a field this Gareth doesn't know", "wings", "2", "This version of Gareth can't read the player save's field wings.")]
+    [InlineData("another player's name", "name", "\"Someone else\"", "The transfer file's player identity does not match its header.")]
+    public async Task Test8(string _, string field, string value, string details)
+    {
+        Given("an export edited that way, with its checksum worked out again");
+        var package = WithPlayerField(await ExportAsync(), field, value);
+
+        When("I submit that file");
+        var response = await ImportAsync(new AccountPlayerImportRequest(package, 3));
+
+        Then("I expect a bad request and the destination player as it was");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "AccountTransferInvalid",
+            "This player transfer file is invalid or incompatible with this version of Gareth.",
+            details);
+        _target.Name.Should().Be("Fresh");
+        _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    [Theory(DisplayName = "Admin import account player should reject a request ")]
+    [InlineData("without a file", null)]
+    [InlineData("whose source player can't exist", 5L)]
+    public async Task Test9(string _, long? sourceUserId)
+    {
+        Given("a request with an unusable file");
+        var package = sourceUserId is { } id ? (await ExportAsync()) with { SourceUserId = id } : null;
+
+        When("I submit it");
+        var response = await ImportAsync(new AccountPlayerImportRequest(package, 3));
+
+        Then("I expect a bad request and no replacement");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "AccountTransferInvalid",
+            "This player transfer file is invalid or incompatible with this version of Gareth.",
+            "Expected a Gareth player transfer file with format version 1.");
+        _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    private static PlayerTransferPackage WithPlayerField(PlayerTransferPackage package, string field, string value)
+    {
+        var save = JsonNode.Parse(package.Player.GetRawText())!.AsObject();
+        save[field] = JsonNode.Parse(value);
+        var player = JsonSerializer.SerializeToElement(save);
+
+        return package with { Player = player, Sha256 = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(player))) };
     }
 
     private async Task<PlayerTransferPackage> ExportAsync()

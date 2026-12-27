@@ -6,6 +6,8 @@ namespace Gareth.Domain.Equipments;
 
 public sealed class Armory(IEnumerable<EquipmentRecord> pieces, int sequence)
 {
+    public const string IdPrefix = "e";
+
     private readonly List<EquipmentRecord> _pieces = [.. pieces];
 
     public static Armory Empty => new([], 0);
@@ -121,7 +123,7 @@ public sealed class Armory(IEnumerable<EquipmentRecord> pieces, int sequence)
     {
         Sequence += 1;
         var equipment = new EquipmentRecord(
-            $"e{Sequence:D8}", masterEquipmentId, rarity, 1, 0, masterEquipmentMainOptionId, subOptions, string.Empty, false, at);
+            $"{IdPrefix}{Sequence:D8}", masterEquipmentId, rarity, 1, 0, masterEquipmentMainOptionId, subOptions, string.Empty, false, at);
         _pieces.Add(equipment);
 
         return equipment;

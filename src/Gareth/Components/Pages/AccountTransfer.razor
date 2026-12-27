@@ -38,8 +38,6 @@
 </section>
 
 @code {
-    private const long MaxUploadBytes = 21L * 1024 * 1024;
-
     [Parameter, EditorRequired] public AccountBalanceSummary Account { get; set; } = default!;
     [Parameter] public EventCallback OnImported { get; set; }
 
@@ -63,20 +61,20 @@
         success = null;
 
         var file = change.File;
-        if (file.Size > MaxUploadBytes)
+        if (file.Size > PlayerTransferPackage.MaxFileBytes)
         {
-            error = "This export is larger than the 21 MB upload limit.";
+            error = $"This export is larger than the {PlayerTransferPackage.MaxFileMegabytes} MB upload limit.";
             return;
         }
 
         busy = true;
         try
         {
-            await using var stream = file.OpenReadStream(MaxUploadBytes);
+            await using var stream = file.OpenReadStream(PlayerTransferPackage.MaxFileBytes);
             var candidate = await JsonSerializer.DeserializeAsync<PlayerTransferPackage>(stream, JsonSerializerOptions.Web);
-            if (candidate is null || candidate.FormatVersion != 1 || candidate.SourceUserId <= 0 || candidate.Player.ValueKind != JsonValueKind.Object)
+            if (candidate is null || candidate.SourceUserId <= 0 || candidate.Player.ValueKind != JsonValueKind.Object)
             {
-                error = "Choose a Gareth player export in format version 1.";
+                error = "Choose a Gareth player export.";
                 return;
             }
 

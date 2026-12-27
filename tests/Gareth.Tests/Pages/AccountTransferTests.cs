@@ -47,7 +47,7 @@ public sealed class AccountTransferTests : BunitContext
             ImportPlayer = (_, request) =>
             {
                 sent = request;
-                return Task.FromResult(new AccountPlayerImportSummary(DestinationUserId, "Trevor", 8));
+                return Task.FromResult(new AccountPlayerImportSummary(DestinationUserId, "Trevor"));
             },
         });
         var cut = Render<AccountTransfer>(parameters => parameters.Add(page => page.Account, Destination));
@@ -105,7 +105,7 @@ public sealed class AccountTransferTests : BunitContext
         Given("the destination account is shown");
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient());
         var cut = Render<AccountTransfer>(parameters => parameters.Add(page => page.Account, Destination));
-        var oversized = InputFileContent.CreateFromBinary(new byte[21 * 1024 * 1024 + 1], "large.json");
+        var oversized = InputFileContent.CreateFromBinary(new byte[PlayerTransferPackage.MaxFileBytes + 1], "large.json");
 
         When("I choose a file beyond the upload limit");
         cut.FindComponent<InputFile>().UploadFiles(oversized);
@@ -136,7 +136,7 @@ public sealed class AccountTransferTests : BunitContext
         Given("the source and destination have no player names");
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
         {
-            ImportPlayer = (_, _) => Task.FromResult(new AccountPlayerImportSummary(DestinationUserId, null, 8)),
+            ImportPlayer = (_, _) => Task.FromResult(new AccountPlayerImportSummary(DestinationUserId, null)),
         });
         var cut = Render<AccountTransfer>(parameters => parameters.Add(page => page.Account, Destination with { Name = null }));
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(
@@ -174,7 +174,6 @@ public sealed class AccountTransferTests : BunitContext
 
     [Theory(DisplayName = "Account transfer should reject an invalid player export when it has ")]
     [InlineData("no package", "null")]
-    [InlineData("an unsupported format", """{"formatVersion":2,"sourceUserId":1000002,"playerName":"Trevor","player":{"name":"Trevor"},"sha256":"hash"}""")]
     [InlineData("an invalid source ID", """{"formatVersion":1,"sourceUserId":0,"playerName":"Trevor","player":{"name":"Trevor"},"sha256":"hash"}""")]
     [InlineData("no player object", """{"formatVersion":1,"sourceUserId":1000002,"playerName":"Trevor","player":[],"sha256":"hash"}""")]
     public void Test9(string _, string contents)
@@ -187,7 +186,7 @@ public sealed class AccountTransferTests : BunitContext
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(contents, "invalid.json"));
 
         Then("I expect a format error and no import confirmation form");
-        cut.Find("[role=alert]").TextContent.Should().Contain("Choose a Gareth player export in format version 1");
+        cut.Find("[role=alert]").TextContent.Should().Contain("Choose a Gareth player export");
         cut.FindAll("#player-import-button").Should().BeEmpty();
     }
 }

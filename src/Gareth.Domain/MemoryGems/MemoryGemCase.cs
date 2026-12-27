@@ -6,6 +6,8 @@ namespace Gareth.Domain.MemoryGems;
 
 public sealed class MemoryGemCase(IEnumerable<MemoryGemRecord> gems, int sequence)
 {
+    public const string IdPrefix = "m";
+
     private readonly List<MemoryGemRecord> _gems = [.. gems];
 
     public static MemoryGemCase Empty => new([], 0);
@@ -24,7 +26,7 @@ public sealed class MemoryGemCase(IEnumerable<MemoryGemRecord> gems, int sequenc
     internal MemoryGemRecord Add(long masterMemoryGemId, DateTimeOffset at)
     {
         Sequence += 1;
-        var gem = new MemoryGemRecord($"m{Sequence:D8}", masterMemoryGemId, 0, 1, 0, string.Empty, false, at);
+        var gem = new MemoryGemRecord($"{IdPrefix}{Sequence:D8}", masterMemoryGemId, 0, 1, 0, string.Empty, false, at);
         _gems.Add(gem);
 
         return gem;

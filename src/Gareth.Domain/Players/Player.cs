@@ -31,6 +31,7 @@ public sealed partial class Player
 
     public const long TutorialLotteryStepId = 14001000012;
 
+    private readonly PlayerParts _parts;
     private readonly TutorialLog _tutorialLog;
     private readonly Wallet _wallet;
     private readonly Armory _armory;
@@ -57,6 +58,7 @@ public sealed partial class Player
 
     private Player(PlayerParts parts)
     {
+        _parts = parts;
         Number = parts.Number;
         Version = parts.Version;
         RegisteredAt = parts.RegisteredAt;

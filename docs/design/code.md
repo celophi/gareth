@@ -69,7 +69,7 @@ If a service needs to change a player in a new way, add a method to `Player`.
   place in `Players/`.
 - `Player` is split into partial files by topic, like `Player.Equipments.cs`.
 - Each aggregate root has one repository interface, and the repository lives in Infrastructure. Nothing else loads or
-  saves it ([BSP0024](../coding-rules.md#bsp0024)).
+  saves it, and it only writes the domain object it's given ([BSP0024](../coding-rules.md#bsp0024)).
 - `Providers/` has the interfaces for game data, randomness and ids, and the game data records.
 - Every game number comes from the game's data or from what the game sends. Don't make one up, and don't add a
   fallback for data the game always has.
@@ -80,6 +80,9 @@ An administrator's edit goes the same way as a request from the game. `Player` h
 change, such as `EditLucre`, and a service saves it through `IPlayerChanges`
 ([BSP0026](../coding-rules.md#bsp0026)). That way the dashboard can't save a player the
 game wouldn't allow.
+
+To replace a whole player, like an account import does, make a `Player` of what you have, let `Player.ReplacedBy` check
+it, and save it with `IPlayerChanges.ReplaceAsync`.
 
 `Operations/` in the application is only for showing things to the administrator, such as the list of accounts. It
 never changes a player.
@@ -92,9 +95,11 @@ If a word isn't there, look at how the game's screens say it, and add it.
 ## Infrastructure
 
 - Repositories, and the providers that wrap everything outside the process: MongoDB, the game data files, the response
-  signer, the CDN files, the request log, randomness, and the library that cleans a notice's HTML. Tests mock the providers.
+  signer, the CDN files, the request log, randomness, a player's export file, and the library that cleans a notice's HTML.
+  Tests mock the providers.
 - `PlayerRepository` saves the player through one converter per part, in `Repositories/PlayerMapping/`. A new field
-  touches only its part's converter and the data model.
+  touches only its part's converter and the data model. Exported players use the same names, so don't rename a stored
+  field: files people have kept would stop working.
 - `MasterDataProvider` reads the game data, split into partial files by topic, like `MasterDataProvider.Quests.cs`.
   A new table also needs its layout in `Gareth.Shared/MasterData/MasterTableLayouts.cs`.
 

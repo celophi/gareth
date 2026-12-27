@@ -38,6 +38,7 @@ public static class DependencyInjection
             .AddTransient<ICalendarService, CalendarService>()
             .AddTransient<IPlayerChanges, PlayerChanges>()
             .AddTransient<IPlayerService, PlayerService>()
+            .AddTransient<IPlayerTransferService, PlayerTransferService>()
             .AddTransient<IQuestService, QuestService>()
             .AddTransient<IEquipmentService, EquipmentService>()
             .AddTransient<IMemoryGemService, MemoryGemService>()
@@ -61,7 +62,6 @@ public static class DependencyInjection
             .AddTransient<IHomeService, HomeService>()
             .AddTransient<IKeywordService, KeywordService>()
             .AddTransient<IPlayerBalanceService, PlayerBalanceService>()
-            .AddTransient<IAccountPlayerTransferService, AccountPlayerTransferService>()
             .AddTransient<IRequestLogService, RequestLogService>()
             .AddTransient<INoticeService, NoticeService>();
 }

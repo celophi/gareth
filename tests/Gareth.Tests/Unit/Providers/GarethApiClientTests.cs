@@ -341,7 +341,7 @@ public sealed class GarethApiClientTests : IDisposable
     public async Task Test21()
     {
         Given("the api will import Trevor's progress onto a registered destination account");
-        _responseContent = """{"userId":1000001,"name":"Trevor","version":8}""";
+        _responseContent = """{"userId":1000001,"name":"Trevor"}""";
         using var player = JsonDocument.Parse("""{"name":"Trevor","gems":40}""");
         var package = new PlayerTransferPackage(1, 1000002, "Trevor", player.RootElement.Clone())
         {
@@ -358,7 +358,7 @@ public sealed class GarethApiClientTests : IDisposable
         using var sent = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken));
         sent.RootElement.GetProperty("expectedTargetVersion").GetInt64().Should().Be(7);
         sent.RootElement.GetProperty("package").GetProperty("sourceUserId").GetInt64().Should().Be(1000002);
-        result.Should().Be(new AccountPlayerImportSummary(1000001, "Trevor", 8));
+        result.Should().Be(new AccountPlayerImportSummary(1000001, "Trevor"));
     }
 
     [Fact(DisplayName = "Gareth api client should reject an empty player export response")]

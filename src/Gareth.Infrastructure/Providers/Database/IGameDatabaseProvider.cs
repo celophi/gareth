@@ -38,8 +38,6 @@ internal interface IGameDatabaseProvider
 
     Task<PlayerSave> UpdatePlayerAsync(PlayerDataModel player);
 
-    Task<PlayerSave> ReplacePlayerIfVersionAsync(PlayerDataModel player, long expectedVersion);
-
     Task<PlayerDataModel?> GetPlayerByNumberAsync(long number);
 
     Task<List<PlayerDataModel>> ListPlayerNamesAsync();

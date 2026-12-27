@@ -10,6 +10,7 @@ using Gareth.Infrastructure.Providers.Cdn;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.MasterData;
 using Gareth.Infrastructure.Providers.NoticeHtml;
+using Gareth.Infrastructure.Providers.PlayerFiles;
 using Gareth.Infrastructure.Providers.Random;
 using Gareth.Infrastructure.Providers.ReceivedRequests;
 using Gareth.Infrastructure.Providers.RequestLog;
@@ -43,8 +44,6 @@ public static class DependencyInjection
             .AddTransient<IPlayerRepository, PlayerRepository>()
             .AddTransient<IRequestLogRepository, RequestLogRepository>();
 
-        services.AddTransient<IPlayerTransferRepository, PlayerRepository>();
-
         services.AddSingleton<IGameDatabaseProvider>(provider => new MongoGameDatabaseProvider(
             provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
         services.AddHostedService<DatabaseInitializer>();
@@ -55,6 +54,7 @@ public static class DependencyInjection
         services.AddHostedService<ReceivedRequestsInitializer>();
         services.AddSingleton<IRandomProvider, RandomProvider>();
         services.AddSingleton<INoticeHtmlProvider, NoticeHtmlProvider>();
+        services.AddSingleton<IPlayerFileProvider, PlayerFileProvider>();
         services.AddSingleton<ICdnFileProvider>(provider =>
         {
             var environment = provider.GetRequiredService<IHostEnvironment>();

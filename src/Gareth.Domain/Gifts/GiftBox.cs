@@ -1,4 +1,3 @@
-using System.Globalization;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
@@ -26,7 +25,7 @@ public sealed class GiftBox
         List<GiftRecord> all = [.. gifts];
         _gifts = [.. all.Where(gift => !gift.IsReceived)];
         Extensions = extensions;
-        LastGiftNumber = all.Select(gift => NumberOf(gift.GiftId)).Append(lastGiftNumber).Max();
+        LastGiftNumber = Math.Max(lastGiftNumber, RecordIds.HighestOf(all.Select(gift => gift.GiftId), GiftIdPrefix));
     }
 
     public static GiftBox Empty => new([], PossessionExtensions.None, 0);
@@ -102,10 +101,4 @@ public sealed class GiftBox
 
         return gift;
     }
-
-    private static int NumberOf(string giftId) =>
-        giftId.StartsWith(GiftIdPrefix, StringComparison.Ordinal)
-        && int.TryParse(giftId.AsSpan(GiftIdPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var number)
-            ? number
-            : 0;
 }

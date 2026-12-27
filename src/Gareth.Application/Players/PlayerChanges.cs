@@ -9,13 +9,38 @@ internal class PlayerChanges(IPlayerRepository playerRepository, IMasterDataProv
 {
     public const int MostTries = 3;
 
-    public async Task<T> ApplyAsync<T>(UserId userId, Func<Player, T> change, Func<T, bool>? isChanged = null)
+    public Task<T> ApplyAsync<T>(UserId userId, Func<Player, T> change, Func<T, bool>? isChanged = null) =>
+        SaveAsync(userId, player =>
+        {
+            var result = Settle(player, change(player));
+
+            return (result, isChanged?.Invoke(result) == false ? null : player);
+        });
+
+    public Task ApplyAsync(UserId userId, Action<Player> change) =>
+        ApplyAsync(userId, player =>
+        {
+            change(player);
+
+            return true;
+        });
+
+    public Task<Player> ReplaceAsync(UserId userId, Func<Player, Player> replace) =>
+        SaveAsync(userId, player =>
+        {
+            var replacement = replace(player);
+
+            return (Settle(replacement, replacement), replacement);
+        });
+
+    private async Task<T> SaveAsync<T>(UserId userId, Func<Player, (T Result, Player? ToSave)> change)
     {
         var number = userId.AccountNumber;
         for (var tries = 1; ; tries++)
         {
-            var (result, isSaved) = await TryApplyAsync(number, change, isChanged);
-            if (isSaved)
+            var player = await playerRepository.GetByNumberAsync(number) ?? throw new GameException(GameErrorType.PlayerNotFound);
+            var (result, toSave) = change(player);
+            if (toSave is null || await playerRepository.TryUpdateAsync(toSave))
             {
                 return result;
             }
@@ -26,22 +51,6 @@ internal class PlayerChanges(IPlayerRepository playerRepository, IMasterDataProv
                     GameErrorType.PlayerChangedConcurrently, $"Player {number.Value} was saved by another request {MostTries} times in a row.");
             }
         }
-    }
-
-    public Task ApplyAsync(UserId userId, Action<Player> change) =>
-        ApplyAsync(userId, player =>
-        {
-            change(player);
-
-            return true;
-        });
-
-    private async Task<(T Result, bool IsSaved)> TryApplyAsync<T>(AccountNumber number, Func<Player, T> change, Func<T, bool>? isChanged)
-    {
-        var player = await playerRepository.GetByNumberAsync(number) ?? throw new GameException(GameErrorType.PlayerNotFound);
-        var result = Settle(player, change(player));
-
-        return (result, isChanged?.Invoke(result) == false || await playerRepository.TryUpdateAsync(player));
     }
 
     private T Settle<T>(Player player, T result)

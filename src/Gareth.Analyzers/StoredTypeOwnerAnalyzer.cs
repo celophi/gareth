@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -17,16 +18,18 @@ public sealed class StoredTypeOwnerAnalyzer : DiagnosticAnalyzer
 
     private const string IdAttributeName = "BsonIdAttribute";
     private const string ProvidersNamespaceName = "Providers";
+    private const string StoredTypeSuffix = "DataModel";
 
     internal static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
         title: "A stored type is loaded and saved by one class",
-        messageFormat: "'{0}' uses the stored type '{1}', which belongs to {2}. One class loads and saves it: go through that class instead.",
+        messageFormat: "'{0}' {1}",
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "Each document in the database has one class that loads and saves it, usually its repository. Anything " +
-            "else that reads or writes the document skips the rules and the version check that come with the repository.",
+            "else that reads or writes the document skips the rules and the version check that come with the repository. That " +
+            "class only writes what it's given as a domain object, so nothing is saved that the domain never saw.",
         helpLinkUri: RuleHelp.LinkFor(DiagnosticId),
         customTags: RuleTags.CannotBeSwitchedOff.Append(WellKnownDiagnosticTags.CompilationEnd).ToArray());
 
@@ -66,6 +69,10 @@ public sealed class StoredTypeOwnerAnalyzer : DiagnosticAnalyzer
             }
 
             var callsProvider = symbol is IMethodSymbol && IsInProviders(symbol);
+            if (callsProvider)
+            {
+                ReportWriteWithoutDomainObject(context, name, (IMethodSymbol)symbol);
+            }
 
             foreach (var stored in TypesIn(symbol).Where(IsStoredDocument))
             {
@@ -73,6 +80,40 @@ public sealed class StoredTypeOwnerAnalyzer : DiagnosticAnalyzer
             }
         }
     }
+
+    private static void ReportWriteWithoutDomainObject(SemanticModelAnalysisContext context, SimpleNameSyntax name, IMethodSymbol write)
+    {
+        if (write.Parameters.SelectMany(parameter => NamedTypesIn(parameter.Type)).FirstOrDefault(IsStoredDocument) is not { } stored)
+        {
+            return;
+        }
+
+        var method = MethodAround(name, context.SemanticModel, context.CancellationToken);
+        var domainName = DomainNameOf(stored);
+        var isGivenDomainObject = method is not null && method.Parameters
+            .SelectMany(parameter => NamedTypesIn(parameter.Type))
+            .Any(type => type.Name.EndsWith(domainName, StringComparison.Ordinal) && !IsInProviders(type));
+
+        if (!isGivenDomainObject)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                Rule,
+                name.GetLocation(),
+                method?.Name ?? write.Name,
+                $"writes the stored type '{stored.Name}' without being given a '{domainName}'. Turn what you have into a '{domainName}' " +
+                "first, so its rules apply, and save that."));
+        }
+    }
+
+    private static IMethodSymbol? MethodAround(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken) =>
+        node.Ancestors().OfType<BaseMethodDeclarationSyntax>().FirstOrDefault() is { } declaration
+            ? model.GetDeclaredSymbol(declaration, cancellationToken) as IMethodSymbol
+            : null;
+
+    private static string DomainNameOf(INamedTypeSymbol stored) =>
+        stored.Name.EndsWith(StoredTypeSuffix, StringComparison.Ordinal)
+            ? stored.Name.Substring(0, stored.Name.Length - StoredTypeSuffix.Length)
+            : stored.Name;
 
     private static void Report(CompilationAnalysisContext context, ConcurrentBag<Use> uses)
     {
@@ -100,7 +141,11 @@ public sealed class StoredTypeOwnerAnalyzer : DiagnosticAnalyzer
                     .ThenBy(use => use.Location.SourceSpan.Start)
                     .First();
 
-                context.ReportDiagnostic(Diagnostic.Create(Rule, first.Location, user.Key!.Name, stored.Name, owner));
+                context.ReportDiagnostic(Diagnostic.Create(
+                    Rule,
+                    first.Location,
+                    user.Key!.Name,
+                    $"uses the stored type '{stored.Name}', which belongs to {owner}. One class loads and saves it: go through that class instead."));
             }
         }
     }

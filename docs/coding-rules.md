@@ -153,6 +153,10 @@ and can save a player that no longer loads.
 Providers and static classes that only convert, like `WalletMapping`, don't count. The error shows up on every class
 that uses the type, so also on the repository. The other one is what needs to change.
 
+**That class only writes what it's given as a domain object.** A repository method that writes a `PlayerDataModel` takes a
+`Player`. If you have something else, such as a file, turn it into a `Player` first, so the player's rules see it, and
+save it through `IPlayerChanges`. Moving the code into the repository doesn't help.
+
 ### BSP0025
 
 **A project references only the projects it's allowed to.** The domain knows no other project, and the application knows

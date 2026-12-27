@@ -15,6 +15,8 @@ public sealed class Balances(IEnumerable<Balance> balances, int limit)
     public IReadOnlyList<Balance> All =>
         [.. _quantities.Where(entry => entry.Value > 0).Select(entry => new Balance(entry.Key, entry.Value))];
 
+    public bool IsWithinLimit => _quantities.Values.All(quantity => quantity >= 0 && quantity <= limit);
+
     public Balance Of(long masterId) => new(masterId, _quantities.GetValueOrDefault(masterId));
 
     public int LimitOf(int maxLimit) => Math.Min(maxLimit, limit);

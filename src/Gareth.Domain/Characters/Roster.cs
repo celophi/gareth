@@ -16,6 +16,8 @@ public sealed class Roster(
 {
     public const int StarterSequence = 2;
 
+    public const string IdPrefix = "c";
+
     private static readonly string[] StarterCharacterIds =
         [StarterRoster.AvatarCharacterId, StarterRoster.CompanionCharacterId, StarterRoster.SecondCompanionCharacterId];
 
@@ -69,7 +71,7 @@ public sealed class Roster(
     internal CharacterRecord Add(long masterCharacterId, int rarity, long masterWeaponId, DateTimeOffset at)
     {
         Sequence += 1;
-        var character = new CharacterRecord($"c{Sequence:D8}", masterCharacterId, rarity, 1, 0, masterWeaponId, at);
+        var character = new CharacterRecord($"{IdPrefix}{Sequence:D8}", masterCharacterId, rarity, 1, 0, masterWeaponId, at);
         _characters.Add(character);
 
         return character;

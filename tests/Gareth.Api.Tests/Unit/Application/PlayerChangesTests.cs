@@ -58,6 +58,43 @@ public class PlayerChangesTests
         _playerRepositoryMock.Verify(a => a.TryUpdateAsync(_player), Times.Once());
     }
 
+    [Fact(DisplayName = "Player changes should save a replacement in place of the player, with its missions counted")]
+    public async Task Test3()
+    {
+        Given("a replacement that still has a lottery mission to count");
+        var replacement = Player.Enroll(AccountNumber.From(Defaults.AccountNumber), Defaults.RegisteredAt);
+        Draw(replacement);
+
+        When("I replace the player with it");
+        var saved = await _changes.ReplaceAsync(UserId.Parse(Defaults.PlayerId), _ => replacement);
+
+        Then("I expect only the replacement saved, with nothing left to count");
+        saved.Should().BeSameAs(replacement);
+        replacement.HasMissionsToSettle.Should().BeFalse();
+        _playerRepositoryMock.Verify(a => a.TryUpdateAsync(It.Is<Player>(player => ReferenceEquals(player, replacement))), Times.Once());
+        _playerRepositoryMock.Verify(a => a.TryUpdateAsync(It.IsAny<Player>()), Times.Once());
+    }
+
+    [Fact(DisplayName = "Player changes should ask for the replacement again when another request saved the player first")]
+    public async Task Test4()
+    {
+        Given("another request saves the player before the first try does");
+        _playerRepositoryMock.SetupSequence(a => a.TryUpdateAsync(It.IsAny<Player>())).ReturnsAsync(false).ReturnsAsync(true);
+        var asked = 0;
+
+        When("I replace the player");
+        await _changes.ReplaceAsync(UserId.Parse(Defaults.PlayerId), player =>
+        {
+            asked++;
+
+            return player;
+        });
+
+        Then("I expect the player loaded again and the replacement made from it");
+        asked.Should().Be(2);
+        _playerRepositoryMock.Verify(a => a.GetByNumberAsync(It.IsAny<AccountNumber>()), Times.Exactly(2));
+    }
+
     private LotteryDrawOutcome Draw(Player player) =>
         player.DrawLottery(FreeLottery, _masterDataProviderMock.Object, _randomProviderMock.Object, Defaults.UtcNow);
 }

@@ -57,8 +57,7 @@ public sealed class AdminExportAccountSpecification : IDisposable
         package.SourceUserId.Should().Be(1000006);
         package.PlayerName.Should().Be("Trevor");
         var player = package.Player;
-        player.GetProperty("number").GetInt64().Should().Be(0);
-        player.GetProperty("version").GetInt64().Should().Be(0);
+        player.EnumerateObject().Select(field => field.Name).Should().NotContain(["_id", "number", "version"]);
         player.GetProperty("gems").GetInt32().Should().Be(120);
         player.GetProperty("items")[0].GetProperty("quantity").GetInt32().Should().Be(40);
         player.GetProperty("characters")[0].GetProperty("level").GetInt32().Should().Be(70);
