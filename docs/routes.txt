@@ -5,6 +5,7 @@ PUT       /admin/accounts/{userId:long}/event-points/{masterPointId:long}       
 GET       /admin/accounts/{userId:long}/export                                         AdminExportAccount
 POST      /admin/accounts/{userId:long}/import                                         AdminImportAccountPlayer
 PUT       /admin/accounts/{userId:long}/lucre                                          AdminSetAccountLucre
+PUT       /admin/accounts/{userId:long}/spell-shards                                   AdminSetAccountSpellShards
 PUT       /admin/accounts/{userId:long}/trader-points/{masterLotteryPointItemId:long}  AdminSetAccountTraderPoints
 PUT       /admin/accounts/{userId:long}/upgrade-items/{masterItemId:long}              AdminSetAccountUpgradeItem
 GET       /admin/calendar                                                              AdminCalendar

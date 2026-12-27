@@ -10,5 +10,7 @@ public sealed record PlayerBalances(
 {
     public IReadOnlyList<EventPointBalance> EventPoints { get; init; } = [];
 
+    public int SpellShards { get; init; }
+
     public long PlayerVersion { get; init; }
 }
