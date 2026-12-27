@@ -47,6 +47,10 @@ If a service needs to change a player in a new way, add a method to `Player`.
 - A view model that several features send, like `UserStatusStructViewModel`, lives in `Protocol/ViewModels/` and ends in
   `Struct`.
 - A request view model turns itself into what the service takes, with a `To…()` method like `ToParty()`.
+- The dashboard's requests are plain JSON records. A field that's missing, or `null` where that isn't allowed, is
+  refused before the endpoint runs, so a missing amount never counts as zero. If a field can be left out, make it
+  nullable and give it a default of `null`, like in `ImportAccountRequestViewModel`. A test checks this for every admin
+  route.
 - An endpoint gets the player with `httpRequest.PlayerId()`, calls one service once, and maps the answer. It doesn't
   decide anything ([BSP0023](../coding-rules.md#bsp0023)) or reach past the service
   ([BSP0019](../coding-rules.md#bsp0019)). That goes for the dashboard's endpoints too: a notice's longest title is a
@@ -73,7 +77,8 @@ If a service needs to change a player in a new way, add a method to `Player`.
 ## Changing a player from the dashboard
 
 An administrator's edit goes the same way as a request from the game. `Player` has a method that checks it and makes the
-change, such as `EditLucre`, and a service saves it through `IPlayerChanges`. That way the dashboard can't save a player the
+change, such as `EditLucre`, and a service saves it through `IPlayerChanges`
+([BSP0026](../coding-rules.md#bsp0026)). That way the dashboard can't save a player the
 game wouldn't allow.
 
 `Operations/` in the application is only for showing things to the administrator, such as the list of accounts. It

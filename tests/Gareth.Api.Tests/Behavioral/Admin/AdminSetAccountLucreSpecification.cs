@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Shared;
@@ -146,9 +147,27 @@ public sealed class AdminSetAccountLucreSpecification : IDisposable
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    private async Task<HttpResponseMessage> SetAsync(long userId, AccountBalanceChange change, string? key = Defaults.AdminKey)
+    [Theory(DisplayName = "Admin set account lucre should refuse a body, and keep the balance, when it leaves out ")]
+    [InlineData("the new amount", """{"expectedAmount":200}""")]
+    [InlineData("the expected amount", """{"amount":350}""")]
+    [InlineData("both amounts", "{}")]
+    public async Task Test9(string _, string body)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Put, $"/admin/accounts/{userId}/lucre") { Content = JsonContent.Create(change) };
+        When("I send that body");
+        var response = await SendAsync(1000001, new StringContent(body, Encoding.UTF8, "application/json"), Defaults.AdminKey);
+
+        Then("I expect a bad request whose problem says the body could not be read, and no save");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "https://tools.ietf.org/html/rfc9110#section-15.5.1", "The request body could not be read.");
+        _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    private Task<HttpResponseMessage> SetAsync(long userId, AccountBalanceChange change, string? key = Defaults.AdminKey) =>
+        SendAsync(userId, JsonContent.Create(change), key);
+
+    private async Task<HttpResponseMessage> SendAsync(long userId, HttpContent content, string? key)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"/admin/accounts/{userId}/lucre") { Content = content };
         if (key is not null)
         {
             request.Headers.Add(AdminHeaders.ApiKey, key);

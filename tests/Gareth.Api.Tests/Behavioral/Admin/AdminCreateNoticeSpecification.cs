@@ -98,7 +98,7 @@ public sealed class AdminCreateNoticeSpecification : IClassFixture<WebApplicatio
         _gameDatabaseProviderMock.VerifyNoOtherCalls();
     }
 
-    [Fact(DisplayName = "Admin create notice should ask for a start time when none is given")]
+    [Fact(DisplayName = "Admin create notice should refuse a notice without a start time")]
     public async Task Test5()
     {
         Given("a notice without a start time");
@@ -107,8 +107,9 @@ public sealed class AdminCreateNoticeSpecification : IClassFixture<WebApplicatio
         When("I create it");
         var response = await _httpClient.SendAsAdminAsync(HttpMethod.Post, AdminPath, content);
 
-        Then("I expect it refused by name, and nothing stored");
-        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync("NoticeInvalid", "The notice is invalid.", "Give the notice a start time.");
+        Then("I expect a bad request whose problem says the body could not be read, and nothing stored");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
+            "https://tools.ietf.org/html/rfc9110#section-15.5.1", "The request body could not be read.");
         _gameDatabaseProviderMock.VerifyNoOtherCalls();
     }
 }

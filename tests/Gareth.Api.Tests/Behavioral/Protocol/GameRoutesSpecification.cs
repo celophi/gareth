@@ -1,8 +1,13 @@
 using System.Reflection;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Gareth.Api.Limits;
+using Gareth.Shared;
+using Microsoft.AspNetCore.Http.Json;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Tests.Behavioral.Protocol;
 
@@ -163,6 +168,29 @@ public sealed partial class GameRoutesSpecification : IDisposable
         unlimited.Should().BeEquivalentTo(RoutesWithoutARequestLimit);
     }
 
+    [Fact(DisplayName = "Every field an admin route reads from JSON should be required, or be nullable")]
+    public void Test9()
+    {
+        Given("the types the admin routes read from JSON");
+        var options = _context.Server.Services.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+        var bodies = RouteEndpoints()
+            .Where(endpoint => $"/{endpoint.RoutePattern.RawText?.Trim('/')}".StartsWith(AdminPrefix, StringComparison.Ordinal))
+            .Select(endpoint => endpoint.Metadata.GetMetadata<IAcceptsMetadata>()?.RequestType)
+            .OfType<Type>()
+            .Distinct()
+            .ToList();
+
+        When("I look for fields that can be left out without the code being able to tell");
+        var strays = bodies.SelectMany(body => FieldsOf(body, options))
+            .Where(field => field is { IsRequired: false, IsNullable: false })
+            .Select(field => field.Name)
+            .ToList();
+
+        Then("I expect none, or a missing amount would quietly count as zero");
+        bodies.Should().Contain(typeof(AccountBalanceChange)).And.Contain(typeof(NoticeChange));
+        string.Join(Environment.NewLine, strays).Should().BeEmpty();
+    }
+
     private IEnumerable<RouteEndpoint> RouteEndpoints() =>
         _context.Server.Services.GetServices<EndpointDataSource>()
             .SelectMany(source => source.Endpoints)
@@ -187,6 +215,18 @@ public sealed partial class GameRoutesSpecification : IDisposable
             .OrderBy(route => route.Path, StringComparer.Ordinal)
             .ThenBy(route => route.Method, StringComparer.Ordinal)
             .Select(route => $"{route.Method.PadRight(methodWidth)}  {route.Path.PadRight(pathWidth)}  {route.Name}".TrimEnd() + "\n"));
+    }
+
+    private static IEnumerable<BodyField> FieldsOf(Type type, JsonSerializerOptions options)
+    {
+        var contract = options.GetTypeInfo(type);
+        if (contract.ElementType is { } elementType)
+        {
+            return FieldsOf(elementType, options);
+        }
+
+        return contract.Properties.SelectMany(property => FieldsOf(property.PropertyType, options)
+            .Prepend(new BodyField($"{type.Name}.{property.Name}", property.IsRequired, property.IsSetNullable)));
     }
 
     private static IEnumerable<Type> Specifications() =>
@@ -216,6 +256,8 @@ public sealed partial class GameRoutesSpecification : IDisposable
 
     [GeneratedRegex("(?<!^)([A-Z])")]
     private static partial Regex WordStart();
+
+    private sealed record BodyField(string Name, bool IsRequired, bool IsNullable);
 
     private sealed record ServerRoute(string Method, string Path, string Name, string EndpointNamespace);
 }

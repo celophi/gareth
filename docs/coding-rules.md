@@ -33,6 +33,7 @@ unused `using` (IDE0005).
 | [BSP0023](#bsp0023) | An endpoint calls one service and returns a view model |
 | [BSP0024](#bsp0024) | A stored type is loaded and saved by one class |
 | [BSP0025](#bsp0025) | A project references only the projects it's allowed to |
+| [BSP0026](#bsp0026) | A player is saved only by `PlayerChanges` |
 
 If a rule is wrong for some code, change the rule, with its tests.
 
@@ -167,6 +168,18 @@ only the domain.
 
 So a service doesn't take or return the dashboard's types from `Gareth.Shared`. `Gareth.Api` converts them, as
 `AccountBalanceMapping` does.
+
+### BSP0026
+
+**A player is saved only by `PlayerChanges`.** A service that changes a player takes `IPlayerChanges`, not the
+repository's save method. If another request saved the player in the meantime, `PlayerChanges` loads the player and makes the
+change again, so neither change is lost. It also settles the player's missions.
+
+```csharp
+await playerChanges.ApplyAsync(userId, player => player.EditLucre(edit));
+```
+
+A service can still use `IPlayerRepository` to read players.
 
 ## Tests
 

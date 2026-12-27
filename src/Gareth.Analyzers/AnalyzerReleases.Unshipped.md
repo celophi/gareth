@@ -30,3 +30,4 @@ BSP0022 | Design | Error | StoredTypeAttributesAnalyzer, [Documentation](../../d
 BSP0023 | Design | Error | EndpointShapeAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0023)
 BSP0024 | Design | Error | StoredTypeOwnerAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0024)
 BSP0025 | Design | Error | ProjectReferenceAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0025)
+BSP0026 | Design | Error | PlayerSaveAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0026)
