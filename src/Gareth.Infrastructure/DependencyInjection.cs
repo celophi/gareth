@@ -43,6 +43,8 @@ public static class DependencyInjection
             .AddTransient<IPlayerRepository, PlayerRepository>()
             .AddTransient<IRequestLogRepository, RequestLogRepository>();
 
+        services.AddTransient<IPlayerTransferRepository, PlayerRepository>();
+
         services.AddSingleton<IGameDatabaseProvider>(provider => new MongoGameDatabaseProvider(
             provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
         services.AddHostedService<DatabaseInitializer>();

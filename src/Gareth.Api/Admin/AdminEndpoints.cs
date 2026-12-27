@@ -30,6 +30,7 @@ public static class AdminEndpoints
         admin.MapPut(AdminRoutes.Calendar, ChangeGameDateAsync).WithName("AdminChangeGameDate");
         admin.MapPut(AdminRoutes.CalendarEvent, OpenEventAsync).WithName("AdminOpenEvent");
         admin.MapAccountBalanceAdminEndpoints();
+        admin.MapAccountTransferAdminEndpoints();
         admin.MapNoticeAdminEndpoints();
 
         return app;

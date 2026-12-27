@@ -9,4 +9,6 @@ public sealed record PlayerBalances(
     IReadOnlyList<UpgradeItemBalance> UpgradeItems)
 {
     public IReadOnlyList<EventPointBalance> EventPoints { get; init; } = [];
+
+    public long PlayerVersion { get; init; }
 }

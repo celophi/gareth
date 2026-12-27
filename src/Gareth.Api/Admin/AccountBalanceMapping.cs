@@ -11,6 +11,7 @@ public static class AccountBalanceMapping
     public static AccountBalanceSummary ToSummary(this PlayerBalances balances) =>
         new(balances.UserId, balances.Name, balances.Lucre, balances.FreeCrystals)
         {
+            PlayerVersion = balances.PlayerVersion,
             TraderPoints =
             [
                 .. balances.TraderPoints.Select(point => new TraderPointSummary(

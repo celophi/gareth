@@ -84,6 +84,7 @@ internal class PlayerBalanceService(
                     player.Points.LimitOf(Balances.PointLimit),
                     point.Release.IsOpenAt(now, player.Region))),
             ],
+            PlayerVersion = player.Version,
         };
     }
 }

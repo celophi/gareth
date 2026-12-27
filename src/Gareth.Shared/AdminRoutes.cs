@@ -11,6 +11,8 @@ public static class AdminRoutes
     public const string AccountEventPoints = Account + "/event-points/{masterPointId:long}";
     public const string AccountTraderPoints = Account + "/trader-points/{masterLotteryPointItemId:long}";
     public const string AccountUpgradeItem = Account + "/upgrade-items/{masterItemId:long}";
+    public const string AccountExport = Account + "/export";
+    public const string AccountImport = Account + "/import";
     public const string Requests = Prefix + "/requests";
     public const string Imports = Prefix + "/imports";
     public const string Calendar = Prefix + "/calendar";
