@@ -23,13 +23,17 @@ public static class AccountBalanceMapping
             ],
             UpgradeItems =
             [
-                .. balances.UpgradeItems.Select(item => new UpgradeItemSummary(
-                    item.MasterItemId,
-                    UpgradeItemNames.Of(item.MasterItemId),
-                    UpgradeItemNames.CategoryOf(item.MasterItemId),
-                    item.Quantity,
-                    item.Limit,
-                    item.IsOpen)),
+                .. balances.UpgradeItems
+                    .Select(item => (Item: item, Name: UpgradeItemNames.Of(item.MasterItemId)))
+                    .OrderBy(named => named.Name.Position)
+                    .ThenBy(named => named.Item.MasterItemId)
+                    .Select(named => new UpgradeItemSummary(
+                        named.Item.MasterItemId,
+                        named.Name.Name,
+                        named.Name.Category,
+                        named.Item.Quantity,
+                        named.Item.Limit,
+                        named.Item.IsOpen)),
             ],
         };
 }

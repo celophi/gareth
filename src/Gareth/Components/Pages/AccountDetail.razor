@@ -112,7 +112,7 @@ else
             {
                 <h3>@category</h3>
                 <div class="upgrade-item-list">
-                    @foreach (var item in account.UpgradeItems.Where(item => item.Category == category).OrderBy(item => item.MasterItemId))
+                    @foreach (var item in account.UpgradeItems.Where(item => item.Category == category))
                     {
                         <div class="upgrade-item" data-item-id="@item.MasterItemId">
                             <div class="upgrade-item-title">
@@ -153,7 +153,6 @@ else
 @code {
     private const int BalanceLimit = 999_999_999;
     private static readonly System.Globalization.CultureInfo Culture = System.Globalization.CultureInfo.InvariantCulture;
-    private static readonly string[] PreferredItemCategories = ["Experience Tomes", "Altena Alloys", "Serums", "Awakening Orbs", "Echo materials", "Elemental crystals"];
 
     [Parameter] public long UserId { get; set; }
 
@@ -189,15 +188,7 @@ else
     private IReadOnlyList<string> ItemCategories => account?.UpgradeItems
         .Select(item => item.Category)
         .Distinct(StringComparer.Ordinal)
-        .OrderBy(CategoryOrder)
-        .ThenBy(category => category, StringComparer.OrdinalIgnoreCase)
         .ToArray() ?? [];
-
-    private static int CategoryOrder(string category)
-    {
-        var index = Array.IndexOf(PreferredItemCategories, category);
-        return index < 0 ? int.MaxValue : index;
-    }
 
     private static string Format(int amount) => amount.ToString("N0", Culture);
 

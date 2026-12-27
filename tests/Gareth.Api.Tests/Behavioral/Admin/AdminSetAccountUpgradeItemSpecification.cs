@@ -12,6 +12,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
 {
     private const long SmallTomeId = 1020001;
     private const long HealthSerumId = 1120001;
+    private const long UnnamedItemId = 1000;
     private const long AwakeningOrbId = 1070001;
 
     private readonly BehavioralTestContext<Program> _context = new(WebApplicationFactoryFixture.CommandLineArguments());
@@ -39,9 +40,10 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
 
         _context.Mock<IMasterDataProvider>().Setup(provider => provider.UpgradeItems).Returns(
         [
-            new UpgradeItemMasterInfo(SmallTomeId, 99999, ReleaseWindow.Always),
-            new UpgradeItemMasterInfo(HealthSerumId, 99999, ReleaseWindow.Never),
+            new UpgradeItemMasterInfo(UnnamedItemId, 99999, ReleaseWindow.Always),
             new UpgradeItemMasterInfo(AwakeningOrbId, 99999, ReleaseWindow.Always),
+            new UpgradeItemMasterInfo(HealthSerumId, 99999, ReleaseWindow.Never),
+            new UpgradeItemMasterInfo(SmallTomeId, 99999, ReleaseWindow.Always),
         ]);
 
         _client = _context.CreateClient();
@@ -49,7 +51,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
 
     public void Dispose() => _context.Dispose();
 
-    [Fact(DisplayName = "Admin set account upgrade item should list curated items, including zero and unreleased balances")]
+    [Fact(DisplayName = "Admin set account upgrade item should list the items by category, including zero and unreleased balances")]
     public async Task Test1()
     {
         When("I open the player's account");
@@ -64,6 +66,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
             new UpgradeItemSummary(SmallTomeId, "Experience Tome (S)", "Experience Tomes", 40, 99999, true),
             new UpgradeItemSummary(HealthSerumId, "Health Serum", "Serums", 0, 99999, false),
             new UpgradeItemSummary(AwakeningOrbId, "Awakening Orb", "Awakening Orbs", 0, 99999, true),
+            new UpgradeItemSummary(UnnamedItemId, "Item 1000", "Other items", 0, 99999, true),
         ], options => options.WithStrictOrdering());
     }
 

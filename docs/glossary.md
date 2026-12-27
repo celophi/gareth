@@ -27,7 +27,7 @@ They follow the game client's own names.
 | **Main option** | Equipments | The stat a piece always gives, which the game shows as *Main Stat* |
 | **Sub-option** | Equipments | An extra stat on a piece, which the game shows as *Bonus Stats*. The rarity decides how many a piece can start with |
 | **Upgrade** | Equipments | Spend upgrade stones and lucre to raise the level of a piece. The client calls it *refine*. At levels 4, 8, 12, 16 and 20 the piece gets a new sub-option, or one it has grows |
-| **Upgrade stone** | Equipments | An item that gives a piece experience: small 10, medium 50, large 100. The game shows them as *Altena Alloy* |
+| **Upgrade stone** | Equipments | An item that gives a piece experience: small 10, medium 50, large 100. The game shows them as *Altena Alloy (S)*, *(M)* and *(L)* |
 | **Reset** | Equipments | Spend hammers and lucre to take a piece back to level 1, re-roll its default bonus stats and remove the others |
 | **Lottery equipment** | Equipments | A reward that is rolled when it is given: a piece of equipment, or a fixed reward such as an item |
 | **Item** | Inventories | Something a player holds an amount of, by master item id, such as upgrade stones |
@@ -36,8 +36,8 @@ They follow the game client's own names.
 | **Battle item** | Inventories | An item a party takes into a fight, such as a candy. The client reports how many were used when the quest ends |
 | **Treasure chest** | Quests | A chest on a quest's map. Each one pays its content once, after a clear, and the player's quest record remembers it |
 | **Mana board** | ManaBoards | A character's board of stat panels, seven chains of 14. Unlocking a panel costs crystals of the character's element and raises one stat for good |
-| **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one for every element. The game names them after the element's spirit and the grade, such as *Salamando Copper*. The spirits are Gnome (earth), Sylphid (wind), Undine (water), Salamando (fire), Shade (dark), Lumina (light), Luna (moon) and Dryad (wood), and the grades are Copper, Silver and Gold |
-| **Upgrade item** | Inventories | An item that makes a character or memory gem stronger: Experience Tomes, Echo materials (Seed, Sprout and Bloom), crystals, Awakening Orbs and serums. The dashboard can change how many a player has |
+| **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one that works for every element, the *Benevodon Prismacoin*. The game names the others after the element's spirit and the grade, such as *Salamando Copper*. The spirits are Gnome (earth), Sylphid (wind), Undine (water), Salamando (fire), Shade (dark), Lumina (light), Luna (moon) and Dryad (wood), and the grades are Copper, Silver and Gold |
+| **Upgrade item** | Inventories | An item that makes a character, memory gem or piece of equipment stronger: Experience Tomes, Altena Alloys, Echo materials (Seed, Sprout and Bloom), crystals, Awakening Orbs and serums. The dashboard can change how many a player has |
 | **Serum** | Inventories | An item that raises one stat of a character for good: Health, Magic, Strength, Constitution, Intellect, Spirit or Luck Serum. The game's data calls it *status water* |
 | **Trader point** | Inventories | A point that draws in one harvest earn, spent in that harvest's own shop. The game shows it as *Trade Pts*, and its data calls it a lottery point item |
 | **Balance edit** | Inventories | A change an administrator makes to a balance on the dashboard: the amount shown when the page loaded, and the new one. It's refused if the player's balance has changed since |

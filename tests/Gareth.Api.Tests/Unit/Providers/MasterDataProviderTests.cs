@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using Gareth.Api.Admin;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.MasterData;
@@ -1187,19 +1188,18 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.FindEquipmentSeries(401).Should().Be(new EquipmentSeriesMasterInfo(401, 1, 3, 2, 11800, 402));
     }
 
-    [Fact(DisplayName = "Master data provider should load curated upgrade items and apply a shifted game date to their releases")]
+    [Fact(DisplayName = "Master data provider should load every upgrade item with a stack limit and apply a shifted game date to their releases")]
     public void Test52()
     {
         Given("an April 2022 game date while the actual clock is in December 2026");
-        WriteTable("MasterCharacterExpItem", """[{"ReleaseLabel":"release.initial","MasterCharacterExpItemId":1020001,"Value":10,"MaxLimit":99999,"Price":30},{"ReleaseLabel":"release.initial","MasterCharacterExpItemId":9999999,"Value":10,"MaxLimit":99999,"Price":30}]""");
-        WriteTable("MasterEquipmentExpItem", """[{"ReleaseLabel":"release.initial","MasterEquipmentExpItemId":1050001,"Value":10,"MaxLimit":99999,"Price":200},{"ReleaseLabel":"release.initial","MasterEquipmentExpItemId":1050002,"Value":50,"MaxLimit":99999,"Price":200},{"ReleaseLabel":"release.initial","MasterEquipmentExpItemId":1050003,"Value":100,"MaxLimit":99999,"Price":200},{"ReleaseLabel":"release.initial","MasterEquipmentExpItemId":1050004,"Value":500,"MaxLimit":99999,"Price":200}]""");
-        WriteTable("MasterMemoryGemExpItem", """[{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030001,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030002,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030003,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030004,"MaxLimit":99999,"Price":0,"Value":0}]""");
+        WriteTable("MasterCharacterExpItem", """[{"ReleaseLabel":"release.initial","MasterCharacterExpItemId":1020001,"Value":10,"MaxLimit":99999,"Price":30},{"ReleaseLabel":"release.initial","MasterCharacterExpItemId":9999999,"Value":10,"MaxLimit":0,"Price":30}]""");
+        WriteTable("MasterEquipmentExpItem", """[{"ReleaseLabel":"release.initial","MasterEquipmentExpItemId":1050001,"Value":10,"MaxLimit":99999,"Price":200},{"ReleaseLabel":"release.initial","MasterEquipmentExpItemId":1050002,"Value":50,"MaxLimit":99999,"Price":200},{"ReleaseLabel":"release.initial","MasterEquipmentExpItemId":1050003,"Value":100,"MaxLimit":99999,"Price":200}]""");
+        WriteTable("MasterMemoryGemExpItem", """[{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030001,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030002,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030003,"MaxLimit":99999,"Price":0,"Value":0}]""");
         WriteTable("MasterStatusWaterItem", """[{"ReleaseLabel":"release.status_water_start","MasterStatusWaterItemId":1120001,"StatusType":1,"Value":10,"MaxLimit":99999,"Price":0}]""");
         WriteTable("MasterCharacterAwakeItem", """[{"ReleaseLabel":"release.initial","MasterCharacterAwakeItemId":1070001,"Value":1,"MaxLimit":99999,"Price":10}]""");
         var crystalIds = Enumerable.Range(1041, 8).SelectMany(element => Enumerable.Range(1, 3).Select(tier => element * 1000L + tier)).ToList();
         var crystalRows = crystalIds
             .Select(id => new { ReleaseLabel = "release.initial", MasterManaBoardItemId = id, MaxLimit = 99999, Price = 0, Value = 0 })
-            .Append(new { ReleaseLabel = "release.initial", MasterManaBoardItemId = 1041004L, MaxLimit = 99999, Price = 0, Value = 0 })
             .Append(new { ReleaseLabel = "release.initial", MasterManaBoardItemId = 1049000L, MaxLimit = 99999, Price = 0, Value = 0 });
         WriteTable("MasterManaBoardItem", JsonSerializer.Serialize(crystalRows));
         WriteTable("MasterLotteryPointItem", """[{"ReleaseLabel":"release.lottery_202204_release_start","MasterLotteryPointItemId":6007002001,"MasterLotteryShopId":6001002001,"MaxLimit":10000,"AutoExchangeReleaseLabel":"release.lottery_202204_release_point_exchange"}]""");
@@ -1210,7 +1210,7 @@ public sealed class MasterDataProviderTests : IDisposable
         When("I load the master data for the shifted calendar");
         var provider = new MasterDataProvider(new MasterDataOptions { Directory = _directory }, calendar);
 
-        Then("I expect the release harvest available, future serum unavailable, and only curated upgrade items editable");
+        Then("I expect the release harvest available, future serum unavailable, and every upgrade item but the one without a stack limit");
         var points = provider.LotteryPointItems.Single();
         points.Release.IsOpenAt(actualNow, GameRegion.Americas).Should().BeTrue();
         points.AutoExchangeRelease!.HasOpenedBy(actualNow, GameRegion.Americas).Should().BeFalse();
@@ -1222,9 +1222,25 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1030002, 99999, ReleaseWindow.Always));
         provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1030003, 99999, ReleaseWindow.Always));
         provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1070001, 99999, ReleaseWindow.Always));
-        provider.UpgradeItems.Select(item => item.MasterItemId).Where(id => id / 10000 == 104).Should().Equal(crystalIds);
+        provider.UpgradeItems.Select(item => item.MasterItemId).Where(id => id / 10000 == 104).Should().Equal([.. crystalIds, 1049000]);
         provider.UpgradeItems.Single(item => item.MasterItemId == 1120001).Release.IsOpenAt(actualNow, GameRegion.Americas).Should().BeFalse();
         provider.UpgradeItems.Should().NotContain(item => item.MasterItemId == 9999999);
-        provider.UpgradeItems.Should().NotContain(item => item.MasterItemId == 1030004 || item.MasterItemId == 1041004 || item.MasterItemId == 1049000 || item.MasterItemId == 1050004);
+    }
+
+    [Trait(GameData.Trait, GameData.Value)]
+    [Fact(DisplayName = "Master data provider should list no upgrade item from the game's real tables that the dashboard has no name for")]
+    public void Test53()
+    {
+        Given("the game's extracted master data");
+        var directory = RepositoryMasterDirectory();
+        GameData.Require(Directory.Exists(directory), $"The extracted master data is not at {directory}.");
+
+        When("I list its upgrade items");
+        var items = new MasterDataProvider(new MasterDataOptions { Directory = directory }, GameCalendar.Today).UpgradeItems;
+
+        Then("I expect a name for each of them");
+        items.Should().NotBeEmpty();
+        items.Select(item => item.MasterItemId).Where(id => UpgradeItemNames.Of(id).Category == UpgradeItemNames.OtherItems)
+            .Should().BeEmpty("the dashboard would show these as a number; read their names in the game and add them to UpgradeItemNames");
     }
 }
