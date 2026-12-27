@@ -43,7 +43,7 @@ public sealed class AdminSetAccountAllyEchoHarvestTicketsSpecification : IDispos
 
     public void Dispose() => _context.Dispose();
 
-    [Fact(DisplayName = "Admin account should show the 4-star Ally Echo Harvest ticket balance")]
+    [Fact(DisplayName = "Admin set account ally echo harvest tickets should show the ticket balance")]
     public async Task Test1()
     {
         When("I open an account with one harvest ticket");
@@ -55,7 +55,7 @@ public sealed class AdminSetAccountAllyEchoHarvestTicketsSpecification : IDispos
         account!.AllyEchoHarvestTickets.Should().Be(1);
     }
 
-    [Fact(DisplayName = "Admin should set only the Ally Echo Harvest ticket balance")]
+    [Fact(DisplayName = "Admin set account ally echo harvest tickets should set only the ticket balance")]
     public async Task Test2()
     {
         When("I set the ticket balance to 999");
@@ -71,7 +71,7 @@ public sealed class AdminSetAccountAllyEchoHarvestTicketsSpecification : IDispos
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Once());
     }
 
-    [Fact(DisplayName = "Admin should reject an outdated harvest ticket balance")]
+    [Fact(DisplayName = "Admin set account ally echo harvest tickets should reject an outdated balance")]
     public async Task Test3()
     {
         When("I submit an edit based on an outdated ticket balance");
@@ -82,7 +82,7 @@ public sealed class AdminSetAccountAllyEchoHarvestTicketsSpecification : IDispos
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    [Theory(DisplayName = "Admin should reject a harvest ticket amount when ")]
+    [Theory(DisplayName = "Admin set account ally echo harvest tickets should reject an amount when ")]
     [InlineData("it is negative", -1)]
     [InlineData("it exceeds the item limit", 100_000)]
     public async Task Test4(string _, int amount)
@@ -96,7 +96,7 @@ public sealed class AdminSetAccountAllyEchoHarvestTicketsSpecification : IDispos
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    [Fact(DisplayName = "Admin harvest ticket edit should require the admin key")]
+    [Fact(DisplayName = "Admin set account ally echo harvest tickets should require the admin key")]
     public async Task Test5()
     {
         When("I submit a ticket edit without the admin key");
@@ -107,7 +107,7 @@ public sealed class AdminSetAccountAllyEchoHarvestTicketsSpecification : IDispos
         _databaseMock.Verify(database => database.GetPlayerByNumberAsync(It.IsAny<long>()), Times.Never());
     }
 
-    [Fact(DisplayName = "Admin should create a missing Ally Echo Harvest ticket balance")]
+    [Fact(DisplayName = "Admin set account ally echo harvest tickets should create a missing ticket balance")]
     public async Task Test6()
     {
         Given("the player has not earned a harvest ticket");

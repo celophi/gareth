@@ -59,7 +59,7 @@ public sealed class AdminSetAccountLoginDaysSpecification : IDisposable
 
     public void Dispose() => _context.Dispose();
 
-    [Fact(DisplayName = "Admin account should show cumulative login days from the normal mission chain")]
+    [Fact(DisplayName = "Admin set account login days should show the normal mission chain count")]
     public async Task Test1()
     {
         When("I open the player's account");
@@ -71,7 +71,7 @@ public sealed class AdminSetAccountLoginDaysSpecification : IDisposable
         account!.LoginDays.Should().Be(14);
     }
 
-    [Fact(DisplayName = "Admin account should raise login days without changing claimed login rewards")]
+    [Fact(DisplayName = "Admin set account login days should raise days without changing claimed rewards")]
     public async Task Test2()
     {
         Given("the current login count is fourteen days");
@@ -91,7 +91,7 @@ public sealed class AdminSetAccountLoginDaysSpecification : IDisposable
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Once());
     }
 
-    [Theory(DisplayName = "Admin account should refuse a login day edit when ")]
+    [Theory(DisplayName = "Admin set account login days should refuse an edit when ")]
     [InlineData("the displayed count is stale", 13, 30, HttpStatusCode.Conflict)]
     [InlineData("the new count goes backward", 14, 13, HttpStatusCode.BadRequest)]
     [InlineData("the count exceeds the limit", 14, 10_000, HttpStatusCode.BadRequest)]
@@ -105,7 +105,7 @@ public sealed class AdminSetAccountLoginDaysSpecification : IDisposable
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    [Fact(DisplayName = "Admin account login day edits should require the admin key")]
+    [Fact(DisplayName = "Admin set account login days should require the admin key")]
     public async Task Test4()
     {
         When("I submit an edit without the admin key");
