@@ -11,6 +11,10 @@ public sealed class StubGarethApiClient : IGarethApiClient
 
     public Func<long, Task<AccountBalanceSummary>> Account { get; init; } = _ => throw new HttpRequestException("Not stubbed");
 
+    public Func<long, Task<PlayerTransferPackage>> ExportPlayer { get; init; } = _ => throw new HttpRequestException("Not stubbed");
+
+    public Func<long, AccountPlayerImportRequest, Task<AccountPlayerImportSummary>> ImportPlayer { get; init; } = (_, _) => throw new HttpRequestException("Not stubbed");
+
     public Func<long, AccountBalanceChange, Task<AccountBalanceSummary>> SetLucre { get; init; } = (_, _) => throw new HttpRequestException("Not stubbed");
 
     public Func<long, AccountBalanceChange, Task<AccountBalanceSummary>> SetFreeCrystals { get; init; } = (_, _) => throw new HttpRequestException("Not stubbed");
@@ -42,6 +46,11 @@ public sealed class StubGarethApiClient : IGarethApiClient
     public Task<IReadOnlyList<AccountSummary>> ListAccountsAsync(CancellationToken cancellationToken = default) => Accounts();
 
     public Task<AccountBalanceSummary> GetAccountAsync(long userId, CancellationToken cancellationToken = default) => Account(userId);
+
+    public Task<PlayerTransferPackage> ExportPlayerAsync(long userId, CancellationToken cancellationToken = default) => ExportPlayer(userId);
+
+    public Task<AccountPlayerImportSummary> ImportPlayerAsync(long userId, AccountPlayerImportRequest request, CancellationToken cancellationToken = default) =>
+        ImportPlayer(userId, request);
 
     public Task<AccountBalanceSummary> SetLucreAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) => SetLucre(userId, change);
 

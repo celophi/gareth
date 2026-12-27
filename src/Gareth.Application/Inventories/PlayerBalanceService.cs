@@ -69,6 +69,9 @@ internal class PlayerBalanceService(
                     player.Items.Of(item.MasterItemId).Quantity,
                     player.Items.LimitOf(item.MaxLimit),
                     item.Release.IsOpenAt(now, player.Region))),
-            ]);
+            ])
+        {
+            PlayerVersion = player.Version,
+        };
     }
 }

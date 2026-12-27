@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Gareth.Services;
 using Gareth.Shared;
 using Gareth.Testing;
@@ -319,11 +320,106 @@ public sealed class GarethApiClientTests : IDisposable
         account.UpgradeItems.Should().ContainSingle().Which.Should().Be(new UpgradeItemSummary(1120001, "HP Serum", "Serums", 9999, 99999, false));
     }
 
+    [Fact(DisplayName = "Gareth api client should fetch a single player's export from the admin account route")]
+    public async Task Test20()
+    {
+        Given("the api responds with an export containing player progress");
+        _responseContent = """{"formatVersion":1,"sourceUserId":1000002,"playerName":"Trevor","player":{"name":"Trevor","gems":40},"sha256":"6b8661af1a9bb0d67dd51b3ad3cb2ab3e88b59a232af0593c648d4dc85b2fcae"}""";
+
+        When("I export Trevor's account");
+        var package = await _apiClient.ExportPlayerAsync(1000002, Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect only Trevor's export route and player data");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.Method.Should().Be(HttpMethod.Get);
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000002/export"));
+        package.SourceUserId.Should().Be(1000002);
+        package.Player.GetProperty("gems").GetInt32().Should().Be(40);
+    }
+
+    [Fact(DisplayName = "Gareth api client should post an import with the target player's version guard")]
+    public async Task Test21()
+    {
+        Given("the api will import Trevor's progress onto a registered destination account");
+        _responseContent = """{"userId":1000001,"name":"Trevor","version":8}""";
+        using var player = JsonDocument.Parse("""{"name":"Trevor","gems":40}""");
+        var package = new PlayerTransferPackage(1, 1000002, "Trevor", player.RootElement.Clone())
+        {
+            Sha256 = "6b8661af1a9bb0d67dd51b3ad3cb2ab3e88b59a232af0593c648d4dc85b2fcae",
+        };
+
+        When("I import with the displayed target version");
+        var result = await _apiClient.ImportPlayerAsync(1000001, new AccountPlayerImportRequest(package, 7), Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect the package and version at the destination account route");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.Method.Should().Be(HttpMethod.Post);
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000001/import"));
+        using var sent = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken));
+        sent.RootElement.GetProperty("expectedTargetVersion").GetInt64().Should().Be(7);
+        sent.RootElement.GetProperty("package").GetProperty("sourceUserId").GetInt64().Should().Be(1000002);
+        result.Should().Be(new AccountPlayerImportSummary(1000001, "Trevor", 8));
+    }
+
+    [Fact(DisplayName = "Gareth api client should reject an empty player export response")]
+    public async Task Test22()
+    {
+        Given("the api returns no export package");
+        _responseContent = "null";
+
+        When("I request the player export");
+        var get = () => _apiClient.ExportPlayerAsync(1000002, Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect a missing export error");
+        (await get.Should().ThrowAsync<HttpRequestException>()).Which.Message.Should().Contain("no player export");
+    }
+
+    [Fact(DisplayName = "Gareth api client should reject an empty player import response")]
+    public async Task Test23()
+    {
+        Given("the api returns no import result");
+        _responseContent = "null";
+        using var player = JsonDocument.Parse("""{"name":"Trevor"}""");
+        var package = new PlayerTransferPackage(1, 1000002, "Trevor", player.RootElement.Clone())
+        {
+            Sha256 = "6b8661af1a9bb0d67dd51b3ad3cb2ab3e88b59a232af0593c648d4dc85b2fcae",
+        };
+
+        When("I import the player's progress");
+        var import = () => _apiClient.ImportPlayerAsync(1000001, new AccountPlayerImportRequest(package, 7), Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect a missing result error");
+        (await import.Should().ThrowAsync<HttpRequestException>()).Which.Message.Should().Contain("no import result");
+    }
+
+    [Theory(DisplayName = "Gareth api client should return the import rejection reason for ")]
+    [InlineData("an invalid file", HttpStatusCode.BadRequest)]
+    [InlineData("a stale target", HttpStatusCode.Conflict)]
+    public async Task Test24(string _, HttpStatusCode rejection)
+    {
+        Given("the api rejects the import with a specific reason");
+        _statusCode = rejection;
+        _responseContent = """{"title":"Import rejected","detail":"Check this account first."}""";
+        using var player = JsonDocument.Parse("""{"name":"Trevor"}""");
+        var package = new PlayerTransferPackage(1, 1000002, "Trevor", player.RootElement.Clone())
+        {
+            Sha256 = "6b8661af1a9bb0d67dd51b3ad3cb2ab3e88b59a232af0593c648d4dc85b2fcae",
+        };
+
+        When("I post the transfer package");
+        var import = () => _apiClient.ImportPlayerAsync(1000001, new AccountPlayerImportRequest(package, 7), Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect the status and the server's reason");
+        var error = (await import.Should().ThrowAsync<HttpRequestException>()).Which;
+        error.StatusCode.Should().Be(rejection);
+        error.Message.Should().Be("Check this account first.");
+    }
+
     private const string CalendarJson = """{"weeksBack":236,"gameDate":"2022-05-24","events":[]}""";
     private const string AccountJson = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80}""";
 
     [Fact(DisplayName = "Gareth api client should list saved notices from the admin endpoint")]
-    public async Task Test20()
+    public async Task Test25()
     {
         Given("the api has a notice");
         _responseContent = $"[{NoticeJson}]";
@@ -337,7 +433,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     [Fact(DisplayName = "Gareth api client should treat a null notice list as empty")]
-    public async Task Test21()
+    public async Task Test26()
     {
         Given("the api responds with null");
         _responseContent = "null";
@@ -350,7 +446,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     [Fact(DisplayName = "Gareth api client should create a notice with its UTC schedule")]
-    public async Task Test22()
+    public async Task Test27()
     {
         Given("the api accepts a new notice");
         _responseContent = NoticeJson;
@@ -369,7 +465,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     [Fact(DisplayName = "Gareth api client should escape a notice id when updating it")]
-    public async Task Test23()
+    public async Task Test28()
     {
         Given("the api accepts an update");
         _responseContent = NoticeJson;
@@ -387,7 +483,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     [Fact(DisplayName = "Gareth api client should delete a notice through the admin endpoint")]
-    public async Task Test24()
+    public async Task Test29()
     {
         Given("the api accepts deletion");
         _statusCode = HttpStatusCode.NoContent;
@@ -402,7 +498,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     [Fact(DisplayName = "Gareth api client should send an uploaded image with its type and return its URL")]
-    public async Task Test25()
+    public async Task Test30()
     {
         Given("the api accepts an uploaded PNG");
         _responseContent = """{"url":"/web/notice/image/notice-1/image-1"}""";
@@ -425,7 +521,7 @@ public sealed class GarethApiClientTests : IDisposable
     [InlineData("update")]
     [InlineData("delete")]
     [InlineData("image upload")]
-    public async Task Test26(string operation)
+    public async Task Test31(string operation)
     {
         Given("the api rejects an invalid notice change");
         _statusCode = HttpStatusCode.BadRequest;
@@ -448,7 +544,7 @@ public sealed class GarethApiClientTests : IDisposable
     [Theory(DisplayName = "Gareth api client should reject an empty successful response from ")]
     [InlineData("notice creation")]
     [InlineData("image upload")]
-    public async Task Test27(string operation)
+    public async Task Test32(string operation)
     {
         Given("the api answers with no result");
         _responseContent = "null";
