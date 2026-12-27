@@ -1,6 +1,7 @@
 using Gareth.Components.Pages;
 using Gareth.Services;
 using Gareth.Shared;
+using Gareth.Tests.Screens;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Gareth.Tests.Pages;
@@ -19,23 +20,23 @@ public class AccountsTests : BunitContext
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Accounts = () => Task.FromResult(accounts) });
 
         When("I show the accounts page");
-        var cut = Render<Accounts>();
+        var screen = this.Show<Accounts>();
 
         Then("I expect a caption that counts the accounts");
-        cut.Find("caption").TextContent.Should().Be("2 accounts, oldest first");
+        screen.Table.Caption.Should().Be("2 accounts, oldest first");
 
         Then("I expect a row for each account");
-        var rows = cut.FindAll("tbody tr");
+        var rows = screen.Table.Rows;
         rows.Should().HaveCount(2);
-        rows[0].TextContent.Should().Contain("1000001").And.Contain("Quilta").And.Contain("2026-12-01 08:00:00");
-        rows[1].TextContent.Should().Contain("(not named yet)");
+        rows[0].Should().Contain("1000001").And.Contain("Quilta").And.Contain("2026-12-01 08:00:00");
+        rows[1].Should().Contain("1000002").And.Contain("(not named yet)");
 
         Then("I expect enrolled players to link to their account details");
-        rows[0].QuerySelector("a")!.GetAttribute("href").Should().Be("/accounts/1000001");
-        rows[1].QuerySelector("a")!.GetAttribute("href").Should().Be("/accounts/1000002");
+        screen.Link("View and edit balances for user 1000001").Address.Should().Be("/accounts/1000001");
+        screen.Link("View and edit balances for user 1000002").Address.Should().Be("/accounts/1000002");
     }
 
-    [Fact(DisplayName = "Accounts page should give every column header a column scope")]
+    [Fact(DisplayName = "Accounts page should name every column for a screen reader")]
     public void Test2()
     {
         Given("the api returns an account");
@@ -46,10 +47,10 @@ public class AccountsTests : BunitContext
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Accounts = () => Task.FromResult(accounts) });
 
         When("I show the accounts page");
-        var cut = Render<Accounts>();
+        var screen = this.Show<Accounts>();
 
-        Then("I expect every header cell to be scoped to its column");
-        cut.FindAll("thead th").Should().OnlyContain(header => header.GetAttribute("scope") == "col");
+        Then("I expect each column to have a header a screen reader reads out");
+        screen.Table.Columns.Should().Equal("User id", "Name", "x_uid", "GGL uuid", "Registered (UTC)", "Balances");
     }
 
     [Fact(DisplayName = "Accounts page should explain how accounts are created when there are none")]
@@ -59,11 +60,11 @@ public class AccountsTests : BunitContext
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Accounts = () => Task.FromResult<IReadOnlyList<AccountSummary>>([]) });
 
         When("I show the accounts page");
-        var cut = Render<Accounts>();
+        var screen = this.Show<Accounts>();
 
         Then("I expect no table and an explanation");
-        cut.FindAll("table").Should().BeEmpty();
-        cut.Markup.Should().Contain("A device creates one the first time it starts the game.");
+        screen.Tables.Should().BeEmpty();
+        screen.Text.Should().Contain("A device creates one the first time it starts the game.");
     }
 
     [Fact(DisplayName = "Accounts page should say when a device has not enrolled a player yet")]
@@ -77,11 +78,11 @@ public class AccountsTests : BunitContext
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Accounts = () => Task.FromResult(accounts) });
 
         When("I show the accounts page");
-        var cut = Render<Accounts>();
+        var screen = this.Show<Accounts>();
 
         Then("I expect the row to say that no player is enrolled");
-        cut.Find("tbody tr").TextContent.Should().Contain("Not enrolled yet").And.Contain("None");
-        cut.FindAll("tbody tr a").Should().BeEmpty();
+        screen.Table.Rows.Should().ContainSingle().Which.Should().Contain("Not enrolled yet").And.Contain("None");
+        screen.Links.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Accounts page should alert when the api is unreachable")]
@@ -91,10 +92,10 @@ public class AccountsTests : BunitContext
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient());
 
         When("I show the accounts page");
-        var cut = Render<Accounts>();
+        var screen = this.Show<Accounts>();
 
         Then("I expect an alert saying the accounts could not be loaded");
-        cut.Find("[role=alert]").TextContent.Should().Contain("Could not load the accounts");
+        screen.Alert.Should().Contain("Could not load the accounts");
     }
 
     [Fact(DisplayName = "Accounts page should announce that it is loading when the api has not responded yet")]
@@ -105,10 +106,10 @@ public class AccountsTests : BunitContext
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Accounts = () => response.Task });
 
         When("I show the accounts page");
-        var cut = Render<Accounts>();
+        var screen = this.Show<Accounts>();
 
         Then("I expect a status message saying it is loading, and no table");
-        cut.Find("[role=status]").TextContent.Should().Contain("Loading accounts");
-        cut.FindAll("table").Should().BeEmpty();
+        screen.Status.Should().Contain("Loading accounts");
+        screen.Tables.Should().BeEmpty();
     }
 }

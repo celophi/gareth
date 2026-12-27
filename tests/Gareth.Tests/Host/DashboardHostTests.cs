@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Gareth.Services;
 using Gareth.Shared;
+using Gareth.Tests.Screens;
 using Gareth.Tests.Pages;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -45,10 +46,11 @@ public sealed class DashboardHostTests : IDisposable
         Then("I expect the status page, titled, with the skip link and primary navigation");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
-        html.Should().Contain("<title>Status · Gareth</title>")
-            .And.Contain("Skip to main content")
-            .And.Contain("aria-label=\"Primary\"")
-            .And.Contain("<h1>Server status</h1>");
+        var screen = Screen.Of(html);
+        screen.Title.Should().Be("Status · Gareth");
+        screen.Links[0].Name.Should().Be("Skip to main content");
+        screen.Section("Primary").Links.Should().NotBeEmpty();
+        screen.Headings.Should().Contain("Server status");
     }
 
     [Fact(DisplayName = "Dashboard should answer an unknown address with not found and the not found page in the main layout")]
@@ -63,9 +65,10 @@ public sealed class DashboardHostTests : IDisposable
         Then("I expect a 404 that still shows the not found page and the navigation");
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         var html = await response.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
-        html.Should().Contain("<title>Not found · Gareth</title>")
-            .And.Contain("Page not found")
-            .And.Contain("aria-label=\"Primary\"");
+        var screen = Screen.Of(html);
+        screen.Title.Should().Be("Not found · Gareth");
+        screen.Headings.Should().Contain("Page not found");
+        screen.Section("Primary").Links.Should().NotBeEmpty();
     }
 
     [Fact(DisplayName = "Dashboard should download only the selected player's export without caching it")]

@@ -2,6 +2,7 @@ using System.Net;
 using Gareth.Components.Pages;
 using Gareth.Services;
 using Gareth.Shared;
+using Gareth.Tests.Screens;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Gareth.Tests.Pages;
@@ -33,11 +34,10 @@ public class CalendarTests : BunitContext
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Calendar = () => Task.FromResult(Shifted) });
 
         When("I show the game date page");
-        var cut = Render<Calendar>();
+        var screen = this.Show<Calendar>();
 
         Then("I expect the date in words and the weeks back");
-        var facts = cut.FindAll("dl.facts > div").Select(fact => fact.QuerySelector("dd")!.TextContent.Trim()).ToList();
-        facts.Should().Equal("Tuesday 24 May 2022", "236 weeks");
+        screen.Facts.Should().Equal(("The game shows", "Tuesday 24 May 2022"), ("Weeks back", "236 weeks"));
     }
 
     [Fact(DisplayName = "Game date page should say the date is today's, and offer no way back to it, when the game shows today")]
@@ -47,11 +47,11 @@ public class CalendarTests : BunitContext
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Calendar = () => Task.FromResult(Today) });
 
         When("I show the game date page");
-        var cut = Render<Calendar>();
+        var screen = this.Show<Calendar>();
 
         Then("I expect today's date to be named and no back to today button");
-        cut.Markup.Should().Contain("None: today's date");
-        cut.FindAll("button").Select(button => button.TextContent).Should().NotContain("Back to today");
+        screen.Facts.Should().Contain(("Weeks back", "None: today's date"));
+        screen.Buttons.Should().NotContain("Back to today");
     }
 
     [Fact(DisplayName = "Game date page should set the chosen date and confirm it")]
@@ -68,17 +68,17 @@ public class CalendarTests : BunitContext
                 return Task.FromResult(Shifted);
             },
         });
-        var cut = Render<Calendar>();
+        var screen = this.Show<Calendar>();
 
         Given("25 May 2022 chosen");
-        cut.Find("#game-date").Change("2022-05-25");
+        screen.Type("Show the game this date", "2022-05-25");
 
         When("I set it");
-        cut.Find("form").Submit();
+        screen.Press("Set date");
 
         Then("I expect the date sent and the new date confirmed");
         sent.Should().Equal("2022-05-25");
-        cut.Find("[role=status]").TextContent.Should().Be("The game now shows 2022-05-24.");
+        screen.Status.Should().Be("The game now shows 2022-05-24.");
     }
 
     [Fact(DisplayName = "Game date page should go back to today's date")]
@@ -95,14 +95,14 @@ public class CalendarTests : BunitContext
                 return Task.FromResult(Today);
             },
         });
-        var cut = Render<Calendar>();
+        var screen = this.Show<Calendar>();
 
         When("I go back to today");
-        cut.FindAll("button").Single(button => button.TextContent == "Back to today").Click();
+        screen.Press("Back to today");
 
         Then("I expect today asked for and today's date confirmed");
         sent.Should().Equal(GameDateChange.Today);
-        cut.Find("[role=status]").TextContent.Should().Be("The game now shows 2026-12-21.");
+        screen.Status.Should().Be("The game now shows 2026-12-21.");
     }
 
     [Fact(DisplayName = "Game date page should open an event and say it is open")]
@@ -119,14 +119,14 @@ public class CalendarTests : BunitContext
                 return Task.FromResult(Shifted);
             },
         });
-        var cut = Render<Calendar>();
+        var screen = this.Show<Calendar>();
 
         When("I open it");
-        cut.Find("tbody tr button").Click();
+        screen.Press("Open Story event 1");
 
         Then("I expect its episode asked for and the event named as open");
         opened.Should().Equal(StoryEvent.MasterQuestEpisodeId);
-        cut.Find("[role=status]").TextContent.Should().Be("The game now shows 2022-05-24, and Story event 1 is open.");
+        screen.Status.Should().Be("The game now shows 2022-05-24, and Story event 1 is open.");
     }
 
     [Fact(DisplayName = "Game date page should mark open events, and say when an event cannot be opened today")]
@@ -136,16 +136,14 @@ public class CalendarTests : BunitContext
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Calendar = () => Task.FromResult(Shifted) });
 
         When("I show the game date page");
-        var cut = Render<Calendar>();
+        var screen = this.Show<Calendar>();
 
         Then("I expect an open button only for the event that is closed and can open");
-        var rows = cut.FindAll("tbody tr").Select(row => (Name: row.Children[0].TextContent, Now: row.Children[3].TextContent.Trim(), Action: row.Children[4].TextContent.Trim())).ToList();
-        rows.Should().Equal(
-            ("Story event 1", string.Empty, "Open"),
-            ("Ranked event, May 2022", "Open", string.Empty),
-            ("Gift quest, July 2022 (part 1)", string.Empty, "Not today"));
-        cut.Find("tbody tr button").GetAttribute("aria-label").Should().Be("Open Story event 1");
-        cut.FindAll("tbody tr")[2].Children[2].TextContent.Trim().Should().Be("Never");
+        screen.Table.Rows.Select(row => (Name: row[0], Closes: row[2], Now: row[3], Action: row[4])).Should().Equal(
+            ("Story event 1", "2022-05-31", string.Empty, "Open"),
+            ("Ranked event, May 2022", "2022-05-31", "Open", string.Empty),
+            ("Gift quest, July 2022 (part 1)", "Never", string.Empty, "Not today"));
+        screen.Section("Events").Buttons.Should().Equal("Open Story event 1");
     }
 
     [Fact(DisplayName = "Game date page should show the server's reason when it refuses a change")]
@@ -157,17 +155,17 @@ public class CalendarTests : BunitContext
             Calendar = () => Task.FromResult(Today),
             ChangeGameDate = _ => throw new HttpRequestException("1900-01-01 is not a date the game can show.", null, HttpStatusCode.BadRequest),
         });
-        var cut = Render<Calendar>();
+        var screen = this.Show<Calendar>();
 
         Given("1 January 1900 chosen");
-        cut.Find("#game-date").Change("1900-01-01");
+        screen.Type("Show the game this date", "1900-01-01");
 
         When("I set the date");
-        cut.Find("form").Submit();
+        screen.Press("Set date");
 
         Then("I expect the reason as an alert, and the buttons usable again");
-        cut.Find("[role=alert]").TextContent.Should().Be("1900-01-01 is not a date the game can show.");
-        cut.FindAll("button").Should().OnlyContain(button => !button.HasAttribute("disabled"));
+        screen.Alert.Should().Be("1900-01-01 is not a date the game can show.");
+        screen.EnabledButtons.Should().Equal(screen.Buttons);
     }
 
     [Fact(DisplayName = "Game date page should say the change failed when the api cannot be reached")]
@@ -175,13 +173,13 @@ public class CalendarTests : BunitContext
     {
         Given("the api goes away after the page loads");
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Calendar = () => Task.FromResult(Shifted) });
-        var cut = Render<Calendar>();
+        var screen = this.Show<Calendar>();
 
         When("I go back to today");
-        cut.FindAll("button").Single(button => button.TextContent == "Back to today").Click();
+        screen.Press("Back to today");
 
         Then("I expect an alert that the date could not be changed");
-        cut.Find("[role=alert]").TextContent.Should().Be("Could not change the game date. Is the API running?");
+        screen.Alert.Should().Be("Could not change the game date. Is the API running?");
     }
 
     [Fact(DisplayName = "Game date page should alert when the api is unreachable")]
@@ -191,10 +189,10 @@ public class CalendarTests : BunitContext
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient());
 
         When("I show the game date page");
-        var cut = Render<Calendar>();
+        var screen = this.Show<Calendar>();
 
         Then("I expect an alert saying the game date could not be loaded");
-        cut.Find("[role=alert]").TextContent.Should().Contain("Could not load the game date");
+        screen.Alert.Should().Contain("Could not load the game date");
     }
 
     [Fact(DisplayName = "Game date page should announce that it is loading when the api has not responded yet")]
@@ -205,9 +203,9 @@ public class CalendarTests : BunitContext
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Calendar = () => response.Task });
 
         When("I show the game date page");
-        var cut = Render<Calendar>();
+        var screen = this.Show<Calendar>();
 
         Then("I expect a loading status");
-        cut.Find("[role=status]").TextContent.Should().Be("Loading the game date…");
+        screen.Status.Should().Be("Loading the game date…");
     }
 }

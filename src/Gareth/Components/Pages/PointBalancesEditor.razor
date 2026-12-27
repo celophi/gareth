@@ -11,16 +11,13 @@
         }
     </select>
 
-    @if (Selected is { } selected)
+    <p class="hint point-current">Current balance: <strong>@Format(Selected.Quantity)</strong> · Limit: @Format(Selected.MaxLimit)</p>
+    @if (!Selected.IsOpen)
     {
-        <p class="hint point-current">Current balance: <strong>@Format(selected.Quantity)</strong> · Limit: @Format(selected.MaxLimit)</p>
-        @if (!selected.IsOpen)
-        {
-            <p class="hint">@ClosedHint</p>
-        }
-        <BalanceEditor @key="selected.Id" InputId="@($"{IdPrefix}-amount")" Name="@selected.Name" Quantity="selected.Quantity" MaxLimit="selected.MaxLimit"
-                       Disabled="Disabled" Save="change => Save(selected.Id, change)" />
+        <p class="hint">@ClosedHint</p>
     }
+    <BalanceEditor @key="Selected.Id" InputId="@($"{IdPrefix}-amount")" Name="@Selected.Name" Quantity="Selected.Quantity" MaxLimit="Selected.MaxLimit"
+                   Disabled="Disabled" Save="change => Save(Selected.Id, change)" />
 </section>
 
 @code {
@@ -38,12 +35,18 @@
 
     private IEnumerable<PointBalance> Options => Points.OrderBy(point => idsInOrder.IndexOf(point.Id));
 
-    private PointBalance? Selected => Points.FirstOrDefault(point => point.Id == selectedId);
+    private PointBalance Selected => Points.First(point => point.Id == selectedId);
 
     protected override void OnInitialized() =>
         idsInOrder = [.. Points.OrderByDescending(point => point.IsOpen).ThenByDescending(point => point.Quantity > 0).Select(point => point.Id)];
 
-    protected override void OnParametersSet() => selectedId = (Selected ?? Options.First()).Id;
+    protected override void OnParametersSet()
+    {
+        if (Points.All(point => point.Id != selectedId))
+        {
+            selectedId = Options.First().Id;
+        }
+    }
 
     private static string Format(int amount) => amount.ToString("N0", CultureInfo.InvariantCulture);
 }

@@ -73,7 +73,7 @@ else
                 <div class="upgrade-item-list">
                     @foreach (var item in category)
                     {
-                        <div @key="item.MasterItemId" class="upgrade-item" data-item-id="@item.MasterItemId">
+                        <div @key="item.MasterItemId" class="upgrade-item" role="group" aria-label="@item.Name">
                             <div class="upgrade-item-title">
                                 <strong>@item.Name</strong>
                                 <span class="hint">Item @item.MasterItemId</span>

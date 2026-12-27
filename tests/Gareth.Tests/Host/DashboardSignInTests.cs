@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Gareth.Services;
 using Gareth.Shared;
+using Gareth.Tests.Screens;
 using Gareth.Tests.Pages;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -56,7 +57,10 @@ public sealed partial class DashboardSignInTests : IDisposable
         Then("I expect the form, with its password field");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
-        html.Should().Contain("<title>Sign in · Gareth</title>").And.Contain("type=\"password\"");
+        var screen = Screen.Of(html);
+        screen.Title.Should().Be("Sign in · Gareth");
+        screen.Field("Dashboard password").IsSecret.Should().BeTrue();
+        screen.EnabledButtons.Should().Contain("Sign in");
     }
 
     [Fact(DisplayName = "Dashboard should sign in with the right password and send the operator back to the page they came from")]
@@ -81,7 +85,7 @@ public sealed partial class DashboardSignInTests : IDisposable
 
         Then("I expect the status page to open");
         status.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await status.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken)).Should().Contain("<h1>Server status</h1>");
+        Screen.Of(await status.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken)).Headings.Should().Contain("Server status");
     }
 
     [Fact(DisplayName = "Dashboard should refuse a wrong password and show the sign-in page again, saying so")]

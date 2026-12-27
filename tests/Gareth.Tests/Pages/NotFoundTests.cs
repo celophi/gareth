@@ -1,4 +1,5 @@
 using Gareth.Components.Pages;
+using Gareth.Tests.Screens;
 
 namespace Gareth.Tests.Pages;
 
@@ -8,10 +9,10 @@ public class NotFoundTests : BunitContext
     public void Test1()
     {
         When("I show the not found page");
-        var cut = Render<NotFound>();
+        var screen = this.Show<NotFound>();
 
         Then("I expect a level one heading and directions to the navigation");
-        cut.Find("h1").TextContent.Should().Be("Page not found");
-        cut.Find("p").TextContent.Should().Contain("Use the navigation");
+        screen.Headings.Should().Equal("Page not found");
+        screen.Text.Should().Contain("Use the navigation");
     }
 }

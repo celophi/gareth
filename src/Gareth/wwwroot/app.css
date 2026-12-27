@@ -414,7 +414,7 @@ h2 {
 }
 
 .facts .fact-note {
-    margin-left: 0.5rem;
+    margin-left: 0.25rem;
     font-size: 0.8125rem;
     font-weight: 400;
     color: var(--muted);

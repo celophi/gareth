@@ -2,7 +2,7 @@ using System.Net;
 using Gareth.Components.Pages;
 using Gareth.Services;
 using Gareth.Shared;
-using Microsoft.AspNetCore.Components.Forms;
+using Gareth.Tests.Screens;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Gareth.Tests.Pages;
@@ -26,12 +26,10 @@ public sealed class NoticesTests : BunitContext
         });
 
         When("I open the notices page");
-        var cut = Render<Notices>();
+        var screen = this.Show<Notices>();
 
         Then("I expect the notice listed, without the title becoming executable markup");
-        cut.Find("tbody tr td").TextContent.Should().Be("<script>Welcome</script>");
-        cut.FindAll("script").Should().BeEmpty();
-        cut.Find("tbody tr .badge").TextContent.Should().Be("Live");
+        screen.Row("<script>Welcome</script>").Text.Should().Contain("Live");
     }
 
     [Fact(DisplayName = "Notices page should create a notice with explicit UTC start and end times")]
@@ -51,24 +49,24 @@ public sealed class NoticesTests : BunitContext
                 return Task.FromResult(saved);
             },
         });
-        var cut = Render<Notices>();
+        var screen = this.Show<Notices>();
 
         Given("a title, HTML, and UTC time window");
-        cut.Find("#notice-title").Input("  Maintenance  ");
-        cut.Find("#notice-html").Change("<p>Tomorrow</p>");
-        cut.Find("#notice-start").Change("2026-12-26T16:05:00");
-        cut.Find("#notice-end").Change("2026-12-31T16:00:00");
+        screen.Type("Title", "  Maintenance  ");
+        screen.Type("Content (HTML)", "<p>Tomorrow</p>");
+        screen.Type("Start (UTC)", "2026-12-26T16:05:00");
+        screen.Type("End (UTC, optional)", "2026-12-31T16:00:00");
 
         When("I save the notice");
-        cut.Find("form.notice-form").Submit();
+        screen.Press("Add notice");
 
         Then("I expect an exact UTC schedule and a visible confirmation");
         submitted.Should().Be(new NoticeChange(
             "Maintenance", "<p>Tomorrow</p>",
             new DateTimeOffset(2026, 12, 26, 16, 5, 0, TimeSpan.Zero),
             new DateTimeOffset(2026, 12, 31, 16, 0, 0, TimeSpan.Zero)));
-        cut.Find("[role=status].notice-ok").TextContent.Should().Be("Notice added.");
-        cut.Find("tbody tr td").TextContent.Should().Be("Maintenance");
+        screen.Status.Should().Be("Notice added.");
+        screen.Table.Rows.Should().ContainSingle(row => row[0] == "Maintenance");
     }
 
     [Fact(DisplayName = "Notices page should reject an end before the start without calling the API")]
@@ -85,18 +83,18 @@ public sealed class NoticesTests : BunitContext
                 return Task.FromResult(Live);
             },
         });
-        var cut = Render<Notices>();
-        cut.Find("#notice-title").Input("Notice");
-        cut.Find("#notice-html").Change("<p>Body</p>");
-        cut.Find("#notice-start").Change("2026-12-28T14:00:00");
-        cut.Find("#notice-end").Change("2026-12-27T13:30:00");
+        var screen = this.Show<Notices>();
+        screen.Type("Title", "Notice");
+        screen.Type("Content (HTML)", "<p>Body</p>");
+        screen.Type("Start (UTC)", "2026-12-28T14:00:00");
+        screen.Type("End (UTC, optional)", "2026-12-27T13:30:00");
 
         When("I save the notice");
-        cut.Find("form.notice-form").Submit();
+        screen.Press("Add notice");
 
         Then("I expect validation to stop it");
         called.Should().BeFalse();
-        cut.Find("[role=alert]").TextContent.Should().Contain("later than the start");
+        screen.Alert.Should().Contain("later than the start");
     }
 
     [Fact(DisplayName = "Notices page should edit a saved notice")]
@@ -117,18 +115,18 @@ public sealed class NoticesTests : BunitContext
                 return Task.FromResult(saved);
             },
         });
-        var cut = Render<Notices>();
+        var screen = this.Show<Notices>();
 
         Given("I edit the notice title");
-        cut.FindAll("tbody tr button").Single(button => button.TextContent == "Edit").Click();
-        cut.Find("#notice-title").Input("Updated welcome");
+        screen.Row("Welcome").Press("Edit");
+        screen.Type("Title", "Updated welcome");
 
         When("I save the change");
-        cut.Find("form.notice-form").Submit();
+        screen.Press("Save changes");
 
         Then("I expect the edit saved");
         updated!.Title.Should().Be("Updated welcome");
-        cut.Find("[role=status].notice-ok").TextContent.Should().Be("Notice updated.");
+        screen.Status.Should().Be("Notice updated.");
     }
 
     [Fact(DisplayName = "Notices page should delete a notice only after confirmation")]
@@ -147,19 +145,19 @@ public sealed class NoticesTests : BunitContext
                 return Task.CompletedTask;
             },
         });
-        var cut = Render<Notices>();
+        var screen = this.Show<Notices>();
 
         Given("I ask to delete the notice");
-        cut.FindAll("tbody tr button").Single(button => button.TextContent == "Delete").Click();
+        screen.Row("Welcome").Press("Delete");
         deleted.Should().BeNull();
-        cut.Find("tbody tr td").TextContent.Should().Be("Welcome");
+        screen.Table.Rows.Should().ContainSingle(row => row[0] == "Welcome");
 
         When("I confirm deletion");
-        cut.FindAll("tbody tr button").Single(button => button.TextContent == "Confirm delete").Click();
+        screen.Row("Welcome").Press("Confirm delete");
 
         Then("I expect only that notice removed");
         deleted.Should().Be(Live.Id);
-        cut.FindAll("tbody tr").Should().BeEmpty();
+        screen.Table.Rows.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Notices page should show when it cannot load the saved notices")]
@@ -172,11 +170,11 @@ public sealed class NoticesTests : BunitContext
         });
 
         When("I open the notices page");
-        var cut = Render<Notices>();
+        var screen = this.Show<Notices>();
 
         Then("I expect an error instead of an empty list that suggests no notices exist");
-        cut.Find("[role=alert]").TextContent.Should().Contain("Could not load notices");
-        cut.FindAll("form.notice-form").Should().BeEmpty();
+        screen.Alert.Should().Contain("Could not load notices");
+        screen.Buttons.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Notices page should distinguish scheduled and ended notices from live ones")]
@@ -193,13 +191,11 @@ public sealed class NoticesTests : BunitContext
         });
 
         When("I open the notices page");
-        var cut = Render<Notices>();
+        var screen = this.Show<Notices>();
 
         Then("I expect the time windows to be clear before I edit them");
-        cut.FindAll("tbody tr .badge").Select(badge => badge.TextContent)
-            .Should().Equal("Live", "Scheduled", "Ended");
-        cut.FindAll("tbody tr .badge").Select(badge => badge.ClassName)
-            .Should().Equal("badge badge-ok", "badge badge-warning", "badge badge-failed");
+        screen.Table.Rows.Select(row => (Title: row[0], Now: row[3]))
+            .Should().Equal(("Welcome", "Live"), ("Future", "Scheduled"), ("Ended", "Ended"));
     }
 
     [Theory(DisplayName = "Notices page should report an invalid UTC field without sending a notice: ")]
@@ -214,17 +210,17 @@ public sealed class NoticesTests : BunitContext
             Notices = () => Task.FromResult<IReadOnlyList<NoticeRecord>>([]),
             CreateNotice = _ => { called = true; return Task.FromResult(Live); },
         });
-        var cut = Render<Notices>();
-        cut.Find("#notice-title").Input("Dates");
-        cut.Find("#notice-html").Change("<p>Dates</p>");
-        cut.Find("#notice-start").Change(start);
-        cut.Find("#notice-end").Change(end);
+        var screen = this.Show<Notices>();
+        screen.Type("Title", "Dates");
+        screen.Type("Content (HTML)", "<p>Dates</p>");
+        screen.Type("Start (UTC)", start);
+        screen.Type("End (UTC, optional)", end);
 
         When("I save the notice");
-        cut.Find("form.notice-form").Submit();
+        screen.Press("Add notice");
 
         Then("I expect a specific error and no API call");
-        cut.Find("[role=alert]").TextContent.Should().Contain(expectedError);
+        screen.Alert.Should().Contain(expectedError);
         called.Should().BeFalse();
     }
 
@@ -239,17 +235,17 @@ public sealed class NoticesTests : BunitContext
             Notices = () => Task.FromResult<IReadOnlyList<NoticeRecord>>([]),
             CreateNotice = _ => throw new HttpRequestException("The server rejected the schedule.", null, status),
         });
-        var cut = Render<Notices>();
-        cut.Find("#notice-title").Input("Keep this draft");
-        cut.Find("#notice-html").Change("<p>Text</p>");
+        var screen = this.Show<Notices>();
+        screen.Type("Title", "Keep this draft");
+        screen.Type("Content (HTML)", "<p>Text</p>");
 
         When("I save it");
-        cut.Find("form.notice-form").Submit();
+        screen.Press("Add notice");
 
         Then("I expect an error and the draft still ready to retry");
-        cut.Find("[role=alert]").TextContent.Should().Contain(expectedMessage);
-        cut.Find("#notice-title").GetAttribute("value").Should().Be("Keep this draft");
-        cut.Find("button[type=submit]").HasAttribute("disabled").Should().BeFalse();
+        screen.Alert.Should().Contain(expectedMessage);
+        screen.Field("Title").Value.Should().Be("Keep this draft");
+        screen.EnabledButtons.Should().Contain("Add notice");
     }
 
     [Fact(DisplayName = "Notices page should cancel deletion and retain a notice when deletion fails")]
@@ -261,17 +257,17 @@ public sealed class NoticesTests : BunitContext
             Notices = () => Task.FromResult<IReadOnlyList<NoticeRecord>>([Live]),
             DeleteNotice = _ => throw new HttpRequestException("Unavailable"),
         });
-        var cut = Render<Notices>();
-        cut.FindAll("tbody tr button").Single(button => button.TextContent == "Delete").Click();
-        cut.FindAll("tbody tr button").Single(button => button.TextContent == "Cancel").Click();
-        cut.FindAll("tbody tr button").Single(button => button.TextContent == "Delete").Click();
+        var screen = this.Show<Notices>();
+        screen.Row("Welcome").Press("Delete");
+        screen.Row("Welcome").Press("Cancel");
+        screen.Row("Welcome").Press("Delete");
 
         When("I confirm deletion after cancelling once");
-        cut.FindAll("tbody tr button").Single(button => button.TextContent == "Confirm delete").Click();
+        screen.Row("Welcome").Press("Confirm delete");
 
         Then("I expect the notice to remain and the failure to be shown");
-        cut.Find("tbody tr td").TextContent.Should().Be("Welcome");
-        cut.Find("[role=alert]").TextContent.Should().Contain("Could not delete");
+        screen.Table.Rows.Should().ContainSingle(row => row[0] == "Welcome");
+        screen.Alert.Should().Contain("Could not delete");
     }
 
     [Fact(DisplayName = "Notices page should add an uploaded image tag to the unsaved draft")]
@@ -289,16 +285,15 @@ public sealed class NoticesTests : BunitContext
                 return Task.FromResult(new NoticeImageUpload("/web/notice/image/notice-1/image-1"));
             },
         });
-        var cut = Render<Notices>();
-        cut.FindAll("tbody tr button").Single(button => button.TextContent == "Edit").Click();
+        var screen = this.Show<Notices>();
+        screen.Row("Welcome").Press("Edit");
 
         When("I upload a PNG");
-        cut.FindComponent<InputFile>().UploadFiles(
-            InputFileContent.CreateFromBinary([137, 80, 78, 71], "picture.png", contentType: "image/png"));
+        screen.Attach("Add an image", InputFileContent.CreateFromBinary([137, 80, 78, 71], "picture.png", contentType: "image/png"));
 
         Then("I expect its tag in the editor and an instruction to save again");
-        cut.Find("#notice-html").GetAttribute("value").Should().Contain("/web/notice/image/notice-1/image-1");
-        cut.Find("[role=status].notice-ok").TextContent.Should().Contain("Save changes");
+        screen.Field("Content (HTML)").Value.Should().Contain("/web/notice/image/notice-1/image-1");
+        screen.Status.Should().Contain("Save changes");
     }
 
     [Theory(DisplayName = "Notices page should reject an upload that has ")]
@@ -314,15 +309,14 @@ public sealed class NoticesTests : BunitContext
             Notices = () => Task.FromResult<IReadOnlyList<NoticeRecord>>([Live]),
             UploadNoticeImage = (_, _, _) => { uploaded = true; return Task.FromResult(new NoticeImageUpload("/image")); },
         });
-        var cut = Render<Notices>();
-        cut.FindAll("tbody tr button").Single(button => button.TextContent == "Edit").Click();
+        var screen = this.Show<Notices>();
+        screen.Row("Welcome").Press("Edit");
 
         When("I select the image");
-        cut.FindComponent<InputFile>().UploadFiles(
-            InputFileContent.CreateFromBinary(new byte[size], "picture", contentType: contentType));
+        screen.Attach("Add an image", InputFileContent.CreateFromBinary(new byte[size], "picture", contentType: contentType));
 
         Then("I expect a format or size error before the API call");
-        cut.Find("[role=alert]").TextContent.Should().Contain("Choose a PNG");
+        screen.Alert.Should().Contain("Choose a PNG");
         uploaded.Should().BeFalse();
     }
 
@@ -337,14 +331,13 @@ public sealed class NoticesTests : BunitContext
             Notices = () => Task.FromResult<IReadOnlyList<NoticeRecord>>([Live]),
             UploadNoticeImage = (_, _, _) => throw new HttpRequestException("A notice can have at most 10 images.", null, statusCode),
         });
-        var cut = Render<Notices>();
-        cut.FindAll("tbody tr button").Single(button => button.TextContent == "Edit").Click();
+        var screen = this.Show<Notices>();
+        screen.Row("Welcome").Press("Edit");
 
         When("I upload a PNG");
-        cut.FindComponent<InputFile>().UploadFiles(
-            InputFileContent.CreateFromBinary([137, 80, 78, 71], "picture.png", contentType: "image/png"));
+        screen.Attach("Add an image", InputFileContent.CreateFromBinary([137, 80, 78, 71], "picture.png", contentType: "image/png"));
 
         Then("I expect that reason");
-        cut.Find("[role=alert]").TextContent.Should().Be(expected);
+        screen.Alert.Should().Be(expected);
     }
 }

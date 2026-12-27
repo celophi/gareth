@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Gareth.Components.Pages;
+using Gareth.Tests.Screens;
 using Microsoft.AspNetCore.Http;
 
 namespace Gareth.Tests.Pages;
@@ -13,11 +14,11 @@ public class ErrorTests : BunitContext
         Activity.Current = null;
 
         When("I show the error page");
-        var cut = Render<Error>();
+        var screen = this.Show<Error>();
 
         Then("I expect a heading and a plain explanation");
-        cut.Find("h1").TextContent.Should().Be("Error");
-        cut.Markup.Should().Contain("An error occurred while processing your request.");
+        screen.Headings.Should().Equal("Error");
+        screen.Text.Should().Contain("An error occurred while processing your request.");
     }
 
     [Fact(DisplayName = "Error page should not show a request id when it has none")]
@@ -27,10 +28,10 @@ public class ErrorTests : BunitContext
         Activity.Current = null;
 
         When("I show the error page");
-        var cut = Render<Error>();
+        var screen = this.Show<Error>();
 
         Then("I expect no request id");
-        cut.Markup.Should().NotContain("Request ID");
+        screen.Text.Should().NotContain("Request ID");
     }
 
     [Fact(DisplayName = "Error page should show the request's trace identifier when there is no current activity")]
@@ -41,10 +42,10 @@ public class ErrorTests : BunitContext
         var httpContext = new DefaultHttpContext { TraceIdentifier = "0HN8TRACE:00000001" };
 
         When("I show the error page for that request");
-        var cut = Render<Error>(parameters => parameters.AddCascadingValue<HttpContext>(httpContext));
+        var screen = this.Show<Error>(parameters => parameters.AddCascadingValue<HttpContext>(httpContext));
 
         Then("I expect the trace identifier as the request id");
-        cut.Find("code").TextContent.Should().Be("0HN8TRACE:00000001");
+        screen.Text.Should().Contain("Request ID: 0HN8TRACE:00000001");
     }
 
     [Fact(DisplayName = "Error page should prefer the current activity's id to the trace identifier")]
@@ -55,9 +56,9 @@ public class ErrorTests : BunitContext
         var httpContext = new DefaultHttpContext { TraceIdentifier = "0HN8TRACE:00000001" };
 
         When("I show the error page for that request");
-        var cut = Render<Error>(parameters => parameters.AddCascadingValue<HttpContext>(httpContext));
+        var screen = this.Show<Error>(parameters => parameters.AddCascadingValue<HttpContext>(httpContext));
 
         Then("I expect the activity id as the request id");
-        cut.Find("code").TextContent.Should().Be(activity.Id);
+        screen.Text.Should().Contain($"Request ID: {activity.Id}");
     }
 }

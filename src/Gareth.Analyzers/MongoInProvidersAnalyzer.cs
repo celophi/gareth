@@ -59,7 +59,7 @@ public sealed class MongoInProvidersAnalyzer : DiagnosticAnalyzer
                 || symbol is INamespaceSymbol
                 || !IsMongo(symbol)
                 || context.SemanticModel.GetEnclosingSymbol(name.SpanStart, context.CancellationToken) is not { } user
-                || IsInProviders(user))
+                || Namespaces.IsInside(user, ProvidersNamespaceName))
             {
                 continue;
             }
@@ -80,29 +80,10 @@ public sealed class MongoInProvidersAnalyzer : DiagnosticAnalyzer
             type = array.ElementType;
         }
 
-        var ns = type?.ContainingNamespace;
-        while (ns is { ContainingNamespace.IsGlobalNamespace: false })
-        {
-            ns = ns.ContainingNamespace;
-        }
-
-        return ns is { IsGlobalNamespace: false } && ns.Name == MongoNamespace;
+        return Namespaces.RootOf(type) == MongoNamespace;
     }
 
     private static bool IsMongoName(string assemblyName) =>
         assemblyName.Equals(MongoNamespace, StringComparison.Ordinal)
         || assemblyName.StartsWith(MongoNamespace + ".", StringComparison.Ordinal);
-
-    private static bool IsInProviders(ISymbol symbol)
-    {
-        for (var ns = symbol.ContainingNamespace; ns is { IsGlobalNamespace: false }; ns = ns.ContainingNamespace)
-        {
-            if (ns.Name == ProvidersNamespaceName)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 }

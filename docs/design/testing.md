@@ -19,7 +19,9 @@ None of the tests need the game's files, and CI doesn't have them.
 - **Unit** (`tests/Gareth.Api.Tests/Unit/`). The game's format checked against known bytes, request signing, each
   provider, and services that aren't behind an endpoint. The MongoDB tests start a real `mongo:8.0` container, so they
   need Docker. Without it they're skipped on your machine, but they fail in CI.
-- **Dashboard** (`tests/Gareth.Tests/`). bUnit tests of each page, including its accessibility markup.
+- **Dashboard** (`tests/Gareth.Tests/`). bUnit tests of each page. They use it the way a person does, through `Screen`:
+  `screen.Type("Title", "Maintenance")`, `screen.Press("Add notice")`. They never look things up by CSS class, id or tag
+  ([BSP0027](../coding-rules.md#bsp0027)).
 - **Tools** (`tests/Gareth.Tools.Tests/`). The tools run on small made-up copies of the game's files.
 - **Analyzers** (`tests/Gareth.Analyzers.Tests/`). What each [coding rule](../coding-rules.md) reports and doesn't.
 

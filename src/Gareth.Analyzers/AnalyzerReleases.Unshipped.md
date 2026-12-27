@@ -31,3 +31,4 @@ BSP0023 | Design | Error | EndpointShapeAnalyzer, [Documentation](../../docs/cod
 BSP0024 | Design | Error | StoredTypeOwnerAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0024)
 BSP0025 | Design | Error | ProjectReferenceAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0025)
 BSP0026 | Design | Error | PlayerSaveAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0026)
+BSP0027 | Testing | Error | PagesThroughScreenAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0027)

@@ -22,7 +22,7 @@ else
     <dl class="facts tiles">
         <div class="tile-version">
             <dt>Version</dt>
-            <dd>@ReleaseOf(status.Version) @if (CommitOf(status.Version) is { } commit)
+            <dd>@($"{ReleaseOf(status.Version)} ") @if (CommitOf(status.Version) is { } commit)
                 {
                     <code class="fact-note" title="The commit it was built from">@commit</code>
                 }</dd>
@@ -65,9 +65,9 @@ else
             }
             else
             {
-                var traffic = TrafficOf(requests);
+                var traffic = Traffic.Of(requests);
                 <div class="chart">
-                    <svg viewBox="0 0 @ChartWidth @ChartHeight" preserveAspectRatio="none" role="img"
+                    <svg viewBox="0 0 @Traffic.ChartWidth @Traffic.ChartHeight" preserveAspectRatio="none" role="img"
                          aria-label="@($"Response times of the last {traffic.Count} requests, oldest on the left. The slowest took {traffic.Slowest.ToString("0.0", Culture)} ms.")">
                         <defs>
                             <linearGradient id="traffic-fill" x1="0" y1="0" x2="0" y2="1">
@@ -79,7 +79,7 @@ else
                         <polyline class="line" points="@traffic.Line" />
                         @foreach (var failure in traffic.Failures)
                         {
-                            <line class="fail" x1="@failure.X" x2="@failure.X" y1="@failure.Y" y2="@ChartHeight" />
+                            <line class="fail" x1="@failure.X" x2="@failure.X" y1="@failure.Y" y2="@Traffic.ChartHeight" />
                         }
                     </svg>
                     <span class="chart-scale" aria-hidden="true">@traffic.Slowest.ToString("0.0", Culture) ms</span>
@@ -125,7 +125,7 @@ else
         @if (requests is { Count: > 0 })
         {
             <section class="panel recent" aria-labelledby="recent-heading">
-                <h2 id="recent-heading" class="panel-heading">Recent requests <a href="requests">All requests</a></h2>
+                <h2 class="panel-heading"><span id="recent-heading">Recent requests</span> <a href="requests">All requests</a></h2>
                 <ol class="console">
                     @foreach (var request in requests.Take(ConsoleLines).Reverse())
                     {
@@ -141,9 +141,6 @@ else
     private const int ShortCommitLength = 7;
     private const int RequestCount = 100;
     private const int ConsoleLines = 8;
-    private const int ChartWidth = 1000;
-    private const int ChartHeight = 200;
-    private const double ChartTop = 12;
     private const string DateFormat = "yyyy-MM-dd";
     private static readonly System.Globalization.CultureInfo Culture = System.Globalization.CultureInfo.InvariantCulture;
 
@@ -184,42 +181,4 @@ else
 
     private static string? CommitOf(string version) =>
         version.Split('+') is [_, { Length: >= ShortCommitLength } commit] ? commit[..ShortCommitLength] : null;
-
-    private static Traffic TrafficOf(IReadOnlyList<RequestLogEntry> newestFirst)
-    {
-        var oldestFirst = newestFirst.Reverse().ToList();
-        var slowest = Math.Max(oldestFirst.Max(request => request.DurationMilliseconds), 0.1);
-        var step = oldestFirst.Count == 1 ? 0 : (double)ChartWidth / (oldestFirst.Count - 1);
-        var points = oldestFirst
-            .Select((request, index) => (
-                X: oldestFirst.Count == 1 ? ChartWidth / 2.0 : index * step,
-                Y: ChartHeight - ((ChartHeight - ChartTop) * request.DurationMilliseconds / slowest),
-                Failed: request.StatusCode >= 400))
-            .ToList();
-        var line = string.Join(' ', points.Select(point => $"{Number(point.X)},{Number(point.Y)}"));
-        var sorted = oldestFirst.Select(request => request.DurationMilliseconds).Order().ToList();
-        var failed = points.Count(point => point.Failed);
-
-        return new Traffic(
-            oldestFirst.Count,
-            failed,
-            100.0 * (oldestFirst.Count - failed) / oldestFirst.Count,
-            sorted[sorted.Count / 2],
-            sorted[^1],
-            line,
-            $"M{Number(points[0].X)},{ChartHeight} L{line.Replace(" ", " L", StringComparison.Ordinal)} L{Number(points[^1].X)},{ChartHeight} Z",
-            [.. points.Where(point => point.Failed).Select(point => (Number(point.X), Number(point.Y)))]);
-    }
-
-    private static string Number(double value) => value.ToString("0.#", Culture);
-
-    private sealed record Traffic(
-        int Count,
-        int Failed,
-        double OkPercent,
-        double Median,
-        double Slowest,
-        string Line,
-        string Area,
-        IReadOnlyList<(string X, string Y)> Failures);
 }

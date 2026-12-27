@@ -34,6 +34,7 @@ unused `using` (IDE0005).
 | [BSP0024](#bsp0024) | A stored type is loaded and saved by one class |
 | [BSP0025](#bsp0025) | A project references only the projects it's allowed to |
 | [BSP0026](#bsp0026) | A player is saved only by `PlayerChanges` |
+| [BSP0027](#bsp0027) | Dashboard tests use a page the way a person does |
 
 If a rule is wrong for some code, change the rule, with its tests.
 
@@ -274,3 +275,26 @@ _context.Mock<IFriendService>();
 // Yes: everything except the database runs
 _context.Mock<IGameDatabaseProvider>();
 ```
+
+### BSP0027
+
+**Dashboard tests use a page the way a person does.** They read a heading, fill in a labelled field, press a named button
+or look at a table row, and never use a CSS class, an id or a tag. A test that does breaks when a page is restyled, and still
+passes when a label is missing.
+
+```csharp
+// No
+cut.Find("#notice-title").Input("Maintenance");
+cut.Find("form.notice-form").Submit();
+cut.Find("tbody tr .badge").TextContent.Should().Be("Live");
+
+// Yes
+var screen = this.Show<Notices>();
+screen.Type("Title", "Maintenance");
+screen.Press("Add notice");
+screen.Row("Maintenance").Text.Should().Contain("Live");
+```
+
+`Screen`, in `tests/Gareth.Tests/Screens/`, is the only code that touches a page's HTML. If it can't find something, give
+that thing a label or a name on the page: someone using a screen reader can't find it either. If `Screen` can't do
+something a person can, add it there.
