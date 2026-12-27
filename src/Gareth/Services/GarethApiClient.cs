@@ -18,8 +18,8 @@ public class GarethApiClient(HttpClient httpClient) : IGarethApiClient
         await httpClient.GetFromJsonAsync<AccountBalanceSummary>($"{AdminRoutes.Accounts}/{userId}", cancellationToken)
             ?? throw new HttpRequestException("The API returned no account balances.");
 
-    public Task<AccountBalanceSummary> SetGilAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
-        PutAccountBalanceAsync($"{AdminRoutes.Accounts}/{userId}/gil", change, cancellationToken);
+    public Task<AccountBalanceSummary> SetLucreAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
+        PutAccountBalanceAsync($"{AdminRoutes.Accounts}/{userId}/lucre", change, cancellationToken);
 
     public Task<AccountBalanceSummary> SetFreeCrystalsAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
         PutAccountBalanceAsync($"{AdminRoutes.Accounts}/{userId}/crystals", change, cancellationToken);

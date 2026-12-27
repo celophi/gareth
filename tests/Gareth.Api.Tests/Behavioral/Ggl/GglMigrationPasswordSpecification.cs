@@ -87,6 +87,21 @@ public class GglMigrationPasswordSpecification : IClassFixture<WebApplicationFac
         await ShouldBeGglFailureAsync(response, code, message);
     }
 
+    [Theory(DisplayName = "Ggl migration password should answer like an empty password when the body is ")]
+    [InlineData("not JSON", "password")]
+    [InlineData("null", "null")]
+    public async Task Test3(string _, string body)
+    {
+        Given("a code already issued");
+        _transfer = Issued();
+
+        When("I send that body");
+        var response = await SendSignedAsync(HttpMethod.Post, "/v1.0/migration/password/register", body);
+
+        Then("I expect the GGL failure");
+        await ShouldBeGglFailureAsync(response, 6001, "The transfer password is empty.");
+    }
+
     #region Helpers
 
     private static DataTransferDataModel Issued() => new()

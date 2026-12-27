@@ -76,6 +76,7 @@ public sealed partial class Player
             MemoryGems = memoryGems,
             OwnedWeapons = OwnedWeaponsOf(masterDataProvider),
             Region = Region,
+            DrawnAt = now,
         };
     }
 

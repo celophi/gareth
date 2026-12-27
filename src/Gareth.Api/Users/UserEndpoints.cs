@@ -5,7 +5,6 @@ using Gareth.Application.Gifts;
 using Gareth.Application.Identity;
 using Gareth.Application.Missions;
 using Gareth.Application.Players;
-using Gareth.Application.Rankings;
 using Gareth.Domain.Players;
 using Gareth.Domain.SharedKernel;
 using Microsoft.Extensions.Options;
@@ -76,12 +75,12 @@ public static class UserEndpoints
         GameRequest<UserProfileRequestViewModel> request,
         IPlayerService playerService)
     {
-        var player = await playerService.GetProfileAsync(request.Payload.TargetUserId);
+        var profile = await playerService.GetProfileAsync(request.Payload.TargetUserId);
 
         return new GameResult(new UserProfileResponseViewModel(
             0,
-            UserStatusStructViewModel.From(playerService.StatusOf(player)),
-            [.. playerService.WeaponLevelsOf(player).Select(WeaponLevelStructViewModel.From)]));
+            UserStatusStructViewModel.From(profile.Status),
+            [.. profile.WeaponLevels.Select(WeaponLevelStructViewModel.From)]));
     }
 
     private static async Task<GameResult> GetClientIdAsync(
@@ -97,28 +96,24 @@ public static class UserEndpoints
     private static async Task<GameResult> ExtendAsync(
         GameRequest<UserExtendsRequestViewModel> request,
         HttpRequest httpRequest,
-        IGiftService giftService,
-        IPlayerService playerService)
+        IGiftService giftService)
     {
-        var player = await giftService.ExtendAsync(httpRequest.PlayerId(), request.Payload.UserExtendsType);
+        var (status, gems) = await giftService.ExtendAsync(httpRequest.PlayerId(), request.Payload.UserExtendsType);
 
         return new GameResult(new UserExtendsResponseViewModel(
             0,
-            UserStatusStructViewModel.From(playerService.StatusOf(player)),
-            GemStructViewModel.BalanceOf(player.Gems).Single()));
+            UserStatusStructViewModel.From(status),
+            GemStructViewModel.BalanceOf(gems).Single()));
     }
 
     private static async Task<GameResult> GetUserAsync(
         HttpRequest httpRequest,
         IPlayerService playerService,
-        IRankingService rankingService,
-        IOptions<GameProtocolOptions> protocolOptions,
-        TimeProvider timeProvider)
+        IOptions<GameProtocolOptions> protocolOptions)
     {
-        await rankingService.PayRewardsAsync(httpRequest.PlayerId());
         var save = await playerService.SignInAsync(httpRequest.PlayerId());
 
-        return new GameResult(UserGetsResponseViewModel.From(save, protocolOptions.Value.CatalogHash, timeProvider.GetUtcNow()));
+        return new GameResult(UserGetsResponseViewModel.From(save, protocolOptions.Value.CatalogHash));
     }
 
     private static async Task<GameResult> UpdateUserAsync(
@@ -131,7 +126,7 @@ public static class UserEndpoints
             new UserUpdate(
                 request.Payload.Name,
                 request.Payload.Comment,
-                request.Payload.Gender is { } gender ? (Gender)gender : null,
+                (Gender?)request.Payload.Gender,
                 request.Payload.FavoriteMasterCharacterId));
 
         return new GameResult(new UserUpdateResponseViewModel(

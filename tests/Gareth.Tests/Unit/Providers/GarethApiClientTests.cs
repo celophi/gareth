@@ -220,19 +220,19 @@ public sealed class GarethApiClientTests : IDisposable
         account.Should().Be(new AccountBalanceSummary(1000001, "Quilta", 1200, 80));
     }
 
-    [Fact(DisplayName = "Gareth api client should put a guarded Gil balance change")]
+    [Fact(DisplayName = "Gareth api client should put a guarded Lucre balance change")]
     public async Task Test14()
     {
-        Given("the api accepts a Gil balance change");
+        Given("the api accepts a Lucre balance change");
         _responseContent = AccountJson;
 
-        When("I set Gil");
-        await _apiClient.SetGilAsync(1000001, new AccountBalanceChange(1000, 1200), Xunit.TestContext.Current.CancellationToken);
+        When("I set Lucre");
+        await _apiClient.SetLucreAsync(1000001, new AccountBalanceChange(1000, 1200), Xunit.TestContext.Current.CancellationToken);
 
-        Then("I expect the guarded change at the Gil endpoint");
+        Then("I expect the guarded change at the Lucre endpoint");
         var request = _apiStub.Requests.Should().ContainSingle().Subject;
         request.Method.Should().Be(HttpMethod.Put);
-        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000001/gil"));
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000001/lucre"));
         (await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken))
             .Should().Be("""{"expectedAmount":1000,"amount":1200}""");
     }
@@ -258,12 +258,12 @@ public sealed class GarethApiClientTests : IDisposable
     [Fact(DisplayName = "Gareth api client should surface a conflict and its reason for a stale balance change")]
     public async Task Test16()
     {
-        Given("the api rejects a stale Gil change");
+        Given("the api rejects a stale Lucre change");
         _statusCode = HttpStatusCode.Conflict;
         _responseContent = """{"title":"Conflict","detail":"The balance changed."}""";
 
-        When("I set Gil");
-        var change = () => _apiClient.SetGilAsync(1000001, new AccountBalanceChange(1000, 1200), Xunit.TestContext.Current.CancellationToken);
+        When("I set Lucre");
+        var change = () => _apiClient.SetLucreAsync(1000001, new AccountBalanceChange(1000, 1200), Xunit.TestContext.Current.CancellationToken);
 
         Then("I expect a conflict error with the server's reason");
         (await change.Should().ThrowAsync<HttpRequestException>()).Which
@@ -287,7 +287,7 @@ public sealed class GarethApiClientTests : IDisposable
     public async Task Test18()
     {
         Given("the api responds with the updated harvest balance");
-        _responseContent = """{"userId":1000001,"name":"Quilta","gil":1200,"freeCrystals":80,"traderPoints":[{"masterLotteryPointItemId":6007002001,"name":"Release Celebration Harvest","quantity":2600,"maxLimit":10000,"isOpen":true}]}""";
+        _responseContent = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80,"traderPoints":[{"masterLotteryPointItemId":6007002001,"name":"Release Celebration Harvest","quantity":2600,"maxLimit":10000,"isOpen":true}]}""";
 
         When("I set the Release Celebration trader points");
         var account = await _apiClient.SetTraderPointsAsync(1000001, 6007002001, new AccountBalanceChange(200, 2600), Xunit.TestContext.Current.CancellationToken);
@@ -305,7 +305,7 @@ public sealed class GarethApiClientTests : IDisposable
     public async Task Test19()
     {
         Given("the api responds with the updated serum balance");
-        _responseContent = """{"userId":1000001,"name":"Quilta","gil":1200,"freeCrystals":80,"upgradeItems":[{"masterItemId":1120001,"name":"HP Serum","category":"Serums","quantity":9999,"maxLimit":99999,"isOpen":false}]}""";
+        _responseContent = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80,"upgradeItems":[{"masterItemId":1120001,"name":"HP Serum","category":"Serums","quantity":9999,"maxLimit":99999,"isOpen":false}]}""";
 
         When("I set the HP Serum balance");
         var account = await _apiClient.SetUpgradeItemAsync(1000001, 1120001, new AccountBalanceChange(0, 9999), Xunit.TestContext.Current.CancellationToken);
@@ -320,7 +320,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     private const string CalendarJson = """{"weeksBack":236,"gameDate":"2022-05-24","events":[]}""";
-    private const string AccountJson = """{"userId":1000001,"name":"Quilta","gil":1200,"freeCrystals":80}""";
+    private const string AccountJson = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80}""";
 
     [Fact(DisplayName = "Gareth api client should list saved notices from the admin endpoint")]
     public async Task Test20()

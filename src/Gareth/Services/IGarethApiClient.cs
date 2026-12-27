@@ -10,7 +10,7 @@ public interface IGarethApiClient
 
     Task<AccountBalanceSummary> GetAccountAsync(long userId, CancellationToken cancellationToken = default);
 
-    Task<AccountBalanceSummary> SetGilAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default);
+    Task<AccountBalanceSummary> SetLucreAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default);
 
     Task<AccountBalanceSummary> SetFreeCrystalsAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default);
 

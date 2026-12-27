@@ -24,10 +24,16 @@ unused `using` (IDE0005).
 | [BSP0014](#bsp0014) | A When step makes one call |
 | [BSP0015](#bsp0015) | A theory's name ends with a space |
 | [BSP0016](#bsp0016) | Test names read "\<subject\> should \<behavior\>" |
-| [BSP0017](#bsp0017) | Only provider tests touch MongoDB |
+| [BSP0017](#bsp0017) | Only providers touch MongoDB |
 | [BSP0018](#bsp0018) | Rules can't be switched off |
 | [BSP0019](#bsp0019) | The Api goes through application services |
 | [BSP0020](#bsp0020) | Tests don't sleep |
+| [BSP0021](#bsp0021) | Behavioral tests mock only providers and the clock |
+| [BSP0022](#bsp0022) | Stored types are mapped with attributes |
+| [BSP0023](#bsp0023) | An endpoint calls one service and returns a view model |
+| [BSP0024](#bsp0024) | A stored type is loaded and saved by one class |
+| [BSP0025](#bsp0025) | A project references only the projects it's allowed to |
+| [BSP0026](#bsp0026) | A player is saved only by `PlayerChanges` |
 
 If a rule is wrong for some code, change the rule, with its tests.
 
@@ -91,6 +97,90 @@ calendar, randomness, ids), a repository, a domain service, or infrastructure on
 and the service gathers what the domain needs. A view model can still read a game data record a service handed back,
 such as a `QuestRewardMasterInfo`.
 
+### BSP0023
+
+**An endpoint calls one service and returns a view model.** It takes the request, settings and at most one service,
+calls that service once, and turns what comes back into the answer. That's all it does. It doesn't branch, compare,
+loop, refuse part way, take the clock or a provider, or pass its work to a helper.
+
+```csharp
+private static async Task<GameResult> GetGiftsAsync(HttpRequest httpRequest, IGiftService giftService)
+{
+    var gifts = await giftService.ListAsync(httpRequest.PlayerId());
+
+    return new GameResult(new GiftGetsResponseViewModel(0, [.. gifts.Select(GiftStructViewModel.From)]));
+}
+```
+
+Limits, schedules and other checks go in the domain, and the service throws a `GameException` when something is refused
+or not found. If you need two results, have one service method return both. Reading the request belongs in the request
+type, and building the answer in the view model. An endpoint that only ever refuses can be a single `throw`.
+
+### BSP0017
+
+**Only providers touch MongoDB.** The driver, BSON documents, the serializer and the mapping attributes are used only in
+a `Providers` namespace, by a provider or its own tests. To store something new, add what you need to a provider, and
+have a repository call it. Then behavioral tests can mock the provider and run everything above it for real.
+
+### BSP0022
+
+**Types stored in MongoDB are mapped with attributes.** The type has `[BsonIgnoreExtraElements]`, so an older server can
+still read a document that has gained a field. Every property has `[BsonElement("savedName")]`, or `[BsonId]` for the
+id, or `[BsonIgnore]` if it isn't saved. This goes for types inside a stored type too. Class maps and conventions
+aren't used.
+
+```csharp
+[BsonIgnoreExtraElements]
+internal sealed record CounterDataModel
+{
+    [BsonId]
+    public string Id { get; init; } = string.Empty;
+
+    [BsonElement("sequence")]
+    public long Sequence { get; init; }
+}
+```
+
+You can rename the property freely. Don't change the name in the attribute, or what's already saved is no longer read.
+
+### BSP0024
+
+**Each stored type is loaded and saved by one class**, usually its repository. Only `PlayerRepository` uses
+`PlayerDataModel`, for example. Everything else asks the repository for a `Player` and saves it through
+`IPlayerChanges`. A second class that writes the document skips the player's rules and the check for two saves at once,
+and can save a player that no longer loads.
+
+Providers and static classes that only convert, like `WalletMapping`, don't count. The error shows up on every class
+that uses the type, so also on the repository. The other one is what needs to change.
+
+### BSP0025
+
+**A project references only the projects it's allowed to.** The domain knows no other project, and the application knows
+only the domain.
+
+| Project | May reference |
+| --- | --- |
+| `Gareth.Domain`, `Gareth.Shared` | nothing |
+| `Gareth.Application` | `Gareth.Domain` |
+| `Gareth.Infrastructure` | `Gareth.Domain`, `Gareth.Shared` |
+| `Gareth.Api` | all of the above |
+| `Gareth`, `Gareth.Tools` | `Gareth.Shared` |
+
+So a service doesn't take or return the dashboard's types from `Gareth.Shared`. `Gareth.Api` converts them, as
+`AccountBalanceMapping` does.
+
+### BSP0026
+
+**A player is saved only by `PlayerChanges`.** A service that changes a player takes `IPlayerChanges`, not the
+repository's save method. If another request saved the player in the meantime, `PlayerChanges` loads the player and makes the
+change again, so neither change is lost. It also settles the player's missions.
+
+```csharp
+await playerChanges.ApplyAsync(userId, player => player.EditLucre(edit));
+```
+
+A service can still use `IPlayerRepository` to read players.
+
 ## Tests
 
 [Testing](design/testing.md) explains how the tests are set up.
@@ -151,11 +241,6 @@ argument is only a description, name it `_`.
 **A test's display name reads "\<subject\> should \<behavior\>"**, with any conditions after "when". A theory can stop
 after "should " and let its rows say the rest.
 
-### BSP0017
-
-**Only provider tests touch MongoDB.** Other tests don't use the driver, BSON documents or the serializer. They go
-through the provider or a repository, and the provider's own tests cover how data is stored.
-
 ### BSP0020
 
 **Tests don't sleep.** No `Task.Delay` or `Thread.Sleep` in a test project. A sleep guesses how long something takes,
@@ -170,4 +255,18 @@ requestLogMock
     .Returns(Task.CompletedTask);
 
 var entry = await recorded.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+```
+
+### BSP0021
+
+**Behavioral tests mock only providers and the clock.** That's an interface in a `Providers` namespace, or
+`TimeProvider`. Never mock one of our services or repositories: the test then skips our own code, and passes even when
+that code is wrong. The helpers in `Common/` follow the same rule. Unit and domain tests can mock what they need.
+
+```csharp
+// No: the service and the repository behind it never run
+_context.Mock<IFriendService>();
+
+// Yes: everything except the database runs
+_context.Mock<IGameDatabaseProvider>();
 ```

@@ -1,15 +1,11 @@
-using System.Globalization;
 using Gareth.Api.Protocol;
+using Gareth.Application.Moderation;
 using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Ggl;
 
 public static class GglModerationEndpoints
 {
-    public const int KeywordTypeSubstring = 0;
-    public const int KeywordRankBlack = 0;
-    public const int KeywordRankGray = 1;
-
     public static IEndpointRouteBuilder MapGglModerationEndpoints(this IEndpointRouteBuilder app)
     {
         var moderate = app.MapGglGroup("/moderate").WithTags("GGL");
@@ -21,16 +17,13 @@ public static class GglModerationEndpoints
         return app;
     }
 
-    private static IResult GetKeywordList(TimeProvider timeProvider, IOptions<GglOptions> options) =>
-        TypedResults.Json(
-            new GglEntryResponseViewModel<KeywordListEntryViewModel>(new KeywordListEntryViewModel(
-                timeProvider.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
-                [
-                    new KeywordViewModel(1, KeywordTypeSubstring, KeywordRankGray, options.Value.PlaceholderKeyword),
-                    .. options.Value.BlockedWordList.Select((word, index) =>
-                        new KeywordViewModel(index + 2, KeywordTypeSubstring, KeywordRankBlack, word)),
-                ])),
-            GglJson.Options);
+    private static IResult GetKeywordList(IKeywordService keywordService, IOptions<GglOptions> options)
+    {
+        var keywords = keywordService.List(options.Value.PlaceholderKeyword, options.Value.BlockedWordList);
+
+        return TypedResults.Json(
+            new GglEntryResponseViewModel<KeywordListEntryViewModel>(KeywordListEntryViewModel.From(keywords)), GglJson.Options);
+    }
 
     private static IResult GetRestriction() =>
         TypedResults.Json(new GglEntryResponseViewModel<RestrictionEntryViewModel>(new RestrictionEntryViewModel([])), GglJson.Options);

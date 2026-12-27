@@ -9,11 +9,11 @@ using Gareth.Infrastructure.Calendars;
 using Gareth.Infrastructure.Providers.Cdn;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.MasterData;
+using Gareth.Infrastructure.Providers.NoticeHtml;
 using Gareth.Infrastructure.Providers.Random;
 using Gareth.Infrastructure.Providers.ReceivedRequests;
 using Gareth.Infrastructure.Providers.RequestLog;
 using Gareth.Infrastructure.Providers.Signing;
-using Gareth.Infrastructure.Notices;
 using Gareth.Infrastructure.Repositories;
 using Gareth.Infrastructure.Settings;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +30,7 @@ public static class DependencyInjection
     {
         services
             .AddSettings<DatabaseOptions, DatabaseOptionsValidator>(DatabaseOptions.Section)
+            .AddSettings<CdnOptions, CdnOptionsValidator>(CdnOptions.Section)
             .AddSettings<MasterDataOptions, MasterDataOptionsValidator>(MasterDataOptions.Section)
             .AddSettings<SigningOptions, SigningOptionsValidator>(SigningOptions.Section);
 
@@ -38,12 +39,11 @@ public static class DependencyInjection
             .AddTransient<IDataTransferRepository, DataTransferRepository>()
             .AddTransient<IFriendshipRepository, FriendshipRepository>()
             .AddTransient<ICoopRoomRepository, CoopRoomRepository>()
+            .AddTransient<INoticeRepository, NoticeRepository>()
             .AddTransient<IPlayerRepository, PlayerRepository>()
             .AddTransient<IRequestLogRepository, RequestLogRepository>();
 
         services.AddSingleton<IGameDatabaseProvider>(provider => new MongoGameDatabaseProvider(
-            provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
-        services.AddSingleton<INoticeRepository>(provider => new MongoNoticeStore(
             provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
         services.AddHostedService<DatabaseInitializer>();
 
@@ -52,7 +52,15 @@ public static class DependencyInjection
         services.AddSingleton<IReceivedRequestProvider>(provider => provider.GetRequiredService<MongoReceivedRequestProvider>());
         services.AddHostedService<ReceivedRequestsInitializer>();
         services.AddSingleton<IRandomProvider, RandomProvider>();
-        services.AddSingleton<ICdnFileProvider, CdnFileProvider>();
+        services.AddSingleton<INoticeHtmlProvider, NoticeHtmlProvider>();
+        services.AddSingleton<ICdnFileProvider>(provider =>
+        {
+            var environment = provider.GetRequiredService<IHostEnvironment>();
+            var options = provider.GetRequiredService<IOptions<CdnOptions>>().Value;
+            return new CdnFileProvider(
+                ContentPaths.Resolve(environment, options.Directory),
+                ContentPaths.Resolve(environment, options.ApkPackDirectory));
+        });
         services.AddSingleton(provider =>
         {
             var options = provider.GetRequiredService<IOptions<MasterDataOptions>>().Value;
@@ -74,6 +82,7 @@ public static class DependencyInjection
             ContentPaths.Resolve(
                 provider.GetRequiredService<IHostEnvironment>(),
                 provider.GetRequiredService<IOptions<SigningOptions>>().Value.PrivateKeyPath)));
+        services.AddSingleton<ISigningKeyProvider>(provider => provider.GetRequiredService<IResponseSigningProvider>());
         services.AddHostedService<ResponseSigningKeyLoader>();
 
         return services;

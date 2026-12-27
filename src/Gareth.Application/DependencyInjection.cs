@@ -1,4 +1,5 @@
 using Gareth.Application.Abysses;
+using Gareth.Application.Assets;
 using Gareth.Application.Calendars;
 using Gareth.Application.Characters;
 using Gareth.Application.Coop;
@@ -6,6 +7,7 @@ using Gareth.Application.Equipments;
 using Gareth.Application.Exchanges;
 using Gareth.Application.Friends;
 using Gareth.Application.Gifts;
+using Gareth.Application.Home;
 using Gareth.Application.Identity;
 using Gareth.Application.Inventories;
 using Gareth.Application.Invites;
@@ -14,6 +16,7 @@ using Gareth.Application.Lotteries;
 using Gareth.Application.ManaBoards;
 using Gareth.Application.MemoryGems;
 using Gareth.Application.Missions;
+using Gareth.Application.Moderation;
 using Gareth.Application.Notices;
 using Gareth.Application.Operations;
 using Gareth.Application.Parties;
@@ -53,7 +56,11 @@ public static class DependencyInjection
             .AddTransient<IRankingService, RankingService>()
             .AddTransient<IInviteService, InviteService>()
             .AddTransient<IAccountOverviewService, AccountOverviewService>()
-            .AddTransient<IAccountBalanceService, AccountBalanceService>()
+            .AddTransient<IServerOverviewService, ServerOverviewService>()
+            .AddTransient<IAssetService, AssetService>()
+            .AddTransient<IHomeService, HomeService>()
+            .AddTransient<IKeywordService, KeywordService>()
+            .AddTransient<IPlayerBalanceService, PlayerBalanceService>()
             .AddTransient<IRequestLogService, RequestLogService>()
             .AddTransient<INoticeService, NoticeService>();
 }

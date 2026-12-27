@@ -50,6 +50,11 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GameExceptionHandler>();
 builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.RespectRequiredConstructorParameters = true;
+    options.SerializerOptions.RespectNullableAnnotations = true;
+});
 
 builder.Services
     .AddSettings<GameProtocolOptions, GameProtocolOptionsValidator>(GameProtocolOptions.Section)
@@ -59,8 +64,7 @@ builder.Services
     .AddSettings<ProxyOptions, ProxyOptionsValidator>(ProxyOptions.Section)
     .AddSettings<LimitsOptions, LimitsOptionsValidator>(LimitsOptions.Section)
     .AddSettings<GameplayOptions>(GameplayOptions.Section)
-    .AddSettings<CoopOptions, CoopOptionsValidator>(CoopOptions.Section)
-    .AddSettings<CdnOptions, CdnOptionsValidator>(CdnOptions.Section);
+    .AddSettings<CoopOptions, CoopOptionsValidator>(CoopOptions.Section);
 
 builder.Services
     .AddApplication()

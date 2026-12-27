@@ -29,9 +29,7 @@ internal sealed class GameExceptionHandler(IProblemDetailsService problemDetails
             return true;
         }
 
-        var statusCode = gameException.ErrorType == GameErrorType.AccountBalanceChanged
-            ? StatusCodes.Status409Conflict
-            : StatusCodes.Status400BadRequest;
+        var statusCode = HttpStatusCodes.StatusOf(gameException.ErrorType);
         httpContext.Response.StatusCode = statusCode;
 
         if (httpContext.Request.Path.StartsWithSegments(GameRoutes.GglMigration))

@@ -1,30 +1,71 @@
 using System.Net;
-using System.Net.Http.Json;
-using Gareth.Api.Tests.Behavioral.Notices;
+using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Shared;
 
-using static Gareth.Api.Tests.Behavioral.Notices.NoticeRouteTestHarness;
+using static Gareth.Api.Tests.Common.TestNotices;
 
 namespace Gareth.Api.Tests.Behavioral.Admin;
 
-public sealed class AdminGetNoticeSpecification : IDisposable
+public sealed class AdminGetNoticeSpecification : IClassFixture<WebApplicationFactoryFixture>
 {
-    private readonly NoticeRouteTestHarness _test = new();
+    private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
+    private readonly HttpClient _httpClient;
 
-    public void Dispose() => _test.Dispose();
-    [Fact(DisplayName = "Admin get notice should return a saved notice")]
+    private NoticeDataModel? _notice = Notice();
+
+    public AdminGetNoticeSpecification(WebApplicationFactoryFixture webApplicationFactory)
+    {
+        _gameDatabaseProviderMock = webApplicationFactory.Mock<IGameDatabaseProvider>();
+        _gameDatabaseProviderMock.SetUpNotice(() => _notice, ImageId);
+        _httpClient = webApplicationFactory.CreateClient();
+    }
+
+    [Fact(DisplayName = "Admin get notice should return the saved notice")]
     public async Task Test1()
     {
-        Given("one saved notice");
-        _test.NoticeServiceMock.Setup(a => a.GetAsync(Sample.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Sample);
-        _test.NoticeServiceMock.Setup(a => a.GetImageIdsAsync(Sample.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new HashSet<string>());
+        When("I get the notice");
+        var response = await _httpClient.SendAsAdminAsync(HttpMethod.Get, AdminNoticePath);
 
-        When("I fetch it through the admin API");
-        var response = await _test.AdminAsync(HttpMethod.Get, $"/admin/notices/{Sample.Id}");
+        Then("I expect it as it was saved");
+        await response.ShouldBeOkWithResponseAsync(
+            new NoticeRecord(NoticeId, "Holiday notice", "<p>Enjoy the event.</p>", Defaults.UtcNow.AddDays(-1), null));
+    }
 
-        Then("I expect its title");
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadFromJsonAsync<NoticeRecord>(TestContext.Current.CancellationToken))!.Title.Should().Be(Sample.Title);
+    [Fact(DisplayName = "Admin get notice should leave out unsafe HTML that is already in the database")]
+    public async Task Test2()
+    {
+        Given("a stored notice with scripts, outside images and one image of its own");
+        _notice = Notice() with { Html = UnsafeHtml };
+
+        When("I get the notice");
+        var response = await _httpClient.SendAsAdminAsync(HttpMethod.Get, AdminNoticePath);
+
+        Then("I expect only the safe parts");
+        (await response.ReadContentAsAsync<NoticeRecord>()).Html.ShouldBeSafe();
+    }
+
+    [Fact(DisplayName = "Admin get notice should return not found for an unknown notice")]
+    public async Task Test3()
+    {
+        Given("no notice with that id");
+        _notice = null;
+
+        When("I get the notice");
+        var response = await _httpClient.SendAsAdminAsync(HttpMethod.Get, AdminNoticePath);
+
+        Then("I expect not found");
+        response.ShouldBeNotFound();
+    }
+
+    [Fact(DisplayName = "Admin get notice should require the admin API key")]
+    public async Task Test4()
+    {
+        When("I send the request with the wrong key");
+        var response = await _httpClient.SendAsAdminAsync(HttpMethod.Get, AdminNoticePath, adminKey: "wrong");
+
+        Then("I expect it refused before the database is used");
+        response.ShouldHaveStatusCode(HttpStatusCode.Unauthorized);
+        _gameDatabaseProviderMock.VerifyNoOtherCalls();
     }
 }

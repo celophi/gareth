@@ -342,4 +342,13 @@ public enum GameErrorType
 
     [Description("The notice is invalid.")]
     NoticeInvalid,
+
+    [Description("No notice has this id.")]
+    NoticeNotFound,
+
+    [Description("No notice shown now has this image.")]
+    NoticeImageNotFound,
+
+    [Description("The server has no game file at this address.")]
+    AssetNotFound,
 }

@@ -1,4 +1,5 @@
 using System.Net;
+using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Signing;
 using Microsoft.AspNetCore.Http;
 
@@ -145,6 +146,24 @@ public sealed class RequestLimitsSpecification : IDisposable
 
         Then("I expect none refused for a limit");
         statuses.Append(last.Response.StatusCode).Should().NotContain((int)HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Theory(DisplayName = "Request limits should count the game's web pages with its other requests, and refuse ")]
+    [InlineData("the notices page", "/web/notice")]
+    [InlineData("a notice's image", TestNotices.ImageUrl)]
+    [InlineData("a page asked for by a client patched with a region", "/us////////////web/announcement")]
+    public async Task Test9(string _, string path)
+    {
+        Given("a limit of 1 request a minute, used up by a game request");
+        Start(requestsPerMinute: 1);
+        _context!.Mock<IGameDatabaseProvider>().SetUpActiveNotices();
+        await SendAsync(HttpMethods.Post, "/api/user/client/id", Player);
+
+        When("the same address opens the page");
+        var page = await SendAsync(HttpMethods.Get, path, Player);
+
+        Then("I expect it refused");
+        page.Response.StatusCode.Should().Be((int)HttpStatusCode.ServiceUnavailable);
     }
 
     #region Helpers

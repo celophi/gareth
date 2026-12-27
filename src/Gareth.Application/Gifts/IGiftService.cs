@@ -5,7 +5,9 @@ namespace Gareth.Application.Gifts;
 
 public interface IGiftService
 {
+    Task<IReadOnlyList<GiftRecord>> ListAsync(UserId userId);
+
     Task<GiftReceipt> ReceiveAsync(UserId userId, IReadOnlyList<string> giftIds);
 
-    Task<Player> ExtendAsync(UserId userId, int extendsType);
+    Task<(UserStatus UserStatus, int Gems)> ExtendAsync(UserId userId, int extendsType);
 }

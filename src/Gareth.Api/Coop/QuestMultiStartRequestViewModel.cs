@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Gareth.Api.Quests;
+using Gareth.Domain.Quests;
 
 namespace Gareth.Api.Coop;
 
@@ -7,4 +9,12 @@ public sealed record QuestMultiStartRequestViewModel(
     IReadOnlyList<long>? BoostItemIds,
     IReadOnlyList<JsonElement>? Enemies,
     string? QuestMultiRoomId,
-    bool? IsRetry);
+    bool? IsRetry)
+{
+    public QuestStart ToQuestStart() =>
+        new(MasterQuestChapterId, [.. (Enemies ?? []).Select(QuestEnemyJson.EnemyOf)], IsRetry ?? false)
+        {
+            BoostItemIds = BoostItemIds ?? [],
+            CoopRoomId = QuestMultiRoomId ?? string.Empty,
+        };
+}

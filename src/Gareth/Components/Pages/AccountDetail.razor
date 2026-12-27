@@ -21,8 +21,8 @@ else
 
     <dl class="facts account-balances">
         <div>
-            <dt>Gil (Lucre)</dt>
-            <dd>@Format(account.Gil)</dd>
+            <dt>Lucre</dt>
+            <dd>@Format(account.Lucre)</dd>
         </div>
         <div>
             <dt>Free Spirit Crystals</dt>
@@ -31,20 +31,20 @@ else
     </dl>
 
     <div class="balance-panels">
-        <section class="panel" aria-labelledby="gil-heading">
-            <h2 id="gil-heading">Set Gil</h2>
-            <form class="balance-form" @onsubmit="SaveGilAsync" @onsubmit:preventDefault>
-                <label for="gil-amount">New Gil balance</label>
-                <input id="gil-amount" type="number" min="0" max="999999999" step="1" required @bind="gilInput" disabled="@busy" />
-                <button class="button button-primary" type="submit" disabled="@busy">Save Gil</button>
+        <section class="panel" aria-labelledby="lucre-heading">
+            <h2 id="lucre-heading">Set Lucre</h2>
+            <form class="balance-form" @onsubmit="SaveLucreAsync" @onsubmit:preventDefault>
+                <label for="lucre-amount">New Lucre balance</label>
+                <input id="lucre-amount" type="number" min="0" max="999999999" step="1" required @bind="lucreInput" disabled="@busy" />
+                <button class="button button-primary" type="submit" disabled="@busy">Save Lucre</button>
             </form>
-            @if (gilError is not null)
+            @if (lucreError is not null)
             {
-                <p class="notice notice-error" role="alert">@gilError</p>
+                <p class="notice notice-error" role="alert">@lucreError</p>
             }
-            @if (gilConfirmation is not null)
+            @if (lucreConfirmation is not null)
             {
-                <p class="notice notice-ok" role="status">@gilConfirmation</p>
+                <p class="notice notice-ok" role="status">@lucreConfirmation</p>
             }
         </section>
 
@@ -151,23 +151,23 @@ else
 @code {
     private const int BalanceLimit = 999_999_999;
     private static readonly System.Globalization.CultureInfo Culture = System.Globalization.CultureInfo.InvariantCulture;
-    private static readonly string[] PreferredItemCategories = ["Experience Tomes", "Altena Alloys", "Serums", "Awakening Orbs", "Echo materials", "Elemental materials"];
+    private static readonly string[] PreferredItemCategories = ["Experience Tomes", "Altena Alloys", "Serums", "Awakening Orbs", "Echo materials", "Elemental crystals"];
 
     [Parameter] public long UserId { get; set; }
 
     private AccountBalanceSummary? account;
-    private string gilInput = string.Empty;
+    private string lucreInput = string.Empty;
     private string crystalsInput = string.Empty;
     private string traderInput = string.Empty;
     private Dictionary<long, string> upgradeInputs = [];
     private long selectedTraderPointItemId;
     private long? upgradeMessageItemId;
     private string? loadError;
-    private string? gilError;
+    private string? lucreError;
     private string? crystalsError;
     private string? traderError;
     private string? upgradeError;
-    private string? gilConfirmation;
+    private string? lucreConfirmation;
     private string? crystalsConfirmation;
     private string? traderConfirmation;
     private string? upgradeConfirmation;
@@ -205,11 +205,11 @@ else
     {
         account = null;
         loadError = null;
-        gilError = null;
+        lucreError = null;
         crystalsError = null;
         traderError = null;
         upgradeError = null;
-        gilConfirmation = null;
+        lucreConfirmation = null;
         crystalsConfirmation = null;
         traderConfirmation = null;
         upgradeConfirmation = null;
@@ -227,7 +227,7 @@ else
         }
     }
 
-    private Task SaveGilAsync() => SaveAsync(true, gilInput);
+    private Task SaveLucreAsync() => SaveAsync(true, lucreInput);
 
     private Task SaveCrystalsAsync() => SaveAsync(false, crystalsInput);
 
@@ -326,34 +326,34 @@ else
         }
     }
 
-    private async Task SaveAsync(bool gil, string input)
+    private async Task SaveAsync(bool lucre, string input)
     {
         if (account is null || busy)
         {
             return;
         }
 
-        gilError = null;
+        lucreError = null;
         crystalsError = null;
-        gilConfirmation = null;
+        lucreConfirmation = null;
         crystalsConfirmation = null;
         if (!int.TryParse(input, System.Globalization.NumberStyles.None, Culture, out var amount) || amount > BalanceLimit)
         {
-            SetError(gil, "Enter a whole number from 0 to 999,999,999.");
+            SetError(lucre, "Enter a whole number from 0 to 999,999,999.");
             return;
         }
 
         busy = true;
         try
         {
-            var change = new AccountBalanceChange(gil ? account.Gil : account.FreeCrystals, amount);
-            account = gil
-                ? await Api.SetGilAsync(UserId, change)
+            var change = new AccountBalanceChange(lucre ? account.Lucre : account.FreeCrystals, amount);
+            account = lucre
+                ? await Api.SetLucreAsync(UserId, change)
                 : await Api.SetFreeCrystalsAsync(UserId, change);
             SyncInputs();
-            if (gil)
+            if (lucre)
             {
-                gilConfirmation = $"Gil is now {Format(account.Gil)}.";
+                lucreConfirmation = $"Lucre is now {Format(account.Lucre)}.";
             }
             else
             {
@@ -365,12 +365,12 @@ else
             await LoadAsync();
             if (account is not null)
             {
-                SetError(gil, "This balance changed since the page loaded. Review the current value and try again.");
+                SetError(lucre, "This balance changed since the page loaded. Review the current value and try again.");
             }
         }
         catch (HttpRequestException exception)
         {
-            SetError(gil, exception.StatusCode == System.Net.HttpStatusCode.BadRequest
+            SetError(lucre, exception.StatusCode == System.Net.HttpStatusCode.BadRequest
                 ? exception.Message
                 : "Could not save the balance. Is the API running?");
         }
@@ -380,11 +380,11 @@ else
         }
     }
 
-    private void SetError(bool gil, string message)
+    private void SetError(bool lucre, string message)
     {
-        if (gil)
+        if (lucre)
         {
-            gilError = message;
+            lucreError = message;
         }
         else
         {
@@ -399,7 +399,7 @@ else
             return;
         }
 
-        gilInput = account.Gil.ToString(Culture);
+        lucreInput = account.Lucre.ToString(Culture);
         crystalsInput = account.FreeCrystals.ToString(Culture);
         if (SelectedTraderPoint is null)
         {

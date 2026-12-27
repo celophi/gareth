@@ -15,6 +15,8 @@ MongoDB. This page is about the MongoDB side.
 | `transfers` | Data transfer codes, one per player who's made one. |
 | `friendships` | Friend applications and friends, one document for each pair of players. |
 | `coopRooms` | Co-op rooms: who hosts, who's in, the room number and when the host last checked in. |
+| `notices` | The notices you write on the dashboard, with when each one starts and ends. See [Notices](../notices.md). |
+| `noticeImages` | The pictures uploaded for notices, one document each. Deleting a notice deletes its pictures too, and saving one deletes those its text no longer shows. |
 | `receivedRequests` | Signatures of recent requests, so the same request can't be sent twice. MongoDB clears them out on its own after about 5 minutes. |
 
 Accounts, players and transfers all use the account number as their `_id`, so it's easy to find everything that

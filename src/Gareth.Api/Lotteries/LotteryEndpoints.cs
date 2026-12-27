@@ -1,7 +1,6 @@
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Protocol;
 using Gareth.Application.Lotteries;
-using Gareth.Application.Players;
 
 namespace Gareth.Api.Lotteries;
 
@@ -20,15 +19,13 @@ public static class LotteryEndpoints
 
     private static async Task<GameResult> GetLotteriesAsync(
         HttpRequest httpRequest,
-        IPlayerService playerService,
-        TimeProvider timeProvider)
+        ILotteryService lotteryService)
     {
-        var player = await playerService.GetAsync(httpRequest.PlayerId());
-        var now = timeProvider.GetUtcNow();
+        var overview = await lotteryService.ListAsync(httpRequest.PlayerId());
 
         return new GameResult(new LotteryGetsResponseViewModel(
             0,
-            [.. player.Lotteries.Select(lottery => LotteryStructViewModel.From(lottery, now, player.Region))],
+            [.. overview.Lotteries.Select(lottery => LotteryStructViewModel.From(lottery, overview.ListedAt, overview.Region))],
             []));
     }
 
@@ -44,8 +41,7 @@ public static class LotteryEndpoints
     private static async Task<GameResult> DrawAsync(
         GameRequest<LotteryDrawRequestViewModel> request,
         HttpRequest httpRequest,
-        ILotteryService lotteryService,
-        TimeProvider timeProvider)
+        ILotteryService lotteryService)
     {
         var userId = httpRequest.PlayerId();
         var outcome = await lotteryService.DrawAsync(userId, request.Payload.MasterLotteryId);
@@ -59,7 +55,7 @@ public static class LotteryEndpoints
         return new GameResult(new LotteryDrawResponseViewModel
         {
             Code = 0,
-            Lottery = LotteryStructViewModel.From(outcome.Lottery, timeProvider.GetUtcNow(), outcome.Region),
+            Lottery = LotteryStructViewModel.From(outcome.Lottery, outcome.DrawnAt, outcome.Region),
             LotteryResults = [.. outcome.Results.Select(result => new LotteryResultStructViewModel(
                 result.LotteryRewardId, result.LotteryRewardType, result.IsNewGained))],
             Reward = reward,

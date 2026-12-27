@@ -11,4 +11,6 @@ public sealed record GameProtocolOptions
 
     [RegularExpression("[0-9a-f]{32}", ErrorMessage = "Set Game:CatalogHash to the 32-character hash that prepare prints, or leave it empty.")]
     public string? CatalogHash { get; init; }
+
+    public string? PreparedCatalogHash => string.IsNullOrEmpty(CatalogHash) ? null : CatalogHash;
 }

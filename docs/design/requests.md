@@ -35,8 +35,9 @@ Here's what each one is for.
   shows.
 - **Exception handler.** When the code refuses something it throws a `GameException`. This step catches it and writes
   the answer. More on that below.
-- **Rate limit.** Each address gets 600 requests a minute to `/api` and `/v1.0` by default, and gets a 503 with a
-  `Retry-After` when it goes over. Making new accounts has its own, much smaller limit: 10 an hour per address.
+- **Rate limit.** Each address gets 600 requests a minute to `/api`, `/v1.0` and `/web` by default, and gets a 503
+  with a `Retry-After` when it goes over. A new public route has to be covered too, or added to a short list in
+  `GameRoutesSpecification` of routes that don't need it. Making new accounts has its own, much smaller limit: 10 an hour per address.
 - **Signature check.** Every request to `/api` must be signed by the phone the player signed up on, and each one is only
   accepted once. This is also where Gareth works out which game date the phone is on. [Signing in](sign-in.md) and
   [time](time.md) go into the details.
