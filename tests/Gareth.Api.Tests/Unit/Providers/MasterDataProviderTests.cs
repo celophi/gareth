@@ -1315,4 +1315,43 @@ public sealed class MasterDataProviderTests : IDisposable
         Then("I expect the trader's dates to decide");
         isSpendable.Should().Be(expected);
     }
+
+    [Fact(DisplayName = "Master data provider should make the two Newbie Bingo tower cells available across both tower seasons")]
+    public void Test57()
+    {
+        Given("two Bingo missions targeting Tower 2 and the original Tower 1 and Tower 2 release windows");
+        WriteTable("MasterRelease", """
+            [
+              {"ReleaseLabel":"release.event_tower1_close","OpenAt":"2022/04/01 6:00:00","CloseAt":"2022/12/20 1:59:59","IsLocal":false},
+              {"ReleaseLabel":"release.event_tower2_start","OpenAt":"2022/12/20 2:00:00","CloseAt":"","IsLocal":false}
+            ]
+            """);
+        WriteTable("MasterMission", """
+            [
+              {"ReleaseLabel":"release.event_tower2_start","MasterMissionId":8001050045,"MissionCategory":5,"MissionType":11,"ConditionValueN":1,"ConditionValueA":"210040001202","MasterRewardGroupId":41,"Point":2},
+              {"ReleaseLabel":"release.event_tower2_start","MasterMissionId":8001050055,"MissionCategory":5,"MissionType":11,"ConditionValueN":1,"ConditionValueA":"210040001210","MasterRewardGroupId":42,"Point":3},
+              {"ReleaseLabel":"release.event_tower1_close","MasterMissionId":123,"MissionCategory":5,"MissionType":11,"ConditionValueN":1,"ConditionValueA":"1102","MasterRewardGroupId":43,"Point":4}
+            ]
+            """);
+        var provider = CreateProvider();
+
+        When("I read the Bingo missions");
+        var missions = provider.Missions;
+
+        Then("I expect either season's matching floor to count, beginning with Tower 1 and continuing after Tower 2 opens");
+        var first = missions.Single(mission => mission.MasterMissionId == 8001050045);
+        var second = missions.Single(mission => mission.MasterMissionId == 8001050055);
+        var other = missions.Single(mission => mission.MasterMissionId == 123);
+        first.TargetIdsA.Should().Equal(210040001102, 210040001202);
+        second.TargetIdsA.Should().Equal(210040001110, 210040001210);
+        first.Release.Should().Be(new ReleaseWindow(new DateTime(2022, 4, 1, 6, 0, 0), null, false));
+        second.Release.Should().Be(first.Release);
+        first.Release.IsOpenAt(new DateTimeOffset(2022, 4, 1, 5, 59, 59, TimeSpan.Zero), GameRegion.Americas).Should().BeFalse();
+        first.Release.IsOpenAt(new DateTimeOffset(2022, 12, 20, 2, 0, 0, TimeSpan.Zero), GameRegion.Americas).Should().BeTrue();
+        first.MasterRewardGroupId.Should().Be(41);
+        second.Point.Should().Be(3);
+        other.ConditionValueA.Should().Be("1102");
+        other.Release.Should().Be(new ReleaseWindow(
+            new DateTime(2022, 4, 1, 6, 0, 0), new DateTime(2022, 12, 20, 1, 59, 59), false));
+    }
 }

@@ -40,6 +40,38 @@ public sealed class MasterTable(byte[] data)
         }
     }
 
+    public void ReplaceText(long rowId, int idSlot, int textSlot, string expected, string replacement)
+    {
+        var oldBytes = Encoding.UTF8.GetBytes(expected);
+        var newBytes = Encoding.UTF8.GetBytes(replacement);
+        if (oldBytes.Length != newBytes.Length)
+        {
+            throw new InvalidDataException("A master table text replacement must keep the same byte length.");
+        }
+
+        try
+        {
+            var matches = Rows().Where(row => FieldAt(row, idSlot) is { } field
+                && BinaryPrimitives.ReadInt64LittleEndian(data.AsSpan(field)) == rowId).ToList();
+            if (matches.Count != 1 || FieldAt(matches[0], textSlot) is not { } textField)
+            {
+                throw new InvalidDataException($"Expected one master table row {rowId} with text slot {textSlot}; found {matches.Count}.");
+            }
+
+            var text = Follow(textField);
+            if (Int32At(text) != oldBytes.Length || !data.AsSpan(text + sizeof(int), oldBytes.Length).SequenceEqual(oldBytes))
+            {
+                throw new InvalidDataException($"Master table row {rowId}, slot {textSlot} has an unexpected value.");
+            }
+
+            newBytes.CopyTo(data, text + sizeof(int));
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw new InvalidDataException("The master table is damaged.", exception);
+        }
+    }
+
     private void WriteColumn(Utf8JsonWriter writer, MasterColumn column, int? field)
     {
         switch (column.Type)

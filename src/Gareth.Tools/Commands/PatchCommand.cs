@@ -4,6 +4,7 @@ using Gareth.Tools.Android;
 using Gareth.Tools.Keys;
 using Gareth.Tools.Originals;
 using Gareth.Tools.Patching;
+using Gareth.Tools.Preparing;
 using Gareth.Tools.Providers;
 using Gareth.Tools.Settings;
 
@@ -17,6 +18,7 @@ public static class PatchCommand
         IFileSystemProvider files,
         IReadOnlyList<KnownApk> knownApks,
         IReadOnlyDictionary<string, ClientPatchSet> patchSets,
+        IReadOnlyDictionary<string, ServerDataSource> dataSources,
         TimeProvider timeProvider)
     {
         var serverOption = new Option<string?>("--server")
@@ -44,6 +46,10 @@ public static class PatchCommand
         {
             Description = $"Where to write the patched APK. By default, in {ServerFolder.ClientDirectory} next to the settings file.",
         };
+        var bingoTowerOption = new Option<string?>("--bingo-tower")
+        {
+            Description = "The Newbie Bingo Tower season: 1 for Tower 1 quests, or 2 for the original Tower 2 quests (default). Rebuild the APK when changing seasons.",
+        };
 
         var settingsOption = SettingsOption.Create();
 
@@ -55,10 +61,11 @@ public static class PatchCommand
             responseKeyOption,
             signingKeyOption,
             outputOption,
+            bingoTowerOption,
             settingsOption,
         };
 
-        command.SetAction((parseResult, cancellationToken) => new PatchRun(files, knownApks, patchSets, timeProvider, parseResult.InvocationConfiguration.Output)
+        command.SetAction((parseResult, cancellationToken) => new PatchRun(files, knownApks, patchSets, dataSources, timeProvider, parseResult.InvocationConfiguration.Output)
             .RunAsync(
                 parseResult.GetValue(serverOption),
                 parseResult.GetValue(apkOption),
@@ -66,6 +73,7 @@ public static class PatchCommand
                 parseResult.GetValue(responseKeyOption),
                 parseResult.GetValue(signingKeyOption),
                 parseResult.GetValue(outputOption),
+                parseResult.GetValue(bingoTowerOption),
                 parseResult.GetRequiredValue(settingsOption),
                 cancellationToken));
 
@@ -76,6 +84,7 @@ public static class PatchCommand
         IFileSystemProvider files,
         IReadOnlyList<KnownApk> knownApks,
         IReadOnlyDictionary<string, ClientPatchSet> patchSets,
+        IReadOnlyDictionary<string, ServerDataSource> dataSources,
         TimeProvider timeProvider,
         TextWriter output)
     {
@@ -88,6 +97,7 @@ public static class PatchCommand
             string? responseKeyPath,
             string? signingKeyPath,
             string? outputPath,
+            string? bingoTower,
             string settingsPath,
             CancellationToken cancellationToken)
         {
@@ -97,8 +107,14 @@ public static class PatchCommand
                 var folder = ServerFolder.Of(settingsPath);
                 var address = server ?? remembered[ServerSettings.Address] ?? throw new OperatorException(
                     "Say where phones will reach the server with --server, or run start first, which remembers it.");
+                if (bingoTower is not null && bingoTower is not ("1" or "2"))
+                {
+                    throw new OperatorException("--bingo-tower must be 1 or 2.");
+                }
+
+                var tower = bingoTower == "1" ? 1 : 2;
                 var keyPath = responseKeyPath ?? folder.ResponseKey(remembered);
-                var settings = new PatchSettings(ServerAddress.Parse(address), await ResponsePublicKeyAsync(keyPath, cancellationToken));
+                var settings = new PatchSettings(ServerAddress.Parse(address), await ResponsePublicKeyAsync(keyPath, cancellationToken), tower);
                 var original = await new ApkFinder(files, knownApks).FindAsync(apk ?? remembered[ServerSettings.Apk], originals ?? folder.Originals, cancellationToken);
                 await _warnings.CheckAsync(original);
                 using var signingKey = await SigningKeyAsync(signingKeyPath ?? folder.SigningKey, cancellationToken);
@@ -108,14 +124,19 @@ public static class PatchCommand
                 var patches = patchSets.TryGetValue(original.Target.Version, out var set)
                     ? set
                     : throw new OperatorException($"There are no patches for version {original.Target.Version}.");
+                var source = tower == 1
+                    ? dataSources.TryGetValue(original.Target.Version, out var found) ? found
+                        : throw new OperatorException($"There is no master bundle source for version {original.Target.Version}.")
+                    : null;
 
                 await output.WriteLineAsync($"Patching {Path.GetFullPath(original.Path)} for {settings.Server.BaseUrl}");
-                return await BuildAsync(original.Path, destination, patches, settings, signingKey, cancellationToken);
+                return await BuildAsync(original.Path, destination, patches, settings, signingKey, source, cancellationToken);
             });
         }
 
         private async Task<int> BuildAsync(
-            string apkPath, string destination, ClientPatchSet patches, PatchSettings settings, ApkSigningKey signingKey, CancellationToken cancellationToken)
+            string apkPath, string destination, ClientPatchSet patches, PatchSettings settings, ApkSigningKey signingKey,
+            ServerDataSource? source, CancellationToken cancellationToken)
         {
             var partial = destination + ".partial";
             IReadOnlyList<string> errors;
@@ -123,9 +144,9 @@ public static class PatchCommand
             try
             {
                 await using var patched = files.Create(partial);
-                ApkPatcher.Patch(original, patched, patches, settings, signingKey);
+                ApkPatcher.Patch(original, patched, patches, settings, signingKey, source);
                 await output.WriteLineAsync("Checking the patched APK against the original");
-                errors = ApkCheck.Compare(original, patched, patches, settings, signingKey);
+                errors = ApkCheck.Compare(original, patched, patches, settings, signingKey, source);
             }
             catch
             {
@@ -172,6 +193,10 @@ public static class PatchCommand
                 ? $"  manifest  {manifest.Name}"
                 : "  manifest  not changed: https:// needs no cleartext patch");
             await output.WriteLineAsync($"  boot      {BootConfig.BuildDateKey}");
+            if (settings.BingoTower == 1)
+            {
+                await output.WriteLineAsync("  bingo     Tower 1 quests for Newbie sheets 5 and 6");
+            }
 
             string sha256;
             await using (var stream = files.OpenRead(destination))

@@ -241,8 +241,11 @@ place would only crash. That is what usually happens with another version of the
 | `--originals` | `data/originals` next to the settings file | The folder to look for the APK in |
 | `--response-key` | `keys/response-signing.pem` in the server's data folder | The server's key, from `start` or `keygen`. It must be RSA-1024 |
 | `--signing-key` | `data/client/apk-signing.pem` next to the settings file | The key the APK is signed with. Made the first time if it is missing |
+| `--bingo-tower` | `2` | Use `1` while Twillwool Tower 1 is open so Newbie Bingo sheets 5 and 6 link to its matching floors. Use `2` for the original Tower 2 targets |
 | `--output` | `data/client/<original name>_gareth.apk` next to the settings file | Where to write the patched APK |
 | `--settings` | `.env` | The settings file, which has what `start` remembers |
+
+For a game date during Tower 1, run `./gareth patch --bingo-tower 1`. This changes only the two Newbie Bingo shortcuts in the client; it does not change either tower's release dates. If you later move the game date to Tower 2's season, patch again with `--bingo-tower 2` and install the new APK using the same signing key so players keep their local app data. The server counts the matching floor clear from either tower season.
 
 Keep `data/client/apk-signing.pem` safe. Android only installs an update signed with the same key, so if you
 lose it or change it, every player has to uninstall the game, losing its local data, before they can install

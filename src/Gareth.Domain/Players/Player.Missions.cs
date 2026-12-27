@@ -239,7 +239,7 @@ public sealed partial class Player
     {
         MissionTypes.UserRank => Rank.Level,
         MissionTypes.QuestChapterClear or MissionTypes.QuestChapterClearSinglePlay =>
-            QuestChapterAt(mission.ConditionA).ClearCount > 0 ? 1 : 0,
+            mission.TargetIdsA.Any(chapterId => QuestChapterAt(chapterId).ClearCount > 0) ? 1 : 0,
         MissionTypes.QuestChapterClearTimeRank => BestTimeRankOf(mission.ConditionA, masterDataProvider) >= mission.ConditionB ? 1 : 0,
         MissionTypes.CharacterCollection => AllCharacters().Select(character => character.MasterCharacterId).Distinct().Count(),
         MissionTypes.MemoryGemCollection => _memoryGemCase.Gems.Select(gem => gem.MasterMemoryGemId).Distinct().Count(),
