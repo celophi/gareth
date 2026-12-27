@@ -9,6 +9,9 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
+    private const long NewbieBingoLoginFourteenDaysId = 8001050065;
+    private const long NewbieBingoLoginThirtyDaysId = 8001050075;
+
     public const long MissionPointId = MissionLog.MissionPointId;
 
     public IReadOnlyCollection<MissionRecord> MissionRecords => _missionLog.Records;
@@ -237,6 +240,8 @@ public sealed partial class Player
 
     private long? MeasureOf(MissionMasterInfo mission, IMasterDataProvider masterDataProvider) => mission.Type switch
     {
+        MissionTypes.LoginCount when mission.MasterMissionId is NewbieBingoLoginFourteenDaysId or NewbieBingoLoginThirtyDaysId =>
+            Math.Max(_missionLog.StateOf(mission).Count, TotalLoginDaysFromNormalMissions(masterDataProvider)),
         MissionTypes.UserRank => Rank.Level,
         MissionTypes.QuestChapterClear or MissionTypes.QuestChapterClearSinglePlay =>
             QuestChapterAt(mission.ConditionA).ClearCount > 0 ? 1 : 0,
@@ -262,6 +267,13 @@ public sealed partial class Player
         MissionTypes.EquipmentSeriesEfficacy => GearSetsOfCharacters(masterDataProvider).Count(sets => sets.Has(mission.ConditionA)),
         _ => null,
     };
+
+    private long TotalLoginDaysFromNormalMissions(IMasterDataProvider masterDataProvider) =>
+        masterDataProvider.Missions
+            .Where(mission => mission.Category == MissionMasterInfo.NormalCategory && mission.Type == MissionTypes.LoginCount)
+            .Select(mission => _missionLog.StateOf(mission).Count)
+            .DefaultIfEmpty()
+            .Max();
 
     private IEnumerable<GearSets> GearSetsOfCharacters(IMasterDataProvider masterDataProvider) =>
         _armory.Pieces
