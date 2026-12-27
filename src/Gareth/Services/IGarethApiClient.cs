@@ -19,6 +19,7 @@ public interface IGarethApiClient
     Task<AccountBalanceSummary> SetFreeCrystalsAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default);
 
     Task<AccountBalanceSummary> SetSpellShardsAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default);
+    Task<AccountBalanceSummary> SetLoginDaysAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default);
 
     Task<AccountBalanceSummary> SetAllyEchoHarvestTicketsAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default);
 

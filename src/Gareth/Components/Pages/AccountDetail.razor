@@ -36,6 +36,10 @@ else
             <dt>4★ Ally Echo Harvest tickets</dt>
             <dd>@Format(account.AllyEchoHarvestTickets)</dd>
         </div>
+        <div>
+            <dt>Login days</dt>
+            <dd>@Format(account.LoginDays)</dd>
+        </div>
     </dl>
 
     <div class="balance-panels">
@@ -61,6 +65,13 @@ else
             <h2 id="ally-echo-harvest-tickets-heading">Set 4★ Ally Echo Harvest tickets</h2>
             <BalanceEditor InputId="ally-echo-harvest-tickets-amount" Name="4★ Ally Echo Harvest tickets" Quantity="account.AllyEchoHarvestTickets"
                            MaxLimit="TicketLimit" Disabled="busy" Save="change => SaveAsync(() => Api.SetAllyEchoHarvestTicketsAsync(UserId, change))" />
+        </section>
+
+        <section class="panel" aria-labelledby="login-days-heading">
+            <h2 id="login-days-heading">Set login days</h2>
+            <p class="hint">Login days can only increase. Claimed login rewards stay claimed.</p>
+            <BalanceEditor InputId="login-days-amount" Name="Login days" InputLabel="New login-day total" Quantity="account.LoginDays" MaxLimit="LoginDaysLimit" Disabled="busy"
+                           Save="change => SaveAsync(() => Api.SetLoginDaysAsync(UserId, change))" />
         </section>
     </div>
 
@@ -121,6 +132,7 @@ else
 @code {
     private const int BalanceLimit = 999_999_999;
     private const int TicketLimit = 99_999;
+    private const int LoginDaysLimit = 9_999;
 
     [Parameter] public long UserId { get; set; }
 

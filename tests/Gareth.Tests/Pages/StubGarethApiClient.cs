@@ -22,6 +22,7 @@ public sealed class StubGarethApiClient : IGarethApiClient
     public Func<long, AccountBalanceChange, Task<AccountBalanceSummary>> SetSpellShards { get; init; } = (_, _) => throw new HttpRequestException("Not stubbed");
 
     public Func<long, AccountBalanceChange, Task<AccountBalanceSummary>> SetAllyEchoHarvestTickets { get; init; } = (_, _) => throw new HttpRequestException("Not stubbed");
+    public Func<long, AccountBalanceChange, Task<AccountBalanceSummary>> SetLoginDays { get; init; } = (_, _) => throw new HttpRequestException("Not stubbed");
 
     public Func<long, long, AccountBalanceChange, Task<AccountBalanceSummary>> SetEventPoints { get; init; } = (_, _, _) => throw new HttpRequestException("Not stubbed");
 
@@ -66,6 +67,8 @@ public sealed class StubGarethApiClient : IGarethApiClient
 
     public Task<AccountBalanceSummary> SetAllyEchoHarvestTicketsAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
         SetAllyEchoHarvestTickets(userId, change);
+
+    public Task<AccountBalanceSummary> SetLoginDaysAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) => SetLoginDays(userId, change);
 
     public Task<AccountBalanceSummary> SetEventPointsAsync(long userId, long masterPointId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
         SetEventPoints(userId, masterPointId, change);

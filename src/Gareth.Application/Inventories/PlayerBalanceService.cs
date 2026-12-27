@@ -27,6 +27,9 @@ internal class PlayerBalanceService(
     public Task<PlayerBalances> SetAllyEchoHarvestTicketsAsync(long userId, BalanceEdit edit) =>
         EditAsync(userId, player => player.EditAllyEchoHarvestTickets(edit));
 
+    public Task<PlayerBalances> SetLoginDaysAsync(long userId, BalanceEdit edit) =>
+        EditAsync(userId, player => player.EditLoginDays(edit, masterDataProvider));
+
     public Task<PlayerBalances> SetTraderPointsAsync(long userId, long masterLotteryPointItemId, BalanceEdit edit) =>
         EditAsync(userId, player => player.EditTraderPoints(masterLotteryPointItemId, edit, masterDataProvider));
 
@@ -82,6 +85,7 @@ internal class PlayerBalanceService(
         {
             SpellShards = player.Points.Of(Balances.SpellShardPointId).Quantity,
             AllyEchoHarvestTickets = player.Items.Of(Balances.AllyEchoHarvestTicketItemId).Quantity,
+            LoginDays = player.LoginDays(masterDataProvider),
             EventPoints =
             [
                 .. masterDataProvider.EventPoints.Select(point => new EventPointBalance(

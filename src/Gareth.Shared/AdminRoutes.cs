@@ -10,6 +10,7 @@ public static class AdminRoutes
     public const string AccountCrystals = Account + "/crystals";
     public const string AccountSpellShards = Account + "/spell-shards";
     public const string AccountAllyEchoHarvestTickets = Account + "/ally-echo-harvest-tickets";
+    public const string AccountLoginDays = Account + "/login-days";
     public const string AccountEventPoints = Account + "/event-points/{masterPointId:long}";
     public const string AccountTraderPoints = Account + "/trader-points/{masterLotteryPointItemId:long}";
     public const string AccountUpgradeItem = Account + "/upgrade-items/{masterItemId:long}";

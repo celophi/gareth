@@ -2,7 +2,7 @@
 @using System.Net
 
 <form class="balance-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
-    <label for="@InputId">New @Name balance</label>
+    <label for="@InputId">@(InputLabel ?? $"New {Name} balance")</label>
     <input id="@InputId" type="number" min="0" max="@MaxLimit" step="1" required @bind="input" disabled="@Disabled" />
     <button class="button button-primary" type="submit" disabled="@Disabled">Save @Name</button>
 </form>
@@ -18,6 +18,7 @@
 @code {
     [Parameter, EditorRequired] public string InputId { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+    [Parameter] public string? InputLabel { get; set; }
     [Parameter, EditorRequired] public int Quantity { get; set; }
     [Parameter, EditorRequired] public int MaxLimit { get; set; }
     [Parameter, EditorRequired] public Func<AccountBalanceChange, Task> Save { get; set; } = default!;

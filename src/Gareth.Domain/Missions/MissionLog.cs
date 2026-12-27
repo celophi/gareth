@@ -53,6 +53,17 @@ public sealed class MissionLog(IEnumerable<MissionRecord> records, IEnumerable<B
         }
     }
 
+    internal void RaiseLoginDays(MissionMasterInfo mission, long count)
+    {
+        var record = StateOf(mission);
+        _records[mission.MasterMissionId] = record with
+        {
+            Count = count,
+            Status = record.IsReceived ? MissionStatus.Received : count >= mission.Goal ? MissionStatus.Clear : MissionStatus.Progress,
+        };
+        Touch(mission.MasterMissionId);
+    }
+
     internal void KeepBest(MissionMasterInfo mission, long value)
     {
         var record = StateOf(mission);
