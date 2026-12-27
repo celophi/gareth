@@ -559,7 +559,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     [Fact(DisplayName = "Gareth api client should update one event's EP with the old balance as a guard")]
-    public async Task Test28()
+    public async Task Test33()
     {
         Given("the api responds with the updated story event EP");
         _responseContent = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80,"eventPoints":[{"masterPointId":401020011,"name":"Story Event 1 EP","quantity":9999,"maxLimit":999999999,"isOpen":true}]}""";
