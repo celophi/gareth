@@ -7,6 +7,7 @@ internal sealed partial class MasterDataProvider
 {
     private readonly Dictionary<long, UpgradeItemRow> upgradeItemRows =
         Load("MasterCharacterExpItem.json", stream => ReadUpgradeItems(stream, "MasterCharacterExpItemId", id => id is >= 1020001 and <= 1020003), options.Directory)
+            .Concat(Load("MasterEquipmentExpItem.json", stream => ReadUpgradeItems(stream, "MasterEquipmentExpItemId", id => id is >= 1050001 and <= 1050003), options.Directory))
             .Concat(Load("MasterMemoryGemExpItem.json", stream => ReadUpgradeItems(stream, "MasterMemoryGemExpItemId", id => id is >= 1030001 and <= 1030003), options.Directory))
             .Concat(Load("MasterStatusWaterItem.json", stream => ReadUpgradeItems(stream, "MasterStatusWaterItemId", id => id is >= 1120001 and <= 1120007), options.Directory))
             .Concat(Load("MasterCharacterAwakeItem.json", stream => ReadUpgradeItems(stream, "MasterCharacterAwakeItemId", id => id == 1070001), options.Directory))
@@ -39,6 +40,9 @@ internal sealed partial class MasterDataProvider
         1030001 => "Echo Seed",
         1030002 => "Echo Sprout",
         1030003 => "Echo Bloom",
+        1050001 => "Small Altena Alloy",
+        1050002 => "Medium Altena Alloy",
+        1050003 => "Large Altena Alloy",
         1120001 => "HP Serum",
         1120002 => "MP Serum",
         1120003 => "STR Serum",
@@ -55,6 +59,7 @@ internal sealed partial class MasterDataProvider
     {
         >= 1020001 and <= 1020003 => "Experience Tomes",
         >= 1030001 and <= 1030003 => "Echo materials",
+        >= 1050001 and <= 1050003 => "Altena Alloys",
         >= 1120001 and <= 1120007 => "Serums",
         1070001 => "Awakening Orbs",
         _ when IsElementalMetal(id) => "Elemental materials",

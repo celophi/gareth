@@ -1192,6 +1192,7 @@ public sealed class MasterDataProviderTests : IDisposable
     {
         Given("an April 2022 game date while the actual clock is in December 2026");
         WriteTable("MasterCharacterExpItem", """[{"ReleaseLabel":"release.initial","MasterCharacterExpItemId":1020001,"Value":10,"MaxLimit":99999,"Price":30},{"ReleaseLabel":"release.initial","MasterCharacterExpItemId":9999999,"Value":10,"MaxLimit":99999,"Price":30}]""");
+        WriteTable("MasterEquipmentExpItem", """[{"ReleaseLabel":"release.initial","MasterEquipmentExpItemId":1050001,"Value":10,"MaxLimit":99999,"Price":200},{"ReleaseLabel":"release.initial","MasterEquipmentExpItemId":1050002,"Value":50,"MaxLimit":99999,"Price":200},{"ReleaseLabel":"release.initial","MasterEquipmentExpItemId":1050003,"Value":100,"MaxLimit":99999,"Price":200},{"ReleaseLabel":"release.initial","MasterEquipmentExpItemId":1050004,"Value":500,"MaxLimit":99999,"Price":200}]""");
         WriteTable("MasterMemoryGemExpItem", """[{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030001,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030002,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030003,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030004,"MaxLimit":99999,"Price":0,"Value":0}]""");
         WriteTable("MasterStatusWaterItem", """[{"ReleaseLabel":"release.status_water_start","MasterStatusWaterItemId":1120001,"StatusType":1,"Value":10,"MaxLimit":99999,"Price":0}]""");
         WriteTable("MasterCharacterAwakeItem", """[{"ReleaseLabel":"release.initial","MasterCharacterAwakeItemId":1070001,"Value":1,"MaxLimit":99999,"Price":10}]""");
@@ -1216,6 +1217,9 @@ public sealed class MasterDataProviderTests : IDisposable
         points.Release.IsOpenAt(actualNow, GameRegion.Americas).Should().BeTrue();
         points.AutoExchangeRelease!.HasOpenedBy(actualNow, GameRegion.Americas).Should().BeFalse();
         provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1020001, "Small Experience Tome", "Experience Tomes", 99999, ReleaseWindow.Always));
+        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1050001, "Small Altena Alloy", "Altena Alloys", 99999, ReleaseWindow.Always));
+        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1050002, "Medium Altena Alloy", "Altena Alloys", 99999, ReleaseWindow.Always));
+        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1050003, "Large Altena Alloy", "Altena Alloys", 99999, ReleaseWindow.Always));
         provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1030001, "Echo Seed", "Echo materials", 99999, ReleaseWindow.Always));
         provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1030002, "Echo Sprout", "Echo materials", 99999, ReleaseWindow.Always));
         provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1030003, "Echo Bloom", "Echo materials", 99999, ReleaseWindow.Always));
@@ -1232,6 +1236,6 @@ public sealed class MasterDataProviderTests : IDisposable
         }
         provider.UpgradeItems.Single(item => item.MasterItemId == 1120001).Release.IsOpenAt(actualNow, GameRegion.Americas).Should().BeFalse();
         provider.UpgradeItems.Should().NotContain(item => item.MasterItemId == 9999999);
-        provider.UpgradeItems.Should().NotContain(item => item.MasterItemId == 1030004 || item.MasterItemId == 1041004 || item.MasterItemId == 1049000);
+        provider.UpgradeItems.Should().NotContain(item => item.MasterItemId == 1030004 || item.MasterItemId == 1041004 || item.MasterItemId == 1049000 || item.MasterItemId == 1050004);
     }
 }
