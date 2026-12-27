@@ -31,7 +31,7 @@ public class FriendApplySpecification : IClassFixture<WebApplicationFactoryFixtu
             .ReturnsAsync(true);
         _gameDatabaseProviderMock
             .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
-            .ReturnsAsync(PlayerSave.Saved);
+            .ReturnsAsync(DocumentSave.Saved);
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpCountedMission(MissionTypes.FriendCount);

@@ -35,7 +35,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
             .Returns((PlayerDataModel saved) =>
             {
                 _player = saved;
-                return Task.FromResult(PlayerSave.Saved);
+                return Task.FromResult(DocumentSave.Saved);
             });
 
         _context.Mock<IMasterDataProvider>().Setup(provider => provider.UpgradeItems).Returns(
@@ -155,7 +155,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
             .Returns((PlayerDataModel _) =>
             {
                 _player = _player with { Version = 1, Items = [new BalanceDataModel { MasterId = SmallTomeId, Quantity = 41 }] };
-                return Task.FromResult(PlayerSave.Conflict);
+                return Task.FromResult(DocumentSave.Conflict);
             });
 
         When("I set the old tome balance to 9999");

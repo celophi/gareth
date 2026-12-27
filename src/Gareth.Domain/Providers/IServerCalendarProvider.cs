@@ -6,5 +6,5 @@ public interface IServerCalendarProvider
 {
     ServerCalendar Calendar { get; }
 
-    Task SaveAsync(ServerCalendar calendar);
+    Task<bool> TrySaveAsync(ServerCalendar calendar);
 }

@@ -164,6 +164,26 @@ public class QuestMultiJoinSpecification : IClassFixture<WebApplicationFactoryFi
             new QuestMultiRoomGuestUserStructViewModel(Defaults.UserId, 1));
     }
 
+    [Fact(DisplayName = "Quest multi join should look at the room again when someone else joined at the same moment")]
+    public async Task Test10()
+    {
+        Given("another guest is saved in the room between my loading and saving it");
+        _gameDatabaseProviderMock
+            .SetupSequence(a => a.GetCoopRoomByNumberAsync(RoomNumber))
+            .ReturnsAsync(Room(host: 2))
+            .ReturnsAsync(Room(host: 2) with { Guests = [Guest(3, 1)], Version = 1 });
+        _rooms[0] = Room(host: 2) with { Guests = [Guest(3, 1)], Version = 1 };
+
+        When("I join the room");
+        var response = await JoinAsync(RoomNumber);
+
+        Then("I expect us both in the room, in our own seats");
+        (await response.ReadGameContentAsAsync<QuestMultiRoomResponseViewModel>()).Room.GuestUsers.Should().Equal(
+            new QuestMultiRoomGuestUserStructViewModel(1000003, 1),
+            new QuestMultiRoomGuestUserStructViewModel(Defaults.UserId, 2));
+        _rooms[0].Guests.Should().Equal(Guest(3, 1), Guest(Defaults.AccountNumber, 2));
+    }
+
     #region Helpers
 
     private Task<HttpResponseMessage> JoinAsync(int number) =>

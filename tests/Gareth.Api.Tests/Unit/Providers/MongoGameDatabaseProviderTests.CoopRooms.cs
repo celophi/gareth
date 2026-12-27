@@ -77,14 +77,14 @@ public sealed partial class MongoGameDatabaseProviderTests
         rooms.Select(room => room.Id).Should().Equal("other", "this");
     }
 
-    [Fact(DisplayName = "Mongo game database provider should replace a stored co-op room")]
+    [Fact(DisplayName = "Mongo game database provider should save a stored co-op room")]
     public async Task Test51()
     {
         Given("a stored room");
         await _database.InsertCoopRoomAsync(Room());
 
-        When("I replace it with a playing one");
-        await _database.ReplaceCoopRoomAsync(Room(status: 2) with { Guests = [Guest(2, 1)] });
+        When("I save it as a playing one");
+        await _database.SaveCoopRoomAsync(Room(status: 2) with { Guests = [Guest(2, 1)] });
 
         Then("I expect the playing room back");
         var stored = await _database.GetCoopRoomAsync(RoomId);

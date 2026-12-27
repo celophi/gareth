@@ -8,7 +8,7 @@ public class ClientErrorCodesTests
     [Theory(DisplayName = "Client error codes should give ")]
     [InlineData("the nearest client code to a refusal the client has one for", GameErrorType.GemsInsufficient, ClientErrorCodes.GemIsNotEnough)]
     [InlineData("the client's generic code to a refusal it has none for", GameErrorType.CharacterLocked, ClientErrorCodes.Common)]
-    [InlineData("the original server's busy code when another request changed the player first", GameErrorType.PlayerChangedConcurrently, ClientErrorCodes.ApiLock)]
+    [InlineData("the original server's busy code when another request changed the player first", GameErrorType.ChangedConcurrently, ClientErrorCodes.ApiLock)]
     [InlineData("the client's title screen code when the game's date has changed", GameErrorType.GameDateChanged, ClientErrorCodes.TitleBack)]
     [InlineData("the code the original server gave for a weapon the ally cannot use", GameErrorType.CharacterWeaponInvalid, ClientErrorCodes.WeaponCanNotEquip)]
     [InlineData("the code the original server gave for a quest with no tries left", GameErrorType.EpisodeNoTriesLeft, ClientErrorCodes.ItemIsNotEnough)]

@@ -28,7 +28,7 @@ public sealed class AdminSetAccountLucreSpecification : IDisposable
             .Returns((PlayerDataModel saved) =>
             {
                 _player = saved;
-                return Task.FromResult(PlayerSave.Saved);
+                return Task.FromResult(DocumentSave.Saved);
             });
         _client = _context.CreateClient();
     }
@@ -123,7 +123,7 @@ public sealed class AdminSetAccountLucreSpecification : IDisposable
             .Returns((PlayerDataModel _) =>
             {
                 _player = _player! with { Version = 1, Points = [new BalanceDataModel { MasterId = 401010001, Quantity = 210 }] };
-                return Task.FromResult(PlayerSave.Conflict);
+                return Task.FromResult(DocumentSave.Conflict);
             });
 
         When("I save Lucre based on the old value");

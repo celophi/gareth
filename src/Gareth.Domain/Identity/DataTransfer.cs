@@ -34,6 +34,8 @@ public sealed record DataTransfer
 
     public DataTransferVerification? Verification { get; private init; }
 
+    public long Version { get; private init; }
+
     public bool IsLocked => FailedTries >= MaxFailedTries;
 
     public static DataTransfer Issue(AccountNumber number, Guid seed, DateTimeOffset issuedAt) =>
@@ -45,10 +47,20 @@ public sealed record DataTransfer
         DateTimeOffset issuedAt,
         string? passwordHash,
         int failedTries,
-        DataTransferVerification? verification) =>
-        new(number, code, issuedAt) { PasswordHash = passwordHash, FailedTries = failedTries, Verification = verification };
+        DataTransferVerification? verification,
+        long version) =>
+        new(number, code, issuedAt)
+        {
+            PasswordHash = passwordHash,
+            FailedTries = failedTries,
+            Verification = verification,
+            Version = version,
+        };
 
     public static string NormalizedCode(string? code) => (code ?? string.Empty).Trim().ToUpperInvariant();
+
+    public DataTransfer Reissued(Guid seed, DateTimeOffset issuedAt) =>
+        new(Number, CodeOf(seed), issuedAt) { Version = Version };
 
     public DataTransfer WithPassword(string? password, Guid salt) =>
         string.IsNullOrEmpty(password)

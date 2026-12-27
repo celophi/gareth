@@ -39,7 +39,7 @@ public class FriendApplicationDeleteSpecification : IClassFixture<WebApplication
         _gameDatabaseProviderMock
             .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
             .Callback((PlayerDataModel saved) => _players[_players.FindIndex(player => player.Number == saved.Number)] = saved)
-            .ReturnsAsync(PlayerSave.Saved);
+            .ReturnsAsync(DocumentSave.Saved);
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpCountedMission(MissionTypes.FriendCount);

@@ -81,12 +81,19 @@ internal static class TestCoopRooms
                     .OrderByDescending(room => room.CheckedInAt)
                     .Take(limit),
             ]);
-        mock.Setup(a => a.ReplaceCoopRoomAsync(It.IsAny<CoopRoomDataModel>()))
-            .Callback((CoopRoomDataModel room) =>
+        mock.Setup(a => a.SaveCoopRoomAsync(It.IsAny<CoopRoomDataModel>()))
+            .ReturnsAsync((CoopRoomDataModel room) =>
             {
                 var list = rooms();
-                list[list.FindIndex(stored => stored.Id == room.Id)] = room;
-            })
-            .Returns(Task.CompletedTask);
+                var index = list.FindIndex(stored => stored.Id == room.Id && stored.Version == room.Version);
+                if (index < 0)
+                {
+                    return DocumentSave.Conflict;
+                }
+
+                list[index] = room with { Version = room.Version + 1 };
+
+                return DocumentSave.Saved;
+            });
     }
 }

@@ -27,7 +27,7 @@ public sealed class AdminSetAccountCrystalsSpecification : IDisposable
             .Returns((PlayerDataModel saved) =>
             {
                 _player = saved;
-                return Task.FromResult(PlayerSave.Saved);
+                return Task.FromResult(DocumentSave.Saved);
             });
         _client = _context.CreateClient();
     }

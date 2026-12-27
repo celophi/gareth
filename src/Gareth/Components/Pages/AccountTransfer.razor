@@ -1,4 +1,5 @@
 @using System.Globalization
+@using System.Net
 @using System.Text.Json
 @inject IGarethApiClient Api
 
@@ -38,6 +39,8 @@
 </section>
 
 @code {
+    private const string AccountChanged = "The destination account changed since this page loaded. Review it again before importing.";
+
     [Parameter, EditorRequired] public AccountBalanceSummary Account { get; set; } = default!;
     [Parameter] public EventCallback OnImported { get; set; }
 
@@ -100,30 +103,22 @@
         error = null;
         success = null;
         busy = true;
-        try
+        error = await ApiCall.ChangeAsync(
+            "Could not import the player data.",
+            async () =>
+            {
+                var result = await Api.ImportPlayerAsync(Account.UserId, new AccountPlayerImportRequest(preview, Account.PlayerVersion));
+                preview = null;
+                uploadKey++;
+                success = $"Imported {DisplayName(result.Name)} into User ID {result.UserId}. The player may need to reopen the game.";
+            },
+            (HttpStatusCode.Conflict, AccountChanged));
+        if (success is not null || error == AccountChanged)
         {
-            var result = await Api.ImportPlayerAsync(Account.UserId, new AccountPlayerImportRequest(preview, Account.PlayerVersion));
-            preview = null;
             confirmation = string.Empty;
-            uploadKey++;
             await OnImported.InvokeAsync();
-            success = $"Imported {DisplayName(result.Name)} into User ID {result.UserId}. The player may need to reopen the game.";
         }
-        catch (HttpRequestException exception) when (exception.StatusCode == System.Net.HttpStatusCode.Conflict)
-        {
-            confirmation = string.Empty;
-            await OnImported.InvokeAsync();
-            error = "The destination account changed since this page loaded. Review it again before importing.";
-        }
-        catch (HttpRequestException exception)
-        {
-            error = exception.StatusCode == System.Net.HttpStatusCode.BadRequest
-                ? exception.Message
-                : "Could not import the player data. Check the export and the API connection.";
-        }
-        finally
-        {
-            busy = false;
-        }
+
+        busy = false;
     }
 }

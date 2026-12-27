@@ -18,7 +18,8 @@ public sealed record CoopRoom(
     string AssetHash,
     DateTimeOffset OpenedAt,
     DateTimeOffset? PlayedAt,
-    DateTimeOffset CheckedInAt)
+    DateTimeOffset CheckedInAt,
+    long Version)
 {
     public const int LowestNumber = 10_000_000;
 
@@ -46,7 +47,8 @@ public sealed record CoopRoom(
         opening.AssetHash,
         now,
         null,
-        now);
+        now,
+        0);
 
     public bool IsAliveAt(DateTimeOffset now) => Status is CoopRoomStatus.Open or CoopRoomStatus.Play && now - CheckedInAt <= QuietLimit;
 

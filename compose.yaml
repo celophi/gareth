@@ -12,10 +12,18 @@
 
 name: gareth
 
+# Docker keeps every log line by default. This keeps the newest 50 MB of each service.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
 services:
   mongodb:
     image: mongo:8.0
     restart: unless-stopped
+    logging: *logging
     # With a password in .env, the database needs it. start adds the user it signs in as.
     command: ${GARETH_DATABASE_PASSWORD:+--auth}
     environment:
@@ -36,6 +44,7 @@ services:
       context: .
       target: server
     restart: unless-stopped
+    logging: *logging
     depends_on:
       mongodb:
         condition: service_healthy
@@ -69,6 +78,7 @@ services:
       context: .
       target: dashboard
     restart: unless-stopped
+    logging: *logging
     depends_on:
       - server
     ports:
@@ -82,6 +92,7 @@ services:
     image: caddy:2
     profiles: [https]
     restart: unless-stopped
+    logging: *logging
     depends_on:
       - server
     ports:

@@ -52,8 +52,8 @@ public class PlayerSaveSpecification : IClassFixture<WebApplicationFactoryFixtur
         Given("a save that clashes once, then goes through");
         _gameDatabaseProviderMock
             .SetupSequence(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
-            .ReturnsAsync(PlayerSave.Conflict)
-            .ReturnsAsync(PlayerSave.Saved);
+            .ReturnsAsync(DocumentSave.Conflict)
+            .ReturnsAsync(DocumentSave.Saved);
 
         When("I cancel the quest");
         var response = await CancelQuestAsync();
@@ -70,15 +70,15 @@ public class PlayerSaveSpecification : IClassFixture<WebApplicationFactoryFixtur
         Given("a save that always clashes");
         _gameDatabaseProviderMock
             .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
-            .ReturnsAsync(PlayerSave.Conflict);
+            .ReturnsAsync(DocumentSave.Conflict);
 
         When("I cancel the quest");
         var response = await CancelQuestAsync();
 
         Then("I expect the response to be the following error, after three tries");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
-            "PlayerChangedConcurrently",
-            "The player was changed by another request. Try again.",
+            "ChangedConcurrently",
+            "Another request changed this at the same moment. Try again.",
             "Player 1 was saved by another request 3 times in a row.");
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Exactly(3));
     }

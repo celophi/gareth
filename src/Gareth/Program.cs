@@ -19,7 +19,8 @@ builder.Services.AddHttpClient<IGarethApiClient, GarethApiClient>((provider, cli
     var api = provider.GetRequiredService<IOptions<ApiOptions>>().Value;
     client.BaseAddress = new Uri(api.BaseUrl);
     client.DefaultRequestHeaders.Add(AdminHeaders.ApiKey, api.AdminKey);
-});
+    client.Timeout = Timeout.InfiniteTimeSpan;
+}).AddHttpMessageHandler(provider => new AnswerTimeLimitHandler(provider.GetRequiredService<TimeProvider>()));
 
 var app = builder.Build();
 

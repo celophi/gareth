@@ -52,20 +52,14 @@
             return;
         }
 
-        try
-        {
-            await Save(new AccountBalanceChange(Quantity, amount));
-            confirmation = $"{Name} set to {Format(amount)}.";
-        }
-        catch (HttpRequestException exception)
-        {
-            error = exception.StatusCode switch
+        error = await ApiCall.ChangeAsync(
+            "Could not save this balance.",
+            async () =>
             {
-                HttpStatusCode.Conflict => "This balance changed since the page loaded. Review the current value and try again.",
-                HttpStatusCode.BadRequest => exception.Message,
-                _ => "Could not save this balance. Is the API running?",
-            };
-        }
+                await Save(new AccountBalanceChange(Quantity, amount));
+                confirmation = $"{Name} set to {Format(amount)}.";
+            },
+            (HttpStatusCode.Conflict, "This balance changed since the page loaded. Review the current value and try again."));
     }
 
     private static string Format(int amount) => amount.ToString("N0", CultureInfo.InvariantCulture);

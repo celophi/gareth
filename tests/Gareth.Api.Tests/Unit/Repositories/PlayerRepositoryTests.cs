@@ -35,7 +35,7 @@ public class PlayerRepositoryTests
         PlayerDataModel? saved = null;
         _databaseMock.Setup(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
             .Callback<PlayerDataModel>(data => saved = data)
-            .ReturnsAsync(PlayerSave.Saved);
+            .ReturnsAsync(DocumentSave.Saved);
         var repository = new PlayerRepository(_databaseMock.Object);
 
         Given("the player loaded");
@@ -88,7 +88,7 @@ public class PlayerRepositoryTests
         PlayerDataModel? saved = null;
         _databaseMock.Setup(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
             .Callback<PlayerDataModel>(data => saved = data)
-            .ReturnsAsync(PlayerSave.Saved);
+            .ReturnsAsync(DocumentSave.Saved);
         var repository = new PlayerRepository(_databaseMock.Object);
 
         When("I load the player and save it again");

@@ -4,7 +4,7 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
 [BsonIgnoreExtraElements]
-internal sealed record PlayerDataModel
+internal sealed record PlayerDataModel : IVersionedDataModel
 {
     [BsonId]
     public long Number { get; init; }

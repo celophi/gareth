@@ -10,7 +10,7 @@ public interface IDataTransferRepository
 
     Task<DataTransfer?> GetByTokenAsync(string token);
 
-    Task SaveAsync(DataTransfer transfer);
+    Task<bool> TrySaveAsync(DataTransfer transfer);
 
     Task DeleteAsync(AccountNumber number);
 }

@@ -3,7 +3,7 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
 [BsonIgnoreExtraElements]
-internal sealed record CoopRoomDataModel
+internal sealed record CoopRoomDataModel : IVersionedDataModel
 {
     [BsonId]
     public string Id { get; init; } = string.Empty;
@@ -64,4 +64,7 @@ internal sealed record CoopRoomDataModel
 
     [BsonElement("checkedInAt")]
     public long CheckedInAt { get; init; }
+
+    [BsonElement("version")]
+    public long Version { get; init; }
 }

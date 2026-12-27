@@ -30,13 +30,13 @@ internal interface IGameDatabaseProvider
 
     Task<DataTransferDataModel?> GetDataTransferByTokenAsync(string token);
 
-    Task SaveDataTransferAsync(DataTransferDataModel transfer);
+    Task<DocumentSave> SaveDataTransferAsync(DataTransferDataModel transfer);
 
     Task DeleteDataTransferAsync(long number);
 
     Task<bool> InsertPlayerIfAbsentAsync(PlayerDataModel player);
 
-    Task<PlayerSave> UpdatePlayerAsync(PlayerDataModel player);
+    Task<DocumentSave> UpdatePlayerAsync(PlayerDataModel player);
 
     Task<PlayerDataModel?> GetPlayerByNumberAsync(long number);
 
@@ -72,7 +72,7 @@ internal interface IGameDatabaseProvider
 
     Task<List<CoopRoomDataModel>> ListOpenCoopRoomsAsync(long? masterQuestChapterId, long checkedInSince, int limit);
 
-    Task ReplaceCoopRoomAsync(CoopRoomDataModel room);
+    Task<DocumentSave> SaveCoopRoomAsync(CoopRoomDataModel room);
 
     Task CloseCoopRoomsHostedByAsync(long host);
 
@@ -80,7 +80,7 @@ internal interface IGameDatabaseProvider
 
     Task<CalendarDataModel?> GetCalendarAsync();
 
-    Task SaveCalendarAsync(CalendarDataModel calendar);
+    Task<DocumentSave> SaveCalendarAsync(CalendarDataModel calendar);
 
     Task<List<NoticeDataModel>> ListNoticesAsync(CancellationToken cancellationToken = default);
 

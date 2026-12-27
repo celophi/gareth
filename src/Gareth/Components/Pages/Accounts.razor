@@ -61,15 +61,6 @@ else
     private IReadOnlyList<AccountSummary>? accounts;
     private string? errorMessage;
 
-    protected override async Task OnInitializedAsync()
-    {
-        try
-        {
-            accounts = await Api.ListAccountsAsync();
-        }
-        catch (HttpRequestException)
-        {
-            errorMessage = "Could not load the accounts. Is the API running, and is the admin key right?";
-        }
-    }
+    protected override async Task OnInitializedAsync() =>
+        errorMessage = await ApiCall.LoadAsync("Could not load the accounts.", async () => accounts = await Api.ListAccountsAsync());
 }

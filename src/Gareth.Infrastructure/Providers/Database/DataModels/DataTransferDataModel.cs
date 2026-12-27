@@ -3,7 +3,7 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace Gareth.Infrastructure.Providers.Database.DataModels;
 
 [BsonIgnoreExtraElements]
-internal sealed record DataTransferDataModel
+internal sealed record DataTransferDataModel : IVersionedDataModel
 {
     [BsonId]
     public long Number { get; init; }
@@ -28,4 +28,7 @@ internal sealed record DataTransferDataModel
 
     [BsonElement("verifiedAt")]
     public long? VerifiedAt { get; init; }
+
+    [BsonElement("version")]
+    public long Version { get; init; }
 }

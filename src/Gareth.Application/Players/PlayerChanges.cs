@@ -1,3 +1,4 @@
+using Gareth.Application.Saving;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
@@ -7,8 +8,6 @@ namespace Gareth.Application.Players;
 
 internal class PlayerChanges(IPlayerRepository playerRepository, IMasterDataProvider masterDataProvider, TimeProvider timeProvider) : IPlayerChanges
 {
-    public const int MostTries = 3;
-
     public Task<T> ApplyAsync<T>(UserId userId, Func<Player, T> change, Func<T, bool>? isChanged = null) =>
         SaveAsync(userId, player =>
         {
@@ -33,25 +32,14 @@ internal class PlayerChanges(IPlayerRepository playerRepository, IMasterDataProv
             return (Settle(replacement, replacement), replacement);
         });
 
-    private async Task<T> SaveAsync<T>(UserId userId, Func<Player, (T Result, Player? ToSave)> change)
-    {
-        var number = userId.AccountNumber;
-        for (var tries = 1; ; tries++)
+    private Task<T> SaveAsync<T>(UserId userId, Func<Player, (T Result, Player? ToSave)> change) =>
+        SaveTries.RepeatAsync($"Player {userId.AccountNumber.Value}", async () =>
         {
-            var player = await playerRepository.GetByNumberAsync(number) ?? throw new GameException(GameErrorType.PlayerNotFound);
+            var player = await playerRepository.GetByNumberAsync(userId.AccountNumber) ?? throw new GameException(GameErrorType.PlayerNotFound);
             var (result, toSave) = change(player);
-            if (toSave is null || await playerRepository.TryUpdateAsync(toSave))
-            {
-                return result;
-            }
 
-            if (tries == MostTries)
-            {
-                throw new GameException(
-                    GameErrorType.PlayerChangedConcurrently, $"Player {number.Value} was saved by another request {MostTries} times in a row.");
-            }
-        }
-    }
+            return (result, toSave is null || await playerRepository.TryUpdateAsync(toSave));
+        });
 
     private T Settle<T>(Player player, T result)
     {

@@ -196,10 +196,14 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         await _accounts.InsertOneAsync(account);
     }
 
-    public Task ReplaceAccountAsync(AccountDataModel account) => _accounts.ReplaceOneAsync(
+    public Task ReplaceAccountAsync(AccountDataModel account) => _accounts.UpdateOneAsync(
         existing => existing.Number == account.Number,
-        account,
-        new ReplaceOptions { IsUpsert = true });
+        Builders<AccountDataModel>.Update
+            .Set(existing => existing.Uuid, account.Uuid)
+            .Set(existing => existing.DeviceId, account.DeviceId)
+            .Set(existing => existing.DevicePublicKey, account.DevicePublicKey)
+            .Set(existing => existing.RegisteredAt, account.RegisteredAt),
+        new UpdateOptions { IsUpsert = true });
 
     public async Task<DataTransferDataModel?> GetDataTransferByNumberAsync(long number) =>
         await _transfers.Find(transfer => transfer.Number == number).FirstOrDefaultAsync();
@@ -210,10 +214,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public async Task<DataTransferDataModel?> GetDataTransferByTokenAsync(string token) =>
         await _transfers.Find(transfer => transfer.Token == token).FirstOrDefaultAsync();
 
-    public Task SaveDataTransferAsync(DataTransferDataModel transfer) => _transfers.ReplaceOneAsync(
-        existing => existing.Number == transfer.Number,
-        transfer,
-        new ReplaceOptions { IsUpsert = true });
+    public Task<DocumentSave> SaveDataTransferAsync(DataTransferDataModel transfer) => _transfers.AddOrSaveAsync(transfer);
 
     public Task DeleteDataTransferAsync(long number) => _transfers.DeleteOneAsync(transfer => transfer.Number == number);
 
@@ -246,20 +247,7 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public async Task<PlayerDataModel?> GetPlayerByNumberAsync(long number) =>
         await _players.Find(player => player.Number == number).FirstOrDefaultAsync();
 
-    public async Task<PlayerSave> UpdatePlayerAsync(PlayerDataModel player)
-    {
-        var filter = Builders<PlayerDataModel>.Filter;
-        var sameVersion = player.Version == 0
-            ? filter.Or(filter.Eq(existing => existing.Version, 0), filter.Exists(existing => existing.Version, false))
-            : filter.Eq(existing => existing.Version, player.Version);
-        var fields = (player with { Version = player.Version + 1 }).ToBsonDocument();
-        fields.Remove("_id");
-        var result = await _players.UpdateOneAsync(
-            filter.And(filter.Eq(existing => existing.Number, player.Number), sameVersion),
-            new BsonDocument("$set", fields));
-
-        return result.MatchedCount == 1 ? PlayerSave.Saved : PlayerSave.Conflict;
-    }
+    public Task<DocumentSave> UpdatePlayerAsync(PlayerDataModel player) => _players.SaveAsync(player);
 
     public Task<List<PlayerDataModel>> ListPlayerNamesAsync() =>
         _players.Find(FilterDefinition<PlayerDataModel>.Empty)
@@ -413,11 +401,10 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
             .Limit(limit)
             .ToListAsync();
 
-    public Task ReplaceCoopRoomAsync(CoopRoomDataModel room) =>
-        _coopRooms.ReplaceOneAsync(stored => stored.Id == room.Id, room);
+    public Task<DocumentSave> SaveCoopRoomAsync(CoopRoomDataModel room) => _coopRooms.SaveAsync(room);
 
     public Task CloseCoopRoomsHostedByAsync(long host) =>
-        _coopRooms.UpdateManyAsync(
+        _coopRooms.ChangeManyAsync(
             room => room.Host.Number == host && room.Status != ClosedCoopRoomStatus,
             Builders<CoopRoomDataModel>.Update.Set(room => room.Status, ClosedCoopRoomStatus));
 
@@ -427,10 +414,8 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public async Task<CalendarDataModel?> GetCalendarAsync() =>
         await _settings.Find(calendar => calendar.Id == CalendarSettingId).FirstOrDefaultAsync();
 
-    public Task SaveCalendarAsync(CalendarDataModel calendar) => _settings.ReplaceOneAsync(
-        stored => stored.Id == CalendarSettingId,
-        calendar with { Id = CalendarSettingId },
-        new ReplaceOptions { IsUpsert = true });
+    public Task<DocumentSave> SaveCalendarAsync(CalendarDataModel calendar) =>
+        _settings.AddOrSaveAsync(calendar with { Id = CalendarSettingId });
 
     public Task<List<NoticeDataModel>> ListNoticesAsync(CancellationToken cancellationToken = default) =>
         _notices.Find(FilterDefinition<NoticeDataModel>.Empty)
@@ -449,7 +434,14 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         _notices.InsertOneAsync(notice, cancellationToken: cancellationToken);
 
     public async Task<bool> ReplaceNoticeAsync(NoticeDataModel notice, CancellationToken cancellationToken = default) =>
-        (await _notices.ReplaceOneAsync(stored => stored.Id == notice.Id, notice, cancellationToken: cancellationToken)).MatchedCount == 1;
+        (await _notices.UpdateOneAsync(
+            stored => stored.Id == notice.Id,
+            Builders<NoticeDataModel>.Update
+                .Set(stored => stored.Title, notice.Title)
+                .Set(stored => stored.Html, notice.Html)
+                .Set(stored => stored.StartsAtUtc, notice.StartsAtUtc)
+                .Set(stored => stored.EndsAtUtc, notice.EndsAtUtc),
+            cancellationToken: cancellationToken)).MatchedCount == 1;
 
     public async Task<bool> DeleteNoticeAsync(string id, CancellationToken cancellationToken = default)
     {

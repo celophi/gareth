@@ -54,12 +54,12 @@ public class PlayerTurnSpecification : IClassFixture<WebApplicationFactoryFixtur
             {
                 if (player.Version != _player.Version)
                 {
-                    return PlayerSave.Conflict;
+                    return DocumentSave.Conflict;
                 }
 
                 _player = player with { Version = player.Version + 1 };
 
-                return PlayerSave.Saved;
+                return DocumentSave.Saved;
             });
 
         _masterDataProviderMock = webApplicationFactory.Mock<Domain.Providers.IMasterDataProvider>();

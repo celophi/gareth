@@ -13,6 +13,6 @@ internal static class PlayerStoreExtensions
         database
             .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
             .Callback((PlayerDataModel saved) => save?.Invoke(saved))
-            .ReturnsAsync(PlayerSave.Saved);
+            .ReturnsAsync(DocumentSave.Saved);
     }
 }

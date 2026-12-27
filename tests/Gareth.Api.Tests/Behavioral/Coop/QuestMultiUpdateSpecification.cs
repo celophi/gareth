@@ -60,6 +60,7 @@ public class QuestMultiUpdateSpecification : IClassFixture<WebApplicationFactory
             },
             Guests = [Guest(2, 1)],
             Kicked = [3],
+            Version = 1,
         });
     }
 
@@ -102,7 +103,7 @@ public class QuestMultiUpdateSpecification : IClassFixture<WebApplicationFactory
 
         Then("I expect the closed room back and nothing stored");
         (await response.ReadGameContentAsAsync<QuestMultiRoomResponseViewModel>()).Room.Status.Should().Be(3);
-        _gameDatabaseProviderMock.Verify(a => a.ReplaceCoopRoomAsync(It.IsAny<CoopRoomDataModel>()), Times.Never());
+        _gameDatabaseProviderMock.Verify(a => a.SaveCoopRoomAsync(It.IsAny<CoopRoomDataModel>()), Times.Never());
     }
 
     [Fact(DisplayName = "Quest multi update should keep the room's status when the sent status is not one the game uses")]
@@ -146,7 +147,7 @@ public class QuestMultiUpdateSpecification : IClassFixture<WebApplicationFactory
         Then("I expect the game's update code and nothing stored");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "CoopRoomNotHost", "Only the host can change a co-op room.", $"Player 1 is not the host of co-op room {RoomNumber}.");
-        _gameDatabaseProviderMock.Verify(a => a.ReplaceCoopRoomAsync(It.IsAny<CoopRoomDataModel>()), Times.Never());
+        _gameDatabaseProviderMock.Verify(a => a.SaveCoopRoomAsync(It.IsAny<CoopRoomDataModel>()), Times.Never());
     }
 
     [Theory(DisplayName = "Quest multi update should refuse as gone a room id that is ")]

@@ -122,16 +122,10 @@ else
     private async Task ReadAsync()
     {
         loadError = null;
-        try
-        {
-            account = await Api.GetAccountAsync(UserId);
-        }
-        catch (HttpRequestException exception)
-        {
-            loadError = exception.StatusCode == System.Net.HttpStatusCode.NotFound
-                ? "This account has no enrolled player."
-                : "Could not load the account. Is the API running, and is the admin key right?";
-        }
+        loadError = await ApiCall.LoadAsync(
+            "Could not load the account.",
+            async () => account = await Api.GetAccountAsync(UserId),
+            (System.Net.HttpStatusCode.NotFound, "This account has no enrolled player."));
     }
 
     private async Task SaveAsync(Func<Task<AccountBalanceSummary>> save)

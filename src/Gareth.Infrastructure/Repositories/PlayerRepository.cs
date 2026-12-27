@@ -25,7 +25,7 @@ internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerReposit
         return data is null ? null : PlayerDataMapping.PlayerOf(data);
     }
 
-    public async Task<bool> TryUpdateAsync(Player player) => await database.UpdatePlayerAsync(Map(player)) == PlayerSave.Saved;
+    public async Task<bool> TryUpdateAsync(Player player) => await database.UpdatePlayerAsync(Map(player)) == DocumentSave.Saved;
 
     public async Task<IReadOnlyList<PlayerName>> ListNamesAsync() =>
         [.. (await database.ListPlayerNamesAsync()).Select(data => new PlayerName(AccountNumber.From(data.Number), data.Name))];

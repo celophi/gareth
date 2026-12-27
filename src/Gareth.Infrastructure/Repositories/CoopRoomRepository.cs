@@ -18,7 +18,7 @@ internal class CoopRoomRepository(IGameDatabaseProvider database) : ICoopRoomRep
     public async Task<IReadOnlyList<CoopRoom>> ListOpenAsync(long? masterQuestChapterId, DateTimeOffset checkedInSince) =>
         [.. (await database.ListOpenCoopRoomsAsync(masterQuestChapterId, checkedInSince.ToUnixTimeSeconds(), ListedRooms)).Select(Unmap)];
 
-    public Task SaveAsync(CoopRoom room) => database.ReplaceCoopRoomAsync(Map(room));
+    public async Task<bool> TrySaveAsync(CoopRoom room) => await database.SaveCoopRoomAsync(Map(room)) == DocumentSave.Saved;
 
     public Task CloseHostedByAsync(AccountNumber host) => database.CloseCoopRoomsHostedByAsync(host.Value);
 
@@ -56,6 +56,7 @@ internal class CoopRoomRepository(IGameDatabaseProvider database) : ICoopRoomRep
         OpenedAt = room.OpenedAt.ToUnixTimeSeconds(),
         PlayedAt = room.PlayedAt?.ToUnixTimeSeconds(),
         CheckedInAt = room.CheckedInAt.ToUnixTimeSeconds(),
+        Version = room.Version,
     };
 
     private static CoopRoom Unmap(CoopRoomDataModel data) => new(
@@ -81,5 +82,6 @@ internal class CoopRoomRepository(IGameDatabaseProvider database) : ICoopRoomRep
         data.AssetHash,
         DateTimeOffset.FromUnixTimeSeconds(data.OpenedAt),
         data.PlayedAt is { } playedAt ? DateTimeOffset.FromUnixTimeSeconds(playedAt) : null,
-        DateTimeOffset.FromUnixTimeSeconds(data.CheckedInAt));
+        DateTimeOffset.FromUnixTimeSeconds(data.CheckedInAt),
+        data.Version);
 }

@@ -12,7 +12,7 @@ public interface ICoopRoomRepository
 
     Task<IReadOnlyList<CoopRoom>> ListOpenAsync(long? masterQuestChapterId, DateTimeOffset checkedInSince);
 
-    Task SaveAsync(CoopRoom room);
+    Task<bool> TrySaveAsync(CoopRoom room);
 
     Task CloseHostedByAsync(AccountNumber host);
 

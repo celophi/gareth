@@ -340,4 +340,68 @@ public sealed class NoticesTests : BunitContext
         Then("I expect that reason");
         screen.Alert.Should().Be(expected);
     }
+
+    [Theory(DisplayName = "Notices page should show a change as done, without asking for the list again, after ")]
+    [InlineData("adding a notice")]
+    [InlineData("deleting a notice")]
+    public void Test14(string change)
+    {
+        Given("a server that lists one notice, and then can't list them any more");
+        var lists = 0;
+        var saves = 0;
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Notices = () => lists++ == 0
+                ? Task.FromResult<IReadOnlyList<NoticeRecord>>([Live])
+                : throw new HttpRequestException("Unavailable"),
+            CreateNotice = notice =>
+            {
+                saves++;
+                return Task.FromResult(new NoticeRecord("notice-2", notice.Title, notice.Html, notice.StartsAt, notice.EndsAt));
+            },
+            DeleteNotice = _ => Task.CompletedTask,
+        });
+        var screen = this.Show<Notices>();
+        var isAdding = change == "adding a notice";
+        if (isAdding)
+        {
+            screen.Type("Title", "Maintenance");
+            screen.Type("Content (HTML)", "<p>Tomorrow</p>");
+        }
+        else
+        {
+            screen.Row("Welcome").Press("Delete");
+        }
+
+        When("I make the change");
+        screen.Press(isAdding ? "Add notice" : "Confirm delete");
+
+        Then("I expect it confirmed and in the list, so nobody makes it twice");
+        screen.Alert.Should().BeNull();
+        screen.Status.Should().Be(isAdding ? "Notice added." : "Deleted Welcome.");
+        screen.Table.Rows.Select(row => row[0]).Should().Equal(isAdding ? ["Maintenance", "Welcome"] : []);
+        saves.Should().Be(isAdding ? 1 : 0);
+    }
+
+    [Theory(DisplayName = "Notices page should say what may have happened when ")]
+    [InlineData("the server takes too long to save", HttpStatusCode.GatewayTimeout, "The server took too long to answer, so the change may or may not be saved. Reload the page to check before you try again.")]
+    [InlineData("someone else deleted the notice", HttpStatusCode.NotFound, "This notice no longer exists. Reload the page to see the current ones.")]
+    public void Test15(string _, HttpStatusCode statusCode, string expected)
+    {
+        Given("a saved notice, and a server that answers the change like that");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Notices = () => Task.FromResult<IReadOnlyList<NoticeRecord>>([Live]),
+            UpdateNotice = (_, _) => throw new HttpRequestException("Failed", null, statusCode),
+        });
+        var screen = this.Show<Notices>();
+        screen.Row("Welcome").Press("Edit");
+
+        When("I save the notice");
+        screen.Press("Save changes");
+
+        Then("I expect to be told, so I check before I save it again");
+        screen.Alert.Should().Be(expected);
+        screen.EnabledButtons.Should().Contain("Save changes");
+    }
 }

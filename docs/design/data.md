@@ -96,6 +96,11 @@ wipe out the other.
 If a request didn't actually change anything, Gareth doesn't save at all. Opening the home screen is the common one.
 The first visit of a new game day saves, because it counts your login for missions, but after that it's just a read.
 
+Co-op rooms, transfer codes and the game date have a version too, and are saved the same way. They need it more than
+players do, because different people change them at the same moment: two guests can join one room together. A room gets
+up to ten tries instead of three, enough for everyone to join at once. The build refuses a save that skips the check
+([BSP0030](../coding-rules.md#bsp0030)).
+
 ## Reading less
 
 Some screens need a little bit of a lot of players. The friend list wants a name, rank, title and favourite character for

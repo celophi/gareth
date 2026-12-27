@@ -19,17 +19,27 @@ internal sealed class ServerCalendarProvider(IGameDatabaseProvider database, Mas
         Volatile.Write(ref _calendar, stored is null ? ServerCalendar.Today : CalendarOf(stored));
     }
 
-    public async Task SaveAsync(ServerCalendar calendar)
+    public async Task<bool> TrySaveAsync(ServerCalendar calendar)
     {
         masterData.For(calendar.Current);
-        await database.SaveCalendarAsync(new CalendarDataModel
+        var save = await database.SaveCalendarAsync(new CalendarDataModel
         {
             ShiftWeeks = calendar.Current.Weeks,
             EarlierShiftWeeks = [.. calendar.Earlier.Select(earlier => earlier.Weeks)],
+            Version = calendar.Version,
         });
-        Volatile.Write(ref _calendar, calendar);
+        if (save == DocumentSave.Conflict)
+        {
+            await LoadAsync();
+
+            return false;
+        }
+
+        Volatile.Write(ref _calendar, calendar with { Version = calendar.Version + 1 });
+
+        return true;
     }
 
     private static ServerCalendar CalendarOf(CalendarDataModel stored) =>
-        new(GameCalendar.WeeksBack(stored.ShiftWeeks), [.. stored.EarlierShiftWeeks.Select(GameCalendar.WeeksBack)]);
+        new(GameCalendar.WeeksBack(stored.ShiftWeeks), [.. stored.EarlierShiftWeeks.Select(GameCalendar.WeeksBack)], stored.Version);
 }

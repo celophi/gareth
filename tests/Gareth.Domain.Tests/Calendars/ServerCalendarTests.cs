@@ -76,4 +76,17 @@ public class ServerCalendarTests
         Then("I expect none");
         clock.Should().BeNull();
     }
+
+    [Fact(DisplayName = "Server calendar should keep the version it was loaded at when its date changes")]
+    public void Test6()
+    {
+        Given("a server calendar loaded at version 4");
+        var calendar = ServerCalendar.Today with { Version = 4 };
+
+        When("I change its date");
+        var changed = calendar.ChangedTo(GameCalendar.WeeksBack(235));
+
+        Then("I expect the same version");
+        changed.Version.Should().Be(4);
+    }
 }

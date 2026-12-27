@@ -116,17 +116,13 @@ else
 
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync() =>
+        loadError = await ApiCall.LoadAsync("Could not load the game date.", async () => Show(await Api.GetCalendarAsync()));
+
+    private void Show(GameCalendarStatus current)
     {
-        try
-        {
-            calendar = await Api.GetCalendarAsync();
-            chosenDate = calendar.GameDate;
-        }
-        catch (HttpRequestException)
-        {
-            loadError = "Could not load the game date. Is the API running, and is the admin key right?";
-        }
+        calendar = current;
+        chosenDate = current.GameDate;
     }
 
     private Task SetDateAsync() =>
@@ -142,22 +138,13 @@ else
         busy = true;
         changeError = null;
         changed = null;
-        try
+        changeError = await ApiCall.ChangeAsync("Could not change the game date.", async () =>
         {
-            calendar = await change();
-            chosenDate = calendar.GameDate;
-            var date = calendar.GameDate.ToString(DateFormat, Culture);
+            var current = await change();
+            Show(current);
+            var date = current.GameDate.ToString(DateFormat, Culture);
             changed = opened is null ? $"The game now shows {date}." : $"The game now shows {date}, and {opened} is open.";
-        }
-        catch (HttpRequestException exception)
-        {
-            changeError = exception.StatusCode == System.Net.HttpStatusCode.BadRequest
-                ? exception.Message
-                : "Could not change the game date. Is the API running?";
-        }
-        finally
-        {
-            busy = false;
-        }
+        });
+        busy = false;
     }
 }

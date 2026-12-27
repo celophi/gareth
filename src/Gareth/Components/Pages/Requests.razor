@@ -63,15 +63,6 @@ else
     private IReadOnlyList<RequestLogEntry>? requests;
     private string? errorMessage;
 
-    protected override async Task OnInitializedAsync()
-    {
-        try
-        {
-            requests = await Api.ListRequestsAsync(RequestCount);
-        }
-        catch (HttpRequestException)
-        {
-            errorMessage = "Could not load the request log. Is the API running, and is the admin key right?";
-        }
-    }
+    protected override async Task OnInitializedAsync() =>
+        errorMessage = await ApiCall.LoadAsync("Could not load the request log.", async () => requests = await Api.ListRequestsAsync(RequestCount));
 }

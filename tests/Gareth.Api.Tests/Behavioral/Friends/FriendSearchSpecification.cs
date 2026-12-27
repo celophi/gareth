@@ -27,7 +27,7 @@ public class FriendSearchSpecification : IClassFixture<WebApplicationFactoryFixt
         _gameDatabaseProviderMock
             .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
             .Callback((PlayerDataModel saved) => _players[_players.FindIndex(player => player.Number == saved.Number)] = saved)
-            .ReturnsAsync(PlayerSave.Saved);
+            .ReturnsAsync(DocumentSave.Saved);
 
         var masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         masterDataProviderMock.SetUpCountedMission(MissionTypes.FriendCount);

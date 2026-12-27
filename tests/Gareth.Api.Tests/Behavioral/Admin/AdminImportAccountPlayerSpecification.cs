@@ -44,7 +44,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
             .Returns((PlayerDataModel saved) =>
             {
                 _target = saved with { Version = saved.Version + 1 };
-                return Task.FromResult(PlayerSave.Saved);
+                return Task.FromResult(DocumentSave.Saved);
             });
         _client = _context.CreateClient();
     }
@@ -104,7 +104,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
             .Returns(() =>
             {
                 _target = _target with { Version = 4 };
-                return Task.FromResult(PlayerSave.Conflict);
+                return Task.FromResult(DocumentSave.Conflict);
             });
 
         When("I import the exported progress");

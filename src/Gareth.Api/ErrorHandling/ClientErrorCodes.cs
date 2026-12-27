@@ -55,7 +55,7 @@ public static class ClientErrorCodes
 
     private static readonly FrozenDictionary<GameErrorType, int> Codes = new Dictionary<GameErrorType, int>
     {
-        [GameErrorType.PlayerChangedConcurrently] = ApiLock,
+        [GameErrorType.ChangedConcurrently] = ApiLock,
         [GameErrorType.PlayerNotFound] = UserDataNotFound,
         [GameErrorType.MasterDataMissing] = MasterDataNotFound,
         [GameErrorType.GemsInsufficient] = GemIsNotEnough,

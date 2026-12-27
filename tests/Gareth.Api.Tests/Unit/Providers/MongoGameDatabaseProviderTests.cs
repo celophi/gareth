@@ -238,7 +238,7 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         var save = await _database.UpdatePlayerAsync(_player with { Name = "Changed", Version = 4 });
 
         Then("I expect it saved at version 5");
-        save.Should().Be(PlayerSave.Saved);
+        save.Should().Be(DocumentSave.Saved);
         var stored = await _database.GetPlayerByNumberAsync(1);
         stored!.Name.Should().Be("Changed");
         stored.Version.Should().Be(5);
@@ -254,7 +254,7 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         var save = await _database.UpdatePlayerAsync(_player with { Name = "Changed", Version = 4 });
 
         Then("I expect a conflict and the stored player unchanged");
-        save.Should().Be(PlayerSave.Conflict);
+        save.Should().Be(DocumentSave.Conflict);
         (await _database.GetPlayerByNumberAsync(1)).Should().BeEquivalentTo(_player with { Version = 5 });
     }
 
@@ -275,10 +275,10 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         await _database.SaveCalendarAsync(new CalendarDataModel { ShiftWeeks = 10, EarlierShiftWeeks = [0] });
 
         When("I save another");
-        await _database.SaveCalendarAsync(new CalendarDataModel { ShiftWeeks = 235, EarlierShiftWeeks = [10, 0] });
+        await _database.SaveCalendarAsync(new CalendarDataModel { ShiftWeeks = 235, EarlierShiftWeeks = [10, 0], Version = 1 });
 
         Then("I expect the last one read back, under the calendar setting");
-        (await _database.GetCalendarAsync()).Should().BeEquivalentTo(new CalendarDataModel { Id = "calendar", ShiftWeeks = 235, EarlierShiftWeeks = [10, 0] });
+        (await _database.GetCalendarAsync()).Should().BeEquivalentTo(new CalendarDataModel { Id = "calendar", ShiftWeeks = 235, EarlierShiftWeeks = [10, 0], Version = 2 });
     }
 
     [Fact(DisplayName = "Mongo game database provider should save a player stored before versions, read as version 0")]
@@ -295,7 +295,7 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         var save = await _database.UpdatePlayerAsync(_player with { Name = "Changed" });
 
         Then("I expect it saved at version 1");
-        save.Should().Be(PlayerSave.Saved);
+        save.Should().Be(DocumentSave.Saved);
         (await _database.GetPlayerByNumberAsync(1))!.Version.Should().Be(1);
     }
 
@@ -313,7 +313,7 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         var save = await _database.UpdatePlayerAsync(_player with { Name = "Changed" });
 
         Then("I expect the change saved and the unknown field kept");
-        save.Should().Be(PlayerSave.Saved);
+        save.Should().Be(DocumentSave.Saved);
         var document = await ReadSingleDocumentAsync("players");
         document["name"].AsString.Should().Be("Changed");
         document["laterPart"].AsBsonDocument["kept"].AsBoolean.Should().BeTrue();
@@ -397,7 +397,7 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         var found = await _database.GetDataTransferByNumberAsync(3);
 
         Then("I expect the same transfer");
-        found.Should().BeEquivalentTo(transfer);
+        found.Should().BeEquivalentTo(transfer with { Version = 1 });
     }
 
     [Fact(DisplayName = "Mongo game database provider should find a data transfer by code")]
@@ -411,7 +411,7 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         var found = await _database.GetDataTransferByCodeAsync("DCBAFEHGJKLM");
 
         Then("I expect the same transfer");
-        found.Should().BeEquivalentTo(transfer);
+        found.Should().BeEquivalentTo(transfer with { Version = 1 });
     }
 
     [Fact(DisplayName = "Mongo game database provider should find a data transfer by token")]
@@ -425,7 +425,7 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         var found = await _database.GetDataTransferByTokenAsync("token-1");
 
         Then("I expect the same transfer");
-        found.Should().BeEquivalentTo(transfer);
+        found.Should().BeEquivalentTo(transfer with { Version = 1 });
     }
 
     [Fact(DisplayName = "Mongo game database provider should delete a data transfer by number")]
@@ -448,7 +448,7 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         await _database.SaveDataTransferAsync(new DataTransferDataModel { Number = 3, Code = "OLDCODE00000" });
 
         When("I save a renewed code for number 3");
-        await _database.SaveDataTransferAsync(new DataTransferDataModel { Number = 3, Code = "NEWCODE00000" });
+        await _database.SaveDataTransferAsync(new DataTransferDataModel { Number = 3, Code = "NEWCODE00000", Version = 1 });
 
         Then("I expect only the new code to be found");
         (await _database.GetDataTransferByCodeAsync("OLDCODE00000")).Should().BeNull();

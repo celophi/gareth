@@ -58,7 +58,7 @@ public class QuestMultiFinishSpecification : IClassFixture<WebApplicationFactory
         _gameDatabaseProviderMock.SetUpCoopRooms(() => _rooms);
         _gameDatabaseProviderMock
             .Setup(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()))
-            .ReturnsAsync(PlayerSave.Saved);
+            .ReturnsAsync(DocumentSave.Saved);
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpMissionList();

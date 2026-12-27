@@ -151,30 +151,12 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        var statusTask = OrNullAsync(() => Api.GetStatusAsync());
-        var requestsTask = OrNullAsync(() => Api.ListRequestsAsync(RequestCount));
-        var calendarTask = OrNullAsync(() => Api.GetCalendarAsync());
-        status = await statusTask;
-        if (status is null)
-        {
-            errorMessage = "Could not load the server status. Is the API running, and is the admin key right?";
-        }
-
-        requests = await requestsTask;
-        calendar = await calendarTask;
-    }
-
-    private static async Task<T?> OrNullAsync<T>(Func<Task<T>> load)
-        where T : class
-    {
-        try
-        {
-            return await load();
-        }
-        catch (HttpRequestException)
-        {
-            return null;
-        }
+        var statusTask = ApiCall.LoadAsync("Could not load the server status.", async () => status = await Api.GetStatusAsync());
+        await Task.WhenAll(
+            statusTask,
+            ApiCall.LoadAsync("Could not load the request log.", async () => requests = await Api.ListRequestsAsync(RequestCount)),
+            ApiCall.LoadAsync("Could not load the game date.", async () => calendar = await Api.GetCalendarAsync()));
+        errorMessage = await statusTask;
     }
 
     private static string ReleaseOf(string version) => version.Split('+')[0];

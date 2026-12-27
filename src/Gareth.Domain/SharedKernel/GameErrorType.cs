@@ -193,8 +193,8 @@ public enum GameErrorType
     [Description("The server does not have the game data for this. Data built by an older version of Gareth has to be updated.")]
     MasterDataMissing,
 
-    [Description("The player was changed by another request. Try again.")]
-    PlayerChangedConcurrently,
+    [Description("Another request changed this at the same moment. Try again.")]
+    ChangedConcurrently,
 
     [Description("An account balance must be a whole number from zero to 999,999,999.")]
     AccountBalanceInvalid,

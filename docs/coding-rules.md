@@ -37,6 +37,7 @@ unused `using` (IDE0005).
 | [BSP0027](#bsp0027) | Dashboard tests use a page the way a person does |
 | [BSP0028](#bsp0028) | HTML is written in Razor files |
 | [BSP0029](#bsp0029) | Only the notice page shows raw HTML |
+| [BSP0030](#bsp0030) | A save never overwrites someone else's |
 
 If a rule is wrong for some code, change the rule, with its tests.
 
@@ -220,6 +221,35 @@ Write the tags in the Razor file, and put only text in them.
 
 `NoticePage.razor` is the one exception, because operators write notices as HTML. Even there it only takes the value of a
 `CleanHtml`, and the only way to get one of those is to clean the HTML.
+
+### BSP0030
+
+**A save never overwrites someone else's.** Two requests can load the same co-op room, add a guest each, and save it. Without
+a check, the second save wipes out the first guest. So a document that's loaded, changed and saved has a version
+(`IVersionedDataModel`), and `VersionedSaves` writes it only if nobody saved it in the meantime.
+
+```csharp
+// No: whoever saves last wins
+rooms.ReplaceOneAsync(stored => stored.Id == room.Id, room);
+
+// Yes: answers Conflict when someone else saved first
+rooms.SaveAsync(room);
+```
+
+Look at the answer too. `await repository.TrySaveAsync(room);` on its own doesn't build. When it wasn't saved, load again and
+make the change again, which `SaveTries` does for you:
+
+```csharp
+await SaveTries.RepeatAsync($"Co-op room {number}", async () =>
+{
+    var room = await roomRepository.FindByNumberAsync(number) ?? throw NotFound(number);
+    var joined = room.Admit(player, hasCleared, now);
+
+    return (joined, await roomRepository.TrySaveAsync(joined));
+});
+```
+
+If you don't load the document first, update only the fields you set, with `Builders`. That's how a notice is saved.
 
 ## Tests
 

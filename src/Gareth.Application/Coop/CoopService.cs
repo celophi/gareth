@@ -1,4 +1,5 @@
 using Gareth.Application.Quests;
+using Gareth.Application.Saving;
 using Gareth.Domain.Coop;
 using Gareth.Domain.Friends;
 using Gareth.Domain.Players;
@@ -19,6 +20,8 @@ internal class CoopService(
     TimeProvider timeProvider) : ICoopService
 {
     public const int NumberTries = 10;
+
+    public const int MostSaveTries = 10;
 
     public async Task<CoopRoom> OpenAsync(UserId userId, CoopRoomOpening opening, bool isCoopOn)
     {
@@ -69,30 +72,26 @@ internal class CoopService(
         return [.. rooms.Where(room => room.IsListedFor(userId.AccountNumber, now))];
     }
 
-    public async Task<CoopRoom> JoinAsync(UserId userId, int number)
+    public Task<CoopRoom> JoinAsync(UserId userId, int number) =>
+        ChangeAsync(
+            $"Co-op room {number}",
+            async () => await roomRepository.FindByNumberAsync(number)
+                ?? throw new GameException(GameErrorType.CoopRoomNotFound, $"No co-op room has the number {number}."),
+            async room =>
+            {
+                var player = await PlayerOfAsync(userId);
+
+                return room.Admit(userId.AccountNumber, player.HasCleared(room.MasterQuestChapterId), timeProvider.GetUtcNow());
+            });
+
+    public Task<CoopRoom> UpdateAsync(UserId userId, string? roomId, CoopRoomChange change)
     {
-        var room = await roomRepository.FindByNumberAsync(number)
-            ?? throw new GameException(GameErrorType.CoopRoomNotFound, $"No co-op room has the number {number}.");
-        var player = await PlayerOfAsync(userId);
-        var admitted = room.Admit(userId.AccountNumber, player.HasCleared(room.MasterQuestChapterId), timeProvider.GetUtcNow());
-        if (admitted != room)
-        {
-            await roomRepository.SaveAsync(admitted);
-        }
+        var id = roomId ?? throw new GameException(GameErrorType.CoopRoomGone, "The update names no co-op room.");
 
-        return admitted;
-    }
-
-    public async Task<CoopRoom> UpdateAsync(UserId userId, string? roomId, CoopRoomChange change)
-    {
-        var room = await RoomAsync(roomId ?? throw new GameException(GameErrorType.CoopRoomGone, "The update names no co-op room."));
-        var changed = room.Change(userId.AccountNumber, change, timeProvider.GetUtcNow());
-        if (changed != room)
-        {
-            await roomRepository.SaveAsync(changed);
-        }
-
-        return changed;
+        return ChangeAsync(
+            $"Co-op room {id}",
+            () => RoomAsync(id),
+            room => Task.FromResult(room.Change(userId.AccountNumber, change, timeProvider.GetUtcNow())));
     }
 
     public async Task<QuestStartOutcome> StartAsync(UserId userId, QuestStart start, bool chargesStamina)
@@ -110,6 +109,18 @@ internal class CoopService(
 
         return new CoopFinishOutcome(outcome, room is null ? [] : await MatesOfAsync(userId.AccountNumber, room));
     }
+
+    private Task<CoopRoom> ChangeAsync(string what, Func<Task<CoopRoom>> load, Func<CoopRoom, Task<CoopRoom>> change) =>
+        SaveTries.RepeatAsync(
+            what,
+            async () =>
+            {
+                var room = await load();
+                var changed = await change(room);
+
+                return (changed, changed == room || await roomRepository.TrySaveAsync(changed));
+            },
+            MostSaveTries);
 
     private async Task<IReadOnlyList<CoopMate>> MatesOfAsync(AccountNumber self, CoopRoom room)
     {

@@ -1,4 +1,5 @@
 @page "/notices"
+@using System.Net
 @rendermode InteractiveServer
 @inject IGarethApiClient Api
 @inject TimeProvider Clock
@@ -119,6 +120,7 @@ else
         "yyyy-MM-ddTHH:mm:ss",
         "yyyy-MM-ddTHH:mm:ss.FFFFFFF",
     ];
+    private const string NoticeGone = "This notice no longer exists. Reload the page to see the current ones.";
     private const long MaxImageBytes = 2 * 1024 * 1024;
     private static readonly System.Globalization.CultureInfo Culture = System.Globalization.CultureInfo.InvariantCulture;
     private static readonly HashSet<string> ImageTypes = new(StringComparer.OrdinalIgnoreCase) { "image/png", "image/jpeg", "image/webp" };
@@ -138,14 +140,7 @@ else
     protected override async Task OnInitializedAsync()
     {
         NewNotice();
-        try
-        {
-            notices = await Api.ListNoticesAsync();
-        }
-        catch (HttpRequestException)
-        {
-            loadError = "Could not load notices. Is the API running, and is the admin key right?";
-        }
+        loadError = await ApiCall.LoadAsync("Could not load notices.", async () => notices = await Api.ListNoticesAsync());
     }
 
     private static string DisplayUtc(DateTimeOffset value) => value.UtcDateTime.ToString("yyyy-MM-dd HH:mm", Culture);
@@ -248,27 +243,21 @@ else
         }
 
         busy = true;
-        var wasNew = editingId is null;
-        try
-        {
-            var saved = wasNew
-                ? await Api.CreateNoticeAsync(change)
-                : await Api.UpdateNoticeAsync(editingId!, change);
-            notices = await Api.ListNoticesAsync();
-            BeginEdit(saved);
-            changed = wasNew ? "Notice added." : "Notice updated.";
-        }
-        catch (HttpRequestException exception)
-        {
-            changeError = exception.StatusCode == System.Net.HttpStatusCode.BadRequest
-                ? exception.Message
-                : "Could not save the notice. Is the API running?";
-        }
-        finally
-        {
-            busy = false;
-        }
+        changeError = await ApiCall.ChangeAsync(
+            "Could not save the notice.",
+            async () =>
+            {
+                var saved = editingId is { } id ? await Api.UpdateNoticeAsync(id, change) : await Api.CreateNoticeAsync(change);
+                var outcome = editingId is null ? "Notice added." : "Notice updated.";
+                notices = [.. OtherNotices(saved.Id).Append(saved).OrderByDescending(notice => notice.StartsAt)];
+                BeginEdit(saved);
+                changed = outcome;
+            },
+            (HttpStatusCode.NotFound, NoticeGone));
+        busy = false;
     }
+
+    private IEnumerable<NoticeRecord> OtherNotices(string id) => (notices ?? []).Where(notice => notice.Id != id);
 
     private void AskDelete(string id)
     {
@@ -284,25 +273,22 @@ else
         busy = true;
         changeError = null;
         changed = null;
-        try
-        {
-            await Api.DeleteNoticeAsync(notice.Id);
-            notices = await Api.ListNoticesAsync();
-            if (editingId == notice.Id)
+        changeError = await ApiCall.ChangeAsync(
+            "Could not delete the notice.",
+            async () =>
             {
-                NewNotice();
-            }
-            pendingDeleteId = null;
-            changed = $"Deleted {notice.Title}.";
-        }
-        catch (HttpRequestException)
-        {
-            changeError = "Could not delete the notice. Is the API running?";
-        }
-        finally
-        {
-            busy = false;
-        }
+                await Api.DeleteNoticeAsync(notice.Id);
+                notices = [.. OtherNotices(notice.Id)];
+                if (editingId == notice.Id)
+                {
+                    NewNotice();
+                }
+
+                pendingDeleteId = null;
+                changed = $"Deleted {notice.Title}.";
+            },
+            (HttpStatusCode.NotFound, NoticeGone));
+        busy = false;
     }
 
     private async Task UploadImageAsync(InputFileChangeEventArgs args)
@@ -326,16 +312,16 @@ else
         try
         {
             await using var stream = file.OpenReadStream(MaxImageBytes);
-            var uploaded = await Api.UploadNoticeImageAsync(editingId, stream, file.ContentType);
-            var imageTag = $"<img src=\"{System.Net.WebUtility.HtmlEncode(uploaded.Url)}\" alt=\"\">";
-            html = string.IsNullOrWhiteSpace(html) ? imageTag : $"{html}\n{imageTag}";
-            changed = "Image uploaded. Save changes to show it on the notice board.";
-        }
-        catch (HttpRequestException exception)
-        {
-            changeError = exception.StatusCode == System.Net.HttpStatusCode.BadRequest
-                ? exception.Message
-                : "Could not upload the image. Is the API running?";
+            changeError = await ApiCall.ChangeAsync(
+                "Could not upload the image.",
+                async () =>
+                {
+                    var uploaded = await Api.UploadNoticeImageAsync(editingId, stream, file.ContentType);
+                    var imageTag = $"<img src=\"{WebUtility.HtmlEncode(uploaded.Url)}\" alt=\"\">";
+                    html = string.IsNullOrWhiteSpace(html) ? imageTag : $"{html}\n{imageTag}";
+                    changed = "Image uploaded. Save changes to show it on the notice board.";
+                },
+                (HttpStatusCode.NotFound, NoticeGone));
         }
         catch (IOException)
         {

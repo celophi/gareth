@@ -33,7 +33,7 @@ public sealed class AdminSetAccountTraderPointsSpecification : IDisposable
             .Returns((PlayerDataModel saved) =>
             {
                 _player = saved;
-                return Task.FromResult(PlayerSave.Saved);
+                return Task.FromResult(DocumentSave.Saved);
             });
 
         var masterData = _context.Mock<IMasterDataProvider>();

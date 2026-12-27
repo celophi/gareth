@@ -1,3 +1,4 @@
+using Gareth.Application.Saving;
 using Gareth.Domain.Identity;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -31,11 +32,13 @@ internal class CalendarService(
         return ChangeToAsync(opening);
     }
 
-    private async Task<CalendarOverview> ChangeToAsync(GameCalendar next)
-    {
-        await calendarProvider.SaveAsync(calendarProvider.Calendar.ChangedTo(next));
-        return OverviewOf(next);
-    }
+    private Task<CalendarOverview> ChangeToAsync(GameCalendar next) =>
+        SaveTries.RepeatAsync("The game date", async () =>
+        {
+            var isSaved = await calendarProvider.TrySaveAsync(calendarProvider.Calendar.ChangedTo(next));
+
+            return (OverviewOf(next), isSaved);
+        });
 
     private CalendarOverview OverviewOf(GameCalendar calendar)
     {

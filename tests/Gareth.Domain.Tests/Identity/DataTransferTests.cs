@@ -194,6 +194,19 @@ public class DataTransferTests
         complete.Should().Throw<GameException>().Which.ErrorType.Should().Be(GameErrorType.TransferExpired);
     }
 
+    [Fact(DisplayName = "Reissued should give a new code with no password, and keep the version it was loaded at")]
+    public void Test16()
+    {
+        Given("a code with a password and a wrong try, loaded at version 4");
+        var transfer = DataTransfer.Reconstitute(AccountNumber.From(3), "OLDCODE00000", Now.AddDays(-1), "hash", 1, null, 4);
+
+        When("I issue it again");
+        var reissued = transfer.Reissued(Seed, Now);
+
+        Then("I expect a fresh code at version 4");
+        reissued.Should().Be(DataTransfer.Reconstitute(AccountNumber.From(3), "DCBAFEHGJKLM", Now, null, 0, null, 4));
+    }
+
     #region Helpers
 
     private static DataTransfer Issued() => DataTransfer.Issue(AccountNumber.From(3), Seed, Now);

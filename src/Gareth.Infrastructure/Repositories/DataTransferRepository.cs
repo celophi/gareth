@@ -14,7 +14,7 @@ internal class DataTransferRepository(IGameDatabaseProvider database) : IDataTra
 
     public async Task<DataTransfer?> GetByTokenAsync(string token) => MapOrNull(await database.GetDataTransferByTokenAsync(token));
 
-    public Task SaveAsync(DataTransfer transfer) => database.SaveDataTransferAsync(new DataTransferDataModel
+    public async Task<bool> TrySaveAsync(DataTransfer transfer) => await database.SaveDataTransferAsync(new DataTransferDataModel
     {
         Number = transfer.Number.Value,
         Code = transfer.Code,
@@ -24,7 +24,8 @@ internal class DataTransferRepository(IGameDatabaseProvider database) : IDataTra
         Token = transfer.Verification?.Token,
         TransferUuid = transfer.Verification?.Uuid.Value,
         VerifiedAt = transfer.Verification?.VerifiedAt.ToUnixTimeSeconds(),
-    });
+        Version = transfer.Version,
+    }) == DocumentSave.Saved;
 
     public Task DeleteAsync(AccountNumber number) => database.DeleteDataTransferAsync(number.Value);
 
@@ -38,5 +39,6 @@ internal class DataTransferRepository(IGameDatabaseProvider database) : IDataTra
             transfer.FailedTries,
             transfer is { Token: { } token, TransferUuid: { } uuid, VerifiedAt: { } verifiedAt }
                 ? new DataTransferVerification(token, GglUuid.Parse(uuid), DateTimeOffset.FromUnixTimeSeconds(verifiedAt))
-                : null);
+                : null,
+            transfer.Version);
 }
