@@ -662,4 +662,71 @@ public class AccountDetailTests : BunitContext
         cut.Find(".event-points-editor [role=alert]").TextContent.Should().Be(expectedMessage);
         cut.Find("#event-point-amount").GetAttribute("value").Should().Be("9999");
     }
+
+    [Fact(DisplayName = "Account detail should hide the EP form when its selected event is no longer in the catalog")]
+    public void Test28()
+    {
+        Given("the account has two EP balances");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(WithEventPoints()),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+
+        When("the selected event no longer matches a catalog entry");
+        cut.Find("#event-point-event").Change("999999999");
+
+        Then("I expect no stale amount or editable EP form");
+        cut.FindAll(".event-points-editor form").Should().BeEmpty();
+        cut.FindAll(".event-point-current").Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Account detail should show that a player disappeared during a stale EP save")]
+    public void Test29()
+    {
+        Given("the account disappears after a concurrent EP change");
+        var loads = 0;
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => ++loads == 1
+                ? Task.FromResult(WithEventPoints())
+                : throw new HttpRequestException("Player missing", null, HttpStatusCode.NotFound),
+            SetEventPoints = (_, _, _) => throw new HttpRequestException("Stale EP", null, HttpStatusCode.Conflict),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#event-point-amount").Change("9999");
+
+        When("I save from the stale page");
+        cut.Find(".event-points-editor form").Submit();
+
+        Then("I expect the account-not-enrolled message instead of an obsolete EP editor");
+        loads.Should().Be(2);
+        cut.Find("[role=alert]").TextContent.Should().Be("This account has no enrolled player.");
+        cut.FindAll(".event-points-editor form").Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Account detail should select a remaining event when the saved EP disappears from the catalog")]
+    public void Test30()
+    {
+        Given("the account initially has normal and High Level EP");
+        var remaining = new AccountBalanceSummary(UserId, "Quilta", 1200, 80)
+        {
+            EventPoints = [new EventPointSummary(401020011, "Story Event 1 EP", 1548, 999999999, true)],
+        };
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(WithEventPoints()),
+            SetEventPoints = (_, _, _) => Task.FromResult(remaining),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#event-point-event").Change("401020012");
+        cut.Find("#event-point-amount").Change("9999");
+
+        When("I save High Level EP and the API no longer lists that event");
+        cut.Find(".event-points-editor form").Submit();
+
+        Then("I expect the remaining event selected with its own current amount");
+        cut.Find("#event-point-event").GetAttribute("value").Should().Be("401020011");
+        cut.Find("#event-point-amount").GetAttribute("value").Should().Be("1548");
+    }
 }
