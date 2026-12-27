@@ -25,7 +25,7 @@ public static class AccountBalanceMapping
             [
                 .. balances.EventPoints.Select(point => new EventPointSummary(
                     point.MasterPointId,
-                    $"{EventNames.Of(point.ReleaseLabel)} {(point.IsHard ? "High Level EP" : "EP")}",
+                    EventPointNames.Of(point.MasterPointId),
                     point.Quantity,
                     point.Limit,
                     point.IsOpen)),

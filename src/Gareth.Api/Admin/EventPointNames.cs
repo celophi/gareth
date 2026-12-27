@@ -1,0 +1,55 @@
+namespace Gareth.Api.Admin;
+
+public static class EventPointNames
+{
+    private static readonly IReadOnlyDictionary<long, string> Names = new Dictionary<long, string>
+    {
+        [401020011] = "EP (Trail to the Toughest)",
+        [401020012] = "High Level EP (Trail to the Toughest)",
+        [401020014] = "EP (Coffer Chaos, May 2022)",
+        [401020015] = "High Level EP (Coffer Chaos, May 2022)",
+        [401020016] = "EP (Searching for Lost Luster)",
+        [401020017] = "High Level EP (Searching for Lost Luster)",
+        [401020018] = "EP (Coffer Chaos, June 2022)",
+        [401020019] = "High Level EP (Coffer Chaos, June 2022)",
+        [401020020] = "EP (Ice & Fire)",
+        [401020021] = "High Level EP (Ice & Fire)",
+        [401020022] = "EP (Deviant Fruit)",
+        [401020023] = "High Level EP (Deviant Fruit)",
+        [401020026] = "EP (Coffer Chaos, July 2022)",
+        [401020027] = "High Level EP (Coffer Chaos, July 2022)",
+        [401020028] = "EP (Coffer Chaos, August 2022)",
+        [401020029] = "High Level EP (Coffer Chaos, August 2022)",
+        [401020030] = "EP (Labyrinth of Lost Heroes)",
+        [401020031] = "High Level EP (Labyrinth of Lost Heroes)",
+        [401020034] = "EP (Captain Shiloh's Swashbucklers)",
+        [401020035] = "High Level EP (Captain Shiloh's Swashbucklers)",
+        [401020037] = "EP (Coffer Chaos, September 2022)",
+        [401020038] = "High Level EP (Coffer Chaos, September 2022)",
+        [401020040] = "EP (Siren Arc I: Flora & Fugue)",
+        [401020041] = "High Level EP (Flora & Fugue)",
+        [401020042] = "EP (Gauntlet of Echoes, October 2022)",
+        [401020043] = "High Level EP (Gauntlet of Echoes, October 2022)",
+        [401020044] = "EP (Siren Arc II: Bone & Brimstone)",
+        [401020045] = "High Level EP (Bone & Brimstone)",
+        [401020046] = "Ranking EP",
+        [401020047] = "EP (Secrets of Kett Manor)",
+        [401020048] = "High Level EP (Secrets of Kett Manor)",
+        [401020049] = "EP (Deviant Fruit Co-op Quests)",
+        [401020050] = "High Level EP (Deviant Fruit Co-op Quests)",
+        [401020051] = "EP (Secret of Santa)",
+        [401020052] = "High Level EP (Secret of Santa)",
+        [401020053] = "Main Quest EP (2022/12)",
+        [401020054] = "EP (Pavlov's Pursuit)",
+        [401020055] = "High Level EP (Pavlov's Pursuit)",
+        [401020056] = "EP (Gauntlet of Echoes, January 2023)",
+        [401020057] = "High Level EP (Gauntlet of Echoes, January 2023)",
+        [401020058] = "EP (Missed Match Mayhem)",
+        [401020059] = "High Level EP (Missed Match Mayhem)",
+        [401020060] = "Main Quest EP (2023)",
+        [401020061] = "EP (Deviant Fruit Co-op Quests 2023)",
+        [401020062] = "High Level EP (Deviant Fruit Co-op Quests 2023)",
+    };
+
+    public static string Of(long masterPointId) => Names.GetValueOrDefault(masterPointId, $"Event points {masterPointId}");
+}

@@ -33,111 +33,33 @@ else
     <div class="balance-panels">
         <section class="panel" aria-labelledby="lucre-heading">
             <h2 id="lucre-heading">Set Lucre</h2>
-            <form class="balance-form" @onsubmit="SaveLucreAsync" @onsubmit:preventDefault>
-                <label for="lucre-amount">New Lucre balance</label>
-                <input id="lucre-amount" type="number" min="0" max="999999999" step="1" required @bind="lucreInput" disabled="@busy" />
-                <button class="button button-primary" type="submit" disabled="@busy">Save Lucre</button>
-            </form>
-            @if (lucreError is not null)
-            {
-                <p class="notice notice-error" role="alert">@lucreError</p>
-            }
-            @if (lucreConfirmation is not null)
-            {
-                <p class="notice notice-ok" role="status">@lucreConfirmation</p>
-            }
+            <BalanceEditor InputId="lucre-amount" Name="Lucre" Quantity="account.Lucre" MaxLimit="BalanceLimit" Disabled="busy"
+                           Save="change => SaveAsync(() => Api.SetLucreAsync(UserId, change))" />
         </section>
 
         <section class="panel" aria-labelledby="crystals-heading">
             <h2 id="crystals-heading">Set free Spirit Crystals</h2>
-            <form class="balance-form" @onsubmit="SaveCrystalsAsync" @onsubmit:preventDefault>
-                <label for="crystals-amount">New free Spirit Crystal balance</label>
-                <input id="crystals-amount" type="number" min="0" max="999999999" step="1" required @bind="crystalsInput" disabled="@busy" />
-                <button class="button button-primary" type="submit" disabled="@busy">Save free crystals</button>
-            </form>
-            @if (crystalsError is not null)
-            {
-                <p class="notice notice-error" role="alert">@crystalsError</p>
-            }
-            @if (crystalsConfirmation is not null)
-            {
-                <p class="notice notice-ok" role="status">@crystalsConfirmation</p>
-            }
+            <BalanceEditor InputId="crystals-amount" Name="Free Spirit Crystals" Quantity="account.FreeCrystals" MaxLimit="BalanceLimit" Disabled="busy"
+                           Save="change => SaveAsync(() => Api.SetFreeCrystalsAsync(UserId, change))" />
         </section>
     </div>
 
     @if (account.EventPoints.Count > 0)
     {
-        <section class="panel event-points-editor" aria-labelledby="event-points-heading">
-            <h2 id="event-points-heading">Event points (EP)</h2>
-            <p class="hint">Each event and difficulty has its own EP balance. Choose the event before changing its points.</p>
-            <label for="event-point-event">Event and difficulty</label>
-            <select id="event-point-event" class="balance-select" @bind="selectedEventPointId" @bind:after="OnEventPointSelectionChanged" disabled="@busy">
-                @foreach (var point in EventPointOptions)
-                {
-                    <option value="@point.MasterPointId">@point.Name · @Format(point.Quantity) EP · point @point.MasterPointId · @(point.IsOpen ? "Available now" : "Not currently available")</option>
-                }
-            </select>
-
-            @if (SelectedEventPoint is { } selectedEventPoint)
-            {
-                <p class="hint event-point-current">Current balance: <strong>@Format(selectedEventPoint.Quantity)</strong> · Limit: @Format(selectedEventPoint.MaxLimit)</p>
-                @if (!selectedEventPoint.IsOpen)
-                {
-                    <p class="hint">This event is not currently available at the selected game date.</p>
-                }
-                <form class="balance-form" @onsubmit="SaveEventPointsAsync" @onsubmit:preventDefault>
-                    <label for="event-point-amount">New @selectedEventPoint.Name balance</label>
-                    <input id="event-point-amount" type="number" min="0" max="@selectedEventPoint.MaxLimit" step="1" required @bind="eventPointInput" disabled="@busy" />
-                    <button class="button button-primary" type="submit" disabled="@busy">Save EP</button>
-                </form>
-            }
-            @if (eventPointError is not null)
-            {
-                <p class="notice notice-error" role="alert">@eventPointError</p>
-            }
-            @if (eventPointConfirmation is not null)
-            {
-                <p class="notice notice-ok" role="status">@eventPointConfirmation</p>
-            }
-        </section>
+        <PointBalancesEditor IdPrefix="event-points" Heading="Event points (EP)" ChoiceLabel="Event and difficulty"
+                             Hint="Each event and difficulty has its own EP balance. Choose the event before changing its points."
+                             ClosedHint="No EP Trader takes these points at the current game date."
+                             Points="account.EventPoints.Select(point => new PointBalance(point.MasterPointId, point.Name, point.Quantity, point.MaxLimit, point.IsOpen))"
+                             Disabled="busy" Save="(pointId, change) => SaveAsync(() => Api.SetEventPointsAsync(UserId, pointId, change))" />
     }
 
     @if (account.TraderPoints.Count > 0)
     {
-        <section class="panel trader-points-editor" aria-labelledby="trader-points-heading">
-            <h2 id="trader-points-heading">Harvest trader points</h2>
-            <p class="hint">Each harvest has its own trader-point balance. Choose the harvest before changing its points.</p>
-            <label for="trader-harvest">Harvest</label>
-            <select id="trader-harvest" class="balance-select" @bind="selectedTraderPointItemId" @bind:after="OnTraderSelectionChanged" disabled="@busy">
-                @foreach (var point in TraderPointOptions)
-                {
-                    <option value="@point.MasterLotteryPointItemId">@point.Name · @Format(point.Quantity) points · item @point.MasterLotteryPointItemId · @(point.IsOpen ? "Available now" : "Not currently available")</option>
-                }
-            </select>
-
-            @if (SelectedTraderPoint is { } selectedPoint)
-            {
-                <p class="hint trader-point-current">Current balance: <strong>@Format(selectedPoint.Quantity)</strong> · Limit: @Format(selectedPoint.MaxLimit)</p>
-                @if (!selectedPoint.IsOpen)
-                {
-                    <p class="hint">This harvest is not currently available at the selected game date.</p>
-                }
-                <form class="balance-form" @onsubmit="SaveTraderPointsAsync" @onsubmit:preventDefault>
-                    <label for="trader-amount">New @selectedPoint.Name trader-point balance</label>
-                    <input id="trader-amount" type="number" min="0" max="@selectedPoint.MaxLimit" step="1" required @bind="traderInput" disabled="@busy" />
-                    <button class="button button-primary" type="submit" disabled="@busy">Save trader points</button>
-                </form>
-            }
-            @if (traderError is not null)
-            {
-                <p class="notice notice-error" role="alert">@traderError</p>
-            }
-            @if (traderConfirmation is not null)
-            {
-                <p class="notice notice-ok" role="status">@traderConfirmation</p>
-            }
-        </section>
+        <PointBalancesEditor IdPrefix="trader-points" Heading="Harvest trader points" ChoiceLabel="Harvest"
+                             Hint="Each harvest has its own trader-point balance. Choose the harvest before changing its points."
+                             ClosedHint="This harvest is not available at the current game date."
+                             Points="account.TraderPoints.Select(point => new PointBalance(point.MasterLotteryPointItemId, point.Name, point.Quantity, point.MaxLimit, point.IsOpen))"
+                             Disabled="busy" Save="(itemId, change) => SaveAsync(() => Api.SetTraderPointsAsync(UserId, itemId, change))" />
     }
 
     @if (account.UpgradeItems.Count > 0)
@@ -145,13 +67,13 @@ else
         <section class="panel upgrade-items-editor" aria-labelledby="upgrade-items-heading">
             <h2 id="upgrade-items-heading">Inventory items</h2>
             <p class="hint">Set each item's inventory balance separately. An item may not appear in the game until its release date.</p>
-            @foreach (var category in ItemCategories)
+            @foreach (var category in account.UpgradeItems.GroupBy(item => item.Category, StringComparer.Ordinal))
             {
-                <h3>@category</h3>
+                <h3>@category.Key</h3>
                 <div class="upgrade-item-list">
-                    @foreach (var item in account.UpgradeItems.Where(item => item.Category == category))
+                    @foreach (var item in category)
                     {
-                        <div class="upgrade-item" data-item-id="@item.MasterItemId">
+                        <div @key="item.MasterItemId" class="upgrade-item" data-item-id="@item.MasterItemId">
                             <div class="upgrade-item-title">
                                 <strong>@item.Name</strong>
                                 <span class="hint">Item @item.MasterItemId</span>
@@ -161,19 +83,8 @@ else
                             {
                                 <p class="hint">Not available at the current game date.</p>
                             }
-                            <form class="balance-form" @onsubmit="() => SaveUpgradeItemAsync(item.MasterItemId)" @onsubmit:preventDefault>
-                                <label for="upgrade-amount-@item.MasterItemId">New @item.Name balance</label>
-                                <input id="upgrade-amount-@item.MasterItemId" type="number" min="0" max="@item.MaxLimit" step="1" required @bind="upgradeInputs[item.MasterItemId]" disabled="@busy" />
-                                <button class="button button-primary" type="submit" disabled="@busy">Save @item.Name</button>
-                            </form>
-                            @if (upgradeMessageItemId == item.MasterItemId && upgradeError is not null)
-                            {
-                                <p class="notice notice-error" role="alert">@upgradeError</p>
-                            }
-                            @if (upgradeMessageItemId == item.MasterItemId && upgradeConfirmation is not null)
-                            {
-                                <p class="notice notice-ok" role="status">@upgradeConfirmation</p>
-                            }
+                            <BalanceEditor InputId="@($"upgrade-amount-{item.MasterItemId}")" Name="@item.Name" Quantity="item.Quantity" MaxLimit="item.MaxLimit"
+                                           Disabled="busy" Save="change => SaveAsync(() => Api.SetUpgradeItemAsync(UserId, item.MasterItemId, change))" />
                         </div>
                     }
                 </div>
@@ -181,7 +92,7 @@ else
         </section>
     }
 
-    <AccountTransfer Account="account" OnImported="LoadAsync" />
+    <AccountTransfer Account="account" OnImported="ReadAsync" />
 
     <p class="hint">Changes are saved immediately. A player may need to reopen a screen or relaunch the game to see an updated balance.</p>
     <button class="button" type="button" disabled="@busy" @onclick="LoadAsync">Refresh balances</button>
@@ -189,80 +100,31 @@ else
 
 @code {
     private const int BalanceLimit = 999_999_999;
-    private static readonly System.Globalization.CultureInfo Culture = System.Globalization.CultureInfo.InvariantCulture;
 
     [Parameter] public long UserId { get; set; }
 
     private AccountBalanceSummary? account;
-    private string lucreInput = string.Empty;
-    private string crystalsInput = string.Empty;
-    private string eventPointInput = string.Empty;
-    private string traderInput = string.Empty;
-    private Dictionary<long, string> upgradeInputs = [];
-    private long selectedTraderPointItemId;
-    private long selectedEventPointId;
-    private long? upgradeMessageItemId;
     private string? loadError;
-    private string? lucreError;
-    private string? crystalsError;
-    private string? eventPointError;
-    private string? traderError;
-    private string? upgradeError;
-    private string? lucreConfirmation;
-    private string? crystalsConfirmation;
-    private string? eventPointConfirmation;
-    private string? traderConfirmation;
-    private string? upgradeConfirmation;
     private bool busy;
 
     private string DisplayName => string.IsNullOrWhiteSpace(account?.Name) ? "(not named yet)" : account.Name;
 
-    private IReadOnlyList<EventPointSummary> EventPointOptions => account?.EventPoints
-        .OrderByDescending(point => point.IsOpen)
-        .ThenByDescending(point => point.Quantity > 0)
-        .ThenBy(point => point.Name, StringComparer.OrdinalIgnoreCase)
-        .ToArray() ?? [];
-
-    private EventPointSummary? SelectedEventPoint => account?.EventPoints
-        .FirstOrDefault(point => point.MasterPointId == selectedEventPointId);
-
-    private IReadOnlyList<TraderPointSummary> TraderPointOptions => account?.TraderPoints
-        .OrderByDescending(point => point.IsOpen)
-        .ThenByDescending(point => point.Quantity > 0)
-        .ThenBy(point => point.Name, StringComparer.OrdinalIgnoreCase)
-        .ToArray() ?? [];
-
-    private TraderPointSummary? SelectedTraderPoint => account?.TraderPoints
-        .FirstOrDefault(point => point.MasterLotteryPointItemId == selectedTraderPointItemId);
-
-    private IReadOnlyList<string> ItemCategories => account?.UpgradeItems
-        .Select(item => item.Category)
-        .Distinct(StringComparer.Ordinal)
-        .ToArray() ?? [];
-
-    private static string Format(int amount) => amount.ToString("N0", Culture);
+    private static string Format(int amount) => amount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
 
     protected override Task OnParametersSetAsync() => LoadAsync();
 
     private async Task LoadAsync()
     {
         account = null;
+        await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
         loadError = null;
-        lucreError = null;
-        crystalsError = null;
-        eventPointError = null;
-        traderError = null;
-        upgradeError = null;
-        lucreConfirmation = null;
-        crystalsConfirmation = null;
-        eventPointConfirmation = null;
-        traderConfirmation = null;
-        upgradeConfirmation = null;
-        upgradeMessageItemId = null;
         try
         {
             account = await Api.GetAccountAsync(UserId);
-            SyncInputs();
         }
         catch (HttpRequestException exception)
         {
@@ -272,241 +134,23 @@ else
         }
     }
 
-    private Task SaveLucreAsync() => SaveAsync(true, lucreInput);
-
-    private Task SaveCrystalsAsync() => SaveAsync(false, crystalsInput);
-
-    private void OnEventPointSelectionChanged()
+    private async Task SaveAsync(Func<Task<AccountBalanceSummary>> save)
     {
-        eventPointInput = SelectedEventPoint?.Quantity.ToString(Culture) ?? string.Empty;
-        eventPointError = null;
-        eventPointConfirmation = null;
-    }
-
-    private async Task SaveEventPointsAsync()
-    {
-        if (account is null || busy || SelectedEventPoint is not { } point)
-        {
-            return;
-        }
-
-        eventPointError = null;
-        eventPointConfirmation = null;
-        if (!int.TryParse(eventPointInput, System.Globalization.NumberStyles.None, Culture, out var amount) || amount > point.MaxLimit)
-        {
-            eventPointError = $"Enter a whole number from 0 to {Format(point.MaxLimit)}.";
-            return;
-        }
-
         busy = true;
+        StateHasChanged();
         try
         {
-            account = await Api.SetEventPointsAsync(UserId, point.MasterPointId, new AccountBalanceChange(point.Quantity, amount));
-            SyncInputs();
-            eventPointConfirmation = $"{point.Name} is now {Format(amount)}.";
+            account = await save();
         }
         catch (HttpRequestException exception) when (exception.StatusCode == System.Net.HttpStatusCode.Conflict)
         {
-            await LoadAsync();
-            if (account is not null)
-            {
-                eventPointError = "These event points changed since the page loaded. Review the current value and try again.";
-            }
-        }
-        catch (HttpRequestException exception)
-        {
-            eventPointError = exception.StatusCode == System.Net.HttpStatusCode.BadRequest
-                ? exception.Message
-                : "Could not save the event points. Is the API running?";
+            await ReadAsync();
+            throw;
         }
         finally
         {
             busy = false;
+            StateHasChanged();
         }
-    }
-
-    private void OnTraderSelectionChanged()
-    {
-        traderInput = SelectedTraderPoint?.Quantity.ToString(Culture) ?? string.Empty;
-        traderError = null;
-        traderConfirmation = null;
-    }
-
-    private async Task SaveTraderPointsAsync()
-    {
-        if (account is null || busy || SelectedTraderPoint is not { } point)
-        {
-            return;
-        }
-
-        traderError = null;
-        traderConfirmation = null;
-        if (!int.TryParse(traderInput, System.Globalization.NumberStyles.None, Culture, out var amount) || amount > point.MaxLimit)
-        {
-            traderError = $"Enter a whole number from 0 to {Format(point.MaxLimit)}.";
-            return;
-        }
-
-        busy = true;
-        try
-        {
-            account = await Api.SetTraderPointsAsync(UserId, point.MasterLotteryPointItemId, new AccountBalanceChange(point.Quantity, amount));
-            SyncInputs();
-            traderConfirmation = $"{point.Name} trader points are now {Format(amount)}.";
-        }
-        catch (HttpRequestException exception) when (exception.StatusCode == System.Net.HttpStatusCode.Conflict)
-        {
-            await LoadAsync();
-            if (account is not null)
-            {
-                traderError = "These trader points changed since the page loaded. Review the current value and try again.";
-            }
-        }
-        catch (HttpRequestException exception)
-        {
-            traderError = exception.StatusCode == System.Net.HttpStatusCode.BadRequest
-                ? exception.Message
-                : "Could not save the trader points. Is the API running?";
-        }
-        finally
-        {
-            busy = false;
-        }
-    }
-
-    private async Task SaveUpgradeItemAsync(long masterItemId)
-    {
-        if (account is null || busy || account.UpgradeItems.FirstOrDefault(item => item.MasterItemId == masterItemId) is not { } item)
-        {
-            return;
-        }
-
-        upgradeMessageItemId = masterItemId;
-        upgradeError = null;
-        upgradeConfirmation = null;
-        if (!upgradeInputs.TryGetValue(masterItemId, out var input)
-            || !int.TryParse(input, System.Globalization.NumberStyles.None, Culture, out var amount)
-            || amount > item.MaxLimit)
-        {
-            upgradeError = $"Enter a whole number from 0 to {Format(item.MaxLimit)}.";
-            return;
-        }
-
-        busy = true;
-        try
-        {
-            account = await Api.SetUpgradeItemAsync(UserId, masterItemId, new AccountBalanceChange(item.Quantity, amount));
-            SyncInputs();
-            upgradeConfirmation = $"{item.Name} is now {Format(amount)}.";
-        }
-        catch (HttpRequestException exception) when (exception.StatusCode == System.Net.HttpStatusCode.Conflict)
-        {
-            await LoadAsync();
-            if (account is not null)
-            {
-                upgradeMessageItemId = masterItemId;
-                upgradeError = "This item balance changed since the page loaded. Review the current value and try again.";
-            }
-        }
-        catch (HttpRequestException exception)
-        {
-            upgradeError = exception.StatusCode == System.Net.HttpStatusCode.BadRequest
-                ? exception.Message
-                : "Could not save the item balance. Is the API running?";
-        }
-        finally
-        {
-            busy = false;
-        }
-    }
-
-    private async Task SaveAsync(bool lucre, string input)
-    {
-        if (account is null || busy)
-        {
-            return;
-        }
-
-        lucreError = null;
-        crystalsError = null;
-        lucreConfirmation = null;
-        crystalsConfirmation = null;
-        if (!int.TryParse(input, System.Globalization.NumberStyles.None, Culture, out var amount) || amount > BalanceLimit)
-        {
-            SetError(lucre, "Enter a whole number from 0 to 999,999,999.");
-            return;
-        }
-
-        busy = true;
-        try
-        {
-            var change = new AccountBalanceChange(lucre ? account.Lucre : account.FreeCrystals, amount);
-            account = lucre
-                ? await Api.SetLucreAsync(UserId, change)
-                : await Api.SetFreeCrystalsAsync(UserId, change);
-            SyncInputs();
-            if (lucre)
-            {
-                lucreConfirmation = $"Lucre is now {Format(account.Lucre)}.";
-            }
-            else
-            {
-                crystalsConfirmation = $"Free Spirit Crystals are now {Format(account.FreeCrystals)}.";
-            }
-        }
-        catch (HttpRequestException exception) when (exception.StatusCode == System.Net.HttpStatusCode.Conflict)
-        {
-            await LoadAsync();
-            if (account is not null)
-            {
-                SetError(lucre, "This balance changed since the page loaded. Review the current value and try again.");
-            }
-        }
-        catch (HttpRequestException exception)
-        {
-            SetError(lucre, exception.StatusCode == System.Net.HttpStatusCode.BadRequest
-                ? exception.Message
-                : "Could not save the balance. Is the API running?");
-        }
-        finally
-        {
-            busy = false;
-        }
-    }
-
-    private void SetError(bool lucre, string message)
-    {
-        if (lucre)
-        {
-            lucreError = message;
-        }
-        else
-        {
-            crystalsError = message;
-        }
-    }
-
-    private void SyncInputs()
-    {
-        if (account is null)
-        {
-            return;
-        }
-
-        lucreInput = account.Lucre.ToString(Culture);
-        crystalsInput = account.FreeCrystals.ToString(Culture);
-        if (SelectedEventPoint is null)
-        {
-            selectedEventPointId = EventPointOptions.FirstOrDefault()?.MasterPointId ?? 0;
-        }
-
-        eventPointInput = SelectedEventPoint?.Quantity.ToString(Culture) ?? string.Empty;
-        if (SelectedTraderPoint is null)
-        {
-            selectedTraderPointItemId = TraderPointOptions.FirstOrDefault()?.MasterLotteryPointItemId ?? 0;
-        }
-
-        traderInput = SelectedTraderPoint?.Quantity.ToString(Culture) ?? string.Empty;
-        upgradeInputs = account.UpgradeItems.ToDictionary(item => item.MasterItemId, item => item.Quantity.ToString(Culture));
     }
 }

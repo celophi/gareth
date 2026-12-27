@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using Gareth.Api.Admin;
@@ -1244,29 +1245,74 @@ public sealed class MasterDataProviderTests : IDisposable
             .Should().BeEmpty("the dashboard would show these as a number; read their names in the game and add them to UpgradeItemNames");
     }
 
-    [Fact(DisplayName = "Master data provider should list distinct normal and high level EP IDs from quest episodes")]
-    public void Test53()
+    [Fact(DisplayName = "Master data provider should list the points EP Traders take, each with every release of its traders")]
+    public void Test54()
     {
-        Given("two chapters of one story event, another event, and an episode with no EP");
-        WriteTable("MasterQuestEpisode", """
+        Given("EP Trader exchanges for three points, and exchanges for Lucre, a Rabite Coin and an item");
+        WriteTable("MasterExchangeItem", """
             [
-              {"ReleaseLabel":"release.event_scenario_1","MasterQuestEpisodeId":200000030001,"EventPointId":401020011,"HardEventPointId":401020012},
-              {"ReleaseLabel":"release.event_scenario_1","MasterQuestEpisodeId":200000030002,"EventPointId":401020011,"HardEventPointId":401020012},
-              {"ReleaseLabel":"release.event_scenario_2","MasterQuestEpisodeId":200000030003,"EventPointId":401020013,"HardEventPointId":401020014},
-              {"ReleaseLabel":"release.initial","MasterQuestEpisodeId":200000010001,"EventPointId":0,"HardEventPointId":0}
+              {"ReleaseLabel":"release.event_scenario_1_exchange","MasterExchangeItemId":1,"MasterExchangeShopId":41000040001,"ExchangeConsumeType":0,"ExchangeComsumeItemId":401020012},
+              {"ReleaseLabel":"release.event_scenario_1_exchange","MasterExchangeItemId":2,"MasterExchangeShopId":41000040001,"ExchangeConsumeType":0,"ExchangeComsumeItemId":401020011},
+              {"ReleaseLabel":"release.event_scenario_1_exchange","MasterExchangeItemId":3,"MasterExchangeShopId":41000040001,"ExchangeConsumeType":0,"ExchangeComsumeItemId":401020011},
+              {"ReleaseLabel":"release.event_scenario_1_exchange_week2","MasterExchangeItemId":4,"MasterExchangeShopId":41000040001,"ExchangeConsumeType":0,"ExchangeComsumeItemId":401020011},
+              {"ReleaseLabel":"release.event_ranking_202210_1_exchange","MasterExchangeItemId":5,"MasterExchangeShopId":41000040015,"ExchangeConsumeType":0,"ExchangeComsumeItemId":401020046},
+              {"ReleaseLabel":"release.initial","MasterExchangeItemId":6,"MasterExchangeShopId":41000030001,"ExchangeConsumeType":0,"ExchangeComsumeItemId":401010001},
+              {"ReleaseLabel":"release.initial","MasterExchangeItemId":7,"MasterExchangeShopId":41000063001,"ExchangeConsumeType":0,"ExchangeComsumeItemId":401020013},
+              {"ReleaseLabel":"release.initial","MasterExchangeItemId":8,"MasterExchangeShopId":41000040001,"ExchangeConsumeType":1,"ExchangeComsumeItemId":1050001}
             ]
             """);
-        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.event_scenario_1","OpenAt":"","CloseAt":"","IsLocal":false,"Region":15}]""");
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.event_scenario_1_exchange","OpenAt":"","CloseAt":"","IsLocal":false,"Region":15}]""");
 
-        When("I load the event point catalog");
+        When("I list the event points");
         var points = CreateProvider().EventPoints;
 
-        Then("I expect one catalog entry per nonzero EP ID with its release and difficulty");
-        points.Should().Equal(
-            new EventPointMasterInfo(401020011, "release.event_scenario_1", false, ReleaseWindow.Always),
-            new EventPointMasterInfo(401020012, "release.event_scenario_1", true, ReleaseWindow.Always),
-            new EventPointMasterInfo(401020013, "release.event_scenario_2", false, ReleaseWindow.Never),
-            new EventPointMasterInfo(401020014, "release.event_scenario_2", true, ReleaseWindow.Never));
-        points.Should().NotContain(point => point.MasterPointId == 401020004);
+        Then("I expect one entry for each point an EP Trader takes, with its traders' releases");
+        points.Should().BeEquivalentTo(
+        [
+            new EventPointMasterInfo(401020011, [ReleaseWindow.Always, ReleaseWindow.Never]),
+            new EventPointMasterInfo(401020012, [ReleaseWindow.Always]),
+            new EventPointMasterInfo(401020046, [ReleaseWindow.Never]),
+        ], options => options.WithStrictOrdering());
+    }
+
+    [Trait(GameData.Trait, GameData.Value)]
+    [Fact(DisplayName = "Master data provider should list every event's points from the game's real tables, each with a name of its own")]
+    public void Test55()
+    {
+        Given("the game's extracted master data");
+        var directory = RepositoryMasterDirectory();
+        GameData.Require(Directory.Exists(directory), $"The extracted master data is not at {directory}.");
+        using var episodes = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "MasterQuestEpisode.json")));
+        var paidByQuests = episodes.RootElement.EnumerateArray()
+            .SelectMany(episode => new[] { episode.GetProperty("EventPointId").GetInt64(), episode.GetProperty("HardEventPointId").GetInt64() })
+            .Where(pointId => pointId != 0)
+            .Distinct();
+
+        When("I list its event points");
+        var points = new MasterDataProvider(new MasterDataOptions { Directory = directory }, GameCalendar.Today).EventPoints;
+
+        Then("I expect every point an event's quests pay, and no point without a name of its own");
+        var pointIds = points.Select(point => point.MasterPointId).ToArray();
+        pointIds.Should().Contain(paidByQuests);
+        pointIds.Select(EventPointNames.Of).Should().OnlyHaveUniqueItems()
+            .And.OnlyContain(name => !name.StartsWith("Event points", StringComparison.Ordinal), "the dashboard would show these as a number; add their names to EventPointNames");
+    }
+
+    [Theory(DisplayName = "Master data provider should give story event 8's points as spendable until its EP Trader closes, on ")]
+    [InlineData("the last day of its quests", "2022-11-29T12:00:00Z", true)]
+    [InlineData("the day after its quests close", "2022-12-01T12:00:00Z", true)]
+    [InlineData("the day after its EP Trader closes", "2022-12-04T12:00:00Z", false)]
+    public void Test56(string _, string now, bool expected)
+    {
+        Given("an EP Trader that closes three days after its event's quests");
+        WriteTable("MasterExchangeItem", """[{"ReleaseLabel":"release.event_scenario_8_exchange","MasterExchangeItemId":1,"MasterExchangeShopId":41000040016,"ExchangeConsumeType":0,"ExchangeComsumeItemId":401020047}]""");
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.event_scenario_8_exchange","OpenAt":"2022/10/31 6:00:00","CloseAt":"2022/12/03 5:59:59","IsLocal":false,"Region":15}]""");
+        var point = CreateProvider().EventPoints.Single();
+
+        When("I ask if the points can be spent");
+        var isSpendable = point.IsSpendableAt(DateTimeOffset.Parse(now, CultureInfo.InvariantCulture), GameRegion.Americas);
+
+        Then("I expect the trader's dates to decide");
+        isSpendable.Should().Be(expected);
     }
 }

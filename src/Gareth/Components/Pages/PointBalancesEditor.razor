@@ -1,0 +1,49 @@
+@using System.Globalization
+
+<section class="panel point-editor" id="@IdPrefix-editor" aria-labelledby="@IdPrefix-heading">
+    <h2 id="@IdPrefix-heading">@Heading</h2>
+    <p class="hint">@Hint</p>
+    <label for="@IdPrefix-choice">@ChoiceLabel</label>
+    <select id="@IdPrefix-choice" class="balance-select" @bind="selectedId" disabled="@Disabled">
+        @foreach (var point in Options)
+        {
+            <option @key="point.Id" value="@point.Id">@point.Name · @Format(point.Quantity) · id @point.Id · @(point.IsOpen ? "Available now" : "Not currently available")</option>
+        }
+    </select>
+
+    @if (Selected is { } selected)
+    {
+        <p class="hint point-current">Current balance: <strong>@Format(selected.Quantity)</strong> · Limit: @Format(selected.MaxLimit)</p>
+        @if (!selected.IsOpen)
+        {
+            <p class="hint">@ClosedHint</p>
+        }
+        <BalanceEditor @key="selected.Id" InputId="@($"{IdPrefix}-amount")" Name="@selected.Name" Quantity="selected.Quantity" MaxLimit="selected.MaxLimit"
+                       Disabled="Disabled" Save="change => Save(selected.Id, change)" />
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string IdPrefix { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Heading { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Hint { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string ChoiceLabel { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string ClosedHint { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public IEnumerable<PointBalance> Points { get; set; } = [];
+    [Parameter, EditorRequired] public Func<long, AccountBalanceChange, Task> Save { get; set; } = default!;
+    [Parameter] public bool Disabled { get; set; }
+
+    private List<long> idsInOrder = [];
+    private long selectedId;
+
+    private IEnumerable<PointBalance> Options => Points.OrderBy(point => idsInOrder.IndexOf(point.Id));
+
+    private PointBalance? Selected => Points.FirstOrDefault(point => point.Id == selectedId);
+
+    protected override void OnInitialized() =>
+        idsInOrder = [.. Points.OrderByDescending(point => point.IsOpen).ThenByDescending(point => point.Quantity > 0).Select(point => point.Id)];
+
+    protected override void OnParametersSet() => selectedId = (Selected ?? Options.First()).Id;
+
+    private static string Format(int amount) => amount.ToString("N0", CultureInfo.InvariantCulture);
+}

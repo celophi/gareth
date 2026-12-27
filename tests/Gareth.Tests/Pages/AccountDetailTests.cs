@@ -2,6 +2,7 @@ using System.Net;
 using Gareth.Components.Pages;
 using Gareth.Services;
 using Gareth.Shared;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Gareth.Tests.Pages;
@@ -24,8 +25,8 @@ public class AccountDetailTests : BunitContext
     {
         EventPoints =
         [
-            new EventPointSummary(401020011, "Story Event 1 EP", normal, 999999999, true),
-            new EventPointSummary(401020012, "Story Event 1 High Level EP", highLevel, 999999999, false),
+            new EventPointSummary(401020011, "EP (Trail to the Toughest)", normal, 999999999, true),
+            new EventPointSummary(401020012, "High Level EP (Trail to the Toughest)", highLevel, 999999999, false),
         ],
     };
 
@@ -79,7 +80,7 @@ public class AccountDetailTests : BunitContext
         Then("I expect only the Lucre request with the previous Lucre as a guard");
         saved.Should().Equal(new AccountBalanceChange(1200, 2400));
         cut.Find("#crystals-amount").GetAttribute("value").Should().Be("70");
-        cut.Find("[role=status]").TextContent.Should().Be("Lucre is now 2,400.");
+        cut.Find("[role=status]").TextContent.Should().Be("Lucre set to 2,400.");
     }
 
     [Fact(DisplayName = "Account detail should save free crystals without changing Lucre")]
@@ -106,7 +107,7 @@ public class AccountDetailTests : BunitContext
 
         Then("I expect a free crystal request guarded by the original amount");
         saved.Should().Equal(new AccountBalanceChange(80, 200));
-        cut.Find("[role=status]").TextContent.Should().Be("Free Spirit Crystals are now 200.");
+        cut.Find("[role=status]").TextContent.Should().Be("Free Spirit Crystals set to 200.");
         cut.Find("#lucre-amount").GetAttribute("value").Should().Be("1200");
     }
 
@@ -263,18 +264,18 @@ public class AccountDetailTests : BunitContext
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
 
         Given("I select the zero-balance harvest and enter 300 points");
-        cut.Find("#trader-harvest").Change("6007002002");
-        cut.Find("#trader-amount").GetAttribute("value").Should().Be("0");
-        cut.Find("#trader-amount").Change("300");
+        cut.Find("#trader-points-choice").Change("6007002002");
+        cut.Find("#trader-points-amount").GetAttribute("value").Should().Be("0");
+        cut.Find("#trader-points-amount").Change("300");
 
         When("I save its trader points");
         cut.FindAll("form")[2].Submit();
 
         Then("I expect a guarded update for just that harvest and the new balance on screen");
         calls.Should().Equal((6007002002, new AccountBalanceChange(0, 300)));
-        cut.Find("#trader-amount").GetAttribute("value").Should().Be("300");
-        cut.Find("[role=status]").TextContent.Should().Contain("Treasure Rush Harvest trader points are now 300.");
-        cut.Find("#trader-harvest").TextContent.Should().Contain("Release Celebration Harvest · 2,600 points");
+        cut.Find("#trader-points-amount").GetAttribute("value").Should().Be("300");
+        cut.Find("[role=status]").TextContent.Should().Contain("Treasure Rush Harvest set to 300.");
+        cut.Find("#trader-points-choice").TextContent.Should().Contain("Release Celebration Harvest · 2,600");
         cut.Find("#lucre-amount").GetAttribute("value").Should().Be("1200");
     }
 
@@ -289,7 +290,7 @@ public class AccountDetailTests : BunitContext
             SetTraderPoints = (_, _, _) => throw new HttpRequestException("Stale amount", null, HttpStatusCode.Conflict),
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        cut.Find("#trader-amount").Change("2800");
+        cut.Find("#trader-points-amount").Change("2800");
 
         When("I save the stale balance");
         cut.FindAll("form")[2].Submit();
@@ -297,7 +298,7 @@ public class AccountDetailTests : BunitContext
         Then("I expect a conflict alert and the refreshed current balance");
         loads.Should().Be(2);
         cut.Find("[role=alert]").TextContent.Should().Contain("changed since the page loaded");
-        cut.Find("#trader-amount").GetAttribute("value").Should().Be("2700");
+        cut.Find("#trader-points-amount").GetAttribute("value").Should().Be("2700");
     }
 
     [Fact(DisplayName = "Account detail should reject trader points above the selected harvest's cap")]
@@ -315,7 +316,7 @@ public class AccountDetailTests : BunitContext
             },
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        cut.Find("#trader-amount").Change("10001");
+        cut.Find("#trader-points-amount").Change("10001");
 
         When("I try to save above the cap");
         cut.FindAll("form")[2].Submit();
@@ -367,7 +368,7 @@ public class AccountDetailTests : BunitContext
         saved.Should().Equal((1120001, new AccountBalanceChange(0, 9999)));
         cut.Find("#upgrade-amount-1120001").GetAttribute("value").Should().Be("9999");
         cut.Find("#upgrade-amount-1020001").GetAttribute("value").Should().Be("50");
-        cut.Find("[data-item-id='1120001'] [role=status]").TextContent.Should().Be("Health Serum is now 9,999.");
+        cut.Find("[data-item-id='1120001'] [role=status]").TextContent.Should().Be("Health Serum set to 9,999.");
     }
 
     [Fact(DisplayName = "Account detail should reload an upgrade item after a stale save")]
@@ -450,7 +451,7 @@ public class AccountDetailTests : BunitContext
 
     [Theory(DisplayName = "Account detail should show the server reason or a retry message when saving trader points returns ")]
     [InlineData(HttpStatusCode.BadRequest, "Point limit exceeded.")]
-    [InlineData(HttpStatusCode.ServiceUnavailable, "Could not save the trader points. Is the API running?")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "Could not save this balance. Is the API running?")]
     public void Test18(HttpStatusCode status, string expectedMessage)
     {
         Given("the account has a harvest balance and the API refuses the change");
@@ -460,20 +461,20 @@ public class AccountDetailTests : BunitContext
             SetTraderPoints = (_, _, _) => throw new HttpRequestException("Point limit exceeded.", null, status),
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        cut.Find("#trader-amount").Change("3000");
+        cut.Find("#trader-points-amount").Change("3000");
 
         When("I save the harvest balance");
         cut.FindAll("form")[2].Submit();
 
         Then("I expect an actionable error and my unsaved input to remain");
         cut.Find("[role=alert]").TextContent.Should().Be(expectedMessage);
-        cut.Find("#trader-amount").GetAttribute("value").Should().Be("3000");
+        cut.Find("#trader-points-amount").GetAttribute("value").Should().Be("3000");
         cut.FindAll("[role=status]").Should().BeEmpty();
     }
 
     [Theory(DisplayName = "Account detail should show the server reason or a retry message when saving an inventory item returns ")]
     [InlineData(HttpStatusCode.BadRequest, "Item limit exceeded.")]
-    [InlineData(HttpStatusCode.ServiceUnavailable, "Could not save the item balance. Is the API running?")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "Could not save this balance. Is the API running?")]
     public void Test19(HttpStatusCode status, string expectedMessage)
     {
         Given("the account has a tome and the API refuses the change");
@@ -527,7 +528,7 @@ public class AccountDetailTests : BunitContext
         cut.FindAll("form")[0].Submit();
 
         Then("I expect a retry hint and my unsaved amount to remain");
-        cut.Find("[role=alert]").TextContent.Should().Be("Could not save the balance. Is the API running?");
+        cut.Find("[role=alert]").TextContent.Should().Be("Could not save this balance. Is the API running?");
         cut.Find("#lucre-amount").GetAttribute("value").Should().Be("2400");
     }
 
@@ -558,11 +559,11 @@ public class AccountDetailTests : BunitContext
 
         Then("I expect the active normal EP selected and High Level EP identified separately");
         cut.Find("#event-points-heading").TextContent.Should().Be("Event points (EP)");
-        cut.Find("#event-point-event").TextContent.Should().Contain("Story Event 1 EP")
-            .And.Contain("Story Event 1 High Level EP").And.Contain("Not currently available");
-        cut.Find(".event-point-current").TextContent.Should().Contain("1,548").And.Contain("999,999,999");
-        cut.Find("label[for='event-point-amount']").TextContent.Should().Be("New Story Event 1 EP balance");
-        cut.Find("#event-point-amount").GetAttribute("value").Should().Be("1548");
+        cut.Find("#event-points-choice").TextContent.Should().Contain("EP (Trail to the Toughest)")
+            .And.Contain("High Level EP (Trail to the Toughest)").And.Contain("Not currently available");
+        cut.Find("#event-points-editor .point-current").TextContent.Should().Contain("1,548").And.Contain("999,999,999");
+        cut.Find("label[for='event-points-amount']").TextContent.Should().Be("New EP (Trail to the Toughest) balance");
+        cut.Find("#event-points-amount").GetAttribute("value").Should().Be("1548");
     }
 
     [Fact(DisplayName = "Account detail should save only the selected High Level EP with the old balance as a guard")]
@@ -580,17 +581,17 @@ public class AccountDetailTests : BunitContext
             },
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        cut.Find("#event-point-event").Change("401020012");
-        cut.Find("#event-point-amount").Change("9999");
+        cut.Find("#event-points-choice").Change("401020012");
+        cut.Find("#event-points-amount").Change("9999");
 
         When("I save the selected EP balance");
-        cut.Find(".event-points-editor form").Submit();
+        cut.Find("#event-points-editor form").Submit();
 
         Then("I expect a guarded request for only High Level EP and fresh balances");
         calls.Should().Equal((401020012, new AccountBalanceChange(0, 9999)));
-        cut.Find(".event-point-current").TextContent.Should().Contain("9,999");
-        cut.Find(".event-points-editor [role=status]").TextContent.Should().Be("Story Event 1 High Level EP is now 9,999.");
-        cut.Find("#event-point-event").TextContent.Should().Contain("1,548 EP");
+        cut.Find("#event-points-editor .point-current").TextContent.Should().Contain("9,999");
+        cut.Find("#event-points-editor [role=status]").TextContent.Should().Be("High Level EP (Trail to the Toughest) set to 9,999.");
+        cut.Find("#event-points-choice").TextContent.Should().Contain("EP (Trail to the Toughest) · 1,548");
     }
 
     [Theory(DisplayName = "Account detail should reject invalid EP of ")]
@@ -611,14 +612,14 @@ public class AccountDetailTests : BunitContext
             },
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        cut.Find("#event-point-amount").Change(invalidAmount);
+        cut.Find("#event-points-amount").Change(invalidAmount);
 
         When("I try to save the EP balance");
-        cut.Find(".event-points-editor form").Submit();
+        cut.Find("#event-points-editor form").Submit();
 
         Then("I expect a limit message without an API request");
         calls.Should().Be(0);
-        cut.Find(".event-points-editor [role=alert]").TextContent.Should().Be("Enter a whole number from 0 to 999,999,999.");
+        cut.Find("#event-points-editor [role=alert]").TextContent.Should().Be("Enter a whole number from 0 to 999,999,999.");
     }
 
     [Fact(DisplayName = "Account detail should reload EP after a concurrent change")]
@@ -632,20 +633,20 @@ public class AccountDetailTests : BunitContext
             SetEventPoints = (_, _, _) => throw new HttpRequestException("Stale EP", null, HttpStatusCode.Conflict),
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        cut.Find("#event-point-amount").Change("9999");
+        cut.Find("#event-points-amount").Change("9999");
 
         When("I save from the stale page");
-        cut.Find(".event-points-editor form").Submit();
+        cut.Find("#event-points-editor form").Submit();
 
         Then("I expect the current EP and a retry message");
         loads.Should().Be(2);
-        cut.Find(".event-points-editor [role=alert]").TextContent.Should().Contain("changed since the page loaded");
-        cut.Find("#event-point-amount").GetAttribute("value").Should().Be("1600");
+        cut.Find("#event-points-editor [role=alert]").TextContent.Should().Contain("changed since the page loaded");
+        cut.Find("#event-points-amount").GetAttribute("value").Should().Be("1600");
     }
 
     [Theory(DisplayName = "Account detail should explain an EP save failure with status ")]
     [InlineData(HttpStatusCode.BadRequest, "EP limit exceeded.")]
-    [InlineData(HttpStatusCode.ServiceUnavailable, "Could not save the event points. Is the API running?")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "Could not save this balance. Is the API running?")]
     public void Test27(HttpStatusCode status, string expectedMessage)
     {
         Given("the account has EP but the API refuses the change");
@@ -655,14 +656,14 @@ public class AccountDetailTests : BunitContext
             SetEventPoints = (_, _, _) => throw new HttpRequestException("EP limit exceeded.", null, status),
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        cut.Find("#event-point-amount").Change("9999");
+        cut.Find("#event-points-amount").Change("9999");
 
         When("I save EP");
-        cut.Find(".event-points-editor form").Submit();
+        cut.Find("#event-points-editor form").Submit();
 
         Then("I expect an actionable error while my draft stays visible");
-        cut.Find(".event-points-editor [role=alert]").TextContent.Should().Be(expectedMessage);
-        cut.Find("#event-point-amount").GetAttribute("value").Should().Be("9999");
+        cut.Find("#event-points-editor [role=alert]").TextContent.Should().Be(expectedMessage);
+        cut.Find("#event-points-amount").GetAttribute("value").Should().Be("9999");
     }
 
     [Fact(DisplayName = "Account detail should hide the EP form when its selected event is no longer in the catalog")]
@@ -676,11 +677,11 @@ public class AccountDetailTests : BunitContext
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
 
         When("the selected event no longer matches a catalog entry");
-        cut.Find("#event-point-event").Change("999999999");
+        cut.Find("#event-points-choice").Change("999999999");
 
         Then("I expect no stale amount or editable EP form");
-        cut.FindAll(".event-points-editor form").Should().BeEmpty();
-        cut.FindAll(".event-point-current").Should().BeEmpty();
+        cut.FindAll("#event-points-editor form").Should().BeEmpty();
+        cut.FindAll("#event-points-editor .point-current").Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Account detail should show that a player disappeared during a stale EP save")]
@@ -696,15 +697,15 @@ public class AccountDetailTests : BunitContext
             SetEventPoints = (_, _, _) => throw new HttpRequestException("Stale EP", null, HttpStatusCode.Conflict),
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        cut.Find("#event-point-amount").Change("9999");
+        cut.Find("#event-points-amount").Change("9999");
 
         When("I save from the stale page");
-        cut.Find(".event-points-editor form").Submit();
+        cut.Find("#event-points-editor form").Submit();
 
         Then("I expect the account-not-enrolled message instead of an obsolete EP editor");
         loads.Should().Be(2);
         cut.Find("[role=alert]").TextContent.Should().Be("This account has no enrolled player.");
-        cut.FindAll(".event-points-editor form").Should().BeEmpty();
+        cut.FindAll("#event-points-editor form").Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Account detail should select a remaining event when the saved EP disappears from the catalog")]
@@ -713,7 +714,7 @@ public class AccountDetailTests : BunitContext
         Given("the account initially has normal and High Level EP");
         var remaining = new AccountBalanceSummary(UserId, "Quilta", 1200, 80)
         {
-            EventPoints = [new EventPointSummary(401020011, "Story Event 1 EP", 1548, 999999999, true)],
+            EventPoints = [new EventPointSummary(401020011, "EP (Trail to the Toughest)", 1548, 999999999, true)],
         };
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
         {
@@ -721,14 +722,161 @@ public class AccountDetailTests : BunitContext
             SetEventPoints = (_, _, _) => Task.FromResult(remaining),
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        cut.Find("#event-point-event").Change("401020012");
-        cut.Find("#event-point-amount").Change("9999");
+        cut.Find("#event-points-choice").Change("401020012");
+        cut.Find("#event-points-amount").Change("9999");
 
         When("I save High Level EP and the API no longer lists that event");
-        cut.Find(".event-points-editor form").Submit();
+        cut.Find("#event-points-editor form").Submit();
 
         Then("I expect the remaining event selected with its own current amount");
-        cut.Find("#event-point-event").GetAttribute("value").Should().Be("401020011");
-        cut.Find("#event-point-amount").GetAttribute("value").Should().Be("1548");
+        cut.Find("#event-points-choice").GetAttribute("value").Should().Be("401020011");
+        cut.Find("#event-points-amount").GetAttribute("value").Should().Be("1548");
+    }
+
+    [Fact(DisplayName = "Account detail should keep the conflict message on screen while a slow API reloads the balances")]
+    public async Task Test31()
+    {
+        Given("Lucre changed after the page loaded, and the API takes a while to answer the reload");
+        var reload = new TaskCompletionSource<AccountBalanceSummary>();
+        var loads = 0;
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => ++loads == 1 ? Task.FromResult(Initial) : reload.Task,
+            SetLucre = (_, _) => throw new HttpRequestException("Stale amount", null, HttpStatusCode.Conflict),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#lucre-amount").Change("2400");
+        var save = cut.FindAll("form")[0].SubmitAsync();
+
+        When("the API answers the reload");
+        reload.SetResult(new AccountBalanceSummary(UserId, "Quilta", 1500, 80));
+        await save;
+
+        Then("I expect the conflict message beside the current amount");
+        cut.Find("[role=alert]").TextContent.Should().Contain("changed since the page loaded");
+        cut.Find("#lucre-amount").GetAttribute("value").Should().Be("1500");
+    }
+
+    [Fact(DisplayName = "Account detail should keep every editor closed while a balance is being saved")]
+    public async Task Test32()
+    {
+        Given("the API takes a while to save Lucre");
+        var response = new TaskCompletionSource<AccountBalanceSummary>();
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(WithEventPoints()),
+            SetLucre = (_, _) => response.Task,
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#lucre-amount").Change("2400");
+
+        When("I save Lucre");
+        var save = cut.FindAll("form")[0].SubmitAsync();
+
+        Then("I expect the other editors disabled until the save ends");
+        cut.Find("#crystals-amount").HasAttribute("disabled").Should().BeTrue();
+        cut.Find("#event-points-choice").HasAttribute("disabled").Should().BeTrue();
+        response.SetResult(WithEventPoints());
+        await save;
+        cut.Find("#crystals-amount").HasAttribute("disabled").Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Account detail should keep an amount typed in one editor when another one is saved")]
+    public void Test33()
+    {
+        Given("new Lucre and crystal amounts are typed, and neither is saved");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(Initial),
+            SetLucre = (_, _) => Task.FromResult(new AccountBalanceSummary(UserId, "Quilta", 2400, 80)),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#crystals-amount").Change("200");
+        cut.Find("#lucre-amount").Change("2400");
+
+        When("I save Lucre");
+        cut.FindAll("form")[0].Submit();
+
+        Then("I expect the typed crystal amount to remain");
+        cut.Find("#crystals-amount").GetAttribute("value").Should().Be("200");
+    }
+
+    [Fact(DisplayName = "Account detail should clear the last message when another event is chosen")]
+    public void Test34()
+    {
+        Given("an EP balance was just saved");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(WithEventPoints()),
+            SetEventPoints = (_, _, _) => Task.FromResult(WithEventPoints(normal: 9999)),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#event-points-amount").Change("9999");
+        cut.Find("#event-points-editor form").Submit();
+
+        When("I choose the other difficulty");
+        cut.Find("#event-points-choice").Change("401020012");
+
+        Then("I expect its own amount and no message about the first one");
+        cut.Find("#event-points-amount").GetAttribute("value").Should().Be("0");
+        cut.FindAll("#event-points-editor [role=status]").Should().BeEmpty();
+        cut.Find("#event-points-editor").TextContent.Should().Contain("No EP Trader takes these points");
+    }
+
+    [Fact(DisplayName = "Account detail should keep the import message on screen while a slow API reloads the balances")]
+    public async Task Test35()
+    {
+        Given("a player export is ready to import, and the API takes a while to answer the reload");
+        var reload = new TaskCompletionSource<AccountBalanceSummary>();
+        var loads = 0;
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => ++loads == 1 ? Task.FromResult(Initial) : reload.Task,
+            ImportPlayer = (_, _) => Task.FromResult(new AccountPlayerImportSummary(UserId, "Randi")),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(
+            """{"formatVersion":1,"sourceUserId":1000002,"playerName":"Randi","player":{"name":"Randi"},"sha256":"00"}""", "randi.json"));
+        cut.Find("#player-import-confirmation").Input("1000001");
+        var import = cut.Find("#player-import-button").ClickAsync();
+
+        When("the API answers the reload");
+        reload.SetResult(new AccountBalanceSummary(UserId, "Randi", 5000, 80));
+        await import;
+
+        Then("I expect the import message beside the imported balances");
+        cut.Find(".account-transfer [role=status]").TextContent.Should().Contain("Imported Randi");
+        cut.Find("#lucre-amount").GetAttribute("value").Should().Be("5000");
+    }
+
+    [Fact(DisplayName = "Account detail should keep the order of the events after a save, so the chosen event stays the one shown")]
+    public void Test36()
+    {
+        Given("the player holds one event's High Level EP and neither of the other two points");
+        static AccountBalanceSummary Account(int last) => new(UserId, "Quilta", 1200, 80)
+        {
+            EventPoints =
+            [
+                new EventPointSummary(401020022, "EP (Deviant Fruit)", 0, 999999999, true),
+                new EventPointSummary(401020023, "High Level EP (Deviant Fruit)", 500, 999999999, true),
+                new EventPointSummary(401020046, "Ranking EP", last, 999999999, true),
+            ],
+        };
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(Account(0)),
+            SetEventPoints = (_, _, _) => Task.FromResult(Account(1234)),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#event-points-choice").Change("401020046");
+        cut.Find("#event-points-amount").Change("1234");
+
+        When("I save the last event's EP");
+        cut.Find("#event-points-editor form").Submit();
+
+        Then("I expect the points held when the page loaded first, and the rest where they were");
+        cut.FindAll("#event-points-choice option").Select(option => option.GetAttribute("value"))
+            .Should().Equal("401020023", "401020022", "401020046");
+        cut.Find("#event-points-choice").GetAttribute("value").Should().Be("401020046");
     }
 }

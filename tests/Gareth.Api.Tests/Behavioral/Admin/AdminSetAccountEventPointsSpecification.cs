@@ -44,8 +44,8 @@ public sealed class AdminSetAccountEventPointsSpecification : IDisposable
         var masterData = _context.Mock<IMasterDataProvider>();
         masterData.Setup(provider => provider.EventPoints).Returns(
         [
-            new EventPointMasterInfo(NormalEpId, "release.event_scenario_1", false, ReleaseWindow.Always),
-            new EventPointMasterInfo(HighLevelEpId, "release.event_scenario_1", true, ReleaseWindow.Never),
+            new EventPointMasterInfo(NormalEpId, [ReleaseWindow.Never, ReleaseWindow.Always]),
+            new EventPointMasterInfo(HighLevelEpId, [ReleaseWindow.Never]),
         ]);
 
         _client = _context.CreateClient();
@@ -65,8 +65,8 @@ public sealed class AdminSetAccountEventPointsSpecification : IDisposable
         account.Should().NotBeNull();
         account!.EventPoints.Should().BeEquivalentTo(
         [
-            new EventPointSummary(NormalEpId, "Story event 1 EP", 1548, 999_999_999, true),
-            new EventPointSummary(HighLevelEpId, "Story event 1 High Level EP", 0, 999_999_999, false),
+            new EventPointSummary(NormalEpId, "EP (Trail to the Toughest)", 1548, 999_999_999, true),
+            new EventPointSummary(HighLevelEpId, "High Level EP (Trail to the Toughest)", 0, 999_999_999, false),
         ], options => options.WithStrictOrdering());
     }
 
@@ -128,7 +128,7 @@ public sealed class AdminSetAccountEventPointsSpecification : IDisposable
     [InlineData("it is unknown", 9999)]
     public async Task Test6(string _, long pointId)
     {
-        When("I submit a point ID outside the episode EP catalog");
+        When("I submit the ID of a point no EP Trader takes");
         var response = await SetAsync(pointId, new AccountBalanceChange(0, 9999));
 
         Then("I expect not found without saving");

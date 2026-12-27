@@ -1,0 +1,72 @@
+@using System.Globalization
+@using System.Net
+
+<form class="balance-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+    <label for="@InputId">New @Name balance</label>
+    <input id="@InputId" type="number" min="0" max="@MaxLimit" step="1" required @bind="input" disabled="@Disabled" />
+    <button class="button button-primary" type="submit" disabled="@Disabled">Save @Name</button>
+</form>
+@if (error is not null)
+{
+    <p class="notice notice-error" role="alert">@error</p>
+}
+@if (confirmation is not null)
+{
+    <p class="notice notice-ok" role="status">@confirmation</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public string InputId { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public int Quantity { get; set; }
+    [Parameter, EditorRequired] public int MaxLimit { get; set; }
+    [Parameter, EditorRequired] public Func<AccountBalanceChange, Task> Save { get; set; } = default!;
+    [Parameter] public bool Disabled { get; set; }
+
+    private string input = string.Empty;
+    private int? shownQuantity;
+    private string? error;
+    private string? confirmation;
+
+    protected override void OnParametersSet()
+    {
+        if (shownQuantity != Quantity)
+        {
+            shownQuantity = Quantity;
+            input = Quantity.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Disabled)
+        {
+            return;
+        }
+
+        error = null;
+        confirmation = null;
+        if (!int.TryParse(input, NumberStyles.None, CultureInfo.InvariantCulture, out var amount) || amount > MaxLimit)
+        {
+            error = $"Enter a whole number from 0 to {Format(MaxLimit)}.";
+            return;
+        }
+
+        try
+        {
+            await Save(new AccountBalanceChange(Quantity, amount));
+            confirmation = $"{Name} set to {Format(amount)}.";
+        }
+        catch (HttpRequestException exception)
+        {
+            error = exception.StatusCode switch
+            {
+                HttpStatusCode.Conflict => "This balance changed since the page loaded. Review the current value and try again.",
+                HttpStatusCode.BadRequest => exception.Message,
+                _ => "Could not save this balance. Is the API running?",
+            };
+        }
+    }
+
+    private static string Format(int amount) => amount.ToString("N0", CultureInfo.InvariantCulture);
+}

@@ -78,11 +78,9 @@ internal class PlayerBalanceService(
             [
                 .. masterDataProvider.EventPoints.Select(point => new EventPointBalance(
                     point.MasterPointId,
-                    point.ReleaseLabel,
-                    point.IsHard,
                     player.Points.Of(point.MasterPointId).Quantity,
-                    player.Points.LimitOf(Balances.PointLimit),
-                    point.Release.IsOpenAt(now, player.Region))),
+                    Balances.PointLimit,
+                    point.IsSpendableAt(now, player.Region))),
             ],
             PlayerVersion = player.Version,
         };

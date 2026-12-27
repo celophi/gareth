@@ -103,7 +103,7 @@ They follow the game client's own names.
 | **Link level book** | Characters | A player's link levels, with the rules for gaining bond experience in battle and collecting level rewards once |
 | **Weapon level** | Characters | The player's skill with one kind of weapon, such as Sword or Staff, shown on the *Profile* screen. It gains experience when allies using that kind of weapon win a battle |
 | **Weapon level book** | Characters | A player's weapon levels, with the rule for gaining experience and levelling up |
-| **Event points** | Quests | The point an event's quests pay, spent at its *EP Trader*. A clear pays a bonus for its clear rank and for each bonus ally in the party |
+| **Event points** | Quests | The points an *EP Trader* takes, which the game calls *EP*. An event's quests pay its *EP*, or its *High Level EP* on the harder difficulty, with a bonus for the clear rank and for each bonus ally in the party. *Ranking EP* and *Main Quest EP* have EP Traders too |
 | **Bonus ally** | Quests | An ally that raises the event points an event's quest pays, at the limit break count the event names. The game shows the total on the party screen |
 | **Drop trials** | Quests | How many times each enemy drop group is rolled. A campaign can raise it, so the *Stat Serum* quests roll twice |
 | **Data transfer** | Identity | Moving a player to another phone. The old phone gets a transfer code and sets a password; the new phone enters both, and the player's device account then takes the new phone's key |

@@ -562,7 +562,7 @@ public sealed class GarethApiClientTests : IDisposable
     public async Task Test33()
     {
         Given("the api responds with the updated story event EP");
-        _responseContent = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80,"eventPoints":[{"masterPointId":401020011,"name":"Story Event 1 EP","quantity":9999,"maxLimit":999999999,"isOpen":true}]}""";
+        _responseContent = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80,"eventPoints":[{"masterPointId":401020011,"name":"EP (Trail to the Toughest)","quantity":9999,"maxLimit":999999999,"isOpen":true}]}""";
 
         When("I set the selected story event EP");
         var account = await _apiClient.SetEventPointsAsync(1000001, 401020011,
@@ -575,7 +575,7 @@ public sealed class GarethApiClientTests : IDisposable
         (await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken))
             .Should().Be("""{"expectedAmount":1548,"amount":9999}""");
         account.EventPoints.Should().ContainSingle().Which
-            .Should().Be(new EventPointSummary(401020011, "Story Event 1 EP", 9999, 999999999, true));
+            .Should().Be(new EventPointSummary(401020011, "EP (Trail to the Toughest)", 9999, 999999999, true));
     }
 
     private const string NoticeJson = """{"id":"notice-1","title":"Welcome","html":"<p>Body</p>","startsAt":"2026-12-26T16:05:00+00:00","endsAt":"2026-12-31T16:00:00+00:00"}""";

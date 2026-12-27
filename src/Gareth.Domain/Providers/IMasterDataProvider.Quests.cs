@@ -2,8 +2,6 @@ namespace Gareth.Domain.Providers;
 
 public partial interface IMasterDataProvider
 {
-    IReadOnlyList<EventPointMasterInfo> EventPoints { get; }
-
     QuestChapterMasterInfo GetQuestChapter(long masterQuestChapterId);
 
     IReadOnlyList<QuestRewardMasterInfo> QuestRewardsOf(long masterRewardGroupId);

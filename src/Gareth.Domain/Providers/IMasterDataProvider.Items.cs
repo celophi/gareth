@@ -6,5 +6,7 @@ public partial interface IMasterDataProvider
 
     ExchangeItemMasterInfo? FindExchangeItem(long masterExchangeItemId);
 
+    IReadOnlyList<EventPointMasterInfo> EventPoints { get; }
+
     IReadOnlyList<UpgradeItemMasterInfo> UpgradeItems { get; }
 }
