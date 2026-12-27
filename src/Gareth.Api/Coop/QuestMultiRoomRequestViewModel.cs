@@ -17,6 +17,8 @@ public sealed record QuestMultiRoomRequestViewModel(
     IReadOnlyList<long>? KickUserIds,
     string? StartHostUser)
 {
+    internal static readonly QuestMultiRoomRequestViewModel Empty = new(null, null, null, null, null, null, null, null, null, null, null);
+
     public CoopRoomChange ToChange(AccountNumber sender) => new(
         Enum.IsDefined((CoopRoomStatus)(Status ?? 0)) ? (CoopRoomStatus)(Status ?? 0) : CoopRoomStatus.None,
         new CoopRoomSettings(NeedsNumber ?? false, MinCharacterLevel ?? 0, IsCleared ?? false, CanAutoPlay ?? false, Message ?? string.Empty),

@@ -26,15 +26,19 @@ public sealed class Wallet(int gems, IEnumerable<Balance> items, IEnumerable<Bal
 
     public static DateTimeOffset OldestGemSpendKeptAt(DateTimeOffset now) => now.AddMonths(-GemSpendHistoryMonths);
 
-    internal void SetGems(int amount)
+    internal bool EditGems(BalanceEdit edit)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(amount);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(amount, GemLimit);
+        var isChanged = edit.Changes(Gems, GemLimit, GameErrorType.AccountBalanceInvalid);
+        Gems = edit.Amount;
 
-        Gems = amount;
+        return isChanged;
     }
 
-    internal void SetLucre(int amount) => Points.Set(Balances.LucrePointId, amount);
+    internal bool EditLucre(BalanceEdit edit) =>
+        Points.Edit(Balances.LucrePointId, edit, Balances.PointLimit, GameErrorType.AccountBalanceInvalid);
+
+    internal bool EditItem(long masterItemId, BalanceEdit edit, int maxLimit, GameErrorType invalid) =>
+        Items.Edit(masterItemId, edit, maxLimit, invalid);
 
     internal int SpendGems(int cost, string reason, string details, DateTimeOffset now)
     {

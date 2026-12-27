@@ -36,7 +36,11 @@ They follow the game client's own names.
 | **Battle item** | Inventories | An item a party takes into a fight, such as a candy. The client reports how many were used when the quest ends |
 | **Treasure chest** | Quests | A chest on a quest's map. Each one pays its content once, after a clear, and the player's quest record remembers it |
 | **Mana board** | ManaBoards | A character's board of stat panels, seven chains of 14. Unlocking a panel costs crystals of the character's element and raises one stat for good |
-| **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one for every element |
+| **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one for every element. The game names them after the element's spirit and the grade, such as *Salamando Copper*. The spirits are Gnome (earth), Sylphid (wind), Undine (water), Salamando (fire), Shade (dark), Lumina (light), Luna (moon) and Dryad (wood), and the grades are Copper, Silver and Gold |
+| **Upgrade item** | Inventories | An item that makes a character or memory gem stronger: Experience Tomes, Echo materials (Seed, Sprout and Bloom), crystals, Awakening Orbs and serums. The dashboard can change how many a player has |
+| **Serum** | Inventories | An item that raises one stat of a character for good: Health, Magic, Strength, Constitution, Intellect, Spirit or Luck Serum. The game's data calls it *status water* |
+| **Trader point** | Inventories | A point that draws in one harvest earn, spent in that harvest's own shop. The game shows it as *Trade Pts*, and its data calls it a lottery point item |
+| **Balance edit** | Inventories | A change an administrator makes to a balance on the dashboard: the amount shown when the page loaded, and the new one. It's refused if the player's balance has changed since |
 | **Balance** | Inventories | The total a player has of one item or point. Responses to the client carry balances, not the amount that was just gained |
 | **Wallet** | Inventories | A player's gems, items and points, and the rules for spending them: it refuses what the player can't pay before taking anything, and records each gem spend for the usage log |
 | **Usage log** | Inventories | The game's list of a player's spirit crystal spends: each one's amount, a reason the player can read and when, from the last three months, newest first. The client calls it the *Spirit Crystal Usage Log* |
@@ -58,7 +62,7 @@ They follow the game client's own names.
 | **Memory gem case** | MemoryGems | A player's memory gems and the next gem number, with the rules for locking, equipping, levelling, limit breaking and selling them |
 | **Limit break** | Characters | Use copies or material characters to raise a character's level cap |
 | **Evolve** | Characters | Use characters of the same rarity to raise a character one star |
-| **Awaken** | Characters | Spend Awaken Orbs and lucre to raise a fully grown ★5 character to ★6 |
+| **Awaken** | Characters | Spend Awakening Orbs and lucre to raise a fully grown ★5 character to ★6 |
 | **Mission** | Missions | A goal such as "clear 3 quests" that pays rewards and mission points once received. Daily missions start again each game day; some open only when an earlier one in their chain is received |
 | **Mission log** | Missions | A player's mission records and bingo sheets, with the rules for counting progress, receiving rewards and the daily restart |
 | **Mission point** | Missions | The point that received missions pay, master point id 401020004. Enough of them raise the mission level, which pays its own reward |

@@ -47,27 +47,52 @@ If a service needs to change a player in a new way, add a method to `Player`.
 - A view model that several features send, like `UserStatusStructViewModel`, lives in `Protocol/ViewModels/` and ends in
   `Struct`.
 - A request view model turns itself into what the service takes, with a `To…()` method like `ToParty()`.
-- An endpoint gets the player with `httpRequest.PlayerId()`, calls one service, and maps the answer. It doesn't reach
-  past the service ([BSP0019](../coding-rules.md#bsp0019)).
+- The dashboard's requests are plain JSON records. A field that's missing, or `null` where that isn't allowed, is
+  refused before the endpoint runs, so a missing amount never counts as zero. If a field can be left out, make it
+  nullable and give it a default of `null`, like in `ImportAccountRequestViewModel`. A test checks this for every admin
+  route.
+- An endpoint gets the player with `httpRequest.PlayerId()`, calls one service once, and maps the answer. It doesn't
+  decide anything ([BSP0023](../coding-rules.md#bsp0023)) or reach past the service
+  ([BSP0019](../coding-rules.md#bsp0019)). That goes for the dashboard's endpoints too: a notice's longest title is a
+  rule, so it's in `Notice`.
+- A response view model that takes some work to build has a `From(...)` method. An answer that isn't JSON is an `IResult`
+  of its own, like `NoticePage` or `DownloadResult`.
 - Every route has a name, `.WithName("QuestStart")`, and is listed in [routes.txt](../routes.txt). A test checks the
   list against the server, so update it when you add or rename a route.
 - To refuse a request, throw a `GameException` ([BSP0012](../coding-rules.md#bsp0012)). Only a few error codes keep
-  the player on their screen; the rest send them back to the title.
+  the player on their screen; the rest send them back to the title. Outside the game's own routes a refusal is a 400, or a
+  404 for the error types listed in `HttpStatusCodes`.
 
 ## The domain
 
 - One folder per part of the player, like `Abysses/`, `Friends/` or `MemoryGems/`. A new part gets its own folder, not a
   place in `Players/`.
 - `Player` is split into partial files by topic, like `Player.Equipments.cs`.
-- Each aggregate root has one repository interface, and the repository lives in Infrastructure.
+- Each aggregate root has one repository interface, and the repository lives in Infrastructure. Nothing else loads or
+  saves it ([BSP0024](../coding-rules.md#bsp0024)).
 - `Providers/` has the interfaces for game data, randomness and ids, and the game data records.
 - Every game number comes from the game's data or from what the game sends. Don't make one up, and don't add a
   fallback for data the game always has.
 
+## Changing a player from the dashboard
+
+An administrator's edit goes the same way as a request from the game. `Player` has a method that checks it and makes the
+change, such as `EditLucre`, and a service saves it through `IPlayerChanges`
+([BSP0026](../coding-rules.md#bsp0026)). That way the dashboard can't save a player the
+game wouldn't allow.
+
+`Operations/` in the application is only for showing things to the administrator, such as the list of accounts. It
+never changes a player.
+
+## Names
+
+Use the game's own words, in code and on the dashboard: Lucre, not gil or gold. The [glossary](../glossary.md) has them.
+If a word isn't there, look at how the game's screens say it, and add it.
+
 ## Infrastructure
 
 - Repositories, and the providers that wrap everything outside the process: MongoDB, the game data files, the response
-  signer, the request log and randomness. Tests mock the providers.
+  signer, the CDN files, the request log, randomness, and the library that cleans a notice's HTML. Tests mock the providers.
 - `PlayerRepository` saves the player through one converter per part, in `Repositories/PlayerMapping/`. A new field
   touches only its part's converter and the data model.
 - `MasterDataProvider` reads the game data, split into partial files by topic, like `MasterDataProvider.Quests.cs`.

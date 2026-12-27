@@ -11,7 +11,7 @@ namespace Gareth.Api.Tests.Behavioral.Admin;
 public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
 {
     private const long SmallTomeId = 1020001;
-    private const long HpSerumId = 1120001;
+    private const long HealthSerumId = 1120001;
     private const long AwakeningOrbId = 1070001;
 
     private readonly BehavioralTestContext<Program> _context = new(WebApplicationFactoryFixture.CommandLineArguments());
@@ -39,9 +39,9 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
 
         _context.Mock<IMasterDataProvider>().Setup(provider => provider.UpgradeItems).Returns(
         [
-            new UpgradeItemMasterInfo(SmallTomeId, "Small Experience Tome", "Experience Tomes", 99999, ReleaseWindow.Always),
-            new UpgradeItemMasterInfo(HpSerumId, "HP Serum", "Serums", 99999, ReleaseWindow.Never),
-            new UpgradeItemMasterInfo(AwakeningOrbId, "Awakening Orb", "Awakening Orbs", 99999, ReleaseWindow.Always),
+            new UpgradeItemMasterInfo(SmallTomeId, 99999, ReleaseWindow.Always),
+            new UpgradeItemMasterInfo(HealthSerumId, 99999, ReleaseWindow.Never),
+            new UpgradeItemMasterInfo(AwakeningOrbId, 99999, ReleaseWindow.Always),
         ]);
 
         _client = _context.CreateClient();
@@ -61,8 +61,8 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
         account.Should().NotBeNull();
         account!.UpgradeItems.Should().BeEquivalentTo(
         [
-            new UpgradeItemSummary(SmallTomeId, "Small Experience Tome", "Experience Tomes", 40, 99999, true),
-            new UpgradeItemSummary(HpSerumId, "HP Serum", "Serums", 0, 99999, false),
+            new UpgradeItemSummary(SmallTomeId, "Experience Tome (S)", "Experience Tomes", 40, 99999, true),
+            new UpgradeItemSummary(HealthSerumId, "Health Serum", "Serums", 0, 99999, false),
             new UpgradeItemSummary(AwakeningOrbId, "Awakening Orb", "Awakening Orbs", 0, 99999, true),
         ], options => options.WithStrictOrdering());
     }
@@ -73,7 +73,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
         Given("the player owns another upgrade item");
         _player = _player with { Items = [.. _player.Items, new BalanceDataModel { MasterId = AwakeningOrbId, Quantity = 2 }] };
 
-        When("I set Small Experience Tomes to 9999");
+        When("I set small Experience Tomes to 9999");
         var response = await SetAsync(SmallTomeId, new AccountBalanceChange(40, 9999));
 
         Then("I expect only the selected item's quantity to change");
@@ -89,11 +89,11 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
     public async Task Test3()
     {
         When("I set an unowned serum to 9999");
-        var response = await SetAsync(HpSerumId, new AccountBalanceChange(0, 9999));
+        var response = await SetAsync(HealthSerumId, new AccountBalanceChange(0, 9999));
 
         Then("I expect the serum item to be added without changing the tome");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
-        _player.Items.Should().ContainEquivalentOf(new BalanceDataModel { MasterId = HpSerumId, Quantity = 9999 });
+        _player.Items.Should().ContainEquivalentOf(new BalanceDataModel { MasterId = HealthSerumId, Quantity = 9999 });
         _player.Items.Should().ContainEquivalentOf(new BalanceDataModel { MasterId = SmallTomeId, Quantity = 40 });
     }
 

@@ -9,26 +9,6 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    public void SetGil(int amount) => _wallet.SetLucre(amount);
-
-    public void SetFreeCrystals(int amount) => _wallet.SetGems(amount);
-
-    public void SetTraderPoints(LotteryPointItemMasterInfo pointItem, int amount)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(amount);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(amount, pointItem.MaxLimit);
-
-        Items.Set(pointItem.MasterLotteryPointItemId, amount);
-    }
-
-    public void SetUpgradeItem(UpgradeItemMasterInfo item, int amount)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(amount);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(amount, item.MaxLimit);
-
-        Items.Set(item.MasterItemId, amount);
-    }
-
     public ItemSale SellItem(Balance sold, int price)
     {
         if (price <= 0 || sold.Quantity <= 0)

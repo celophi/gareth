@@ -12,4 +12,7 @@ public sealed record LotteryPointItemMasterInfo(
     public string ReleaseLabel { get; init; } = string.Empty;
 
     public ReleaseWindow Release { get; init; } = ReleaseWindow.Always;
+
+    public bool IsEarnedAt(DateTimeOffset now, GameRegion region) =>
+        Release.HasOpenedBy(now, region) && AutoExchangeRelease?.HasOpenedBy(now, region) != true;
 }

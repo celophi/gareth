@@ -1,11 +1,10 @@
 using Gareth.Domain.Players;
-using Gareth.Shared;
 
 namespace Gareth.Application.Operations;
 
 public interface IAccountPlayerTransferService
 {
-    Task<PlayerTransferPackage?> ExportAsync(UserId userId);
+    Task<PlayerTransferData> ExportAsync(long userId);
 
-    Task<AccountPlayerImportSummary?> ImportAsync(UserId targetUserId, AccountPlayerImportRequest request);
+    Task<PlayerTransferImportResult> ImportAsync(long targetUserId, PlayerTransferData? package, long expectedTargetVersion);
 }

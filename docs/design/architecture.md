@@ -68,9 +68,13 @@ flowchart TD
     api --> app --> domain
     api --> infra
     infra --> domain
+    infra --> shared
     dashboard --> shared
     api --> shared
+    tools --> shared
 ```
+
+The build checks these arrows ([BSP0025](../coding-rules.md#bsp0025)).
 
 The idea is simple. The **domain** decides and everything else gathers.
 

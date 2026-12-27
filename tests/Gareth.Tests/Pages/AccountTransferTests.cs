@@ -11,7 +11,7 @@ public sealed class AccountTransferTests : BunitContext
 {
     private const long DestinationUserId = 1000001;
     private const string TrevorExport = """
-        {"formatVersion":1,"sourceUserId":1000002,"playerName":"Trevor","player":{"name":"Trevor","gems":40}}
+        {"formatVersion":1,"sourceUserId":1000002,"playerName":"Trevor","player":{"name":"Trevor","gems":40},"sha256":"6b8661af1a9bb0d67dd51b3ad3cb2ab3e88b59a232af0593c648d4dc85b2fcae"}
         """;
 
     private static readonly AccountBalanceSummary Destination = new(DestinationUserId, "New account", 0, 0)
@@ -75,7 +75,7 @@ public sealed class AccountTransferTests : BunitContext
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("{}", "other.json"));
 
         Then("I expect an error and no import confirmation form");
-        cut.Find("[role=alert]").TextContent.Should().Contain("Choose a Gareth player export");
+        cut.Find("[role=alert]").TextContent.Should().Contain("Could not read this file as a Gareth player export");
         cut.FindAll("#player-import-button").Should().BeEmpty();
     }
 
@@ -140,7 +140,7 @@ public sealed class AccountTransferTests : BunitContext
         });
         var cut = Render<AccountTransfer>(parameters => parameters.Add(page => page.Account, Destination with { Name = null }));
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(
-            """{"formatVersion":1,"sourceUserId":1000002,"playerName":null,"player":{"name":""}}""", "unnamed.json"));
+            """{"formatVersion":1,"sourceUserId":1000002,"playerName":null,"player":{"name":""},"sha256":"1390696a77e5d6f4375e9b36450c26bb67e99662fcd31b71cecd8ceda332040e"}""", "unnamed.json"));
         cut.Find("#player-import-confirmation").Input("1000001");
 
         When("I import the unnamed player");

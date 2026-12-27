@@ -60,7 +60,7 @@ public sealed record UserGetsResponseViewModel
 
     public IReadOnlyList<object> Tokens { get; init; } = [];
 
-    public static UserGetsResponseViewModel From(PlayerSave save, string? assetHash, DateTimeOffset now)
+    public static UserGetsResponseViewModel From(PlayerSave save, string? assetHash)
     {
         var player = save.Player;
 
@@ -80,7 +80,7 @@ public sealed record UserGetsResponseViewModel
             SupportParties = [SupportPartyStructViewModel.From(save.Parties.SupportSlots)],
             QuestChapters = [.. save.QuestChapters.Select(QuestChapterStructViewModel.From)],
             QuestStatuses = save.Quest is { } quest ? [QuestStatusStructViewModel.From(quest, assetHash)] : [],
-            Lotteries = [.. player.Lotteries.Select(lottery => LotteryStructViewModel.From(lottery, now, player.Region))],
+            Lotteries = [.. player.Lotteries.Select(lottery => LotteryStructViewModel.From(lottery, save.SignedInAt, player.Region))],
             Exchanges = [.. player.Exchanges.Select(ExchangeStructViewModel.From)],
             Titles = [.. player.Profile.TitleIds.Select(titleId => new TitleStructViewModel(titleId))],
             Stamps = [.. player.StampGroupIds.Select(stampGroupId => new StampStructViewModel(stampGroupId))],

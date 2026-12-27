@@ -13,6 +13,7 @@ By sending a change you agree to license it under the [AGPL-3.0](LICENSE), like 
 
 - [Architecture](docs/design/architecture.md) and [where code goes](docs/design/code.md) explain how the code is laid
   out. The rest of the [design docs](docs/design/README.md) cover requests, signing in, data and time.
+- Use the game's own words, which are in the [glossary](docs/glossary.md).
 - Every number the game uses comes from the game's own data or from what the game sends. If you're not sure how the
   original game behaved, say so in the pull request instead of guessing. The rules that ran only on
   the original servers, and the evidence for each, are in

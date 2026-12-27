@@ -221,19 +221,19 @@ public sealed class GarethApiClientTests : IDisposable
         account.Should().Be(new AccountBalanceSummary(1000001, "Quilta", 1200, 80));
     }
 
-    [Fact(DisplayName = "Gareth api client should put a guarded Gil balance change")]
+    [Fact(DisplayName = "Gareth api client should put a guarded Lucre balance change")]
     public async Task Test14()
     {
-        Given("the api accepts a Gil balance change");
+        Given("the api accepts a Lucre balance change");
         _responseContent = AccountJson;
 
-        When("I set Gil");
-        await _apiClient.SetGilAsync(1000001, new AccountBalanceChange(1000, 1200), Xunit.TestContext.Current.CancellationToken);
+        When("I set Lucre");
+        await _apiClient.SetLucreAsync(1000001, new AccountBalanceChange(1000, 1200), Xunit.TestContext.Current.CancellationToken);
 
-        Then("I expect the guarded change at the Gil endpoint");
+        Then("I expect the guarded change at the Lucre endpoint");
         var request = _apiStub.Requests.Should().ContainSingle().Subject;
         request.Method.Should().Be(HttpMethod.Put);
-        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000001/gil"));
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000001/lucre"));
         (await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken))
             .Should().Be("""{"expectedAmount":1000,"amount":1200}""");
     }
@@ -259,12 +259,12 @@ public sealed class GarethApiClientTests : IDisposable
     [Fact(DisplayName = "Gareth api client should surface a conflict and its reason for a stale balance change")]
     public async Task Test16()
     {
-        Given("the api rejects a stale Gil change");
+        Given("the api rejects a stale Lucre change");
         _statusCode = HttpStatusCode.Conflict;
         _responseContent = """{"title":"Conflict","detail":"The balance changed."}""";
 
-        When("I set Gil");
-        var change = () => _apiClient.SetGilAsync(1000001, new AccountBalanceChange(1000, 1200), Xunit.TestContext.Current.CancellationToken);
+        When("I set Lucre");
+        var change = () => _apiClient.SetLucreAsync(1000001, new AccountBalanceChange(1000, 1200), Xunit.TestContext.Current.CancellationToken);
 
         Then("I expect a conflict error with the server's reason");
         (await change.Should().ThrowAsync<HttpRequestException>()).Which
@@ -288,7 +288,7 @@ public sealed class GarethApiClientTests : IDisposable
     public async Task Test18()
     {
         Given("the api responds with the updated harvest balance");
-        _responseContent = """{"userId":1000001,"name":"Quilta","gil":1200,"freeCrystals":80,"traderPoints":[{"masterLotteryPointItemId":6007002001,"name":"Release Celebration Harvest","quantity":2600,"maxLimit":10000,"isOpen":true}]}""";
+        _responseContent = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80,"traderPoints":[{"masterLotteryPointItemId":6007002001,"name":"Release Celebration Harvest","quantity":2600,"maxLimit":10000,"isOpen":true}]}""";
 
         When("I set the Release Celebration trader points");
         var account = await _apiClient.SetTraderPointsAsync(1000001, 6007002001, new AccountBalanceChange(200, 2600), Xunit.TestContext.Current.CancellationToken);
@@ -306,7 +306,7 @@ public sealed class GarethApiClientTests : IDisposable
     public async Task Test19()
     {
         Given("the api responds with the updated serum balance");
-        _responseContent = """{"userId":1000001,"name":"Quilta","gil":1200,"freeCrystals":80,"upgradeItems":[{"masterItemId":1120001,"name":"HP Serum","category":"Serums","quantity":9999,"maxLimit":99999,"isOpen":false}]}""";
+        _responseContent = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80,"upgradeItems":[{"masterItemId":1120001,"name":"HP Serum","category":"Serums","quantity":9999,"maxLimit":99999,"isOpen":false}]}""";
 
         When("I set the HP Serum balance");
         var account = await _apiClient.SetUpgradeItemAsync(1000001, 1120001, new AccountBalanceChange(0, 9999), Xunit.TestContext.Current.CancellationToken);
@@ -324,7 +324,7 @@ public sealed class GarethApiClientTests : IDisposable
     public async Task Test20()
     {
         Given("the api responds with an export containing player progress");
-        _responseContent = """{"formatVersion":1,"sourceUserId":1000002,"playerName":"Trevor","player":{"name":"Trevor","gems":40}}""";
+        _responseContent = """{"formatVersion":1,"sourceUserId":1000002,"playerName":"Trevor","player":{"name":"Trevor","gems":40},"sha256":"6b8661af1a9bb0d67dd51b3ad3cb2ab3e88b59a232af0593c648d4dc85b2fcae"}""";
 
         When("I export Trevor's account");
         var package = await _apiClient.ExportPlayerAsync(1000002, Xunit.TestContext.Current.CancellationToken);
@@ -343,7 +343,10 @@ public sealed class GarethApiClientTests : IDisposable
         Given("the api will import Trevor's progress onto a registered destination account");
         _responseContent = """{"userId":1000001,"name":"Trevor","version":8}""";
         using var player = JsonDocument.Parse("""{"name":"Trevor","gems":40}""");
-        var package = new PlayerTransferPackage(1, 1000002, "Trevor", player.RootElement.Clone());
+        var package = new PlayerTransferPackage(1, 1000002, "Trevor", player.RootElement.Clone())
+        {
+            Sha256 = "6b8661af1a9bb0d67dd51b3ad3cb2ab3e88b59a232af0593c648d4dc85b2fcae",
+        };
 
         When("I import with the displayed target version");
         var result = await _apiClient.ImportPlayerAsync(1000001, new AccountPlayerImportRequest(package, 7), Xunit.TestContext.Current.CancellationToken);
@@ -377,7 +380,10 @@ public sealed class GarethApiClientTests : IDisposable
         Given("the api returns no import result");
         _responseContent = "null";
         using var player = JsonDocument.Parse("""{"name":"Trevor"}""");
-        var package = new PlayerTransferPackage(1, 1000002, "Trevor", player.RootElement.Clone());
+        var package = new PlayerTransferPackage(1, 1000002, "Trevor", player.RootElement.Clone())
+        {
+            Sha256 = "6b8661af1a9bb0d67dd51b3ad3cb2ab3e88b59a232af0593c648d4dc85b2fcae",
+        };
 
         When("I import the player's progress");
         var import = () => _apiClient.ImportPlayerAsync(1000001, new AccountPlayerImportRequest(package, 7), Xunit.TestContext.Current.CancellationToken);
@@ -395,7 +401,10 @@ public sealed class GarethApiClientTests : IDisposable
         _statusCode = rejection;
         _responseContent = """{"title":"Import rejected","detail":"Check this account first."}""";
         using var player = JsonDocument.Parse("""{"name":"Trevor"}""");
-        var package = new PlayerTransferPackage(1, 1000002, "Trevor", player.RootElement.Clone());
+        var package = new PlayerTransferPackage(1, 1000002, "Trevor", player.RootElement.Clone())
+        {
+            Sha256 = "6b8661af1a9bb0d67dd51b3ad3cb2ab3e88b59a232af0593c648d4dc85b2fcae",
+        };
 
         When("I post the transfer package");
         var import = () => _apiClient.ImportPlayerAsync(1000001, new AccountPlayerImportRequest(package, 7), Xunit.TestContext.Current.CancellationToken);
@@ -407,7 +416,7 @@ public sealed class GarethApiClientTests : IDisposable
     }
 
     private const string CalendarJson = """{"weeksBack":236,"gameDate":"2022-05-24","events":[]}""";
-    private const string AccountJson = """{"userId":1000001,"name":"Quilta","gil":1200,"freeCrystals":80}""";
+    private const string AccountJson = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80}""";
 
     [Fact(DisplayName = "Gareth api client should list saved notices from the admin endpoint")]
     public async Task Test25()

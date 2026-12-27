@@ -10,7 +10,7 @@ using Gareth.Infrastructure.Repositories.PlayerMapping;
 
 namespace Gareth.Infrastructure.Repositories;
 
-internal class PlayerRepository(IGameDatabaseProvider database) : IPlayerRepository
+internal partial class PlayerRepository(IGameDatabaseProvider database) : IPlayerRepository
 {
     public async Task<Player> AddIfAbsentAsync(Player player)
     {

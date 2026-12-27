@@ -26,6 +26,10 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public const string CoopRoomNumberIndexName = "number_unique";
     public const string CoopRoomListIndexName = "chapter_status_checkedIn";
     public const string CoopRoomHostIndexName = "host";
+    public const string NoticesCollectionName = "notices";
+    public const string NoticeStartIndexName = "startsAtUtc";
+    public const string NoticeImagesCollectionName = "noticeImages";
+    public const string NoticeImageNoticeIndexName = "noticeId";
 
     private const int OpenCoopRoomStatus = 1;
     private const int ClosedCoopRoomStatus = 3;
@@ -87,11 +91,11 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     private readonly IMongoCollection<DataTransferDataModel> _transfers;
     private readonly IMongoCollection<FriendshipDataModel> _friendships;
     private readonly IMongoCollection<CoopRoomDataModel> _coopRooms;
+    private readonly IMongoCollection<NoticeDataModel> _notices;
+    private readonly IMongoCollection<NoticeImageDataModel> _noticeImages;
 
     public MongoGameDatabaseProvider(string connectionString)
     {
-        MongoMappings.EnsureRegistered();
-
         var url = MongoUrl.Create(connectionString);
         _client = new MongoClient(url);
 
@@ -103,6 +107,8 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         _transfers = database.GetCollection<DataTransferDataModel>(DataTransfersCollectionName);
         _friendships = database.GetCollection<FriendshipDataModel>(FriendshipsCollectionName);
         _coopRooms = database.GetCollection<CoopRoomDataModel>(CoopRoomsCollectionName);
+        _notices = database.GetCollection<NoticeDataModel>(NoticesCollectionName);
+        _noticeImages = database.GetCollection<NoticeImageDataModel>(NoticeImagesCollectionName);
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -151,6 +157,16 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
                     new CreateIndexOptions { Name = CoopRoomHostIndexName }),
             ],
             cancellationToken);
+        await _notices.Indexes.CreateOneAsync(
+            new CreateIndexModel<NoticeDataModel>(
+                Builders<NoticeDataModel>.IndexKeys.Descending(notice => notice.StartsAtUtc),
+                new CreateIndexOptions { Name = NoticeStartIndexName }),
+            cancellationToken: cancellationToken);
+        await _noticeImages.Indexes.CreateOneAsync(
+            new CreateIndexModel<NoticeImageDataModel>(
+                Builders<NoticeImageDataModel>.IndexKeys.Ascending(image => image.NoticeId),
+                new CreateIndexOptions { Name = NoticeImageNoticeIndexName }),
+            cancellationToken: cancellationToken);
     }
 
     public async Task<long> NextAccountNumberAsync()
@@ -428,6 +444,45 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
         stored => stored.Id == CalendarSettingId,
         calendar with { Id = CalendarSettingId },
         new ReplaceOptions { IsUpsert = true });
+
+    public Task<List<NoticeDataModel>> ListNoticesAsync(CancellationToken cancellationToken = default) =>
+        _notices.Find(FilterDefinition<NoticeDataModel>.Empty)
+            .SortByDescending(notice => notice.StartsAtUtc)
+            .ToListAsync(cancellationToken);
+
+    public Task<List<NoticeDataModel>> ListActiveNoticesAsync(DateTime utcNow, CancellationToken cancellationToken = default) =>
+        _notices.Find(notice => notice.StartsAtUtc <= utcNow && (notice.EndsAtUtc == null || notice.EndsAtUtc > utcNow))
+            .SortByDescending(notice => notice.StartsAtUtc)
+            .ToListAsync(cancellationToken);
+
+    public async Task<NoticeDataModel?> GetNoticeAsync(string id, CancellationToken cancellationToken = default) =>
+        await _notices.Find(notice => notice.Id == id).FirstOrDefaultAsync(cancellationToken);
+
+    public Task InsertNoticeAsync(NoticeDataModel notice, CancellationToken cancellationToken = default) =>
+        _notices.InsertOneAsync(notice, cancellationToken: cancellationToken);
+
+    public async Task<bool> ReplaceNoticeAsync(NoticeDataModel notice, CancellationToken cancellationToken = default) =>
+        (await _notices.ReplaceOneAsync(stored => stored.Id == notice.Id, notice, cancellationToken: cancellationToken)).MatchedCount == 1;
+
+    public async Task<bool> DeleteNoticeAsync(string id, CancellationToken cancellationToken = default)
+    {
+        var deleted = await _notices.DeleteOneAsync(notice => notice.Id == id, cancellationToken);
+        await _noticeImages.DeleteManyAsync(image => image.NoticeId == id, cancellationToken);
+
+        return deleted.DeletedCount == 1;
+    }
+
+    public Task InsertNoticeImageAsync(NoticeImageDataModel image, CancellationToken cancellationToken = default) =>
+        _noticeImages.InsertOneAsync(image, cancellationToken: cancellationToken);
+
+    public Task DeleteNoticeImagesAsync(string noticeId, IReadOnlyList<string> imageIds, CancellationToken cancellationToken = default) =>
+        _noticeImages.DeleteManyAsync(image => image.NoticeId == noticeId && imageIds.Contains(image.Id), cancellationToken);
+
+    public async Task<NoticeImageDataModel?> GetNoticeImageAsync(string noticeId, string imageId, CancellationToken cancellationToken = default) =>
+        await _noticeImages.Find(image => image.Id == imageId && image.NoticeId == noticeId).FirstOrDefaultAsync(cancellationToken);
+
+    public Task<List<string>> ListNoticeImageIdsAsync(string noticeId, CancellationToken cancellationToken = default) =>
+        _noticeImages.Find(image => image.NoticeId == noticeId).Project(image => image.Id).ToListAsync(cancellationToken);
 
     public void Dispose() => _client.Dispose();
 

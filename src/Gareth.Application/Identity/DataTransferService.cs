@@ -1,4 +1,5 @@
 using Gareth.Domain.Identity;
+using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 
@@ -7,6 +8,7 @@ namespace Gareth.Application.Identity;
 internal class DataTransferService(
     IDataTransferRepository dataTransferRepository,
     IDeviceAccountRepository deviceAccountRepository,
+    IPlayerRepository playerRepository,
     IGuidProvider guidProvider,
     TimeProvider timeProvider) : IDataTransferService
 {
@@ -31,20 +33,24 @@ internal class DataTransferService(
         await dataTransferRepository.SaveAsync(transfer.WithPassword(password, guidProvider.NewGuid()));
     }
 
-    public async Task<DataTransfer> VerifyAsync(string? code, string? password)
+    public async Task<VerifiedTransfer> VerifyAsync(string? code, string? password)
     {
         var transfer = await dataTransferRepository.GetByCodeAsync(DataTransfer.NormalizedCode(code))
             ?? throw new GameException(GameErrorType.TransferCodeNotFound);
 
-        var attempt = transfer.Verify(
-            password,
-            new DataTransferVerification(
-                guidProvider.NewGuid().ToString("N"),
-                GglUuid.New(guidProvider.NewGuid()),
-                timeProvider.GetUtcNow()));
+        var verification = new DataTransferVerification(
+            guidProvider.NewGuid().ToString("N"),
+            GglUuid.New(guidProvider.NewGuid()),
+            timeProvider.GetUtcNow());
+        var attempt = transfer.Verify(password, verification);
         await dataTransferRepository.SaveAsync(attempt.Transfer);
 
-        return attempt.Succeeded ? attempt.Transfer : throw new GameException(GameErrorType.TransferPasswordWrong);
+        if (!attempt.Succeeded)
+        {
+            throw new GameException(GameErrorType.TransferPasswordWrong);
+        }
+
+        return new VerifiedTransfer(transfer.Number, verification, (await playerRepository.GetByNumberAsync(transfer.Number))?.Gems ?? 0);
     }
 
     public async Task EnsureVerifiedAsync(AccountNumber number)

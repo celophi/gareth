@@ -24,13 +24,13 @@ public class AccountDetailTests : BunitContext
     {
         UpgradeItems =
         [
-            new UpgradeItemSummary(1020001, "Small Experience Tome", "Experience Tomes", tomeQuantity, 99999, true),
-            new UpgradeItemSummary(1120001, "HP Serum", "Serums", serumQuantity, 99999, false),
+            new UpgradeItemSummary(1020001, "Experience Tome (S)", "Experience Tomes", tomeQuantity, 99999, true),
+            new UpgradeItemSummary(1120001, "Health Serum", "Serums", serumQuantity, 99999, false),
             new UpgradeItemSummary(1070001, "Awakening Orb", "Awakening Orbs", orbQuantity, 99999, true),
         ],
     };
 
-    [Fact(DisplayName = "Account detail should show the player's current Gil and free Spirit Crystals")]
+    [Fact(DisplayName = "Account detail should show the player's current Lucre and free Spirit Crystals")]
     public void Test1()
     {
         Given("the account has two balances");
@@ -42,38 +42,38 @@ public class AccountDetailTests : BunitContext
         Then("I expect the account identity and current balances");
         cut.Find("h1").TextContent.Should().Be("Account 1000001");
         cut.Markup.Should().Contain("Quilta").And.Contain("1,200").And.Contain("80");
-        cut.Find("#gil-amount").GetAttribute("value").Should().Be("1200");
+        cut.Find("#lucre-amount").GetAttribute("value").Should().Be("1200");
         cut.Find("#crystals-amount").GetAttribute("value").Should().Be("80");
     }
 
-    [Fact(DisplayName = "Account detail should save Gil separately and refresh a changed crystal balance")]
+    [Fact(DisplayName = "Account detail should save Lucre separately and refresh a changed crystal balance")]
     public void Test2()
     {
-        Given("a crystal balance changes while Gil is being edited");
+        Given("a crystal balance changes while Lucre is being edited");
         var saved = new List<AccountBalanceChange>();
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
         {
             Account = _ => Task.FromResult(Initial),
-            SetGil = (_, change) =>
+            SetLucre = (_, change) =>
             {
                 saved.Add(change);
                 return Task.FromResult(new AccountBalanceSummary(UserId, "Quilta", 2400, 70));
             },
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        Given("Gil 2400 is entered");
-        cut.Find("#gil-amount").Change("2400");
+        Given("Lucre 2400 is entered");
+        cut.Find("#lucre-amount").Change("2400");
 
-        When("I save Gil");
+        When("I save Lucre");
         cut.FindAll("form")[0].Submit();
 
-        Then("I expect only the Gil request with the previous Gil as a guard");
+        Then("I expect only the Lucre request with the previous Lucre as a guard");
         saved.Should().Equal(new AccountBalanceChange(1200, 2400));
         cut.Find("#crystals-amount").GetAttribute("value").Should().Be("70");
-        cut.Find("[role=status]").TextContent.Should().Be("Gil is now 2,400.");
+        cut.Find("[role=status]").TextContent.Should().Be("Lucre is now 2,400.");
     }
 
-    [Fact(DisplayName = "Account detail should save free crystals without changing Gil")]
+    [Fact(DisplayName = "Account detail should save free crystals without changing Lucre")]
     public void Test3()
     {
         Given("the account has free crystals");
@@ -98,10 +98,10 @@ public class AccountDetailTests : BunitContext
         Then("I expect a free crystal request guarded by the original amount");
         saved.Should().Equal(new AccountBalanceChange(80, 200));
         cut.Find("[role=status]").TextContent.Should().Be("Free Spirit Crystals are now 200.");
-        cut.Find("#gil-amount").GetAttribute("value").Should().Be("1200");
+        cut.Find("#lucre-amount").GetAttribute("value").Should().Be("1200");
     }
 
-    [Theory(DisplayName = "Account detail should reject an invalid Gil balance of ")]
+    [Theory(DisplayName = "Account detail should reject an invalid Lucre balance of ")]
     [InlineData("-1")]
     [InlineData("1000000000")]
     [InlineData("1.5")]
@@ -112,7 +112,7 @@ public class AccountDetailTests : BunitContext
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
         {
             Account = _ => Task.FromResult(Initial),
-            SetGil = (_, _) =>
+            SetLucre = (_, _) =>
             {
                 calls++;
                 return Task.FromResult(Initial);
@@ -120,8 +120,8 @@ public class AccountDetailTests : BunitContext
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
 
-        Given("the invalid Gil balance is entered");
-        cut.Find("#gil-amount").Change(invalidAmount);
+        Given("the invalid Lucre balance is entered");
+        cut.Find("#lucre-amount").Change(invalidAmount);
 
         When("I try to save it");
         cut.FindAll("form")[0].Submit();
@@ -134,25 +134,25 @@ public class AccountDetailTests : BunitContext
     [Fact(DisplayName = "Account detail should reload current balances after a stale save")]
     public void Test5()
     {
-        Given("the account's Gil changes after the page loads");
+        Given("the account's Lucre changes after the page loads");
         var loads = 0;
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
         {
             Account = _ => Task.FromResult(++loads == 1 ? Initial : new AccountBalanceSummary(UserId, "Quilta", 1500, 75)),
-            SetGil = (_, _) => throw new HttpRequestException("Stale amount", null, HttpStatusCode.Conflict),
+            SetLucre = (_, _) => throw new HttpRequestException("Stale amount", null, HttpStatusCode.Conflict),
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
 
-        Given("Gil 2400 is entered from the old page state");
-        cut.Find("#gil-amount").Change("2400");
+        Given("Lucre 2400 is entered from the old page state");
+        cut.Find("#lucre-amount").Change("2400");
 
-        When("I save Gil");
+        When("I save Lucre");
         cut.FindAll("form")[0].Submit();
 
         Then("I expect a conflict alert and refreshed values");
         loads.Should().Be(2);
         cut.Find("[role=alert]").TextContent.Should().Contain("changed since the page loaded");
-        cut.Find("#gil-amount").GetAttribute("value").Should().Be("1500");
+        cut.Find("#lucre-amount").GetAttribute("value").Should().Be("1500");
         cut.Find("#crystals-amount").GetAttribute("value").Should().Be("75");
     }
 
@@ -210,15 +210,15 @@ public class AccountDetailTests : BunitContext
         cut.FindAll("form").Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Account detail should guard a crystal save with a balance refreshed after saving Gil")]
+    [Fact(DisplayName = "Account detail should guard a crystal save with a balance refreshed after saving Lucre")]
     public void Test9()
     {
-        Given("the account's crystals drop while Gil is saved");
+        Given("the account's crystals drop while Lucre is saved");
         var saved = new List<AccountBalanceChange>();
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
         {
             Account = _ => Task.FromResult(Initial),
-            SetGil = (_, _) => Task.FromResult(new AccountBalanceSummary(UserId, "Quilta", 2400, 70)),
+            SetLucre = (_, _) => Task.FromResult(new AccountBalanceSummary(UserId, "Quilta", 2400, 70)),
             SetFreeCrystals = (_, change) =>
             {
                 saved.Add(change);
@@ -226,7 +226,7 @@ public class AccountDetailTests : BunitContext
             },
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        cut.Find("#gil-amount").Change("2400");
+        cut.Find("#lucre-amount").Change("2400");
         cut.FindAll("form")[0].Submit();
         cut.Find("#crystals-amount").Change("90");
 
@@ -266,7 +266,7 @@ public class AccountDetailTests : BunitContext
         cut.Find("#trader-amount").GetAttribute("value").Should().Be("300");
         cut.Find("[role=status]").TextContent.Should().Contain("Treasure Rush Harvest trader points are now 300.");
         cut.Find("#trader-harvest").TextContent.Should().Contain("Release Celebration Harvest · 2,600 points");
-        cut.Find("#gil-amount").GetAttribute("value").Should().Be("1200");
+        cut.Find("#lucre-amount").GetAttribute("value").Should().Be("1200");
     }
 
     [Fact(DisplayName = "Account detail should refresh trader points after a stale save")]
@@ -358,7 +358,7 @@ public class AccountDetailTests : BunitContext
         saved.Should().Equal((1120001, new AccountBalanceChange(0, 9999)));
         cut.Find("#upgrade-amount-1120001").GetAttribute("value").Should().Be("9999");
         cut.Find("#upgrade-amount-1020001").GetAttribute("value").Should().Be("50");
-        cut.Find("[data-item-id='1120001'] [role=status]").TextContent.Should().Be("HP Serum is now 9,999.");
+        cut.Find("[data-item-id='1120001'] [role=status]").TextContent.Should().Be("Health Serum is now 9,999.");
     }
 
     [Fact(DisplayName = "Account detail should reload an upgrade item after a stale save")]
@@ -408,18 +408,18 @@ public class AccountDetailTests : BunitContext
         cut.Find("[data-item-id='1070001'] [role=alert]").TextContent.Should().Be("Enter a whole number from 0 to 99,999.");
     }
 
-    [Fact(DisplayName = "Account detail should show echo and elemental materials alongside existing and future inventory categories")]
+    [Fact(DisplayName = "Account detail should show echo materials and elemental crystals alongside existing and future inventory categories")]
     public void Test17()
     {
-        Given("the account has Echo Seed, Fire Copper, a tome, and an item in a future category");
+        Given("the account has Echo Seed, Salamando Copper, a tome, and an item in a future category");
         var withMaterials = new AccountBalanceSummary(UserId, "Quilta", 1200, 80)
         {
             UpgradeItems =
             [
-                new UpgradeItemSummary(1044001, "Fire Copper", "Elemental materials", 7, 99999, true),
+                new UpgradeItemSummary(1044001, "Salamando Copper", "Elemental crystals", 7, 99999, true),
                 new UpgradeItemSummary(1030001, "Echo Seed", "Echo materials", 0, 99999, true),
                 new UpgradeItemSummary(9900001, "Future Token", "Future materials", 1, 99999, true),
-                new UpgradeItemSummary(1020001, "Small Experience Tome", "Experience Tomes", 50, 99999, true),
+                new UpgradeItemSummary(1020001, "Experience Tome (S)", "Experience Tomes", 50, 99999, true),
             ],
         };
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Account = _ => Task.FromResult(withMaterials) });
@@ -430,10 +430,10 @@ public class AccountDetailTests : BunitContext
         Then("I expect only the returned categories and a separate editor for each material");
         cut.Find("#upgrade-items-heading").TextContent.Should().Be("Inventory items");
         cut.FindAll(".upgrade-items-editor h3").Select(heading => heading.TextContent)
-            .Should().Equal("Experience Tomes", "Echo materials", "Elemental materials", "Future materials");
+            .Should().Equal("Experience Tomes", "Echo materials", "Elemental crystals", "Future materials");
         cut.Find("[data-item-id='1030001']").TextContent.Should().Contain("Echo Seed").And.Contain("Current: 0");
         cut.Find("#upgrade-amount-1030001").GetAttribute("value").Should().Be("0");
-        cut.Find("[data-item-id='1044001']").TextContent.Should().Contain("Fire Copper").And.Contain("Current: 7");
+        cut.Find("[data-item-id='1044001']").TextContent.Should().Contain("Salamando Copper").And.Contain("Current: 7");
         cut.Find("#upgrade-amount-1044001").GetAttribute("value").Should().Be("7");
     }
 
@@ -500,24 +500,24 @@ public class AccountDetailTests : BunitContext
         cut.FindAll("form").Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Account detail should preserve a Gil draft when the API is unavailable")]
+    [Fact(DisplayName = "Account detail should preserve a Lucre draft when the API is unavailable")]
     public void Test21()
     {
-        Given("the account loads but the API becomes unavailable while saving Gil");
+        Given("the account loads but the API becomes unavailable while saving Lucre");
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
         {
             Account = _ => Task.FromResult(Initial),
-            SetGil = (_, _) => throw new HttpRequestException("Unavailable", null, HttpStatusCode.ServiceUnavailable),
+            SetLucre = (_, _) => throw new HttpRequestException("Unavailable", null, HttpStatusCode.ServiceUnavailable),
         });
         var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        cut.Find("#gil-amount").Change("2400");
+        cut.Find("#lucre-amount").Change("2400");
 
-        When("I save Gil");
+        When("I save Lucre");
         cut.FindAll("form")[0].Submit();
 
         Then("I expect a retry hint and my unsaved amount to remain");
         cut.Find("[role=alert]").TextContent.Should().Be("Could not save the balance. Is the API running?");
-        cut.Find("#gil-amount").GetAttribute("value").Should().Be("2400");
+        cut.Find("#lucre-amount").GetAttribute("value").Should().Be("2400");
     }
 
     [Fact(DisplayName = "Account detail should identify a player whose name is still blank")]

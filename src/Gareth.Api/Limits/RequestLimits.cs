@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Threading.RateLimiting;
 using Gareth.Api.Protocol;
 using Gareth.Api.Proxies;
+using Gareth.Api.Web;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
@@ -21,7 +22,7 @@ public static class RequestLimits
         services.AddOptions<RateLimiterOptions>().Configure<IOptions<LimitsOptions>>((options, limits) =>
         {
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                limits.Value.RequestsPerMinute > 0 && IsGameRequest(context.Request.Path)
+                limits.Value.RequestsPerMinute > 0 && Covers(context.Request.Path)
                     ? RateLimitPartition.GetFixedWindowLimiter(ClientOf(context), _ => Window(limits.Value.RequestsPerMinute, RequestsWindow))
                     : RateLimitPartition.GetNoLimiter(string.Empty));
 
@@ -48,7 +49,8 @@ public static class RequestLimits
         return services;
     }
 
-    private static bool IsGameRequest(PathString path) => GameRoutes.IsGame(path) || GameRoutes.IsGgl(path);
+    public static bool Covers(PathString path) =>
+        GameRoutes.IsGame(path) || GameRoutes.IsGgl(path) || path.StartsWithSegments(WebEndpoints.Prefix);
 
     private static string ClientOf(HttpContext context) => ClientAddress.Of(context.Connection) ?? "unknown";
 

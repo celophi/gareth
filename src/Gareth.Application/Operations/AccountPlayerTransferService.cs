@@ -1,22 +1,24 @@
 using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
+using Gareth.Domain.Identity;
 using Gareth.Domain.Players;
 using Gareth.Domain.SharedKernel;
-using Gareth.Shared;
 
 namespace Gareth.Application.Operations;
 
-internal sealed class AccountPlayerTransferService(IPlayerTransferRepository transfers) : IAccountPlayerTransferService
+internal sealed class AccountPlayerTransferService(IPlayerTransferRepository transfers, IDeviceAccountRepository accounts) : IAccountPlayerTransferService
 {
     public const int CurrentFormatVersion = 1;
     public const int MaxPlayerJsonBytes = 20 * 1024 * 1024;
 
-    public async Task<PlayerTransferPackage?> ExportAsync(UserId userId)
+    public async Task<PlayerTransferData> ExportAsync(long userId)
     {
-        if (await transfers.ExportAsync(userId.AccountNumber) is not { } snapshot)
+        var id = IdOf(userId);
+        if (await accounts.GetByNumberAsync(id.AccountNumber) is null ||
+            await transfers.ExportAsync(id.AccountNumber) is not { } snapshot)
         {
-            return null;
+            throw NotFound(userId);
         }
 
         if (Encoding.UTF8.GetByteCount(snapshot.PlayerJson) > MaxPlayerJsonBytes)
@@ -26,16 +28,13 @@ internal sealed class AccountPlayerTransferService(IPlayerTransferRepository tra
 
         using var document = JsonDocument.Parse(snapshot.PlayerJson);
         var player = document.RootElement.Clone();
-        return new PlayerTransferPackage(CurrentFormatVersion, userId.Value, snapshot.Name, player)
-        {
-            Sha256 = ChecksumOf(player),
-        };
+        return new PlayerTransferData(CurrentFormatVersion, id.Value, snapshot.Name, player, ChecksumOf(player));
     }
 
-    public async Task<AccountPlayerImportSummary?> ImportAsync(UserId targetUserId, AccountPlayerImportRequest request)
+    public async Task<PlayerTransferImportResult> ImportAsync(long targetUserId, PlayerTransferData? package, long expectedTargetVersion)
     {
-        var package = request.Package;
-        if (request.ExpectedTargetVersion < 0 || package is null ||
+        var id = IdOf(targetUserId);
+        if (expectedTargetVersion < 0 || package is null ||
             package.FormatVersion != CurrentFormatVersion || UserId.From(package.SourceUserId) is null ||
             package.Player.ValueKind != JsonValueKind.Object)
         {
@@ -53,12 +52,18 @@ internal sealed class AccountPlayerTransferService(IPlayerTransferRepository tra
             throw Invalid("The transfer file's player checksum does not match its contents.");
         }
 
-        var imported = await transfers.ImportAsync(
-            targetUserId.AccountNumber, playerJson, package.PlayerName, request.ExpectedTargetVersion);
-        return imported is null
-            ? null
-            : new AccountPlayerImportSummary(targetUserId.Value, imported.Name, imported.Version);
+        if (await accounts.GetByNumberAsync(id.AccountNumber) is null)
+        {
+            throw NotFound(targetUserId);
+        }
+
+        return await transfers.ImportAsync(id.AccountNumber, playerJson, package.PlayerName, expectedTargetVersion)
+            ?? throw NotFound(targetUserId);
     }
+
+    private static UserId IdOf(long userId) => UserId.From(userId) ?? throw NotFound(userId);
+
+    private static GameException NotFound(long userId) => new(GameErrorType.PlayerNotFound, $"No player has user id {userId}.");
 
     private static GameException Invalid(string details) => new(GameErrorType.AccountTransferInvalid, details);
 

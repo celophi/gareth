@@ -1,5 +1,4 @@
 using Gareth.Domain.Providers;
-using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 
 namespace Gareth.Infrastructure.Providers.ReceivedRequests;
@@ -11,14 +10,6 @@ internal sealed class MongoReceivedRequestProvider : IReceivedRequestProvider, I
 
     private readonly MongoClient _client;
     private readonly IMongoCollection<ReceivedRequestDataModel> _received;
-
-    static MongoReceivedRequestProvider() =>
-        BsonClassMap.TryRegisterClassMap<ReceivedRequestDataModel>(map =>
-        {
-            map.AutoMap();
-            map.MapIdMember(received => received.ContentHash);
-            map.MapMember(received => received.ForgetAt).SetElementName("forgetAt");
-        });
 
     public MongoReceivedRequestProvider(string connectionString)
     {

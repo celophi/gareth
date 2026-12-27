@@ -7,13 +7,13 @@ namespace Gareth.Application.Coop;
 
 public interface ICoopService
 {
-    Task<CoopRoom> OpenAsync(UserId userId, CoopRoomOpening opening);
+    Task<CoopRoom> OpenAsync(UserId userId, CoopRoomOpening opening, bool isCoopOn);
 
     Task<IReadOnlyList<CoopRoom>> ListAsync(UserId userId, long? masterQuestChapterId);
 
     Task<CoopRoom> JoinAsync(UserId userId, int number);
 
-    Task<CoopRoom> UpdateAsync(UserId userId, string roomId, CoopRoomChange change);
+    Task<CoopRoom> UpdateAsync(UserId userId, string? roomId, CoopRoomChange change);
 
     Task<QuestStartOutcome> StartAsync(UserId userId, QuestStart start, bool chargesStamina);
 

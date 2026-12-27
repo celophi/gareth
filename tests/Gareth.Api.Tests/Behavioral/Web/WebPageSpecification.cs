@@ -1,5 +1,4 @@
-using Gareth.Application.Notices;
-using Gareth.Domain.Notices;
+using Gareth.Infrastructure.Providers.Database;
 
 namespace Gareth.Api.Tests.Behavioral.Web;
 
@@ -9,11 +8,7 @@ public class WebPageSpecification : IClassFixture<WebApplicationFactoryFixture>
 
     public WebPageSpecification(WebApplicationFactoryFixture webApplicationFactory)
     {
-        var notices = webApplicationFactory.Mock<INoticeService>();
-        notices.Setup(a => a.ListActiveAsync(It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Array.Empty<Notice>());
-        notices.Setup(a => a.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Notice?)null);
+        webApplicationFactory.Mock<IGameDatabaseProvider>().SetUpActiveNotices();
         _httpClient = webApplicationFactory.CreateClient();
     }
 

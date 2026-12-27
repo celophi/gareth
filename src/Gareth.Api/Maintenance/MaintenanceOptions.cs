@@ -8,6 +8,8 @@ public sealed record MaintenanceOptions
 
     public int Enabled { get; init; }
 
+    public bool IsOn => Enabled > 0;
+
     public double Start { get; init; }
 
     public double End { get; init; }

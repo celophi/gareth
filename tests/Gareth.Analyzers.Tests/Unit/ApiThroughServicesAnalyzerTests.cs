@@ -128,6 +128,7 @@ public sealed class ApiThroughServicesAnalyzerTests
     [InlineData("a domain service it makes", "public int Roll() => new EquipmentLotteryService().Roll();", "Roll", "EquipmentLotteryService", "EquipmentLotteryService", "a domain service")]
     [InlineData("an infrastructure repository", "public void Save(UserId userId) => new PlayerRepository().Save(userId);", "Save", "PlayerRepository", "PlayerRepository", "infrastructure that only services use")]
     [InlineData("the database provider in a lambda", "public int Count() { System.Func<int> count = () => new GameDatabaseProvider().Count(); return count(); }", "Count", "GameDatabaseProvider", "GameDatabaseProvider", "infrastructure that only services use")]
+    [InlineData("the game's files", "public bool Serve(ICdnFileProvider cdnFileProvider) => cdnFileProvider.FileExists(\"a\");", "Serve", "ICdnFileProvider", "ICdnFileProvider", "infrastructure that only services use")]
     [InlineData("an array of game data providers", "public int Count(IMasterDataProvider[] providers) => providers.Length;", "Count", "IMasterDataProvider", "IMasterDataProvider", "from the domain's providers (game data, calendar, randomness, ids)")]
     public async Task Test1(string _, string member, string memberName, string reported, string typeName, string kind)
     {
@@ -150,7 +151,6 @@ public sealed class ApiThroughServicesAnalyzerTests
     [InlineData("an endpoint that reads the game data a service returned", "public long[] Rewards(IPlayerService playerService) => [.. System.Linq.Enumerable.Select(playerService.ClearRewards(), (QuestRewardMasterInfo reward) => reward.MasterRewardId)];", false, true)]
     [InlineData("an endpoint that sets up the infrastructure", "public int Wire() => 1.AddInfrastructure();", false, true)]
     [InlineData("an endpoint that reads the content paths", "public string Root(ContentPaths paths) => paths.Root;", false, true)]
-    [InlineData("an endpoint that serves a CDN file", "public bool Serve(ICdnFileProvider cdnFileProvider) => cdnFileProvider.FileExists(\"a\");", false, true)]
     [InlineData("an endpoint that signs a response", "public string Sign(IResponseSigningProvider signingProvider) => signingProvider.Sign(\"{}\");", false, true)]
     [InlineData("a test that uses the game data", "public long Power(IMasterDataProvider masterDataProvider) => masterDataProvider.DefineValueOf(Defines.PartyHpCoefficient);", true, true)]
     [InlineData("a project below the application layer that uses a repository", "public void Save(IPlayerRepository playerRepository) => playerRepository.Save(new UserId(1));", false, false)]

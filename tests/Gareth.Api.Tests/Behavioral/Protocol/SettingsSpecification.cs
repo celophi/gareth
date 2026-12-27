@@ -1,5 +1,4 @@
 using Gareth.Api.Admin;
-using Gareth.Api.Cdn;
 using Gareth.Api.Coop;
 using Gareth.Api.Ggl;
 using Gareth.Api.Limits;
@@ -10,6 +9,7 @@ using Gareth.Api.Quests;
 using Gareth.Domain.Calendars;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
+using Gareth.Infrastructure.Providers.Cdn;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.MasterData;

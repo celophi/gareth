@@ -16,10 +16,8 @@ internal class CalendarService(
 
     public CalendarOverview Overview() => OverviewOf(Current);
 
-    public Task<CalendarOverview> ShowTodayAsync() => ChangeToAsync(GameCalendar.Today);
-
-    public Task<CalendarOverview> ShowDateAsync(DateOnly date) =>
-        ChangeToAsync(GameCalendar.Showing(date, timeProvider.GetUtcNow()));
+    public Task<CalendarOverview> ShowDateAsync(DateOnly? date) =>
+        ChangeToAsync(date is { } shown ? GameCalendar.Showing(shown, timeProvider.GetUtcNow()) : GameCalendar.Today);
 
     public Task<CalendarOverview> OpenEventAsync(long masterQuestEpisodeId)
     {

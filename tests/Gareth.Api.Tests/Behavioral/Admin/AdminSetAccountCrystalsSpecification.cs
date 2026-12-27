@@ -34,13 +34,13 @@ public sealed class AdminSetAccountCrystalsSpecification : IDisposable
 
     public void Dispose() => _context.Dispose();
 
-    [Fact(DisplayName = "Admin set account crystals should save free crystals without changing Gil or spend history")]
+    [Fact(DisplayName = "Admin set account crystals should save free crystals without changing Lucre or spend history")]
     public async Task Test1()
     {
         When("I set the crystal balance to 75");
         var response = await SetAsync(new AccountBalanceChange(50, 75));
 
-        Then("I expect crystals saved and Gil unchanged");
+        Then("I expect crystals saved and Lucre unchanged");
         await response.ShouldBeOkWithResponseAsync(new AccountBalanceSummary(1000001, null, 200, 75));
         _player!.GemSpends.Should().BeEmpty();
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Once());

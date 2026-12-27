@@ -15,6 +15,7 @@ public static class AnalyzerRunner
     private static readonly MetadataReference[] FrameworkReferencesWithoutTestFrameworks =
         ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
+            .Where(path => !Path.GetFileName(path).StartsWith("Gareth.", StringComparison.Ordinal))
             .Where(path => !Path.GetFileName(path).StartsWith("xunit", StringComparison.OrdinalIgnoreCase))
             .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
             .ToArray();
@@ -29,7 +30,8 @@ public static class AnalyzerRunner
         bool referenceTestFrameworks = true,
         string externalAssemblyName = "External",
         IReadOnlyDictionary<string, string>? globalOptions = null,
-        IReadOnlyList<(string AssemblyName, string Source)>? externalAssemblies = null)
+        IReadOnlyList<(string AssemblyName, string Source)>? externalAssemblies = null,
+        string assemblyName = "Library")
     {
         var frameworkReferences = referenceTestFrameworks ? FrameworkReferences : FrameworkReferencesWithoutTestFrameworks;
         (string AssemblyName, string Source)[] assemblies = externalSource is null
@@ -39,7 +41,7 @@ public static class AnalyzerRunner
             frameworkReferences,
             (built, assembly) => [.. built, Compile(assembly.AssemblyName, assembly.Source, $"{assembly.AssemblyName}.cs", built, OutputKind.DynamicallyLinkedLibrary).ToMetadataReference()]);
 
-        var compilation = Compile("Library", source, filePath, references, outputKind);
+        var compilation = Compile(assemblyName, source, filePath, references, outputKind);
 
         return await compilation
             .WithAnalyzers([analyzer], new AnalyzerOptions(

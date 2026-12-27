@@ -7,7 +7,7 @@ namespace Gareth.Api.Tests.Unit.Providers;
 public sealed partial class MongoGameDatabaseProviderTests
 {
     [Fact(DisplayName = "Mongo game database provider should fully replace a player only at the expected version")]
-    public async Task Test56()
+    public async Task Test63()
     {
         Given("a destination player has an old field and version 4");
         await _database.InsertPlayerIfAbsentAsync(_player with { Version = 4 });
@@ -31,7 +31,7 @@ public sealed partial class MongoGameDatabaseProviderTests
     }
 
     [Fact(DisplayName = "Mongo game database provider should refuse a player replacement made from a stale version")]
-    public async Task Test57()
+    public async Task Test64()
     {
         Given("the destination player has reached version 5");
         await _database.InsertPlayerIfAbsentAsync(_player with { Version = 5 });

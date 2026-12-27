@@ -29,7 +29,7 @@ public sealed class AdminAccountSpecification : IDisposable
 
     public void Dispose() => _context.Dispose();
 
-    [Fact(DisplayName = "Admin account should show the selected player's Gil and free Spirit Crystals")]
+    [Fact(DisplayName = "Admin account should show the selected player's Lucre and free Spirit Crystals")]
     public async Task Test1()
     {
         When("I open the account");

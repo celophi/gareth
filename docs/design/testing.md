@@ -11,7 +11,8 @@ None of the tests need the game's files, and CI doesn't have them.
 
 - **Behavioral** (`tests/Gareth.Api.Tests/Behavioral/`). Most tests are here. Each one runs the whole API in memory, with
   only the outside world mocked (the database, game data, clock, randomness), and sends real game requests, signed the
-  way a phone signs them. They're the spec for what the game sees.
+  way a phone signs them. They're the spec for what the game sees. They never mock our own services or repositories,
+  because then the code they're meant to check wouldn't run ([BSP0021](../coding-rules.md#bsp0021)).
 - **Domain** (`tests/Gareth.Domain.Tests/`). These call the game rules directly. Write one when a rule has a case the
   behavioral tests can't reach well, like the edge of a game day or an exact calculation. Don't repeat what a
   behavioral test already checks. `TestPlayers.With(...)` builds a player from its parts.
@@ -30,6 +31,8 @@ tests from its name:
 - It's named after the route: `QuestStartSpecification` for `QuestStart`. A big one can be split into partial files,
   like `QuestFinishSpecification.Drops.cs`.
 - It sits in the folder matching its endpoints' folder: `Behavioral/Quests/` for `Gareth.Api.Quests`.
+- Every class with behavioral tests has a name ending in `Specification`, which a test checks. A class that tests
+  several routes at once has to be split, one per route.
 - Every test starts with the route in words: "Quest start should ...".
 - A test of what one route leaves for another goes with the route it calls. "A started battle comes back in user/gets"
   is a `UserGets` test.

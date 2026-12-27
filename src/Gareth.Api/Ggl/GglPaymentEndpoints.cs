@@ -1,8 +1,5 @@
-using System.Globalization;
 using Gareth.Api.Protocol;
-using Gareth.Application.Identity;
 using Gareth.Application.Players;
-using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Api.Ggl;
 
@@ -20,10 +17,9 @@ public static class GglPaymentEndpoints
         return app;
     }
 
-    private static async Task<IResult> GetBalanceAsync(HttpRequest request, IIdentityService identityService, IPlayerService playerService)
+    private static async Task<IResult> GetBalanceAsync(GglCaller caller, IPlayerService playerService)
     {
-        var account = await GglAuthEndpoints.AuthenticateAsync(request, identityService);
-        var gems = await playerService.GemsOfAsync(account.Number);
+        var gems = await playerService.GemsOfAsync(caller.Account.Number);
 
         return TypedResults.Json(
             new GglEntryResponseViewModel<BalanceEntryViewModel>(new BalanceEntryViewModel(0, gems, gems)), GglJson.Options);
@@ -39,21 +35,13 @@ public static class GglPaymentEndpoints
             new GglEntryResponseViewModel<ProductListEntryViewModel>(new ProductListEntryViewModel([], 0)),
             GglJson.Options);
 
-    private static async Task<IResult> GetHistoryAsync(HttpRequest request, IIdentityService identityService, IPlayerService playerService)
+    private static async Task<IResult> GetHistoryAsync(GglHistoryPageRequest request, GglCaller caller, IPlayerService playerService)
     {
-        var offset = PageNumberOf(request, "offset");
-        var limit = PageNumberOf(request, "limit");
-        var account = await GglAuthEndpoints.AuthenticateAsync(request, identityService);
-        var page = await playerService.GemSpendPageOfAsync(account.Number, offset, limit);
+        var page = await playerService.GemSpendPageOfAsync(caller.Account.Number, request.Offset, request.Limit);
 
         return TypedResults.Json(
             new GglEntryResponseViewModel<TransactionHistoryEntryViewModel>(
                 new TransactionHistoryEntryViewModel(page.Offset, page.Limit, page.HasNext, [.. page.Spends.Select(TransactionViewModel.From)])),
             GglJson.Options);
     }
-
-    private static int? PageNumberOf(HttpRequest request, string name) =>
-        !request.Query.TryGetValue(name, out var value) ? null
-        : int.TryParse(value.ToString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? number
-        : throw new GameException(GameErrorType.PaymentHistoryPageInvalid, $"The {name} '{value}' is not a whole number.");
 }

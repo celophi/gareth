@@ -1,7 +1,13 @@
 using System.Reflection;
+using System.Text.Json;
 using System.Text.RegularExpressions;
+using Gareth.Api.Limits;
+using Gareth.Shared;
+using Microsoft.AspNetCore.Http.Json;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Gareth.Api.Tests.Behavioral.Protocol;
 
@@ -13,6 +19,9 @@ public sealed partial class GameRoutesSpecification : IDisposable
     private const string RoutesFile = "docs/routes.txt";
     private const string AnyMethod = "ANY";
 
+    private const string AdminPrefix = "/admin/";
+
+    private static readonly string[] RoutesWithoutARequestLimit = ["/assets/{**relativePath}", "/favicon.ico", "/maintenance"];
     private static readonly string[] RoutesOutsideTheGame = ["/admin", "/assets", "/favicon.ico", "/maintenance", "/openapi", "/web"];
 
     private readonly BehavioralTestContext<Program> _context = new(WebApplicationFactoryFixture.CommandLineArguments());
@@ -128,6 +137,60 @@ public sealed partial class GameRoutesSpecification : IDisposable
         string.Join(Environment.NewLine, strays).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Every behavioral test should be in a class whose name ends in Specification")]
+    public void Test7()
+    {
+        Given("the classes in the behavioral folders that have tests");
+        var testClasses = typeof(GameRoutesSpecification).Assembly.GetTypes()
+            .Where(type => type.Namespace?.StartsWith(SpecificationNamespace, StringComparison.Ordinal) == true)
+            .Where(type => type.GetMethods().Any(method => method.GetCustomAttribute<FactAttribute>() is not null));
+
+        When("I look for other names");
+        var strays = testClasses
+            .Where(type => !type.Name.EndsWith(SpecificationSuffix, StringComparison.Ordinal))
+            .Select(type => type.FullName)
+            .ToList();
+
+        Then("I expect none, since the checks that give each route its own specification only see classes with that name");
+        string.Join(Environment.NewLine, strays).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Every public route should have a request limit, unless it is listed as cheap to answer or limited another way")]
+    public void Test8()
+    {
+        Given("the server's own routes, without the admin routes, which need a key");
+        var routes = ServerRoutes().Where(route => !route.Path.StartsWith(AdminPrefix, StringComparison.Ordinal));
+
+        When("I look for the ones the request limit doesn't cover");
+        var unlimited = routes.Where(route => !RequestLimits.Covers(route.Path)).Select(route => route.Path).Distinct().ToList();
+
+        Then("I expect only the listed ones: assets have a daily limit by size, and the others never read the database");
+        unlimited.Should().BeEquivalentTo(RoutesWithoutARequestLimit);
+    }
+
+    [Fact(DisplayName = "Every field an admin route reads from JSON should be required, or be nullable")]
+    public void Test9()
+    {
+        Given("the types the admin routes read from JSON");
+        var options = _context.Server.Services.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+        var bodies = RouteEndpoints()
+            .Where(endpoint => $"/{endpoint.RoutePattern.RawText?.Trim('/')}".StartsWith(AdminPrefix, StringComparison.Ordinal))
+            .Select(endpoint => endpoint.Metadata.GetMetadata<IAcceptsMetadata>()?.RequestType)
+            .OfType<Type>()
+            .Distinct()
+            .ToList();
+
+        When("I look for fields that can be left out without the code being able to tell");
+        var strays = bodies.SelectMany(body => FieldsOf(body, options))
+            .Where(field => field is { IsRequired: false, IsNullable: false })
+            .Select(field => field.Name)
+            .ToList();
+
+        Then("I expect none, or a missing amount would quietly count as zero");
+        bodies.Should().Contain(typeof(AccountBalanceChange)).And.Contain(typeof(NoticeChange));
+        string.Join(Environment.NewLine, strays).Should().BeEmpty();
+    }
+
     private IEnumerable<RouteEndpoint> RouteEndpoints() =>
         _context.Server.Services.GetServices<EndpointDataSource>()
             .SelectMany(source => source.Endpoints)
@@ -152,6 +215,18 @@ public sealed partial class GameRoutesSpecification : IDisposable
             .OrderBy(route => route.Path, StringComparer.Ordinal)
             .ThenBy(route => route.Method, StringComparer.Ordinal)
             .Select(route => $"{route.Method.PadRight(methodWidth)}  {route.Path.PadRight(pathWidth)}  {route.Name}".TrimEnd() + "\n"));
+    }
+
+    private static IEnumerable<BodyField> FieldsOf(Type type, JsonSerializerOptions options)
+    {
+        var contract = options.GetTypeInfo(type);
+        if (contract.ElementType is { } elementType)
+        {
+            return FieldsOf(elementType, options);
+        }
+
+        return contract.Properties.SelectMany(property => FieldsOf(property.PropertyType, options)
+            .Prepend(new BodyField($"{type.Name}.{property.Name}", property.IsRequired, property.IsSetNullable)));
     }
 
     private static IEnumerable<Type> Specifications() =>
@@ -181,6 +256,8 @@ public sealed partial class GameRoutesSpecification : IDisposable
 
     [GeneratedRegex("(?<!^)([A-Z])")]
     private static partial Regex WordStart();
+
+    private sealed record BodyField(string Name, bool IsRequired, bool IsNullable);
 
     private sealed record ServerRoute(string Method, string Path, string Name, string EndpointNamespace);
 }

@@ -23,7 +23,10 @@ public sealed class DashboardHostTests : IDisposable
                 {
                     Status = () => Task.FromResult(Status),
                     ExportPlayer = userId => userId == 1000002
-                        ? Task.FromResult(new PlayerTransferPackage(1, userId, "Trevor", JsonDocument.Parse("""{"name":"Trevor","gems":40}""").RootElement.Clone()))
+                        ? Task.FromResult(new PlayerTransferPackage(1, userId, "Trevor", JsonDocument.Parse("""{"name":"Trevor","gems":40}""").RootElement.Clone())
+                        {
+                            Sha256 = "6b8661af1a9bb0d67dd51b3ad3cb2ab3e88b59a232af0593c648d4dc85b2fcae",
+                        })
                         : throw new HttpRequestException("Missing", null, HttpStatusCode.NotFound),
                 }));
         });

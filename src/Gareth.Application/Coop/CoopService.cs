@@ -20,8 +20,13 @@ internal class CoopService(
 {
     public const int NumberTries = 10;
 
-    public async Task<CoopRoom> OpenAsync(UserId userId, CoopRoomOpening opening)
+    public async Task<CoopRoom> OpenAsync(UserId userId, CoopRoomOpening opening, bool isCoopOn)
     {
+        if (!isCoopOn)
+        {
+            throw new GameException(GameErrorType.CoopUnavailable, "Co-op is off: set Coop:PhotonAppId to turn it on.");
+        }
+
         var chapter = masterDataProvider.GetQuestChapter(opening.MasterQuestChapterId);
         if (!chapter.CanMultiplay)
         {
@@ -78,9 +83,9 @@ internal class CoopService(
         return admitted;
     }
 
-    public async Task<CoopRoom> UpdateAsync(UserId userId, string roomId, CoopRoomChange change)
+    public async Task<CoopRoom> UpdateAsync(UserId userId, string? roomId, CoopRoomChange change)
     {
-        var room = await RoomAsync(roomId);
+        var room = await RoomAsync(roomId ?? throw new GameException(GameErrorType.CoopRoomGone, "The update names no co-op room."));
         var changed = room.Change(userId.AccountNumber, change, timeProvider.GetUtcNow());
         if (changed != room)
         {
@@ -100,7 +105,7 @@ internal class CoopService(
 
     public async Task<CoopFinishOutcome> FinishAsync(UserId userId, QuestPlay play)
     {
-        var outcome = await questService.FinishAsync(userId, play with { IsCoop = true });
+        var (outcome, _) = await questService.FinishAsync(userId, play with { IsCoop = true });
         var room = outcome.CoopRoomId.Length > 0 ? await roomRepository.FindAsync(outcome.CoopRoomId) : null;
 
         return new CoopFinishOutcome(outcome, room is null ? [] : await MatesOfAsync(userId.AccountNumber, room));

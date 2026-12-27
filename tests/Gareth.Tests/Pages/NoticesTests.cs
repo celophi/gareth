@@ -1,3 +1,4 @@
+using System.Net;
 using Gareth.Components.Pages;
 using Gareth.Services;
 using Gareth.Shared;
@@ -323,5 +324,27 @@ public sealed class NoticesTests : BunitContext
         Then("I expect a format or size error before the API call");
         cut.Find("[role=alert]").TextContent.Should().Contain("Choose a PNG");
         uploaded.Should().BeFalse();
+    }
+
+    [Theory(DisplayName = "Notices page should say why an upload failed when ")]
+    [InlineData("the server refused the image", HttpStatusCode.BadRequest, "A notice can have at most 10 images.")]
+    [InlineData("the server has a problem", HttpStatusCode.InternalServerError, "Could not upload the image. Is the API running?")]
+    public void Test13(string _, HttpStatusCode statusCode, string expected)
+    {
+        Given("a saved notice and a server that turns the image away");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Notices = () => Task.FromResult<IReadOnlyList<NoticeRecord>>([Live]),
+            UploadNoticeImage = (_, _, _) => throw new HttpRequestException("A notice can have at most 10 images.", null, statusCode),
+        });
+        var cut = Render<Notices>();
+        cut.FindAll("tbody tr button").Single(button => button.TextContent == "Edit").Click();
+
+        When("I upload a PNG");
+        cut.FindComponent<InputFile>().UploadFiles(
+            InputFileContent.CreateFromBinary([137, 80, 78, 71], "picture.png", contentType: "image/png"));
+
+        Then("I expect that reason");
+        cut.Find("[role=alert]").TextContent.Should().Be(expected);
     }
 }
