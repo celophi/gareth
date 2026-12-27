@@ -18,6 +18,16 @@ public sealed partial class Player
         return _wallet.EditItem(masterLotteryPointItemId, edit, pointItem.MaxLimit, GameErrorType.TraderPointBalanceInvalid);
     }
 
+    public bool EditEventPoints(long masterPointId, BalanceEdit edit, IMasterDataProvider masterDataProvider)
+    {
+        if (!masterDataProvider.EventPoints.Any(point => point.MasterPointId == masterPointId))
+        {
+            throw new GameException(GameErrorType.EventPointNotFound);
+        }
+
+        return _wallet.EditEventPoint(masterPointId, edit);
+    }
+
     public bool EditUpgradeItem(long masterItemId, BalanceEdit edit, IMasterDataProvider masterDataProvider)
     {
         var upgradeItem = masterDataProvider.UpgradeItems.FirstOrDefault(item => item.MasterItemId == masterItemId)

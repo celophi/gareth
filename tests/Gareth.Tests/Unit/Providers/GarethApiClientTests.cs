@@ -558,6 +558,26 @@ public sealed class GarethApiClientTests : IDisposable
         await call.Should().ThrowAsync<HttpRequestException>();
     }
 
+    [Fact(DisplayName = "Gareth api client should update one event's EP with the old balance as a guard")]
+    public async Task Test33()
+    {
+        Given("the api responds with the updated story event EP");
+        _responseContent = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80,"eventPoints":[{"masterPointId":401020011,"name":"Story Event 1 EP","quantity":9999,"maxLimit":999999999,"isOpen":true}]}""";
+
+        When("I set the selected story event EP");
+        var account = await _apiClient.SetEventPointsAsync(1000001, 401020011,
+            new AccountBalanceChange(1548, 9999), Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect a guarded request for only that point and its new balance");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.Method.Should().Be(HttpMethod.Put);
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000001/event-points/401020011"));
+        (await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken))
+            .Should().Be("""{"expectedAmount":1548,"amount":9999}""");
+        account.EventPoints.Should().ContainSingle().Which
+            .Should().Be(new EventPointSummary(401020011, "Story Event 1 EP", 9999, 999999999, true));
+    }
+
     private const string NoticeJson = """{"id":"notice-1","title":"Welcome","html":"<p>Body</p>","startsAt":"2026-12-26T16:05:00+00:00","endsAt":"2026-12-31T16:00:00+00:00"}""";
     private static readonly NoticeRecord SampleNotice = new("notice-1", "Welcome", "<p>Body</p>",
         new DateTimeOffset(2026, 12, 26, 16, 5, 0, TimeSpan.Zero),

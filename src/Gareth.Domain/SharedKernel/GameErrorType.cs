@@ -340,6 +340,12 @@ public enum GameErrorType
     [Description("Trader points must be a whole number within this harvest's limit.")]
     TraderPointBalanceInvalid,
 
+    [Description("This event point is not in the game's catalog.")]
+    EventPointNotFound,
+
+    [Description("Event points must be a whole number from zero to 999,999,999.")]
+    EventPointBalanceInvalid,
+
     [Description("This upgrade item is not in the editable item catalog.")]
     UpgradeItemNotFound,
 

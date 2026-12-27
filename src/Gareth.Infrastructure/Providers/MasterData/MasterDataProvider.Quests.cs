@@ -17,6 +17,23 @@ internal sealed partial class MasterDataProvider
     private readonly Dictionary<long, List<QuestBonusMasterInfo>> questBonuses = Load("MasterQuestBonus.json", ReadQuestBonuses, options.Directory);
     private readonly Dictionary<long, QuestCampaignRow> questCampaigns = Load("MasterQuestCampaign.json", ReadQuestCampaigns, options.Directory);
 
+    public IReadOnlyList<EventPointMasterInfo> EventPoints =>
+        [.. episodes.Values
+            .SelectMany(episode => new[]
+            {
+                (MasterPointId: episode.EventPointId, IsHard: false, Episode: episode),
+                (MasterPointId: episode.HardEventPointId, IsHard: true, Episode: episode),
+            })
+            .Where(point => point.MasterPointId > 0)
+            .GroupBy(point => point.MasterPointId)
+            .OrderBy(group => group.Key)
+            .Select(group => group.OrderBy(point => point.Episode.MasterQuestEpisodeId).First())
+            .Select(point => new EventPointMasterInfo(
+                point.MasterPointId,
+                point.Episode.ReleaseLabel ?? string.Empty,
+                point.IsHard,
+                ReleaseOf(point.Episode.ReleaseLabel)))];
+
     public QuestChapterMasterInfo GetQuestChapter(long masterQuestChapterId) =>
         questChapters.TryGetValue(masterQuestChapterId, out var chapter)
             ? chapter with
@@ -237,6 +254,8 @@ internal sealed partial class MasterDataProvider
 
     private sealed record QuestEpisodeRow
     {
+        public string? ReleaseLabel { get; init; }
+
         public long MasterQuestEpisodeId { get; init; }
 
         public long MasterMemoryGemId { get; init; }

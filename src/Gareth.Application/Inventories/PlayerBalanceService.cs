@@ -24,6 +24,9 @@ internal class PlayerBalanceService(
     public Task<PlayerBalances> SetTraderPointsAsync(long userId, long masterLotteryPointItemId, BalanceEdit edit) =>
         EditAsync(userId, player => player.EditTraderPoints(masterLotteryPointItemId, edit, masterDataProvider));
 
+    public Task<PlayerBalances> SetEventPointsAsync(long userId, long masterPointId, BalanceEdit edit) =>
+        EditAsync(userId, player => player.EditEventPoints(masterPointId, edit, masterDataProvider));
+
     public Task<PlayerBalances> SetUpgradeItemAsync(long userId, long masterItemId, BalanceEdit edit) =>
         EditAsync(userId, player => player.EditUpgradeItem(masterItemId, edit, masterDataProvider));
 
@@ -71,6 +74,16 @@ internal class PlayerBalanceService(
                     item.Release.IsOpenAt(now, player.Region))),
             ])
         {
+            EventPoints =
+            [
+                .. masterDataProvider.EventPoints.Select(point => new EventPointBalance(
+                    point.MasterPointId,
+                    point.ReleaseLabel,
+                    point.IsHard,
+                    player.Points.Of(point.MasterPointId).Quantity,
+                    player.Points.LimitOf(Balances.PointLimit),
+                    point.Release.IsOpenAt(now, player.Region))),
+            ],
             PlayerVersion = player.Version,
         };
     }

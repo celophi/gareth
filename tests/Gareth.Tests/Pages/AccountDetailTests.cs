@@ -20,6 +20,15 @@ public class AccountDetailTests : BunitContext
         ],
     };
 
+    private static AccountBalanceSummary WithEventPoints(int normal = 1548, int highLevel = 0) => new(UserId, "Quilta", 1200, 80)
+    {
+        EventPoints =
+        [
+            new EventPointSummary(401020011, "Story Event 1 EP", normal, 999999999, true),
+            new EventPointSummary(401020012, "Story Event 1 High Level EP", highLevel, 999999999, false),
+        ],
+    };
+
     private static AccountBalanceSummary WithUpgradeItems(int tomeQuantity = 50, int serumQuantity = 0, int orbQuantity = 0) => new(UserId, "Quilta", 1200, 80)
     {
         UpgradeItems =
@@ -536,5 +545,190 @@ public class AccountDetailTests : BunitContext
 
         Then("I expect a placeholder instead of an empty identity");
         cut.Markup.Should().Contain("(not named yet)");
+    }
+
+    [Fact(DisplayName = "Account detail should show distinct normal and High Level EP balances with release status")]
+    public void Test23()
+    {
+        Given("the account has two kinds of EP for one story event");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Account = _ => Task.FromResult(WithEventPoints()) });
+
+        When("I open the account page");
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+
+        Then("I expect the active normal EP selected and High Level EP identified separately");
+        cut.Find("#event-points-heading").TextContent.Should().Be("Event points (EP)");
+        cut.Find("#event-point-event").TextContent.Should().Contain("Story Event 1 EP")
+            .And.Contain("Story Event 1 High Level EP").And.Contain("Not currently available");
+        cut.Find(".event-point-current").TextContent.Should().Contain("1,548").And.Contain("999,999,999");
+        cut.Find("label[for='event-point-amount']").TextContent.Should().Be("New Story Event 1 EP balance");
+        cut.Find("#event-point-amount").GetAttribute("value").Should().Be("1548");
+    }
+
+    [Fact(DisplayName = "Account detail should save only the selected High Level EP with the old balance as a guard")]
+    public void Test24()
+    {
+        Given("the account has normal and High Level EP");
+        var calls = new List<(long PointId, AccountBalanceChange Change)>();
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(WithEventPoints()),
+            SetEventPoints = (_, pointId, change) =>
+            {
+                calls.Add((pointId, change));
+                return Task.FromResult(WithEventPoints(highLevel: 9999));
+            },
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#event-point-event").Change("401020012");
+        cut.Find("#event-point-amount").Change("9999");
+
+        When("I save the selected EP balance");
+        cut.Find(".event-points-editor form").Submit();
+
+        Then("I expect a guarded request for only High Level EP and fresh balances");
+        calls.Should().Equal((401020012, new AccountBalanceChange(0, 9999)));
+        cut.Find(".event-point-current").TextContent.Should().Contain("9,999");
+        cut.Find(".event-points-editor [role=status]").TextContent.Should().Be("Story Event 1 High Level EP is now 9,999.");
+        cut.Find("#event-point-event").TextContent.Should().Contain("1,548 EP");
+    }
+
+    [Theory(DisplayName = "Account detail should reject invalid EP of ")]
+    [InlineData("-1")]
+    [InlineData("1.5")]
+    [InlineData("1000000000")]
+    public void Test25(string invalidAmount)
+    {
+        Given("the account has EP but the new amount is outside its limit");
+        var calls = 0;
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(WithEventPoints()),
+            SetEventPoints = (_, _, _) =>
+            {
+                calls++;
+                return Task.FromResult(WithEventPoints());
+            },
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#event-point-amount").Change(invalidAmount);
+
+        When("I try to save the EP balance");
+        cut.Find(".event-points-editor form").Submit();
+
+        Then("I expect a limit message without an API request");
+        calls.Should().Be(0);
+        cut.Find(".event-points-editor [role=alert]").TextContent.Should().Be("Enter a whole number from 0 to 999,999,999.");
+    }
+
+    [Fact(DisplayName = "Account detail should reload EP after a concurrent change")]
+    public void Test26()
+    {
+        Given("normal EP changed after the account page loaded");
+        var loads = 0;
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(++loads == 1 ? WithEventPoints() : WithEventPoints(normal: 1600)),
+            SetEventPoints = (_, _, _) => throw new HttpRequestException("Stale EP", null, HttpStatusCode.Conflict),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#event-point-amount").Change("9999");
+
+        When("I save from the stale page");
+        cut.Find(".event-points-editor form").Submit();
+
+        Then("I expect the current EP and a retry message");
+        loads.Should().Be(2);
+        cut.Find(".event-points-editor [role=alert]").TextContent.Should().Contain("changed since the page loaded");
+        cut.Find("#event-point-amount").GetAttribute("value").Should().Be("1600");
+    }
+
+    [Theory(DisplayName = "Account detail should explain an EP save failure with status ")]
+    [InlineData(HttpStatusCode.BadRequest, "EP limit exceeded.")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "Could not save the event points. Is the API running?")]
+    public void Test27(HttpStatusCode status, string expectedMessage)
+    {
+        Given("the account has EP but the API refuses the change");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(WithEventPoints()),
+            SetEventPoints = (_, _, _) => throw new HttpRequestException("EP limit exceeded.", null, status),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#event-point-amount").Change("9999");
+
+        When("I save EP");
+        cut.Find(".event-points-editor form").Submit();
+
+        Then("I expect an actionable error while my draft stays visible");
+        cut.Find(".event-points-editor [role=alert]").TextContent.Should().Be(expectedMessage);
+        cut.Find("#event-point-amount").GetAttribute("value").Should().Be("9999");
+    }
+
+    [Fact(DisplayName = "Account detail should hide the EP form when its selected event is no longer in the catalog")]
+    public void Test28()
+    {
+        Given("the account has two EP balances");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(WithEventPoints()),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+
+        When("the selected event no longer matches a catalog entry");
+        cut.Find("#event-point-event").Change("999999999");
+
+        Then("I expect no stale amount or editable EP form");
+        cut.FindAll(".event-points-editor form").Should().BeEmpty();
+        cut.FindAll(".event-point-current").Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Account detail should show that a player disappeared during a stale EP save")]
+    public void Test29()
+    {
+        Given("the account disappears after a concurrent EP change");
+        var loads = 0;
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => ++loads == 1
+                ? Task.FromResult(WithEventPoints())
+                : throw new HttpRequestException("Player missing", null, HttpStatusCode.NotFound),
+            SetEventPoints = (_, _, _) => throw new HttpRequestException("Stale EP", null, HttpStatusCode.Conflict),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#event-point-amount").Change("9999");
+
+        When("I save from the stale page");
+        cut.Find(".event-points-editor form").Submit();
+
+        Then("I expect the account-not-enrolled message instead of an obsolete EP editor");
+        loads.Should().Be(2);
+        cut.Find("[role=alert]").TextContent.Should().Be("This account has no enrolled player.");
+        cut.FindAll(".event-points-editor form").Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Account detail should select a remaining event when the saved EP disappears from the catalog")]
+    public void Test30()
+    {
+        Given("the account initially has normal and High Level EP");
+        var remaining = new AccountBalanceSummary(UserId, "Quilta", 1200, 80)
+        {
+            EventPoints = [new EventPointSummary(401020011, "Story Event 1 EP", 1548, 999999999, true)],
+        };
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(WithEventPoints()),
+            SetEventPoints = (_, _, _) => Task.FromResult(remaining),
+        });
+        var cut = Render<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        cut.Find("#event-point-event").Change("401020012");
+        cut.Find("#event-point-amount").Change("9999");
+
+        When("I save High Level EP and the API no longer lists that event");
+        cut.Find(".event-points-editor form").Submit();
+
+        Then("I expect the remaining event selected with its own current amount");
+        cut.Find("#event-point-event").GetAttribute("value").Should().Be("401020011");
+        cut.Find("#event-point-amount").GetAttribute("value").Should().Be("1548");
     }
 }

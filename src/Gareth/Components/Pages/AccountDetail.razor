@@ -66,6 +66,43 @@ else
         </section>
     </div>
 
+    @if (account.EventPoints.Count > 0)
+    {
+        <section class="panel event-points-editor" aria-labelledby="event-points-heading">
+            <h2 id="event-points-heading">Event points (EP)</h2>
+            <p class="hint">Each event and difficulty has its own EP balance. Choose the event before changing its points.</p>
+            <label for="event-point-event">Event and difficulty</label>
+            <select id="event-point-event" class="balance-select" @bind="selectedEventPointId" @bind:after="OnEventPointSelectionChanged" disabled="@busy">
+                @foreach (var point in EventPointOptions)
+                {
+                    <option value="@point.MasterPointId">@point.Name · @Format(point.Quantity) EP · point @point.MasterPointId · @(point.IsOpen ? "Available now" : "Not currently available")</option>
+                }
+            </select>
+
+            @if (SelectedEventPoint is { } selectedEventPoint)
+            {
+                <p class="hint event-point-current">Current balance: <strong>@Format(selectedEventPoint.Quantity)</strong> · Limit: @Format(selectedEventPoint.MaxLimit)</p>
+                @if (!selectedEventPoint.IsOpen)
+                {
+                    <p class="hint">This event is not currently available at the selected game date.</p>
+                }
+                <form class="balance-form" @onsubmit="SaveEventPointsAsync" @onsubmit:preventDefault>
+                    <label for="event-point-amount">New @selectedEventPoint.Name balance</label>
+                    <input id="event-point-amount" type="number" min="0" max="@selectedEventPoint.MaxLimit" step="1" required @bind="eventPointInput" disabled="@busy" />
+                    <button class="button button-primary" type="submit" disabled="@busy">Save EP</button>
+                </form>
+            }
+            @if (eventPointError is not null)
+            {
+                <p class="notice notice-error" role="alert">@eventPointError</p>
+            }
+            @if (eventPointConfirmation is not null)
+            {
+                <p class="notice notice-ok" role="status">@eventPointConfirmation</p>
+            }
+        </section>
+    }
+
     @if (account.TraderPoints.Count > 0)
     {
         <section class="panel trader-points-editor" aria-labelledby="trader-points-heading">
@@ -159,22 +196,35 @@ else
     private AccountBalanceSummary? account;
     private string lucreInput = string.Empty;
     private string crystalsInput = string.Empty;
+    private string eventPointInput = string.Empty;
     private string traderInput = string.Empty;
     private Dictionary<long, string> upgradeInputs = [];
     private long selectedTraderPointItemId;
+    private long selectedEventPointId;
     private long? upgradeMessageItemId;
     private string? loadError;
     private string? lucreError;
     private string? crystalsError;
+    private string? eventPointError;
     private string? traderError;
     private string? upgradeError;
     private string? lucreConfirmation;
     private string? crystalsConfirmation;
+    private string? eventPointConfirmation;
     private string? traderConfirmation;
     private string? upgradeConfirmation;
     private bool busy;
 
     private string DisplayName => string.IsNullOrWhiteSpace(account?.Name) ? "(not named yet)" : account.Name;
+
+    private IReadOnlyList<EventPointSummary> EventPointOptions => account?.EventPoints
+        .OrderByDescending(point => point.IsOpen)
+        .ThenByDescending(point => point.Quantity > 0)
+        .ThenBy(point => point.Name, StringComparer.OrdinalIgnoreCase)
+        .ToArray() ?? [];
+
+    private EventPointSummary? SelectedEventPoint => account?.EventPoints
+        .FirstOrDefault(point => point.MasterPointId == selectedEventPointId);
 
     private IReadOnlyList<TraderPointSummary> TraderPointOptions => account?.TraderPoints
         .OrderByDescending(point => point.IsOpen)
@@ -200,10 +250,12 @@ else
         loadError = null;
         lucreError = null;
         crystalsError = null;
+        eventPointError = null;
         traderError = null;
         upgradeError = null;
         lucreConfirmation = null;
         crystalsConfirmation = null;
+        eventPointConfirmation = null;
         traderConfirmation = null;
         upgradeConfirmation = null;
         upgradeMessageItemId = null;
@@ -223,6 +275,55 @@ else
     private Task SaveLucreAsync() => SaveAsync(true, lucreInput);
 
     private Task SaveCrystalsAsync() => SaveAsync(false, crystalsInput);
+
+    private void OnEventPointSelectionChanged()
+    {
+        eventPointInput = SelectedEventPoint?.Quantity.ToString(Culture) ?? string.Empty;
+        eventPointError = null;
+        eventPointConfirmation = null;
+    }
+
+    private async Task SaveEventPointsAsync()
+    {
+        if (account is null || busy || SelectedEventPoint is not { } point)
+        {
+            return;
+        }
+
+        eventPointError = null;
+        eventPointConfirmation = null;
+        if (!int.TryParse(eventPointInput, System.Globalization.NumberStyles.None, Culture, out var amount) || amount > point.MaxLimit)
+        {
+            eventPointError = $"Enter a whole number from 0 to {Format(point.MaxLimit)}.";
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            account = await Api.SetEventPointsAsync(UserId, point.MasterPointId, new AccountBalanceChange(point.Quantity, amount));
+            SyncInputs();
+            eventPointConfirmation = $"{point.Name} is now {Format(amount)}.";
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            await LoadAsync();
+            if (account is not null)
+            {
+                eventPointError = "These event points changed since the page loaded. Review the current value and try again.";
+            }
+        }
+        catch (HttpRequestException exception)
+        {
+            eventPointError = exception.StatusCode == System.Net.HttpStatusCode.BadRequest
+                ? exception.Message
+                : "Could not save the event points. Is the API running?";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
 
     private void OnTraderSelectionChanged()
     {
@@ -394,6 +495,12 @@ else
 
         lucreInput = account.Lucre.ToString(Culture);
         crystalsInput = account.FreeCrystals.ToString(Culture);
+        if (SelectedEventPoint is null)
+        {
+            selectedEventPointId = EventPointOptions.FirstOrDefault()?.MasterPointId ?? 0;
+        }
+
+        eventPointInput = SelectedEventPoint?.Quantity.ToString(Culture) ?? string.Empty;
         if (SelectedTraderPoint is null)
         {
             selectedTraderPointItemId = TraderPointOptions.FirstOrDefault()?.MasterLotteryPointItemId ?? 0;

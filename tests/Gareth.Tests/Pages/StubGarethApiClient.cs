@@ -19,6 +19,8 @@ public sealed class StubGarethApiClient : IGarethApiClient
 
     public Func<long, AccountBalanceChange, Task<AccountBalanceSummary>> SetFreeCrystals { get; init; } = (_, _) => throw new HttpRequestException("Not stubbed");
 
+    public Func<long, long, AccountBalanceChange, Task<AccountBalanceSummary>> SetEventPoints { get; init; } = (_, _, _) => throw new HttpRequestException("Not stubbed");
+
     public Func<long, long, AccountBalanceChange, Task<AccountBalanceSummary>> SetTraderPoints { get; init; } = (_, _, _) => throw new HttpRequestException("Not stubbed");
 
     public Func<long, long, AccountBalanceChange, Task<AccountBalanceSummary>> SetUpgradeItem { get; init; } = (_, _, _) => throw new HttpRequestException("Not stubbed");
@@ -55,6 +57,9 @@ public sealed class StubGarethApiClient : IGarethApiClient
     public Task<AccountBalanceSummary> SetLucreAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) => SetLucre(userId, change);
 
     public Task<AccountBalanceSummary> SetFreeCrystalsAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) => SetFreeCrystals(userId, change);
+
+    public Task<AccountBalanceSummary> SetEventPointsAsync(long userId, long masterPointId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
+        SetEventPoints(userId, masterPointId, change);
 
     public Task<AccountBalanceSummary> SetTraderPointsAsync(long userId, long masterLotteryPointItemId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
         SetTraderPoints(userId, masterLotteryPointItemId, change);

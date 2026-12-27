@@ -11,6 +11,7 @@ public static class AdminAccountBalanceEndpoints
         admin.MapPut(AdminRoutes.AccountLucre, SetLucreAsync).WithName("AdminSetAccountLucre");
         admin.MapPut(AdminRoutes.AccountCrystals, SetCrystalsAsync).WithName("AdminSetAccountCrystals");
         admin.MapPut(AdminRoutes.AccountTraderPoints, SetTraderPointsAsync).WithName("AdminSetAccountTraderPoints");
+        admin.MapPut(AdminRoutes.AccountEventPoints, SetEventPointsAsync).WithName("AdminSetAccountEventPoints");
         admin.MapPut(AdminRoutes.AccountUpgradeItem, SetUpgradeItemAsync).WithName("AdminSetAccountUpgradeItem");
 
         return admin;
@@ -51,6 +52,14 @@ public static class AdminAccountBalanceEndpoints
         long userId, long masterItemId, AccountBalanceChange change, IPlayerBalanceService playerBalanceService)
     {
         var balances = await playerBalanceService.SetUpgradeItemAsync(userId, masterItemId, change.ToEdit());
+
+        return TypedResults.Ok(balances.ToSummary());
+    }
+
+    private static async Task<IResult> SetEventPointsAsync(
+        long userId, long masterPointId, AccountBalanceChange change, IPlayerBalanceService playerBalanceService)
+    {
+        var balances = await playerBalanceService.SetEventPointsAsync(userId, masterPointId, change.ToEdit());
 
         return TypedResults.Ok(balances.ToSummary());
     }

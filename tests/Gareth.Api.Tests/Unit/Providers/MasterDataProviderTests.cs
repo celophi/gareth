@@ -1243,4 +1243,30 @@ public sealed class MasterDataProviderTests : IDisposable
         items.Select(item => item.MasterItemId).Where(id => UpgradeItemNames.Of(id).Category == UpgradeItemNames.OtherItems)
             .Should().BeEmpty("the dashboard would show these as a number; read their names in the game and add them to UpgradeItemNames");
     }
+
+    [Fact(DisplayName = "Master data provider should list distinct normal and high level EP IDs from quest episodes")]
+    public void Test53()
+    {
+        Given("two chapters of one story event, another event, and an episode with no EP");
+        WriteTable("MasterQuestEpisode", """
+            [
+              {"ReleaseLabel":"release.event_scenario_1","MasterQuestEpisodeId":200000030001,"EventPointId":401020011,"HardEventPointId":401020012},
+              {"ReleaseLabel":"release.event_scenario_1","MasterQuestEpisodeId":200000030002,"EventPointId":401020011,"HardEventPointId":401020012},
+              {"ReleaseLabel":"release.event_scenario_2","MasterQuestEpisodeId":200000030003,"EventPointId":401020013,"HardEventPointId":401020014},
+              {"ReleaseLabel":"release.initial","MasterQuestEpisodeId":200000010001,"EventPointId":0,"HardEventPointId":0}
+            ]
+            """);
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.event_scenario_1","OpenAt":"","CloseAt":"","IsLocal":false,"Region":15}]""");
+
+        When("I load the event point catalog");
+        var points = CreateProvider().EventPoints;
+
+        Then("I expect one catalog entry per nonzero EP ID with its release and difficulty");
+        points.Should().Equal(
+            new EventPointMasterInfo(401020011, "release.event_scenario_1", false, ReleaseWindow.Always),
+            new EventPointMasterInfo(401020012, "release.event_scenario_1", true, ReleaseWindow.Always),
+            new EventPointMasterInfo(401020013, "release.event_scenario_2", false, ReleaseWindow.Never),
+            new EventPointMasterInfo(401020014, "release.event_scenario_2", true, ReleaseWindow.Never));
+        points.Should().NotContain(point => point.MasterPointId == 401020004);
+    }
 }
