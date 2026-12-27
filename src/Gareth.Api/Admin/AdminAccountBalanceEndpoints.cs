@@ -11,6 +11,7 @@ public static class AdminAccountBalanceEndpoints
         admin.MapPut(AdminRoutes.AccountLucre, SetLucreAsync).WithName("AdminSetAccountLucre");
         admin.MapPut(AdminRoutes.AccountCrystals, SetCrystalsAsync).WithName("AdminSetAccountCrystals");
         admin.MapPut(AdminRoutes.AccountSpellShards, SetSpellShardsAsync).WithName("AdminSetAccountSpellShards");
+        admin.MapPut(AdminRoutes.AccountAllyEchoHarvestTickets, SetAllyEchoHarvestTicketsAsync).WithName("AdminSetAccountAllyEchoHarvestTickets");
         admin.MapPut(AdminRoutes.AccountTraderPoints, SetTraderPointsAsync).WithName("AdminSetAccountTraderPoints");
         admin.MapPut(AdminRoutes.AccountEventPoints, SetEventPointsAsync).WithName("AdminSetAccountEventPoints");
         admin.MapPut(AdminRoutes.AccountUpgradeItem, SetUpgradeItemAsync).WithName("AdminSetAccountUpgradeItem");
@@ -45,6 +46,14 @@ public static class AdminAccountBalanceEndpoints
         long userId, AccountBalanceChange change, IPlayerBalanceService playerBalanceService)
     {
         var balances = await playerBalanceService.SetSpellShardsAsync(userId, change.ToEdit());
+
+        return TypedResults.Ok(balances.ToSummary());
+    }
+
+    private static async Task<IResult> SetAllyEchoHarvestTicketsAsync(
+        long userId, AccountBalanceChange change, IPlayerBalanceService playerBalanceService)
+    {
+        var balances = await playerBalanceService.SetAllyEchoHarvestTicketsAsync(userId, change.ToEdit());
 
         return TypedResults.Ok(balances.ToSummary());
     }

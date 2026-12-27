@@ -32,6 +32,10 @@ else
             <dt>Spell Shards</dt>
             <dd>@Format(account.SpellShards)</dd>
         </div>
+        <div>
+            <dt>4★ Ally Echo Harvest tickets</dt>
+            <dd>@Format(account.AllyEchoHarvestTickets)</dd>
+        </div>
     </dl>
 
     <div class="balance-panels">
@@ -51,6 +55,12 @@ else
             <h2 id="spell-shards-heading">Set Spell Shards</h2>
             <BalanceEditor InputId="spell-shards-amount" Name="Spell Shards" Quantity="account.SpellShards" MaxLimit="BalanceLimit" Disabled="busy"
                            Save="change => SaveAsync(() => Api.SetSpellShardsAsync(UserId, change))" />
+        </section>
+
+        <section class="panel" aria-labelledby="ally-echo-harvest-tickets-heading">
+            <h2 id="ally-echo-harvest-tickets-heading">Set 4★ Ally Echo Harvest tickets</h2>
+            <BalanceEditor InputId="ally-echo-harvest-tickets-amount" Name="4★ Ally Echo Harvest tickets" Quantity="account.AllyEchoHarvestTickets"
+                           MaxLimit="TicketLimit" Disabled="busy" Save="change => SaveAsync(() => Api.SetAllyEchoHarvestTicketsAsync(UserId, change))" />
         </section>
     </div>
 
@@ -110,6 +120,7 @@ else
 
 @code {
     private const int BalanceLimit = 999_999_999;
+    private const int TicketLimit = 99_999;
 
     [Parameter] public long UserId { get; set; }
 

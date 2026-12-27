@@ -352,6 +352,9 @@ public enum GameErrorType
     [Description("The upgrade item balance must be a whole number within this item's stack limit.")]
     UpgradeItemBalanceInvalid,
 
+    [Description("The harvest ticket balance must be a whole number from zero to 99,999.")]
+    HarvestTicketBalanceInvalid,
+
     [Description("The notice is invalid.")]
     NoticeInvalid,
 

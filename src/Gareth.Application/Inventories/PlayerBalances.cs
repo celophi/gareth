@@ -12,5 +12,7 @@ public sealed record PlayerBalances(
 
     public int SpellShards { get; init; }
 
+    public int AllyEchoHarvestTickets { get; init; }
+
     public long PlayerVersion { get; init; }
 }

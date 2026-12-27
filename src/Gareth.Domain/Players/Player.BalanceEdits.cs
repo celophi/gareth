@@ -10,6 +10,9 @@ public sealed partial class Player
 
     public bool EditSpellShards(BalanceEdit edit) => _wallet.EditSpellShards(edit);
 
+    public bool EditAllyEchoHarvestTickets(BalanceEdit edit) =>
+        _wallet.EditItem(Balances.AllyEchoHarvestTicketItemId, edit, Balances.ItemLimit, GameErrorType.HarvestTicketBalanceInvalid);
+
     public bool EditFreeCrystals(BalanceEdit edit) => _wallet.EditGems(edit);
 
     public bool EditTraderPoints(long masterLotteryPointItemId, BalanceEdit edit, IMasterDataProvider masterDataProvider)

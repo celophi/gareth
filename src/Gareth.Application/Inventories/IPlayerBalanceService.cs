@@ -12,6 +12,8 @@ public interface IPlayerBalanceService
 
     Task<PlayerBalances> SetSpellShardsAsync(long userId, BalanceEdit edit);
 
+    Task<PlayerBalances> SetAllyEchoHarvestTicketsAsync(long userId, BalanceEdit edit);
+
     Task<PlayerBalances> SetTraderPointsAsync(long userId, long masterLotteryPointItemId, BalanceEdit edit);
 
     Task<PlayerBalances> SetEventPointsAsync(long userId, long masterPointId, BalanceEdit edit);

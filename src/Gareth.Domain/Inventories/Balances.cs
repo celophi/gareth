@@ -12,6 +12,8 @@ public sealed class Balances(IEnumerable<Balance> balances, int limit)
 
     public const long SpellShardPointId = 401030001;
 
+    public const long AllyEchoHarvestTicketItemId = 1080002;
+
     private readonly Dictionary<long, int> _quantities = balances.ToDictionary(balance => balance.MasterId, balance => balance.Quantity);
 
     public IReadOnlyList<Balance> All =>

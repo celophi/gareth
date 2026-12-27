@@ -915,4 +915,35 @@ public class AccountDetailTests : BunitContext
         screen.Section("Set Spell Shards").Alert.Should().Contain("changed since the page loaded");
         screen.Field("New Spell Shards balance").Value.Should().Be("200");
     }
+
+    [Fact(DisplayName = "Account detail should edit Ally Echo Harvest tickets without changing other balances")]
+    public void Test38()
+    {
+        Given("the player has one ticket and the API accepts the edit");
+        var changes = new List<AccountBalanceChange>();
+        static AccountBalanceSummary AccountWithTickets(int quantity) => new(UserId, "Quilta", 1200, 80)
+        {
+            AllyEchoHarvestTickets = quantity,
+        };
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(AccountWithTickets(1)),
+            SetAllyEchoHarvestTickets = (_, change) =>
+            {
+                changes.Add(change);
+                return Task.FromResult(AccountWithTickets(999));
+            },
+        });
+        var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        screen.Field("New 4★ Ally Echo Harvest tickets balance").Value.Should().Be("1");
+        screen.Type("New 4★ Ally Echo Harvest tickets balance", "999");
+
+        When("I save the harvest ticket balance");
+        screen.Press("Save 4★ Ally Echo Harvest tickets");
+
+        Then("I expect a guarded ticket edit and refreshed balances");
+        changes.Should().Equal(new AccountBalanceChange(1, 999));
+        screen.Field("New 4★ Ally Echo Harvest tickets balance").Value.Should().Be("999");
+        screen.Field("New Lucre balance").Value.Should().Be("1200");
+    }
 }
