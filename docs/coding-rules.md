@@ -35,6 +35,7 @@ unused `using` (IDE0005).
 | [BSP0025](#bsp0025) | A project references only the projects it's allowed to |
 | [BSP0026](#bsp0026) | A player is saved only by `PlayerChanges` |
 | [BSP0027](#bsp0027) | Dashboard tests use a page the way a person does |
+| [BSP0028](#bsp0028) | HTML is written in Razor files |
 
 If a rule is wrong for some code, change the rule, with its tests.
 
@@ -185,6 +186,23 @@ await playerChanges.ApplyAsync(userId, player => player.EditLucre(edit));
 ```
 
 A service can still use `IPlayerRepository` to read players.
+
+### BSP0028
+
+**HTML is written in Razor files.** C# strings don't hold HTML tags, and C# doesn't send `text/html` itself. A Razor file
+makes the text you put in it safe, and the build tells you when a tag isn't closed. An endpoint returns one with
+`RazorComponentResult`, like `NoticePageResult` does for the game's notice board.
+
+```csharp
+// No: forget HtmlEncode once, and a title can break the page
+html.Append("<h1>").Append(WebUtility.HtmlEncode(notice.Title)).Append("</h1>");
+```
+
+```razor
+<h1>@notice.Title</h1>
+```
+
+Tests may hold HTML, because they check it.
 
 ## Tests
 

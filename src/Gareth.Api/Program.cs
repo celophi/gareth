@@ -37,6 +37,7 @@ using Microsoft.Extensions.Options;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddRazorComponents();
 
 builder.Services.AddSingleton<PlayerTurns>();
 builder.Services.AddSingleton<GameJsonSerializer>();

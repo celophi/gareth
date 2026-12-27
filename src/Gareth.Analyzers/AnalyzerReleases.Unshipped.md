@@ -32,3 +32,4 @@ BSP0024 | Design | Error | StoredTypeOwnerAnalyzer, [Documentation](../../docs/c
 BSP0025 | Design | Error | ProjectReferenceAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0025)
 BSP0026 | Design | Error | PlayerSaveAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0026)
 BSP0027 | Testing | Error | PagesThroughScreenAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0027)
+BSP0028 | Design | Error | HtmlInRazorAnalyzer, [Documentation](../../docs/coding-rules.md#bsp0028)

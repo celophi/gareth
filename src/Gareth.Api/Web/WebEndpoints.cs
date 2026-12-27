@@ -18,15 +18,15 @@ public static class WebEndpoints
         return app;
     }
 
-    private static async Task<NoticePage> ListAsync(INoticeService noticeService, CancellationToken cancellationToken) =>
-        NoticePage.Of(await noticeService.ListActiveAsync(cancellationToken));
+    private static async Task<NoticePageResult> ListAsync(INoticeService noticeService, CancellationToken cancellationToken) =>
+        NoticePageResult.Of(await noticeService.ListActiveAsync(cancellationToken));
 
-    private static async Task<NoticePage> DetailAsync(string id, INoticeService noticeService, CancellationToken cancellationToken) =>
-        NoticePage.Of(await noticeService.FindActiveAsync(id, cancellationToken));
+    private static async Task<NoticePageResult> DetailAsync(string id, INoticeService noticeService, CancellationToken cancellationToken) =>
+        NoticePageResult.Of(await noticeService.FindActiveAsync(id, cancellationToken));
 
     private static async Task<DownloadResult> ImageAsync(
         string noticeId, string imageId, INoticeService noticeService, CancellationToken cancellationToken) =>
         DownloadResult.Of(await noticeService.GetActiveImageAsync(noticeId, imageId, cancellationToken));
 
-    private static NoticePage Fallback() => NoticePage.Empty;
+    private static NoticePageResult Fallback() => NoticePageResult.Empty;
 }
