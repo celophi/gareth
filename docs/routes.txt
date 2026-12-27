@@ -1,6 +1,7 @@
 GET       /admin/accounts                                                              AdminAccounts
 GET       /admin/accounts/{userId:long}                                                AdminAccount
 PUT       /admin/accounts/{userId:long}/crystals                                       AdminSetAccountCrystals
+PUT       /admin/accounts/{userId:long}/event-points/{masterPointId:long}              AdminSetAccountEventPoints
 PUT       /admin/accounts/{userId:long}/lucre                                          AdminSetAccountLucre
 PUT       /admin/accounts/{userId:long}/trader-points/{masterLotteryPointItemId:long}  AdminSetAccountTraderPoints
 PUT       /admin/accounts/{userId:long}/upgrade-items/{masterItemId:long}              AdminSetAccountUpgradeItem

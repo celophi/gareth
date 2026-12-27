@@ -20,6 +20,15 @@ public static class AccountBalanceMapping
                     point.Limit,
                     point.IsOpen)),
             ],
+            EventPoints =
+            [
+                .. balances.EventPoints.Select(point => new EventPointSummary(
+                    point.MasterPointId,
+                    $"{EventNames.Of(point.ReleaseLabel)} {(point.IsHard ? "High Level EP" : "EP")}",
+                    point.Quantity,
+                    point.Limit,
+                    point.IsOpen)),
+            ],
             UpgradeItems =
             [
                 .. balances.UpgradeItems.Select(item => new UpgradeItemSummary(

@@ -6,4 +6,7 @@ public sealed record PlayerBalances(
     int Lucre,
     int FreeCrystals,
     IReadOnlyList<TraderPointBalance> TraderPoints,
-    IReadOnlyList<UpgradeItemBalance> UpgradeItems);
+    IReadOnlyList<UpgradeItemBalance> UpgradeItems)
+{
+    public IReadOnlyList<EventPointBalance> EventPoints { get; init; } = [];
+}
