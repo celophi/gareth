@@ -110,7 +110,7 @@ one, and read the [warnings about opening it to the internet](docs/getting-start
 
 ## License
 
-Copyright (C) 2026 Christopher Harris (celophi).
+Copyright (C) 2026 Christopher Harris (celophi) and [the Gareth contributors](https://github.com/celophi/gareth/graphs/contributors).
 
 Gareth is free software under the [GNU Affero General Public License, version 3](LICENSE). You can use, change and
 share it under that license. If you run a changed version for other people, you must offer them its source code. It
