@@ -39,9 +39,9 @@ public class UserBridgeSpecification : IClassFixture<WebApplicationFactoryFixtur
 
         Then("I expect an empty token");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("token").GetString().Should().BeEmpty();
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestUserBridgeResponseViewModel>();
+        body.Token.Should().BeEmpty();
+        await response.ShouldContainNoNullsAsync();
     }
 
     [Fact(DisplayName = "User bridge should count the Email Registration mission and send its progress")]
@@ -51,7 +51,8 @@ public class UserBridgeSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await _httpClient.PostGameAsync("/api/user/bridge", _request, Defaults.PlayerId);
 
         Then("I expect the mission counted once and saved");
-        await response.ShouldReportCountedMissionAsync(1);
+        var reply = await response.ReadGameContentAsAsync<TestUserBridgeResponseViewModel>();
+        reply.Missions.ShouldReportCountedMission(1);
         _player.Missions.Should().ContainEquivalentOf(Record(CountedMissionId, 1, MissionStatus.Progress));
     }
 }

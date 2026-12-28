@@ -59,7 +59,8 @@ public class FriendApplicationApproveSpecification : IClassFixture<WebApplicatio
         _gameDatabaseProviderMock.Verify(a => a.ApproveFriendshipAsync(ReceivedId, Defaults.UtcNowUnixSeconds), Times.Once());
 
         Then("I expect the friend mission at two friends, Riesz and Duran, reported and saved");
-        await response.ShouldReportCountedMissionAsync(2);
+        var reply = await response.ReadGameContentAsAsync<TestFriendMissionsResponseViewModel>();
+        reply.Missions.ShouldReportCountedMission(2);
         Me().Missions.Should().ContainEquivalentOf(Record(CountedMissionId, 2, MissionStatus.Progress));
     }
 

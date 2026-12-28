@@ -74,9 +74,9 @@ public class PartyRankingSetsSpecification : IClassFixture<WebApplicationFactory
         var response = await PostAsync("/api/party/ranking/sets");
 
         Then("I expect party 2 selected, with its sub dropped, and saved");
-        var parties = (await response.ReadGameJsonAsync()).GetProperty("rankingParties").EnumerateArray().ToList();
-        parties.Single(party => party.GetProperty("isSelected").GetBoolean()).GetProperty("partyId").GetInt32().Should().Be(2);
-        parties[1].GetProperty("slots")[0].GetProperty("subCharacterId").GetString().Should().BeEmpty();
+        var parties = (await response.ReadGameContentAsAsync<TestRankingPartiesResponseViewModel>()).RankingParties.ToList();
+        parties.Single(party => party.IsSelected).PartyId.Should().Be(2);
+        parties[1].Slots[0].SubCharacterId.Should().BeEmpty();
         _gameDatabaseProviderMock.Verify(
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.RankingParties.Single(party => party.IsSelected).PartyId == 2)),
             Times.Once());
@@ -102,8 +102,8 @@ public class PartyRankingSetsSpecification : IClassFixture<WebApplicationFactory
         var response = await PostAsync("/api/party/ranking/sets");
 
         Then("I expect party 2 to show 1,800 power");
-        var parties = (await response.ReadGameJsonAsync()).GetProperty("rankingParties").EnumerateArray().ToList();
-        parties.Single(party => party.GetProperty("partyId").GetInt32() == 2).GetProperty("score").GetInt64().Should().Be(1800);
+        var parties = (await response.ReadGameContentAsAsync<TestRankingPartiesResponseViewModel>()).RankingParties.ToList();
+        parties.Single(party => party.PartyId == 2).Score.Should().Be(1800);
     }
 
     #region Helpers

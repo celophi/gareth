@@ -56,7 +56,7 @@ public class FriendApplicationDenySpecification : IClassFixture<WebApplicationFa
         var response = await AnswerAsync("deny", ReceivedId);
 
         Then("I expect it accepted and the application deleted");
-        await response.ShouldBeOkWithGameResponseAsync(new Gareth.Api.Friends.FriendAnswerResponseViewModel(0));
+        await response.ShouldBeOkWithGameResponseAsync(new TestFriendAnswerResponseViewModel { Code = 0 });
         _gameDatabaseProviderMock.Verify(a => a.DeleteFriendshipAsync(ReceivedId), Times.Once());
     }
 

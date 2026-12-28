@@ -1,3 +1,5 @@
+using Gareth.Api.Tests.TestModels.Protocol;
+using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -30,14 +32,13 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect rank S, new, the two bonuses, and the event points with both bonuses");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("clearTimeRank").GetInt32().Should().Be(QuestTimeRankMasterInfo.RankS);
-        body.GetProperty("isClearTimeRankUp").GetBoolean().Should().BeTrue();
-        body.GetProperty("bonusNormalEventPoint").GetInt32().Should().Be(rankBonus);
-        body.GetProperty("specialBonusNormalEventPoint").GetInt32().Should().Be(characterBonus);
-        body.GetProperty("bonusHardEventPoint").GetInt32().Should().Be(0);
-        body.GetProperty("reward").GetProperty("points").EnumerateArray().Select(point => point.GetRawText())
-            .Should().Contain($$"""{"masterPointId":{{EventPointId}},"quantity":{{paid}}}""");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.ClearTimeRank.Should().Be(QuestTimeRankMasterInfo.RankS);
+        body.IsClearTimeRankUp.Should().BeTrue();
+        body.BonusNormalEventPoint.Should().Be(rankBonus);
+        body.SpecialBonusNormalEventPoint.Should().Be(characterBonus);
+        body.BonusHardEventPoint.Should().Be(0);
+        body.Reward.Points.Should().Contain(new TestPointViewModel { MasterPointId = EventPointId, Quantity = paid });
         Saved().Points.Should().ContainSingle(point => point.MasterId == EventPointId).Which.Quantity.Should().Be(paid);
     }
 
@@ -55,8 +56,8 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect rank S, not new");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("clearTimeRank").GetInt32().Should().Be(QuestTimeRankMasterInfo.RankS);
-        body.GetProperty("isClearTimeRankUp").GetBoolean().Should().BeFalse();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.ClearTimeRank.Should().Be(QuestTimeRankMasterInfo.RankS);
+        body.IsClearTimeRankUp.Should().BeFalse();
     }
 }

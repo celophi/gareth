@@ -1,3 +1,5 @@
+using Gareth.Api.Tests.TestModels.Ggl;
+
 namespace Gareth.Api.Tests.Behavioral.Ggl;
 
 public class GglFilteringCommitSpecification : IClassFixture<WebApplicationFactoryFixture>
@@ -20,7 +22,12 @@ public class GglFilteringCommitSpecification : IClassFixture<WebApplicationFacto
             TestContext.Current.CancellationToken);
 
         Then("I expect the response to be ok with an empty entry");
-        await response.ShouldBeOkWithJsonAsync(
-            """{"result":"OK","code":0,"message":"","entry":{}}""");
+        await response.ShouldBeOkWithResponseAsync(new TestGglEntryResponseViewModel<TestEmptyEntryViewModel>
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            Entry = new TestEmptyEntryViewModel(),
+        });
     }
 }

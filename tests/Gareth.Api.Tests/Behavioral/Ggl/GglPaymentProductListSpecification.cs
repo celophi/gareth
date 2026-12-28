@@ -1,3 +1,5 @@
+using Gareth.Api.Tests.TestModels.Ggl;
+
 namespace Gareth.Api.Tests.Behavioral.Ggl;
 
 public class GglPaymentProductListSpecification : IClassFixture<WebApplicationFactoryFixture>
@@ -20,7 +22,12 @@ public class GglPaymentProductListSpecification : IClassFixture<WebApplicationFa
             TestContext.Current.CancellationToken);
 
         Then("I expect the response to be ok with no purchasable products");
-        await response.ShouldBeOkWithJsonAsync(
-            """{"result":"OK","code":0,"message":"","entry":{"products":[],"welcome":0}}""");
+        await response.ShouldBeOkWithResponseAsync(new TestGglEntryResponseViewModel<TestProductListEntryViewModel>
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            Entry = new TestProductListEntryViewModel { Products = [], Welcome = 0 },
+        });
     }
 }

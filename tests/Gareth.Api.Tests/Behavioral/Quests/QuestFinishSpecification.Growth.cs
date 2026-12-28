@@ -1,3 +1,5 @@
+using Gareth.Api.Tests.TestModels.Protocol;
+using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -29,13 +31,13 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect each starter at level 4 with 50 exp, in the reward and among the party characters");
-        var body = await response.ReadGameJsonAsync();
-        var characters = body.GetProperty("reward").GetProperty("characters").EnumerateArray().ToList();
-        characters.Select(character => character.GetProperty("characterId").GetString()).Should().BeEquivalentTo("c00000000", "c00000001", "c00000002");
-        characters.Should().OnlyContain(character => character.GetProperty("level").GetInt32() == 4 && character.GetProperty("exp").GetInt32() == 50);
-        body.GetProperty("partyCharacters").EnumerateArray()
-            .Where(character => character.GetProperty("characterId").GetString() != string.Empty)
-            .Should().OnlyContain(character => character.GetProperty("level").GetInt32() == 4);
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        var characters = body.Reward.Characters.ToList();
+        characters.Select(character => character.CharacterId).Should().BeEquivalentTo("c00000000", "c00000001", "c00000002");
+        characters.Should().OnlyContain(character => character.Level == 4 && character.Exp == 50);
+        body.PartyCharacters
+            .Where(character => character.CharacterId != string.Empty)
+            .Should().OnlyContain(character => character.Level == 4);
 
         Then("I expect the starters' growth saved");
         Saved().StarterCharacters.Should().HaveCount(3).And.OnlyContain(starter => starter.Level == 4 && starter.Exp == 50);
@@ -51,11 +53,11 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect no unit exp, and the party sent unchanged so the results screen shows its levels");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("unitExp").GetInt32().Should().Be(0);
-        var character = body.GetProperty("reward").GetProperty("characters").EnumerateArray().Single();
-        character.GetProperty("level").GetInt32().Should().Be(1);
-        character.GetProperty("exp").GetInt32().Should().Be(0);
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.UnitExp.Should().Be(0);
+        var character = body.Reward.Characters.Single();
+        character.Level.Should().Be(1);
+        character.Exp.Should().Be(0);
         Saved().StarterCharacters.Should().BeEmpty();
     }
 
@@ -104,10 +106,10 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect rank 4 with 103 exp, sent and saved");
-        var body = await response.ReadGameJsonAsync();
-        var rank = body.GetProperty("userStatus").GetProperty("userRank");
-        rank.GetProperty("exp").GetInt64().Should().Be(103);
-        rank.GetProperty("level").GetInt32().Should().Be(4);
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        var rank = body.UserStatus.UserRank;
+        rank.Exp.Should().Be(103);
+        rank.Level.Should().Be(4);
         Saved().Should().Match<PlayerDataModel>(player => player.RankExp == 103 && player.RankLevel == 4);
     }
 
@@ -122,9 +124,9 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect rank 2 with 3 exp");
-        var rank = (await response.ReadGameJsonAsync()).GetProperty("userStatus").GetProperty("userRank");
-        rank.GetProperty("exp").GetInt64().Should().Be(3);
-        rank.GetProperty("level").GetInt32().Should().Be(2);
+        var rank = (await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>()).UserStatus.UserRank;
+        rank.Exp.Should().Be(3);
+        rank.Level.Should().Be(2);
     }
 
     [Fact(DisplayName = "Quest finish should send the party unchanged when the quest is lost, so the results screen shows its levels")]
@@ -137,11 +139,11 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the party's character at its own level and exp, with no exp given");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("unitExp").GetInt32().Should().Be(0);
-        var character = body.GetProperty("reward").GetProperty("characters").EnumerateArray().Single();
-        character.GetProperty("level").GetInt32().Should().Be(1);
-        character.GetProperty("exp").GetInt32().Should().Be(0);
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.UnitExp.Should().Be(0);
+        var character = body.Reward.Characters.Single();
+        character.Level.Should().Be(1);
+        character.Exp.Should().Be(0);
     }
 
     [Fact(DisplayName = "Quest finish should send the link and weapon levels a win raised, mark the member whose link level rose, and send the weapon exp")]
@@ -161,14 +163,14 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the new link and lance levels in the reward, the avatar marked, and one weapon exp");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("reward").GetProperty("linkLevels").GetRawText().Should().Be(
-            """[{"masterIdentityId":600100011101,"exp":1,"level":2,"receivedLevel":0,"isConfirmed":false}]""");
-        body.GetProperty("reward").GetProperty("weaponLevels").GetRawText().Should().Be("""[{"weaponType":8,"exp":1,"level":2}]""");
-        body.GetProperty("weaponExp").GetInt32().Should().Be(1);
-        body.GetProperty("partyCharacters").EnumerateArray()
-            .Single(character => character.GetProperty("characterId").GetString() == "c00000001")
-            .GetProperty("isLinkLevelUp").GetBoolean().Should().BeTrue();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Reward.LinkLevels.Should().Equal(
+            new TestLinkLevelViewModel { MasterIdentityId = 600100011101, Exp = 1, Level = 2, ReceivedLevel = 0, IsConfirmed = false });
+        body.Reward.WeaponLevels.Should().Equal(new TestWeaponLevelViewModel { WeaponType = 8, Exp = 1, Level = 2 });
+        body.WeaponExp.Should().Be(1);
+        body.PartyCharacters
+            .Single(character => character.CharacterId == "c00000001")
+            .IsLinkLevelUp.Should().BeTrue();
 
         Then("I expect both saved");
         Saved().LinkLevels.Should().ContainSingle().Which.Level.Should().Be(2);

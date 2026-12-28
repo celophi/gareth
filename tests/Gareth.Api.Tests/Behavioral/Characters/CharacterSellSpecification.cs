@@ -1,4 +1,5 @@
 using Gareth.Api.Tests.TestModels.Characters;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Providers;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -51,8 +52,6 @@ public class CharacterSellSpecification : IClassFixture<WebApplicationFactoryFix
             .Setup(a => a.NextInt(It.IsAny<int>()))
             .Returns(0);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -64,13 +63,13 @@ public class CharacterSellSpecification : IClassFixture<WebApplicationFactoryFix
 
         Then("I expect the serum, the coin and the new lucre total in the reward");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        var reward = body.GetProperty("reward");
-        reward.GetProperty("items").GetRawText().Should().Be($$"""[{"masterItemId":{{SerumId}},"quantity":1}]""");
-        reward.GetProperty("points").EnumerateArray()
-            .Select(point => (point.GetProperty("masterPointId").GetInt64(), point.GetProperty("quantity").GetInt32()))
+        var body = await response.ReadGameContentAsAsync<TestCharacterSellResponseViewModel>();
+        var reward = body.Reward;
+        reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = SerumId, Quantity = 1 });
+        reward.Points
+            .Select(point => (point.MasterPointId, point.Quantity))
             .Should().BeEquivalentTo([(LucreId, 2_000), (RabiCoinId, 1)]);
-        body.ShouldContainNoNulls();
+        await response.ShouldContainNoNullsAsync();
 
         Then("I expect the characters gone, the rewards saved and the sold character's gear taken off");
         _player.Characters.Select(character => character.CharacterId).Should().Equal("c00000005", "c00000006");

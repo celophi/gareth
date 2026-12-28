@@ -1,4 +1,4 @@
-using Gareth.Api.Home;
+using Gareth.Api.Tests.TestModels.Home;
 using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers.MasterData;
@@ -57,12 +57,14 @@ public class HomeUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await UpdateHomeAsync();
 
         Then("I expect the player's status and empty lists");
-        await response.ShouldBeOkWithGameResponseAsync(new HomeUpdateResponseViewModel(
-            0,
-            ExpectedViewModels.StarterUserStatus("Quilta"),
-            [],
-            [],
-            0));
+        await response.ShouldBeOkWithGameResponseAsync(new TestHomeUpdateResponseViewModel
+        {
+            Code = 0,
+            UserStatus = ExpectedViewModels.StarterUserStatus("Quilta"),
+            Gifts = [],
+            Missions = [],
+            ReceiveFriendApplicationsCount = 0,
+        });
     }
 
     [Fact(DisplayName = "Home update should return bad request when no player has the user id")]
@@ -97,7 +99,7 @@ public class HomeUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
 
         Then("I expect the two waiting for me counted for the badge");
         response.ShouldBeOk();
-        (await response.ReadGameJsonAsync()).GetProperty("receiveFriendApplicationsCount").GetInt32().Should().Be(2);
+        (await response.ReadGameContentAsAsync<TestHomeUpdateResponseViewModel>()).ReceiveFriendApplicationsCount.Should().Be(2);
     }
 
     [Fact(DisplayName = "Home update should count the player's friends toward the friend missions, so a friend who accepted elsewhere counts at once")]
@@ -111,7 +113,7 @@ public class HomeUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
 
         Then("I expect Duran's application on the badge and the friend mission saved at one friend");
         response.ShouldBeOk();
-        (await response.ReadGameJsonAsync()).GetProperty("receiveFriendApplicationsCount").GetInt32().Should().Be(1);
+        (await response.ReadGameContentAsAsync<TestHomeUpdateResponseViewModel>()).ReceiveFriendApplicationsCount.Should().Be(1);
         _player!.Missions.Should().ContainEquivalentOf(Record(CountedMissionId, 1, MissionStatus.Progress));
     }
 
@@ -149,8 +151,8 @@ public class HomeUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await UpdateHomeAsync();
 
         Then("I expect two gifts");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("gifts").GetArrayLength().Should().Be(2);
+        var body = await response.ReadGameContentAsAsync<TestHomeUpdateResponseViewModel>();
+        body.Gifts.Should().HaveCount(2);
     }
 
     #region Helpers

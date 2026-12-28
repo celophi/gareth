@@ -2,11 +2,11 @@ namespace Gareth.Api.Tests.TestModels.Ggl;
 
 public sealed record TestGglUuidResponseViewModel
 {
-    public string Result { get; init; } = default!;
+    public required string Result { get; init; }
 
-    public int Code { get; init; }
+    public required int Code { get; init; }
 
-    public string Message { get; init; } = default!;
+    public required string Message { get; init; }
 
-    public string Uuid { get; init; } = default!;
+    public required string Uuid { get; init; }
 }

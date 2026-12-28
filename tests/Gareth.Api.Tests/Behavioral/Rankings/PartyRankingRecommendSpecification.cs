@@ -63,11 +63,11 @@ public class PartyRankingRecommendSpecification : IClassFixture<WebApplicationFa
         var response = await PostAsync("/api/party/ranking/recommend");
 
         Then("I expect party 1 of the episode, with three mains and no subs, since the event is a half party");
-        var party = (await response.ReadGameJsonAsync()).GetProperty("rankingParty");
-        party.GetProperty("masterQuestEpisodeId").GetInt64().Should().Be(EpisodeId);
-        party.GetProperty("partyId").GetInt32().Should().Be(1);
-        party.GetProperty("slots").EnumerateArray().Select(slot => slot.GetProperty("subCharacterId").GetString()).Should().Equal("", "", "");
-        party.GetProperty("slots")[0].GetProperty("mainCharacterId").GetString().Should().NotBeEmpty();
+        var party = (await response.ReadGameContentAsAsync<TestRankingPartyRecommendResponseViewModel>()).RankingParty;
+        party.MasterQuestEpisodeId.Should().Be(EpisodeId);
+        party.PartyId.Should().Be(1);
+        party.Slots.Select(slot => slot.SubCharacterId).Should().Equal("", "", "");
+        party.Slots[0].MainCharacterId.Should().NotBeEmpty();
     }
 
     [Fact(DisplayName = "Party ranking recommend should send each character's power worked out from the game's stats")]
@@ -81,11 +81,11 @@ public class PartyRankingRecommendSpecification : IClassFixture<WebApplicationFa
         var response = await PostAsync("/api/party/ranking/recommend");
 
         Then("I expect the avatar to show 1,800 power and the party to add up to the same");
-        var party = (await response.ReadGameJsonAsync()).GetProperty("rankingParty");
-        party.GetProperty("slots").EnumerateArray()
-            .Single(slot => slot.GetProperty("mainCharacterId").GetString() == "c00000001")
-            .GetProperty("mainScore").GetInt64().Should().Be(1800);
-        party.GetProperty("score").GetInt64().Should().Be(1800);
+        var party = (await response.ReadGameContentAsAsync<TestRankingPartyRecommendResponseViewModel>()).RankingParty;
+        party.Slots
+            .Single(slot => slot.MainCharacterId == "c00000001")
+            .MainScore.Should().Be(1800);
+        party.Score.Should().Be(1800);
     }
 
     #region Helpers

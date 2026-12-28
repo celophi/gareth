@@ -1,5 +1,4 @@
-using Gareth.Api.Coop;
-using Gareth.Api.Protocol;
+using Gareth.Api.Tests.TestModels.Coop;
 using Gareth.Domain.Providers;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -73,28 +72,42 @@ public class QuestMultiOpenSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await OpenAsync(_httpClient);
 
         Then("I expect the room with the lowest room number, my multi party leader as host, and the Photon app id");
-        await response.ShouldBeOkWithGameResponseAsync(new QuestMultiRoomResponseViewModel(0, new QuestMultiRoomStructViewModel(
-            NewId.ToString("N"),
-            10_000_000,
-            ChapterId,
-            1,
-            false,
-            20,
-            true,
-            true,
-            "Let's go",
-            "1.13.1",
-            string.Empty,
-            new QuestMultiRoomHostUserStructViewModel(
-                Defaults.UserId, "Quilta", 12, TitleId, LeaderMasterCharacterId, 30, 4),
-            [],
-            [],
-            3,
-            new PhotonConfigStructViewModel(Defaults.PhotonAppId, string.Empty, true, false),
-            PhotonRoomName,
-            null,
-            Defaults.UtcNowGameTime,
-            GameTime.None)));
+        await response.ShouldBeOkWithGameResponseAsync(new TestQuestMultiRoomResponseViewModel
+        {
+            Code = 0,
+            Room = new TestQuestMultiRoomViewModel
+            {
+                QuestMultiRoomId = NewId.ToString("N"),
+                Number = 10_000_000,
+                MasterQuestChapterId = ChapterId,
+                Status = 1,
+                NeedsNumber = false,
+                MinCharacterLevel = 20,
+                IsCleared = true,
+                CanAutoPlay = true,
+                Message = "Let's go",
+                ApplicationVersion = "1.13.1",
+                AssetHash = string.Empty,
+                HostUser = new TestQuestMultiRoomHostUserViewModel
+                {
+                    UserId = Defaults.UserId,
+                    UserName = "Quilta",
+                    UserLevel = 12,
+                    MasterUserTitleId = TitleId,
+                    MasterCharacterId = LeaderMasterCharacterId,
+                    CharacterLevel = 30,
+                    CharacterRarity = 4,
+                },
+                GuestUsers = [],
+                KickUserIds = [],
+                MaxUserCount = 3,
+                PhotonConfig = new TestPhotonConfigViewModel { AppId = Defaults.PhotonAppId, Server = string.Empty, IsCloud = true, IsServer = false },
+                PhotonRoomName = PhotonRoomName,
+                StartHostUser = null,
+                OpenedAt = Defaults.UtcNowUnixSeconds,
+                PlayedAt = 0,
+            },
+        });
 
         Then("I expect the room stored");
         _rooms.Should().ContainSingle().Which.Should().BeEquivalentTo(new CoopRoomDataModel
@@ -147,7 +160,7 @@ public class QuestMultiOpenSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await OpenAsync(_httpClient);
 
         Then("I expect the room to get the free number");
-        (await response.ReadGameContentAsAsync<QuestMultiRoomResponseViewModel>()).Room.Number.Should().Be(10_000_007);
+        (await response.ReadGameContentAsAsync<TestQuestMultiRoomResponseViewModel>()).Room.Number.Should().Be(10_000_007);
         _rooms.Should().HaveCount(2);
     }
 

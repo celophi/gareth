@@ -59,7 +59,8 @@ public class FriendDeleteSpecification : IClassFixture<WebApplicationFactoryFixt
 
         Then("I expect the friendship deleted and the mission back at zero");
         _gameDatabaseProviderMock.Verify(a => a.DeleteFriendshipAsync(FriendshipId), Times.Once());
-        await response.ShouldReportCountedMissionAsync(0);
+        var reply = await response.ReadGameContentAsAsync<TestFriendMissionsResponseViewModel>();
+        reply.Missions.ShouldReportCountedMission(0);
     }
 
     [Theory(DisplayName = "Friend delete should refuse with the game's player not found code when the target is not a friend, such as ")]

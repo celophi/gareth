@@ -1,3 +1,5 @@
+using Gareth.Api.Tests.TestModels.Ggl;
+
 namespace Gareth.Api.Tests.Behavioral.Ggl;
 
 public class GglRefundBalanceSpecification : IClassFixture<WebApplicationFactoryFixture>
@@ -20,7 +22,12 @@ public class GglRefundBalanceSpecification : IClassFixture<WebApplicationFactory
             TestContext.Current.CancellationToken);
 
         Then("I expect the response to be ok with an empty refund");
-        await response.ShouldBeOkWithJsonAsync(
-            """{"result":"OK","code":0,"message":"","entry":{"balance_charge_gem":0,"balance_free_gem":0,"balance_total_gem":0,"payback_code":""}}""");
+        await response.ShouldBeOkWithResponseAsync(new TestGglEntryResponseViewModel<TestRefundBalanceEntryViewModel>
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            Entry = new TestRefundBalanceEntryViewModel { BalanceChargeGem = 0, BalanceFreeGem = 0, BalanceTotalGem = 0, PaybackCode = string.Empty },
+        });
     }
 }

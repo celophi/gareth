@@ -1,3 +1,5 @@
+using Gareth.Api.Tests.TestModels.Ggl;
+
 namespace Gareth.Api.Tests.Behavioral.Ggl;
 
 public class GglRestrictionSpecification : IClassFixture<WebApplicationFactoryFixture>
@@ -20,7 +22,12 @@ public class GglRestrictionSpecification : IClassFixture<WebApplicationFactoryFi
             TestContext.Current.CancellationToken);
 
         Then("I expect the response to be ok with an empty restriction list");
-        await response.ShouldBeOkWithJsonAsync(
-            """{"result":"OK","code":0,"message":"","entry":{"restriction":[]}}""");
+        await response.ShouldBeOkWithResponseAsync(new TestGglEntryResponseViewModel<TestRestrictionEntryViewModel>
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            Entry = new TestRestrictionEntryViewModel { Restriction = [] },
+        });
     }
 }

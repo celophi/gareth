@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text;
-using System.Text.Json;
+using Gareth.Api.Tests.TestModels.Ggl;
 using Gareth.Domain.Identity;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -72,13 +72,18 @@ public class GglMigrationVerifySpecification : IClassFixture<WebApplicationFacto
         var response = await PostAsync("/v1.0/migration/code/verify", $$"""{"migration_code":" {{Code.ToLowerInvariant()}} ","migration_password":"{{Password}}"}""");
 
         Then("I expect the transfer details");
-        var body = await OkJsonAsync(response);
-        body.GetProperty("migration_token").GetString().Should().Be(Token);
-        body.GetProperty("src_uuid").GetString().Should().Be(NewUuid);
-        body.GetProperty("src_x_uid").GetString().Should().Be(Defaults.XUid);
-        body.GetProperty("balance_charge_gem").GetInt64().Should().Be(0);
-        body.GetProperty("balance_free_gem").GetInt64().Should().Be(300);
-        body.GetProperty("balance_total_gem").GetInt64().Should().Be(300);
+        await response.ShouldBeOkWithResponseAsync(new TestGglMigrationVerifyResponseViewModel
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            MigrationToken = Token,
+            SrcUuid = NewUuid,
+            SrcXUid = Defaults.XUid,
+            BalanceChargeGem = 0,
+            BalanceFreeGem = 300,
+            BalanceTotalGem = 300,
+        });
 
         Then("I expect the verification kept");
         _gameDatabaseProviderMock.Verify(
@@ -136,23 +141,8 @@ public class GglMigrationVerifySpecification : IClassFixture<WebApplicationFacto
             new HttpRequestMessage(HttpMethod.Post, path) { Content = new StringContent(body, Encoding.UTF8, "application/json") },
             TestContext.Current.CancellationToken);
 
-    private static async Task<JsonElement> OkJsonAsync(HttpResponseMessage response)
-    {
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        response.StatusCode.Should().Be(HttpStatusCode.OK, content);
-
-        return JsonDocument.Parse(content).RootElement;
-    }
-
-    private static async Task ShouldBeGglFailureAsync(HttpResponseMessage response, int code, string message)
-    {
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest, content);
-
-        var body = JsonDocument.Parse(content).RootElement;
-        body.GetProperty("code").GetInt32().Should().Be(code);
-        body.GetProperty("message").GetString().Should().Be(message);
-    }
+    private static Task ShouldBeGglFailureAsync(HttpResponseMessage response, int code, string message) =>
+        response.ShouldBeWithResponseAsync(HttpStatusCode.BadRequest, new TestGglFailureResponseViewModel { Code = code, Message = message });
 
     #endregion
 }

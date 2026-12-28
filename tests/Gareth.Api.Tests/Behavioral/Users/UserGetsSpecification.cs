@@ -1,7 +1,6 @@
-using System.Text.Json;
-using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Protocol;
+using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Api.Tests.TestModels.Users;
-using Gareth.Api.Users;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers.MasterData;
@@ -65,28 +64,19 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             .Setup(a => a.GetQuestChapter(It.IsAny<long>()))
             .Returns((long chapterId) => new QuestChapterMasterInfo(chapterId, 0, 0, 0, 0, 0, 0, 0, 0, 0));
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
-    [Fact(DisplayName = "User gets should answer every table of the client's request as an array")]
+    [Fact(DisplayName = "User gets should answer every table of the client's request, each as a list and none as null, since the client's repositories iterate them")]
     public async Task Test1()
     {
         When("I get the user data");
         var response = await GetUserAsync();
 
-        Then("I expect these table keys");
-        var body = await response.ReadGameContentAsAsync<Dictionary<string, JsonElement>>();
-        body.Keys.Should().BeEquivalentTo(
-            "code", "items", "characters", "memoryGems", "equipments", "multiParties", "parties", "points",
-            "supportParties", "costumes", "weapons", "weaponLevels", "linkLevels", "questChapters", "questStatuses",
-            "questEpisodeTickets", "stamps", "titles", "tutorials", "exchanges", "lotteries", "bingoMissionSheets",
-            "rankingParties", "abysses", "abyssTickets", "abyssCharacters", "tokens");
-
-        Then("I expect every table to be an array, since the client's repositories iterate them");
-        body.Where(field => field.Value.ValueKind != JsonValueKind.Array).Should()
-            .OnlyContain(field => field.Key == "code");
+        Then("I expect every table the client asks for, and no others, each as a list");
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        body.Code.Should().Be(0);
+        await response.ShouldContainNoNullsAsync();
     }
 
     [Fact(DisplayName = "User gets should return the avatar, both companions, their weapons and parties one to seven")]
@@ -96,7 +86,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect the starter roster the tutorial battle needs");
-        await response.ShouldBeOkWithGameResponseAsync(new UserGetsResponseViewModel
+        await response.ShouldBeOkWithGameResponseAsync(new TestUserGetsResponseViewModel
         {
             Characters =
             [
@@ -106,24 +96,52 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             ],
             Weapons =
             [
-                new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtGameTime),
-                new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtGameTime),
-                new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtGameTime),
+                new TestWeaponViewModel { MasterWeaponId = AvatarWeaponId, RegisteredAt = Defaults.RegisteredAtUnixSeconds },
+                new TestWeaponViewModel { MasterWeaponId = CompanionWeaponId, RegisteredAt = Defaults.RegisteredAtUnixSeconds },
+                new TestWeaponViewModel { MasterWeaponId = SecondCompanionWeaponId, RegisteredAt = Defaults.RegisteredAtUnixSeconds },
             ],
             WeaponLevels =
             [
-                new WeaponLevelStructViewModel(KnifeWeaponType, 0, 1),
-                new WeaponLevelStructViewModel(LanceWeaponType, 0, 1),
+                new TestWeaponLevelViewModel { WeaponType = KnifeWeaponType, Exp = 0, Level = 1 },
+                new TestWeaponLevelViewModel { WeaponType = LanceWeaponType, Exp = 0, Level = 1 },
             ],
             Parties = [.. Enumerable.Range(1, Player.PartyMaxCount).Select(PartyWithAvatar)],
             MultiParties = ExpectedViewModels.StarterMultiParties(),
             SupportParties = [ExpectedViewModels.StarterSupportParty()],
             Lotteries =
             [
-                new LotteryStructViewModel(
-                    Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtGameTime, 0, 0, 0, Defaults.RegisteredAtGameTime),
+                new TestLotteryViewModel
+                {
+                    MasterLotteryId = Player.TutorialLotteryId,
+                    DrawCount = 0,
+                    DrawDailyCount = 0,
+                    LastDrawAt = Defaults.RegisteredAtUnixSeconds,
+                    IssueRewardCount = 0,
+                    Step = 0,
+                    Point = 0,
+                    RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+                },
             ],
-            Stamps = [new StampStructViewModel(Player.PresetStampGroupId)],
+            Stamps = [new TestStampViewModel { MasterMultiStampGroupId = Player.PresetStampGroupId }],
+            Code = 0,
+            Items = [],
+            MemoryGems = [],
+            Equipments = [],
+            Points = [],
+            Costumes = [],
+            LinkLevels = [],
+            QuestChapters = [],
+            QuestStatuses = [],
+            QuestEpisodeTickets = [],
+            Titles = [],
+            Tutorials = [],
+            Exchanges = [],
+            BingoMissionSheets = [],
+            RankingParties = [],
+            Abysses = [],
+            AbyssTickets = [],
+            AbyssCharacters = [],
+            Tokens = [],
         });
     }
 
@@ -165,7 +183,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect the drawn character and only the stored party");
-        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
         body.Characters.Should().HaveCount(4);
         body.Characters.Should().ContainSingle(character => character.CharacterId == "c00000003");
         body.Parties.Should().ContainSingle();
@@ -183,9 +201,10 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect the tutorials as master tutorial ids");
-        var body = await response.ReadGameContentAsAsync<Dictionary<string, JsonElement>>();
-        body["tutorials"].GetRawText().Should().Be(
-            "[{\"masterTutorialId\":14001000001},{\"masterTutorialId\":14001000002}]");
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        body.Tutorials.Should().Equal(
+            new TestTutorialViewModel { MasterTutorialId = 14001000001 },
+            new TestTutorialViewModel { MasterTutorialId = 14001000002 });
     }
 
     [Fact(DisplayName = "User gets should return bad request when no player has the user id")]
@@ -214,7 +233,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect the female avatar and her weapon");
-        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
         body.Characters.Should().ContainSingle(character => character.CharacterId == StarterRoster.AvatarCharacterId)
             .Which.Should().BeEquivalentTo(new { MasterCharacterId = 600211102001L, MasterWeaponId = FemaleAvatarWeaponId });
         body.Weapons.Select(weapon => weapon.MasterWeaponId).Should().Equal(
@@ -249,19 +268,31 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect the helmet as it was saved");
-        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
-        body.Equipments.Should().ContainSingle().Which.Should().BeEquivalentTo(new EquipmentStructViewModel(
-            "e00000001",
-            3001001101,
-            3,
-            50,
-            4,
-            3004010101,
-            [new EquipmentSubOptionStructViewModel(3006010101, 26, 1, true, true)],
-            "c00000001",
-            true,
-            Defaults.RegisteredAtGameTime,
-            0));
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        body.Equipments.Should().ContainSingle().Which.Should().BeEquivalentTo(new TestEquipmentViewModel
+        {
+            EquipmentId = "e00000001",
+            MasterEquipmentId = 3001001101,
+            Rarity = 3,
+            Exp = 50,
+            Level = 4,
+            MasterEquipmentMainOptionId = 3004010101,
+            SubOptions =
+            [
+                new TestEquipmentSubOptionViewModel
+                {
+                    MasterEquipmentSubOptionId = 3006010101,
+                    Value = 26,
+                    ValueUpCount = 1,
+                    IsDefault = true,
+                    IsHighStatus = true,
+                },
+            ],
+            CharacterId = "c00000001",
+            IsLocked = true,
+            RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+            MasterFixedEquipmentId = 0,
+        });
 
         Then("I expect the avatar, and nobody else, to wear it");
         body.Characters.Where(character => character.EquipmentIds.Contains("e00000001"))
@@ -282,9 +313,9 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect both");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("items").GetRawText().Should().Be("""[{"masterItemId":1050001,"quantity":36}]""");
-        body.GetProperty("points").GetRawText().Should().Be("""[{"masterPointId":401010001,"quantity":1000}]""");
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        body.Items.Should().Equal(new TestItemViewModel { MasterItemId = 1050001, Quantity = 36 });
+        body.Points.Should().Equal(new TestPointViewModel { MasterPointId = 401010001, Quantity = 1000 });
     }
 
     [Fact(DisplayName = "User gets should return the player's shop exchange counts")]
@@ -300,9 +331,9 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect the exchange with its count and when it was counted");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("exchanges").GetRawText().Should().Be(
-            $$"""[{"masterExchangeItemId":42030001001,"count":2,"countedAt":{{Defaults.UtcNowUnixSeconds}}}]""");
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        body.Exchanges.Should().Equal(
+            new TestExchangeViewModel { MasterExchangeItemId = 42030001001, Count = 2, CountedAt = Defaults.UtcNowUnixSeconds });
     }
 
     [Fact(DisplayName = "User gets should return the player's memory gems, and the gem each character wears")]
@@ -322,11 +353,21 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect the gem, and the avatar naming it");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("memoryGems").GetRawText().Should().Be(
-            $$"""[{"memoryGemId":"m00000001","masterMemoryGemId":4001110001,"exp":26,"level":2,"limitBreakCount":0,"characterId":"c00000001","isLocked":false,"registeredAt":{{Defaults.UtcNowUnixSeconds}}}]""");
-        body.GetProperty("characters").EnumerateArray()
-            .Select(character => (character.GetProperty("characterId").GetString(), character.GetProperty("memoryGemId").GetString()))
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        body.MemoryGems.Should().Equal(
+            new TestMemoryGemViewModel
+            {
+                MemoryGemId = "m00000001",
+                MasterMemoryGemId = 4001110001,
+                Exp = 26,
+                Level = 2,
+                LimitBreakCount = 0,
+                CharacterId = "c00000001",
+                IsLocked = false,
+                RegisteredAt = Defaults.UtcNowUnixSeconds,
+            });
+        body.Characters
+            .Select(character => (character.CharacterId, character.MemoryGemId))
             .Should().Contain(("c00000001", "m00000001")).And.Contain(("c00000002", string.Empty));
     }
 
@@ -337,11 +378,11 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect one support party with slots for attributes 1 to 9, each holding the avatar");
-        var body = await response.ReadGameJsonAsync();
-        var slots = body.GetProperty("supportParties").EnumerateArray().Should().ContainSingle().Subject.GetProperty("slots");
-        slots.EnumerateArray()
-            .Select(slot => (slot.GetProperty("attribute").GetInt32(), slot.GetProperty("characterId").GetString(), slot.GetProperty("score").GetInt64()))
-            .Should().Equal(Enumerable.Range(1, 9).Select(attribute => (attribute, (string?)"c00000001", 0L)));
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        var slots = body.SupportParties.Should().ContainSingle().Subject.Slots;
+        slots
+            .Select(slot => (slot.Attribute, slot.CharacterId, slot.Score))
+            .Should().Equal(Enumerable.Range(1, 9).Select(attribute => (attribute, "c00000001", 0L)));
     }
 
     [Theory(DisplayName = "User gets should give a candy, once, to a player who passed 1-6 on an older server without one, since 1-7 asks for it, when the player ")]
@@ -362,8 +403,8 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect this many candies in the answer");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("items").EnumerateArray().Sum(item => item.GetProperty("quantity").GetInt32()).Should().Be(expected);
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        body.Items.Sum(item => item.Quantity).Should().Be(expected);
 
         Then("I expect the player to be saved only when the candy was given");
         _gameDatabaseProviderMock.Verify(
@@ -407,15 +448,59 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect both open abysses, the entered one as stored, and the avatar in use there");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("abysses").GetRawText().Should().Be(
-            $$"""[{"masterAbyssId":900100000002,"isChallenging":true,"isSectionStarted":true,"clearedSectionQuestNumber":0,"bossDamage":0,"questStage":2,"maxMasterQuestChapterId":210041010102,"cursorMasterQuestChapterId":210041010102,"abyssStartedAt":{{Defaults.UtcNowUnixSeconds}}},"""
-            + """{"masterAbyssId":900100000003,"isChallenging":false,"isSectionStarted":false,"clearedSectionQuestNumber":0,"bossDamage":0,"questStage":1,"maxMasterQuestChapterId":0,"cursorMasterQuestChapterId":0,"abyssStartedAt":0}]""");
-        body.GetProperty("abyssTickets").GetRawText().Should().Be(
-            $$"""[{"masterAbyssId":900100000002,"challengeCount":1,"recoveryChallengeCount":0,"dailyRecoveryChallengeCount":0,"lastChallengedAt":{{Defaults.UtcNowUnixSeconds}},"lastRecoveredAt":0},"""
-            + """{"masterAbyssId":900100000003,"challengeCount":0,"recoveryChallengeCount":0,"dailyRecoveryChallengeCount":0,"lastChallengedAt":0,"lastRecoveredAt":0}]""");
-        body.GetProperty("abyssCharacters").GetRawText().Should().Be(
-            """[{"characterId":"c00000001","masterAbyssId":900100000002,"masterCharacterId":600210101001,"useCount":1}]""");
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        body.Abysses.Should().Equal(
+            new TestAbyssViewModel
+            {
+                MasterAbyssId = 900100000002,
+                IsChallenging = true,
+                IsSectionStarted = true,
+                ClearedSectionQuestNumber = 0,
+                BossDamage = 0,
+                QuestStage = 2,
+                MaxMasterQuestChapterId = 210041010102,
+                CursorMasterQuestChapterId = 210041010102,
+                AbyssStartedAt = Defaults.UtcNowUnixSeconds,
+            },
+            new TestAbyssViewModel
+            {
+                MasterAbyssId = 900100000003,
+                IsChallenging = false,
+                IsSectionStarted = false,
+                ClearedSectionQuestNumber = 0,
+                BossDamage = 0,
+                QuestStage = 1,
+                MaxMasterQuestChapterId = 0,
+                CursorMasterQuestChapterId = 0,
+                AbyssStartedAt = 0,
+            });
+        body.AbyssTickets.Should().Equal(
+            new TestAbyssTicketViewModel
+            {
+                MasterAbyssId = 900100000002,
+                ChallengeCount = 1,
+                RecoveryChallengeCount = 0,
+                DailyRecoveryChallengeCount = 0,
+                LastChallengedAt = Defaults.UtcNowUnixSeconds,
+                LastRecoveredAt = 0,
+            },
+            new TestAbyssTicketViewModel
+            {
+                MasterAbyssId = 900100000003,
+                ChallengeCount = 0,
+                RecoveryChallengeCount = 0,
+                DailyRecoveryChallengeCount = 0,
+                LastChallengedAt = 0,
+                LastRecoveredAt = 0,
+            });
+        body.AbyssCharacters.Should().Equal(
+            new TestAbyssCharacterViewModel
+            {
+                CharacterId = "c00000001",
+                MasterAbyssId = 900100000002,
+                MasterCharacterId = 600210101001,
+                UseCount = 1,
+            });
     }
 
     [Fact(DisplayName = "User gets should pay the rank reward of a ranked event whose results are out, once, as a ranking reward gift")]
@@ -455,8 +540,8 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         saved.Gifts.Should().ContainSingle().Which.Should().Match<GiftDataModel>(gift =>
             gift.RewardType == (int)RewardType.Gem && gift.ItemCount == 300 && gift.MasterReasonId == Player.RankingRewardReasonId);
         saved.Rankings.Single().IsRewarded.Should().BeTrue();
-        var body = await response.ReadGameContentAsAsync<Dictionary<string, JsonElement>>();
-        body["rankingParties"].GetArrayLength().Should().Be(7);
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        body.RankingParties.Should().HaveCount(7);
     }
 
     [Fact(DisplayName = "User gets should pay no rank reward while a ranked event's results are not out")]
@@ -490,7 +575,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect the avatar to show 1,800 power in party one, co-op party one and every support slot");
-        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
         body.Parties[0].Slots[0].MainScore.Should().Be(1800);
         body.Parties[0].Score.Should().Be(1800);
         body.MultiParties[0].Score.Should().Be(1800);
@@ -520,14 +605,14 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
         Then("I expect the custom lance worn, every weapon owned once and the lock");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        var avatar = body.GetProperty("characters").EnumerateArray().Single(character =>
-            character.GetProperty("characterId").GetString() == StarterRoster.AvatarCharacterId);
-        avatar.GetProperty("masterWeaponId").GetInt64().Should().Be(KeptLanceId);
-        avatar.GetProperty("isLocked").GetBoolean().Should().BeTrue();
-        body.GetProperty("weapons").EnumerateArray().Select(weapon => weapon.GetProperty("masterWeaponId").GetInt64())
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        var avatar = body.Characters.Single(character =>
+            character.CharacterId == StarterRoster.AvatarCharacterId);
+        avatar.MasterWeaponId.Should().Be(KeptLanceId);
+        avatar.IsLocked.Should().BeTrue();
+        body.Weapons.Select(weapon => weapon.MasterWeaponId)
             .Should().BeEquivalentTo([KeptLanceId, CompanionWeaponId, SecondCompanionWeaponId, DuffleOnlyLanceId, KeptKnifeId]);
-        body.GetProperty("weaponLevels").EnumerateArray().Select(level => level.GetProperty("weaponType").GetInt32())
+        body.WeaponLevels.Select(level => level.WeaponType)
             .Should().BeEquivalentTo([LanceWeaponType, KnifeWeaponType]);
     }
 
@@ -558,8 +643,8 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
         Then("I expect Duffle as stored and Hawkeye new");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("linkLevels").EnumerateArray().Select(level => level.GetProperty("masterIdentityId").GetInt64())
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        body.LinkLevels.Select(level => level.MasterIdentityId)
             .Should().Equal(DuffleIdentity, HawkeyeIdentity);
     }
 
@@ -574,23 +659,46 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
         Then("I expect one quest status with the chapter, its episode, the party, the boosts, the revive, every enemy with its drops, and Riesz's helper");
         response.ShouldBeOk();
-        var statuses = (await response.ReadGameJsonAsync()).GetProperty("questStatuses");
-        statuses.GetArrayLength().Should().Be(1);
+        var statuses = (await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>()).QuestStatuses;
+        statuses.Should().HaveCount(1);
         var status = statuses[0];
-        status.GetProperty("masterQuestChapterId").GetInt64().Should().Be(BattleChapterId);
-        status.GetProperty("masterQuestEpisodeId").GetInt64().Should().Be(BattleEpisodeId);
-        status.GetProperty("partyId").GetInt32().Should().Be(3);
-        status.GetProperty("boostItemIds").GetRawText().Should().Be("[3001]");
-        status.GetProperty("continueCount").GetInt32().Should().Be(1);
-        status.GetProperty("enemies").GetRawText().Should().Be(
-            """[{"enemyId":1,"masterEnemyId":700205073001,"masterQuestDropGroupId":0,"masterQuestDropIds":[],"damage":0,"isRandom":false,"appearCount":0,"defeatCount":0},"""
-            + """{"enemyId":2,"masterEnemyId":700205073002,"masterQuestDropGroupId":2017002,"masterQuestDropIds":[2017002001],"damage":0,"isRandom":true,"appearCount":2,"defeatCount":0}]""");
-        var helper = status.GetProperty("friendSupporters").EnumerateArray().Single();
-        helper.GetProperty("userId").GetInt64().Should().Be(TestFriends.UserIdOf(TestFriends.Riesz));
-        helper.GetProperty("attribute").GetInt32().Should().Be(Fire);
-        helper.GetProperty("characters")[0].GetProperty("characterId").GetString().Should().Be(HelperCharacterId);
-        status.GetProperty("questMultiRoomId").GetString().Should().BeEmpty();
-        status.GetProperty("assetHash").GetString().Should().BeEmpty();
+        status.MasterQuestChapterId.Should().Be(BattleChapterId);
+        status.MasterQuestEpisodeId.Should().Be(BattleEpisodeId);
+        status.PartyId.Should().Be(3);
+        status.BoostItemIds.Should().Equal(3001);
+        status.ContinueCount.Should().Be(1);
+        status.Enemies.Should().BeEquivalentTo(
+            [
+                new TestQuestEnemyViewModel
+                {
+                    EnemyId = 1,
+                    MasterEnemyId = 700205073001,
+                    MasterQuestDropGroupId = 0,
+                    MasterQuestDropIds = [],
+                    Damage = 0,
+                    IsRandom = false,
+                    AppearCount = 0,
+                    DefeatCount = 0,
+                },
+                new TestQuestEnemyViewModel
+                {
+                    EnemyId = 2,
+                    MasterEnemyId = 700205073002,
+                    MasterQuestDropGroupId = 2017002,
+                    MasterQuestDropIds = [2017002001],
+                    Damage = 0,
+                    IsRandom = true,
+                    AppearCount = 2,
+                    DefeatCount = 0,
+                },
+            ],
+            options => options.WithStrictOrdering());
+        var helper = status.FriendSupporters.Single();
+        helper.UserId.Should().Be(TestFriends.UserIdOf(TestFriends.Riesz));
+        helper.Attribute.Should().Be(Fire);
+        helper.Characters[0].CharacterId.Should().Be(HelperCharacterId);
+        status.QuestMultiRoomId.Should().BeEmpty();
+        status.AssetHash.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "User gets should leave out a helper who is no longer a friend when it sends the battle in progress")]
@@ -604,8 +712,8 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
         Then("I expect the battle with no helper");
         response.ShouldBeOk();
-        var status = (await response.ReadGameJsonAsync()).GetProperty("questStatuses")[0];
-        status.GetProperty("friendSupporters").GetArrayLength().Should().Be(0);
+        var status = (await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>()).QuestStatuses[0];
+        status.FriendSupporters.Should().BeEmpty();
     }
 
     [Theory(DisplayName = "User gets should send no quest status when ")]
@@ -626,7 +734,7 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
         Then("I expect no quest status, so the game goes straight home");
         response.ShouldBeOk();
-        (await response.ReadGameJsonAsync()).GetProperty("questStatuses").GetArrayLength().Should().Be(0);
+        (await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>()).QuestStatuses.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "User gets should send the power of the helper in the battle in progress, worked out from the game's stats")]
@@ -640,8 +748,8 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect the helper to show 2,200 power");
-        var status = (await response.ReadGameJsonAsync()).GetProperty("questStatuses")[0];
-        status.GetProperty("friendSupporters")[0].GetProperty("score").GetInt64().Should().Be(2200);
+        var status = (await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>()).QuestStatuses[0];
+        status.FriendSupporters[0].Score.Should().Be(2200);
     }
 
     [Fact(DisplayName = "User gets should return the preset stamps and every stamp group the player was given")]
@@ -654,11 +762,11 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect the preset group first, then the two given groups");
-        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
         body.Stamps.Should().Equal(
-            new StampStructViewModel(Player.PresetStampGroupId),
-            new StampStructViewModel(63002000308),
-            new StampStructViewModel(63002000303));
+            new TestStampViewModel { MasterMultiStampGroupId = Player.PresetStampGroupId },
+            new TestStampViewModel { MasterMultiStampGroupId = 63002000308 },
+            new TestStampViewModel { MasterMultiStampGroupId = 63002000303 });
     }
 
     [Fact(DisplayName = "User gets should return every title the player owns")]
@@ -671,8 +779,11 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await GetUserAsync();
 
         Then("I expect both titles");
-        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
-        body.Titles.Should().Equal(new TitleStructViewModel(15001010002), new TitleStructViewModel(15001010007));
+        var body = await response.ReadGameContentAsAsync<TestUserGetsResponseViewModel>();
+        body.Titles.Should().Equal(new TestTitleViewModel { MasterUserTitleId = 15001010002 }, new TestTitleViewModel
+        {
+            MasterUserTitleId = 15001010007,
+        });
     }
 
     #region Helpers
@@ -724,36 +835,47 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
     private Task<HttpResponseMessage> GetUserAsync() =>
         _httpClient.PostGameAsync("/api/user/gets", _request, Defaults.PlayerId);
 
-    private static CharacterStructViewModel StarterCharacter(string characterId, long masterCharacterId, int rarity, long masterWeaponId) =>
-        new(
-            characterId,
-            masterCharacterId,
-            rarity,
-            0,
-            StarterRoster.StarterLevel,
-            0,
-            masterWeaponId,
-            0,
-            [],
-            [],
-            string.Empty,
-            [],
-            [],
-            false,
-            Defaults.RegisteredAtGameTime);
+    private static TestCharacterViewModel StarterCharacter(string characterId, long masterCharacterId, int rarity, long masterWeaponId) =>
+        new()
+        {
+            CharacterId = characterId,
+            MasterCharacterId = masterCharacterId,
+            Rarity = rarity,
+            Exp = 0,
+            Level = StarterRoster.StarterLevel,
+            LimitBreakCount = 0,
+            MasterWeaponId = masterWeaponId,
+            MasterCostumeId = 0,
+            MasterManaBoardPanelIds = [],
+            MasterCharacterStrategyIds = [],
+            MemoryGemId = string.Empty,
+            EquipmentIds = [],
+            StatusItems = [],
+            IsLocked = false,
+            RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+        };
 
-    private static PartyStructViewModel PartyWithAvatar(int partyId) =>
-        new(
-            partyId,
+    private static TestPartyViewModel PartyWithAvatar(int partyId) =>
+        new()
+        {
+            PartyId = partyId,
+            Slots =
             [
-                new PartySlotStructViewModel(StarterRoster.AvatarCharacterId, string.Empty, 0, 0),
-                new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0),
-                new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0),
+                new TestPartySlotViewModel
+                {
+                    MainCharacterId = StarterRoster.AvatarCharacterId,
+                    SubCharacterId = string.Empty,
+                    MainScore = 0,
+                    SubScore = 0,
+                },
+                new TestPartySlotViewModel { MainCharacterId = string.Empty, SubCharacterId = string.Empty, MainScore = 0, SubScore = 0 },
+                new TestPartySlotViewModel { MainCharacterId = string.Empty, SubCharacterId = string.Empty, MainScore = 0, SubScore = 0 },
             ],
-            [],
-            0,
-            0,
-            0);
+            MasterItemIds = [],
+            MasterUserTitleId = 0,
+            MasterUserTitleIdForEfficacy = 0,
+            Score = 0,
+        };
 
     #endregion
 }

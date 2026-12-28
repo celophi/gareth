@@ -1,3 +1,5 @@
+using Gareth.Api.Tests.TestModels.Protocol;
+
 namespace Gareth.Api.Tests.TestModels.Users;
 
 public sealed record TestLinkLevelRequestViewModel

@@ -1,4 +1,4 @@
-using Gareth.Api.Coop;
+using Gareth.Api.Tests.TestModels.Coop;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestCoopRooms;
@@ -39,14 +39,14 @@ public class QuestMultiJoinSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await JoinAsync(RoomNumber);
 
         Then("I expect the room with me as the last guest, in seat 2, since the game takes its own user id from the last guest");
-        var body = await response.ReadGameContentAsAsync<QuestMultiRoomResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestQuestMultiRoomResponseViewModel>();
         response.ShouldBeOk();
         body.Code.Should().Be(0);
         body.Room.QuestMultiRoomId.Should().Be(RoomId);
         body.Room.PhotonConfig.AppId.Should().Be(Defaults.PhotonAppId);
         body.Room.GuestUsers.Should().Equal(
-            new QuestMultiRoomGuestUserStructViewModel(1000003, 1),
-            new QuestMultiRoomGuestUserStructViewModel(Defaults.UserId, 2));
+            new TestQuestMultiRoomGuestUserViewModel { UserId = 1000003, Number = 1 },
+            new TestQuestMultiRoomGuestUserViewModel { UserId = Defaults.UserId, Number = 2 });
         _rooms[0].Guests.Should().BeEquivalentTo([Guest(3, 1), Guest(Defaults.AccountNumber, 2)], options => options.WithStrictOrdering());
     }
 
@@ -146,7 +146,7 @@ public class QuestMultiJoinSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await JoinAsync(RoomNumber);
 
         Then("I expect the room");
-        (await response.ReadGameContentAsAsync<QuestMultiRoomResponseViewModel>()).Room.Number.Should().Be(RoomNumber);
+        (await response.ReadGameContentAsAsync<TestQuestMultiRoomResponseViewModel>()).Room.Number.Should().Be(RoomNumber);
     }
 
     [Fact(DisplayName = "Quest multi join should let a guest back into a full playing room they are already in")]
@@ -159,9 +159,9 @@ public class QuestMultiJoinSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await JoinAsync(RoomNumber);
 
         Then("I expect the room with me moved to the end, keeping my seat");
-        (await response.ReadGameContentAsAsync<QuestMultiRoomResponseViewModel>()).Room.GuestUsers.Should().Equal(
-            new QuestMultiRoomGuestUserStructViewModel(1000004, 2),
-            new QuestMultiRoomGuestUserStructViewModel(Defaults.UserId, 1));
+        (await response.ReadGameContentAsAsync<TestQuestMultiRoomResponseViewModel>()).Room.GuestUsers.Should().Equal(
+            new TestQuestMultiRoomGuestUserViewModel { UserId = 1000004, Number = 2 },
+            new TestQuestMultiRoomGuestUserViewModel { UserId = Defaults.UserId, Number = 1 });
     }
 
     [Fact(DisplayName = "Quest multi join should look at the room again when someone else joined at the same moment")]
@@ -178,9 +178,9 @@ public class QuestMultiJoinSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await JoinAsync(RoomNumber);
 
         Then("I expect us both in the room, in our own seats");
-        (await response.ReadGameContentAsAsync<QuestMultiRoomResponseViewModel>()).Room.GuestUsers.Should().Equal(
-            new QuestMultiRoomGuestUserStructViewModel(1000003, 1),
-            new QuestMultiRoomGuestUserStructViewModel(Defaults.UserId, 2));
+        (await response.ReadGameContentAsAsync<TestQuestMultiRoomResponseViewModel>()).Room.GuestUsers.Should().Equal(
+            new TestQuestMultiRoomGuestUserViewModel { UserId = 1000003, Number = 1 },
+            new TestQuestMultiRoomGuestUserViewModel { UserId = Defaults.UserId, Number = 2 });
         _rooms[0].Guests.Should().Equal(Guest(3, 1), Guest(Defaults.AccountNumber, 2));
     }
 

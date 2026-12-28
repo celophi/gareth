@@ -1,4 +1,5 @@
 using Gareth.Api.Tests.TestModels.Protocol;
+using Gareth.Api.Tests.TestModels.Users;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -44,7 +45,7 @@ public class UserDeleteSpecification : IClassFixture<WebApplicationFactoryFixtur
 
         Then("I expect the delete accepted");
         response.ShouldBeOk();
-        (await response.ReadGameJsonAsync()).GetProperty("code").GetInt32().Should().Be(0);
+        (await response.ReadGameContentAsAsync<TestUserDeleteResponseViewModel>()).Code.Should().Be(0);
 
         Then("I expect the device moved to the fresh number, so its next sign-in starts a new player");
         var moved = TestDevice.Account with { Number = FreshNumber };

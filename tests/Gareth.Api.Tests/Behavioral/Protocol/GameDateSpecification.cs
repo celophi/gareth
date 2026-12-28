@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Json;
 using Gareth.Api.Tests.TestModels.Abysses;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Api.Tests.TestModels.Titles;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
@@ -52,10 +53,10 @@ public sealed class GameDateSpecification : IDisposable
         Then("I expect the server clock and the run's times shown at the old date's time, and an unset time left at zero");
         response.ShouldBeOk();
         response.Headers.GetValues("x-server-timestamp").Should().Equal(ShownNow);
-        var json = await response.ReadGameJsonAsync();
-        json.GetProperty("abyss").GetProperty("abyssStartedAt").GetInt64().ToString(CultureInfo.InvariantCulture).Should().Be(ShownNow);
-        json.GetProperty("abyssTicket").GetProperty("lastChallengedAt").GetInt64().ToString(CultureInfo.InvariantCulture).Should().Be(ShownNow);
-        json.GetProperty("abyssTicket").GetProperty("lastRecoveredAt").GetInt64().Should().Be(0);
+        var body = await response.ReadGameContentAsAsync<TestAbyssStartResponseViewModel>();
+        body.Abyss.AbyssStartedAt.ToString(CultureInfo.InvariantCulture).Should().Be(ShownNow);
+        body.AbyssTicket.LastChallengedAt.ToString(CultureInfo.InvariantCulture).Should().Be(ShownNow);
+        body.AbyssTicket.LastRecoveredAt.Should().Be(0);
     }
 
     [Fact(DisplayName = "A server whose game date changed should send a player still on the date before back to the title screen")]
@@ -89,7 +90,7 @@ public sealed class GameDateSpecification : IDisposable
         Then("I expect the retreat taken, and answered on the date it began");
         response.ShouldBeOk();
         response.Headers.GetValues("x-server-timestamp").Should().Equal(RealNow);
-        (await response.ReadGameJsonAsync()).GetProperty("code").GetInt32().Should().Be(0);
+        (await response.ReadGameContentAsAsync<TestAbyssGiveupResponseViewModel>()).Code.Should().Be(0);
     }
 
     [Fact(DisplayName = "A server whose game date changed should sign a player in on the new date, whatever date they come from")]
@@ -147,7 +148,10 @@ public sealed class GameDateSpecification : IDisposable
 
     private async Task ChangeGameDateAsync(string? gameDate = null)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Put, "/admin/calendar") { Content = JsonContent.Create(new GameDateChange(gameDate ?? GameDate)) };
+        using var request = new HttpRequestMessage(HttpMethod.Put, "/admin/calendar") { Content = JsonContent.Create(new TestGameDateChange
+        {
+            GameDate = gameDate ?? GameDate,
+        }) };
         request.Headers.Add(AdminHeaders.ApiKey, Defaults.AdminKey);
         using var response = await _httpClient.SendAsync(request, TestContext.Current.CancellationToken);
         response.ShouldBeOk();

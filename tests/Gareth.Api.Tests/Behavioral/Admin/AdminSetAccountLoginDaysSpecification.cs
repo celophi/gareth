@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
@@ -67,7 +68,7 @@ public sealed class AdminSetAccountLoginDaysSpecification : IDisposable
 
         Then("I expect fourteen login days in the summary");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
-        var account = await response.Content.ReadFromJsonAsync<AccountBalanceSummary>(TestContext.Current.CancellationToken);
+        var account = await response.ReadContentAsAsync<TestAccountBalanceSummary>();
         account!.LoginDays.Should().Be(14);
     }
 
@@ -78,11 +79,11 @@ public sealed class AdminSetAccountLoginDaysSpecification : IDisposable
         var seenAt = _player.MissionsSeenAt;
 
         When("I raise the count to thirty days");
-        var response = await SetAsync(new AccountBalanceChange(14, 30));
+        var response = await SetAsync(new TestAccountBalanceChange { ExpectedAmount = 14, Amount = 30 });
 
         Then("I expect only the active login mission to change");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
-        var account = await response.Content.ReadFromJsonAsync<AccountBalanceSummary>(TestContext.Current.CancellationToken);
+        var account = await response.ReadContentAsAsync<TestAccountBalanceSummary>();
         account!.LoginDays.Should().Be(30);
         _player.Missions.Should().ContainEquivalentOf(new MissionDataModel { MasterMissionId = SevenId, Count = 14, Status = (int)MissionStatus.Received });
         _player.Missions.Should().ContainEquivalentOf(new MissionDataModel { MasterMissionId = FourteenId, Count = 14, Status = (int)MissionStatus.Received });
@@ -98,7 +99,7 @@ public sealed class AdminSetAccountLoginDaysSpecification : IDisposable
     public async Task Test3(string _, int expected, int amount, HttpStatusCode status)
     {
         When("I submit the guarded login day edit");
-        var response = await SetAsync(new AccountBalanceChange(expected, amount));
+        var response = await SetAsync(new TestAccountBalanceChange { ExpectedAmount = expected, Amount = amount });
 
         Then("I expect the request refused without saving");
         response.ShouldHaveStatusCode(status);
@@ -109,7 +110,7 @@ public sealed class AdminSetAccountLoginDaysSpecification : IDisposable
     public async Task Test4()
     {
         When("I submit an edit without the admin key");
-        var response = await SetAsync(new AccountBalanceChange(14, 30), key: null);
+        var response = await SetAsync(new TestAccountBalanceChange { ExpectedAmount = 14, Amount = 30 }, key: null);
 
         Then("I expect an unauthorized response without reading the player");
         response.ShouldHaveStatusCode(HttpStatusCode.Unauthorized);
@@ -123,7 +124,7 @@ public sealed class AdminSetAccountLoginDaysSpecification : IDisposable
         return await _client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
-    private async Task<HttpResponseMessage> SetAsync(AccountBalanceChange change, string? key = Defaults.AdminKey)
+    private async Task<HttpResponseMessage> SetAsync(TestAccountBalanceChange change, string? key = Defaults.AdminKey)
     {
         using var request = new HttpRequestMessage(HttpMethod.Put, "/admin/accounts/1000001/login-days")
         {

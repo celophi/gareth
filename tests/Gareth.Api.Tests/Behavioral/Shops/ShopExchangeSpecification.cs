@@ -1,6 +1,4 @@
-using Gareth.Api.Protocol;
-using Gareth.Api.Protocol.ViewModels;
-using Gareth.Api.Shops;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Shops;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
@@ -87,8 +85,6 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
             .Setup(a => a.GetCharacter(It.IsAny<long>()))
             .Returns((long masterCharacterId) => new CharacterMasterInfo(masterCharacterId, 4, TradedWeaponId));
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -99,10 +95,16 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await ExchangeAsync();
 
         Then("I expect one candy, 7000 lucre left, and the exchange counted once now");
-        await response.ShouldBeOkWithGameResponseAsync(new ShopExchangeResponseViewModel(
-            0,
-            RewardStructViewModel.Empty.WithBalances([new(CandyId, 1)], [new(LucreId, PlayerLucre - CandyPrice)]),
-            new ExchangeStructViewModel(LucreShopItemId, 1, Defaults.UtcNowGameTime)));
+        await response.ShouldBeOkWithGameResponseAsync(new TestShopExchangeResponseViewModel
+        {
+            Code = 0,
+            Reward = ExpectedViewModels.NoReward with
+            {
+                Items = [new() { MasterItemId = CandyId, Quantity = 1 }],
+                Points = [new() { MasterPointId = LucreId, Quantity = PlayerLucre - CandyPrice }],
+            },
+            Exchange = new TestExchangeViewModel { MasterExchangeItemId = LucreShopItemId, Count = 1, CountedAt = Defaults.UtcNowUnixSeconds },
+        });
 
         Then("I expect the player saved with the candy, the lucre and the exchange");
         _player.Items.Should().ContainSingle(item => item.MasterId == CandyId && item.Quantity == 1);
@@ -120,9 +122,9 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await ExchangeAsync();
 
         Then("I expect two candies, 2000 lucre left, and a count of two");
-        var body = await response.ReadGameContentAsAsync<ShopExchangeResponseViewModel>();
-        body.Reward.Items.Should().Equal(new ItemStructViewModel(CandyId, 2));
-        body.Reward.Points.Should().Equal(new PointStructViewModel(LucreId, PlayerLucre - (2 * CandyPrice)));
+        var body = await response.ReadGameContentAsAsync<TestShopExchangeResponseViewModel>();
+        body.Reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = CandyId, Quantity = 2 });
+        body.Reward.Points.Should().Equal(new TestPointViewModel { MasterPointId = LucreId, Quantity = PlayerLucre - (2 * CandyPrice) });
         body.Exchange.Count.Should().Be(2);
     }
 
@@ -154,7 +156,7 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await ExchangeAsync();
 
         Then("I expect it to be counted as the first of this week");
-        var body = await response.ReadGameContentAsAsync<ShopExchangeResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestShopExchangeResponseViewModel>();
         body.Exchange.Count.Should().Be(1);
     }
 
@@ -168,10 +170,10 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await ExchangeAsync();
 
         Then("I expect the character, its weapon, and 50 trade points left");
-        var body = await response.ReadGameContentAsAsync<ShopExchangeResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestShopExchangeResponseViewModel>();
         body.Reward.Characters.Should().ContainSingle(character => character.MasterCharacterId == TradedMasterCharacterId);
         body.Reward.Weapons.Should().Contain(weapon => weapon.MasterWeaponId == TradedWeaponId);
-        body.Reward.Items.Should().Equal(new ItemStructViewModel(TradePointItemId, 50));
+        body.Reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = TradePointItemId, Quantity = 50 });
         _player.Characters.Should().ContainSingle(character => character.MasterCharacterId == TradedMasterCharacterId);
     }
 
@@ -212,8 +214,8 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await ExchangeAsync();
 
         Then("I expect it, and 100 tower points left");
-        var body = await response.ReadGameContentAsAsync<ShopExchangeResponseViewModel>();
-        body.Reward.Points.Should().Equal(new PointStructViewModel(TowerPointId, 100));
+        var body = await response.ReadGameContentAsAsync<TestShopExchangeResponseViewModel>();
+        body.Reward.Points.Should().Equal(new TestPointViewModel { MasterPointId = TowerPointId, Quantity = 100 });
     }
 
     [Fact(DisplayName = "Shop exchange should return bad request and save nothing when the reward is one the server does not keep")]
@@ -248,8 +250,8 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await ExchangeAsync();
 
         Then("I expect 50 gems as the new balance");
-        var body = await response.ReadGameContentAsAsync<ShopExchangeResponseViewModel>();
-        body.Reward.Gems.Should().Equal(new GemStructViewModel(0, 50));
+        var body = await response.ReadGameContentAsAsync<TestShopExchangeResponseViewModel>();
+        body.Reward.Gems.Should().Equal(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 50 });
         _player.Gems.Should().Be(50);
     }
 
@@ -265,8 +267,12 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
 
         Then("I expect the lance among the weapons sent and kept, bought now");
         response.ShouldBeOk();
-        var body = await response.ReadGameContentAsAsync<ShopExchangeResponseViewModel>();
-        body.Reward.Weapons.Should().Contain(new WeaponStructViewModel(ShopLanceId, GameTime.Of(Defaults.UtcNow)));
+        var body = await response.ReadGameContentAsAsync<TestShopExchangeResponseViewModel>();
+        body.Reward.Weapons.Should().Contain(new TestWeaponViewModel
+        {
+            MasterWeaponId = ShopLanceId,
+            RegisteredAt = Defaults.UtcNow.ToUnixTimeSeconds(),
+        });
         _player.Weapons.Should().ContainSingle(weapon => weapon.MasterWeaponId == ShopLanceId && weapon.RegisteredAt == Defaults.UtcNow.ToUnixTimeSeconds());
     }
 
@@ -298,8 +304,18 @@ public class ShopExchangeSpecification : IClassFixture<WebApplicationFactoryFixt
 
         Then("I expect a new level 1 gem, sent and kept");
         response.ShouldBeOk();
-        var body = await response.ReadGameContentAsAsync<ShopExchangeResponseViewModel>();
-        var expected = new MemoryGemStructViewModel("m00000001", TradedMasterMemoryGemId, 0, 1, 0, string.Empty, false, GameTime.Of(Defaults.UtcNow));
+        var body = await response.ReadGameContentAsAsync<TestShopExchangeResponseViewModel>();
+        var expected = new TestMemoryGemViewModel
+        {
+            MemoryGemId = "m00000001",
+            MasterMemoryGemId = TradedMasterMemoryGemId,
+            Exp = 0,
+            Level = 1,
+            LimitBreakCount = 0,
+            CharacterId = string.Empty,
+            IsLocked = false,
+            RegisteredAt = Defaults.UtcNow.ToUnixTimeSeconds(),
+        };
         body.Reward.MemoryGems.Should().Equal(expected);
         _player.MemoryGems.Should().ContainSingle().Which.MasterMemoryGemId.Should().Be(TradedMasterMemoryGemId);
         _player.MemoryGemSequence.Should().Be(1);

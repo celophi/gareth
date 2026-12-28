@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
@@ -61,12 +62,26 @@ public sealed class AdminSetAccountEventPointsSpecification : IDisposable
 
         Then("I expect both EP balances and availability, but no mission points in the catalog");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
-        var account = await response.Content.ReadFromJsonAsync<AccountBalanceSummary>(TestContext.Current.CancellationToken);
+        var account = await response.ReadContentAsAsync<TestAccountBalanceSummary>();
         account.Should().NotBeNull();
         account!.EventPoints.Should().BeEquivalentTo(
         [
-            new EventPointSummary(NormalEpId, "EP (Trail to the Toughest)", 1548, 999_999_999, true),
-            new EventPointSummary(HighLevelEpId, "High Level EP (Trail to the Toughest)", 0, 999_999_999, false),
+            new TestEventPointSummary
+            {
+                MasterPointId = NormalEpId,
+                Name = "EP (Trail to the Toughest)",
+                Quantity = 1548,
+                MaxLimit = 999_999_999,
+                IsOpen = true,
+            },
+            new TestEventPointSummary
+            {
+                MasterPointId = HighLevelEpId,
+                Name = "High Level EP (Trail to the Toughest)",
+                Quantity = 0,
+                MaxLimit = 999_999_999,
+                IsOpen = false,
+            },
         ], options => options.WithStrictOrdering());
     }
 
@@ -74,7 +89,7 @@ public sealed class AdminSetAccountEventPointsSpecification : IDisposable
     public async Task Test2()
     {
         When("I set normal EP to 9999");
-        var response = await SetAsync(NormalEpId, new AccountBalanceChange(1548, 9999));
+        var response = await SetAsync(NormalEpId, new TestAccountBalanceChange { ExpectedAmount = 1548, Amount = 9999 });
 
         Then("I expect normal EP to change and all other points and gems to stay the same");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
@@ -89,7 +104,7 @@ public sealed class AdminSetAccountEventPointsSpecification : IDisposable
     public async Task Test3()
     {
         When("I set high level EP from zero to 9999");
-        var response = await SetAsync(HighLevelEpId, new AccountBalanceChange(0, 9999));
+        var response = await SetAsync(HighLevelEpId, new TestAccountBalanceChange { ExpectedAmount = 0, Amount = 9999 });
 
         Then("I expect only high level EP to be added");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
@@ -102,7 +117,7 @@ public sealed class AdminSetAccountEventPointsSpecification : IDisposable
     public async Task Test4()
     {
         When("I submit an edit based on an outdated EP balance");
-        var response = await SetAsync(NormalEpId, new AccountBalanceChange(1547, 9999));
+        var response = await SetAsync(NormalEpId, new TestAccountBalanceChange { ExpectedAmount = 1547, Amount = 9999 });
 
         Then("I expect a conflict without saving");
         response.ShouldHaveStatusCode(HttpStatusCode.Conflict);
@@ -115,7 +130,7 @@ public sealed class AdminSetAccountEventPointsSpecification : IDisposable
     public async Task Test5(string _, int amount)
     {
         When("I submit an invalid EP amount");
-        var response = await SetAsync(NormalEpId, new AccountBalanceChange(1548, amount));
+        var response = await SetAsync(NormalEpId, new TestAccountBalanceChange { ExpectedAmount = 1548, Amount = amount });
 
         Then("I expect a bad request without saving");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
@@ -129,7 +144,7 @@ public sealed class AdminSetAccountEventPointsSpecification : IDisposable
     public async Task Test6(string _, long pointId)
     {
         When("I submit the ID of a point no EP Trader takes");
-        var response = await SetAsync(pointId, new AccountBalanceChange(0, 9999));
+        var response = await SetAsync(pointId, new TestAccountBalanceChange { ExpectedAmount = 0, Amount = 9999 });
 
         Then("I expect not found without saving");
         response.ShouldHaveStatusCode(HttpStatusCode.NotFound);
@@ -140,7 +155,7 @@ public sealed class AdminSetAccountEventPointsSpecification : IDisposable
     public async Task Test7()
     {
         When("I submit an EP edit without the admin key");
-        var response = await SetAsync(NormalEpId, new AccountBalanceChange(1548, 9999), key: null);
+        var response = await SetAsync(NormalEpId, new TestAccountBalanceChange { ExpectedAmount = 1548, Amount = 9999 }, key: null);
 
         Then("I expect an unauthorized response without reading the player");
         response.ShouldHaveStatusCode(HttpStatusCode.Unauthorized);
@@ -154,7 +169,7 @@ public sealed class AdminSetAccountEventPointsSpecification : IDisposable
         return await _client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
-    private async Task<HttpResponseMessage> SetAsync(long pointId, AccountBalanceChange change, string? key = Defaults.AdminKey)
+    private async Task<HttpResponseMessage> SetAsync(long pointId, TestAccountBalanceChange change, string? key = Defaults.AdminKey)
     {
         using var request = new HttpRequestMessage(HttpMethod.Put, $"/admin/accounts/1000001/event-points/{pointId}")
         {

@@ -2,7 +2,6 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Gareth.Api.Limits;
-using Gareth.Shared;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
@@ -187,7 +186,7 @@ public sealed partial class GameRoutesSpecification : IDisposable
             .ToList();
 
         Then("I expect none, or a missing amount would quietly count as zero");
-        bodies.Should().Contain(typeof(AccountBalanceChange)).And.Contain(typeof(NoticeChange));
+        bodies.Select(body => body.Name).Should().Contain(["AccountBalanceChange", "NoticeChange"]);
         string.Join(Environment.NewLine, strays).Should().BeEmpty();
     }
 

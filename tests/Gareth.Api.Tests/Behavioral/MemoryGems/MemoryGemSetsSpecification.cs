@@ -1,6 +1,5 @@
-using Gareth.Api.MemoryGems;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.MemoryGems;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -49,8 +48,6 @@ public class MemoryGemSetsSpecification : IClassFixture<WebApplicationFactoryFix
             .Setup(a => a.GetCharacter(It.IsAny<long>()))
             .Returns((long masterCharacterId) => new CharacterMasterInfo(masterCharacterId, 3, 0));
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -61,8 +58,21 @@ public class MemoryGemSetsSpecification : IClassFixture<WebApplicationFactoryFix
         var response = await SetAsync();
 
         Then("I expect it locked");
-        await response.ShouldBeOkWithGameResponseAsync(new MemoryGemSetsResponseViewModel(
-            0, new MemoryGemStructViewModel("m00000001", EpisodeGemId, 0, 1, 0, string.Empty, true, Defaults.RegisteredAtGameTime)));
+        await response.ShouldBeOkWithGameResponseAsync(new TestMemoryGemSetsResponseViewModel
+        {
+            Code = 0,
+            MemoryGem = new TestMemoryGemViewModel
+            {
+                MemoryGemId = "m00000001",
+                MasterMemoryGemId = EpisodeGemId,
+                Exp = 0,
+                Level = 1,
+                LimitBreakCount = 0,
+                CharacterId = string.Empty,
+                IsLocked = true,
+                RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+            },
+        });
         _player.MemoryGems[0].IsLocked.Should().BeTrue();
     }
 

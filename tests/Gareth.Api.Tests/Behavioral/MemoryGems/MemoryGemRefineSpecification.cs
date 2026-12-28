@@ -1,6 +1,5 @@
-using Gareth.Api.MemoryGems;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.MemoryGems;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -43,8 +42,6 @@ public class MemoryGemRefineSpecification : IClassFixture<WebApplicationFactoryF
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpMemoryGems();
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -55,13 +52,25 @@ public class MemoryGemRefineSpecification : IClassFixture<WebApplicationFactoryF
         var response = await RefineAsync();
 
         Then("I expect 48 exp at level 2, 7 seeds left and 952 lucre");
-        await response.ShouldBeOkWithGameResponseAsync(new MemoryGemRefineResponseViewModel(
-            0,
-            new MemoryGemStructViewModel(MemoryGemId, EpisodeGemId, 48, 2, 0, string.Empty, false, Defaults.RegisteredAtGameTime),
-            [new ItemStructViewModel(SeedId, 7)],
-            new PointStructViewModel(LucreId, 952),
-            0,
-            []));
+        await response.ShouldBeOkWithGameResponseAsync(new TestMemoryGemRefineResponseViewModel
+        {
+            Code = 0,
+            MemoryGem = new TestMemoryGemViewModel
+            {
+                MemoryGemId = MemoryGemId,
+                MasterMemoryGemId = EpisodeGemId,
+                Exp = 48,
+                Level = 2,
+                LimitBreakCount = 0,
+                CharacterId = string.Empty,
+                IsLocked = false,
+                RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+            },
+            Items = [new TestItemViewModel { MasterItemId = SeedId, Quantity = 7 }],
+            Point = new TestPointViewModel { MasterPointId = LucreId, Quantity = 952 },
+            SuccessStatus = 0,
+            Missions = [],
+        });
         _player.MemoryGems.Should().ContainSingle().Which.Should().Match<MemoryGemDataModel>(gem => gem.Exp == 48 && gem.Level == 2);
     }
 
@@ -76,9 +85,19 @@ public class MemoryGemRefineSpecification : IClassFixture<WebApplicationFactoryF
         var response = await RefineAsync();
 
         Then("I expect level 4 with 150 exp, for 30 lucre at level 3 and 100 at level 4");
-        var body = await response.ReadGameContentAsAsync<MemoryGemRefineResponseViewModel>();
-        body.MemoryGem.Should().Be(new MemoryGemStructViewModel(MemoryGemId, EpisodeGemId, 150, 4, 1, string.Empty, false, Defaults.RegisteredAtGameTime));
-        body.Point.Should().Be(new PointStructViewModel(LucreId, 870));
+        var body = await response.ReadGameContentAsAsync<TestMemoryGemRefineResponseViewModel>();
+        body.MemoryGem.Should().Be(new TestMemoryGemViewModel
+        {
+            MemoryGemId = MemoryGemId,
+            MasterMemoryGemId = EpisodeGemId,
+            Exp = 150,
+            Level = 4,
+            LimitBreakCount = 1,
+            CharacterId = string.Empty,
+            IsLocked = false,
+            RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+        });
+        body.Point.Should().Be(new TestPointViewModel { MasterPointId = LucreId, Quantity = 870 });
     }
 
     [Fact(DisplayName = "Memory gem refine should stop the exp at the level cap of the gem's limit break, and charge only the exp kept")]
@@ -92,10 +111,20 @@ public class MemoryGemRefineSpecification : IClassFixture<WebApplicationFactoryF
         var response = await RefineAsync();
 
         Then("I expect level 4 with 100 exp, the leaf used and 30 lucre taken");
-        var body = await response.ReadGameContentAsAsync<MemoryGemRefineResponseViewModel>();
-        body.MemoryGem.Should().Be(new MemoryGemStructViewModel(MemoryGemId, EpisodeGemId, 100, 4, 0, string.Empty, false, Defaults.RegisteredAtGameTime));
-        body.Items.Should().Equal(new ItemStructViewModel(LeafId, 1));
-        body.Point.Should().Be(new PointStructViewModel(LucreId, 970));
+        var body = await response.ReadGameContentAsAsync<TestMemoryGemRefineResponseViewModel>();
+        body.MemoryGem.Should().Be(new TestMemoryGemViewModel
+        {
+            MemoryGemId = MemoryGemId,
+            MasterMemoryGemId = EpisodeGemId,
+            Exp = 100,
+            Level = 4,
+            LimitBreakCount = 0,
+            CharacterId = string.Empty,
+            IsLocked = false,
+            RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+        });
+        body.Items.Should().Equal(new TestItemViewModel { MasterItemId = LeafId, Quantity = 1 });
+        body.Point.Should().Be(new TestPointViewModel { MasterPointId = LucreId, Quantity = 970 });
     }
 
     [Theory(DisplayName = "Memory gem refine should return bad request and save nothing when the player ")]
@@ -144,9 +173,9 @@ public class MemoryGemRefineSpecification : IClassFixture<WebApplicationFactoryF
         var response = await RefineAsync();
 
         Then("I expect the mission at one of three");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).Should().Contain(
-            $$"""{"masterMissionId":{{TestMissionMasterData.RefineMemoryGemMissionId}},"progress":1,"status":1}""");
+        var body = await response.ReadGameContentAsAsync<TestMemoryGemRefineResponseViewModel>();
+        body.Missions.Should().Contain(
+            new TestMissionViewModel { MasterMissionId = TestMissionMasterData.RefineMemoryGemMissionId, Progress = 1, Status = 1 });
     }
 
     #region Helpers

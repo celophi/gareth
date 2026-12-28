@@ -23,7 +23,8 @@ public class GetMaintenanceSpecification : IClassFixture<WebApplicationFactoryFi
         response.ShouldBeOk();
 
         Then("I expect the decoded notice to say that maintenance is off for every region");
-        var notice = JsonSerializer.Deserialize<TestMaintenanceViewModel>(MaintenanceCodec.Apply(await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)));
+        var decoded = MaintenanceCodec.Apply(await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        var notice = JsonSerializer.Deserialize<TestMaintenanceViewModel>(decoded, TestJson.Options);
         notice.Should().BeEquivalentTo(new TestMaintenanceViewModel
         {
             Enabled = 0,

@@ -49,11 +49,11 @@ public class InviteRegisterSpecification : IClassFixture<WebApplicationFactoryFi
 
         Then("I expect one gift of gems, and the inviter saved");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        var gift = body.GetProperty("reward").GetProperty("gifts").EnumerateArray().Should().ContainSingle().Subject;
-        gift.GetProperty("itemCount").GetInt32().Should().Be(ReceiverGems);
-        gift.GetProperty("masterReasonId").GetInt64().Should().Be(CodeEnteredReasonId);
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestInviteRegisterResponseViewModel>();
+        var gift = body.Reward.Gifts.Should().ContainSingle().Subject;
+        gift.ItemCount.Should().Be(ReceiverGems);
+        gift.MasterReasonId.Should().Be(CodeEnteredReasonId);
+        await response.ShouldContainNoNullsAsync();
         _player.InvitedBy.Should().Be(Inviter);
         _player.Gifts.Should().ContainSingle();
     }

@@ -1,4 +1,5 @@
 using Gareth.Api.Tests.TestModels.Characters;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -87,12 +88,14 @@ public class CharacterStatusRefineSpecification : IClassFixture<WebApplicationFa
 
         Then("I expect the totals 3 and 2 on the character and the serums left");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("character").GetProperty("statusItems").GetRawText().Should().Be(
-            $$"""[{"masterItemId":{{HealthSerumId}},"quantity":3},{"masterItemId":{{StrengthSerumId}},"quantity":2}]""");
-        body.GetProperty("items").GetRawText().Should().Be(
-            $$"""[{"masterItemId":{{HealthSerumId}},"quantity":69},{"masterItemId":{{StrengthSerumId}},"quantity":1}]""");
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestCharacterStatusRefineResponseViewModel>();
+        body.Character.StatusItems.Should().Equal(
+            new TestItemViewModel { MasterItemId = HealthSerumId, Quantity = 3 },
+            new TestItemViewModel { MasterItemId = StrengthSerumId, Quantity = 2 });
+        body.Items.Should().Equal(
+            new TestItemViewModel { MasterItemId = HealthSerumId, Quantity = 69 },
+            new TestItemViewModel { MasterItemId = StrengthSerumId, Quantity = 1 });
+        await response.ShouldContainNoNullsAsync();
 
         Then("I expect the totals saved with the starter");
         _player.StarterCharacters.Single().StatusItems.Select(item => (item.MasterId, item.Quantity))

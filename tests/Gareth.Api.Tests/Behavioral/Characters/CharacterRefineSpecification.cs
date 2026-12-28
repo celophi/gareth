@@ -1,4 +1,5 @@
 using Gareth.Api.Tests.TestModels.Characters;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers.MasterData;
@@ -77,8 +78,6 @@ public class CharacterRefineSpecification : IClassFixture<WebApplicationFactoryF
             .Setup(a => a.StatusWaterLimitOf(StatusWaterLimitId))
             .Returns([650, 50, 300, 250, 300, 250, 30]);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -90,15 +89,16 @@ public class CharacterRefineSpecification : IClassFixture<WebApplicationFactoryF
 
         Then("I expect the companion at level 5 with 80 exp, the tomes left and a normal success");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        var character = body.GetProperty("character");
-        character.GetProperty("characterId").GetString().Should().Be(StarterRoster.CompanionCharacterId);
-        character.GetProperty("level").GetInt32().Should().Be(5);
-        character.GetProperty("exp").GetInt32().Should().Be(80);
-        body.GetProperty("items").GetRawText().Should().Be(
-            $$"""[{"masterItemId":{{SmallTomeId}},"quantity":2},{"masterItemId":{{MediumTomeId}},"quantity":0}]""");
-        body.GetProperty("successStatus").GetInt32().Should().Be(0);
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestCharacterRefineResponseViewModel>();
+        var character = body.Character;
+        character.CharacterId.Should().Be(StarterRoster.CompanionCharacterId);
+        character.Level.Should().Be(5);
+        character.Exp.Should().Be(80);
+        body.Items.Should().Equal(
+            new TestItemViewModel { MasterItemId = SmallTomeId, Quantity = 2 },
+            new TestItemViewModel { MasterItemId = MediumTomeId, Quantity = 0 });
+        body.SuccessStatus.Should().Be(0);
+        await response.ShouldContainNoNullsAsync();
 
         Then("I expect the growth and the tomes saved");
         _player.StarterCharacters.Single().Should().Match<CharacterDataModel>(starter => starter.Level == 5 && starter.Exp == 80);
@@ -146,7 +146,8 @@ public class CharacterRefineSpecification : IClassFixture<WebApplicationFactoryF
         var response = await _httpClient.PostGameAsync("/api/character/refine", _request, Defaults.PlayerId);
 
         Then("I expect the mission's new progress in the reply");
-        await response.ShouldReportCountedMissionAsync(3);
+        var reply = await response.ReadGameContentAsAsync<TestCharacterRefineResponseViewModel>();
+        reply.Missions.ShouldReportCountedMission(3);
     }
 
     [Theory(DisplayName = "Character refine should cap a star three character's level at 50 plus 4 per limit break when ")]

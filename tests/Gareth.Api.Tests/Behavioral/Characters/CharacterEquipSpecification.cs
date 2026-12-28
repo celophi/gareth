@@ -1,4 +1,3 @@
-using Gareth.Api.Characters;
 using Gareth.Api.Tests.TestModels.Characters;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Missions;
@@ -45,8 +44,6 @@ public class CharacterEquipSpecification : IClassFixture<WebApplicationFactoryFi
 
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -58,7 +55,7 @@ public class CharacterEquipSpecification : IClassFixture<WebApplicationFactoryFi
 
         Then("I expect the avatar with its new pieces, and only the two helmets as changed");
         response.ShouldBeOk();
-        var body = await response.ReadGameContentAsAsync<CharacterEquipResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestCharacterEquipResponseViewModel>();
         body.Characters.Should().ContainSingle().Which.Should().BeEquivalentTo(
             new { CharacterId = StarterRoster.AvatarCharacterId, EquipmentIds = new[] { "e00000002", "e00000003" } });
         WearersOf(body).Should().Equal(("e00000001", string.Empty), ("e00000003", StarterRoster.AvatarCharacterId));
@@ -83,7 +80,7 @@ public class CharacterEquipSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await EquipAsync();
 
         Then("I expect the avatar without the helmet, and the companion with it");
-        var body = await response.ReadGameContentAsAsync<CharacterEquipResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestCharacterEquipResponseViewModel>();
         body.Characters.Should().BeEquivalentTo([
             new { CharacterId = StarterRoster.AvatarCharacterId, EquipmentIds = new[] { "e00000002" } },
             new { CharacterId = StarterRoster.SecondCompanionCharacterId, EquipmentIds = new[] { "e00000001" } },
@@ -103,7 +100,7 @@ public class CharacterEquipSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await EquipAsync();
 
         Then("I expect the avatar to wear nothing");
-        var body = await response.ReadGameContentAsAsync<CharacterEquipResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestCharacterEquipResponseViewModel>();
         body.Characters.Should().ContainSingle().Which.EquipmentIds.Should().BeEmpty();
         WearersOf(body).Should().Equal(("e00000001", string.Empty), ("e00000002", string.Empty));
     }
@@ -140,7 +137,8 @@ public class CharacterEquipSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await EquipAsync();
 
         Then("I expect the mission at one ally with a set");
-        await response.ShouldReportCountedMissionAsync(1);
+        var reply = await response.ReadGameContentAsAsync<TestCharacterEquipResponseViewModel>();
+        reply.Missions.ShouldReportCountedMission(1);
     }
 
     #region Helpers
@@ -148,7 +146,7 @@ public class CharacterEquipSpecification : IClassFixture<WebApplicationFactoryFi
     private Task<HttpResponseMessage> EquipAsync() =>
         _httpClient.PostGameAsync("/api/character/equip", _request, Defaults.PlayerId);
 
-    private static IEnumerable<(string EquipmentId, string CharacterId)> WearersOf(CharacterEquipResponseViewModel body) =>
+    private static IEnumerable<(string EquipmentId, string CharacterId)> WearersOf(TestCharacterEquipResponseViewModel body) =>
         body.Equipments.Select(equipment => (equipment.EquipmentId, equipment.CharacterId));
 
     #endregion

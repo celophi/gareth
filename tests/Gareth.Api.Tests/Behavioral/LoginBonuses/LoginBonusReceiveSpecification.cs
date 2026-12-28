@@ -1,4 +1,4 @@
-using System.Text.Json;
+using Gareth.Api.Tests.TestModels.LoginBonuses;
 using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers.MasterData;
@@ -71,8 +71,6 @@ public class LoginBonusReceiveSpecification : IClassFixture<WebApplicationFactor
                 _ => [],
             });
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -84,16 +82,29 @@ public class LoginBonusReceiveSpecification : IClassFixture<WebApplicationFactor
 
         Then("I expect day 1 of both bonuses, received now, the special beginner bonus first");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("updatedLoginBonuses").GetRawText().Should().Be(
-            $$"""[{"masterLoginBonusId":{{Player.BeginnerLoginBonusId}},"lastReceivedLap":1,"lastReceivedDay":1,"lastReceivedAt":{{Defaults.UtcNowUnixSeconds}}},{"masterLoginBonusId":{{Player.EverydayLoginBonusId}},"lastReceivedLap":1,"lastReceivedDay":1,"lastReceivedAt":{{Defaults.UtcNowUnixSeconds}}}]""");
+        var body = await response.ReadGameContentAsAsync<TestLoginBonusReceiveResponseViewModel>();
+        body.UpdatedLoginBonuses.Should().Equal(
+            new TestLoginBonusViewModel
+            {
+                MasterLoginBonusId = Player.BeginnerLoginBonusId,
+                LastReceivedLap = 1,
+                LastReceivedDay = 1,
+                LastReceivedAt = Defaults.UtcNowUnixSeconds,
+            },
+            new TestLoginBonusViewModel
+            {
+                MasterLoginBonusId = Player.EverydayLoginBonusId,
+                LastReceivedLap = 1,
+                LastReceivedDay = 1,
+                LastReceivedAt = Defaults.UtcNowUnixSeconds,
+            });
 
         Then("I expect the ticket, the gem balance and the lucre balance in the reward");
-        var reward = body.GetProperty("reward");
-        reward.GetProperty("items").GetRawText().Should().Be($$"""[{"masterItemId":{{TicketId}},"quantity":1}]""");
-        reward.GetProperty("gems").GetRawText().Should().Be("""[{"chargeAmount":0,"freeAmount":2700}]""");
-        reward.GetProperty("points").GetRawText().Should().Be($$"""[{"masterPointId":{{LucrePointId}},"quantity":5000}]""");
-        body.ShouldContainNoNulls();
+        var reward = body.Reward;
+        reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = TicketId, Quantity = 1 });
+        reward.Gems.Should().Equal(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 2700 });
+        reward.Points.Should().Equal(new TestPointViewModel { MasterPointId = LucrePointId, Quantity = 5000 });
+        await response.ShouldContainNoNullsAsync();
     }
 
     [Fact(DisplayName = "Login bonus receive should save the bonus days, the ticket, the gems and the lucre")]
@@ -135,10 +146,9 @@ public class LoginBonusReceiveSpecification : IClassFixture<WebApplicationFactor
 
         Then("I expect no updated login bonuses and a reward whose every list is empty");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("updatedLoginBonuses").GetArrayLength().Should().Be(0);
-        body.GetProperty("reward").EnumerateObject().Should().OnlyContain(field =>
-            field.Value.ValueKind == JsonValueKind.Array && field.Value.GetArrayLength() == 0);
+        var body = await response.ReadGameContentAsAsync<TestLoginBonusReceiveResponseViewModel>();
+        body.UpdatedLoginBonuses.Should().BeEmpty();
+        body.Reward.Should().BeEquivalentTo(ExpectedViewModels.NoReward);
 
         Then("I expect nothing to have been saved");
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
@@ -158,10 +168,10 @@ public class LoginBonusReceiveSpecification : IClassFixture<WebApplicationFactor
         var response = await ReceiveAsync();
 
         Then("I expect day 2 with the new gem balance and no items");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("updatedLoginBonuses")[0].GetProperty("lastReceivedDay").GetInt32().Should().Be(2);
-        body.GetProperty("reward").GetProperty("gems").GetRawText().Should().Be("""[{"chargeAmount":0,"freeAmount":2800}]""");
-        body.GetProperty("reward").GetProperty("items").GetArrayLength().Should().Be(0);
+        var body = await response.ReadGameContentAsAsync<TestLoginBonusReceiveResponseViewModel>();
+        body.UpdatedLoginBonuses[0].LastReceivedDay.Should().Be(2);
+        body.Reward.Gems.Should().Equal(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 2800 });
+        body.Reward.Items.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Login bonus receive should save the region that a region-tagged client puts before the path")]
@@ -192,9 +202,9 @@ public class LoginBonusReceiveSpecification : IClassFixture<WebApplicationFactor
         var response = await ReceiveAsync();
 
         Then("I expect day 2 only where the day has changed");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("updatedLoginBonuses").EnumerateArray()
-            .Count(loginBonus => loginBonus.GetProperty("masterLoginBonusId").GetInt64() == Player.BeginnerLoginBonusId)
+        var body = await response.ReadGameContentAsAsync<TestLoginBonusReceiveResponseViewModel>();
+        body.UpdatedLoginBonuses
+            .Count(loginBonus => loginBonus.MasterLoginBonusId == Player.BeginnerLoginBonusId)
             .Should().Be(expectedUpdated);
     }
 

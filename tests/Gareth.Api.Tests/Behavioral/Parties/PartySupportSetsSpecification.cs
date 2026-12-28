@@ -1,6 +1,5 @@
-using Gareth.Api.Parties;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Parties;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -54,8 +53,12 @@ public class PartySupportSetsSpecification : IClassFixture<WebApplicationFactory
 
         Then("I expect the companion for earth and the avatar for every other attribute");
         var expected = ExpectedViewModels.StarterSupportParty().Slots.ToList();
-        expected[0] = new SupportPartySlotStructViewModel(1, "c00000002", 25);
-        await response.ShouldBeOkWithGameResponseAsync(new PartySupportSetsResponseViewModel(0, new SupportPartyStructViewModel(expected)));
+        expected[0] = new TestSupportPartySlotViewModel { Attribute = 1, CharacterId = "c00000002", Score = 25 };
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartySupportSetsResponseViewModel
+        {
+            Code = 0,
+            UpdatedSupportParty = new TestSupportPartyViewModel { Slots = expected },
+        });
     }
 
     [Fact(DisplayName = "Party support sets should save the merged support party")]
@@ -83,7 +86,11 @@ public class PartySupportSetsSpecification : IClassFixture<WebApplicationFactory
         var response = await SetSupportAsync();
 
         Then("I expect the starter support party");
-        await response.ShouldBeOkWithGameResponseAsync(new PartySupportSetsResponseViewModel(0, ExpectedViewModels.StarterSupportParty()));
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartySupportSetsResponseViewModel
+        {
+            Code = 0,
+            UpdatedSupportParty = ExpectedViewModels.StarterSupportParty(),
+        });
     }
 
     [Fact(DisplayName = "Party support sets should keep the support party when the client sends no slots")]
@@ -96,7 +103,11 @@ public class PartySupportSetsSpecification : IClassFixture<WebApplicationFactory
         var response = await SetSupportAsync();
 
         Then("I expect the starter support party");
-        await response.ShouldBeOkWithGameResponseAsync(new PartySupportSetsResponseViewModel(0, ExpectedViewModels.StarterSupportParty()));
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartySupportSetsResponseViewModel
+        {
+            Code = 0,
+            UpdatedSupportParty = ExpectedViewModels.StarterSupportParty(),
+        });
     }
 
     #region Helpers

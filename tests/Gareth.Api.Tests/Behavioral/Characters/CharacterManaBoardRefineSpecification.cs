@@ -1,5 +1,5 @@
-using System.Text.Json;
 using Gareth.Api.Tests.TestModels.Characters;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers.MasterData;
@@ -63,8 +63,6 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
             .Setup(a => a.ManaBoardItemGemPriceOf(It.IsAny<long>()))
             .Returns((long masterItemId) => masterItemId == CopperId ? CopperGemPrice : SilverGemPrice);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -76,11 +74,11 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
 
         Then("I expect the avatar with the panel and its gear, and 16 of 20 materials left");
         response.ShouldBeOk();
-        var body = await response.ReadGameContentAsAsync<UnlockResponse>();
+        var body = await response.ReadGameContentAsAsync<TestCharacterManaBoardRefineResponseViewModel>();
         body.Character.CharacterId.Should().Be(StarterRoster.AvatarCharacterId);
         body.Character.MasterManaBoardPanelIds.Should().Equal(FirstHpPanel);
         body.Character.EquipmentIds.Should().Equal("e00000001");
-        ItemsOf(body).Should().Equal("""{"masterItemId":1046001,"quantity":16}""");
+        body.Items.Should().Equal(new TestItemViewModel { MasterItemId = 1046001, Quantity = 16 });
         body.Gem.Should().BeNull();
 
         Then("I expect the player to have been saved once, with both");
@@ -105,10 +103,11 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
         var response = await UnlockAsync();
 
         Then("I expect both panels, and 4 + 9 copper and 2 silver to be gone");
-        var body = await response.ReadGameContentAsAsync<UnlockResponse>();
+        var body = await response.ReadGameContentAsAsync<TestCharacterManaBoardRefineResponseViewModel>();
         body.Character.MasterManaBoardPanelIds.Should().BeEquivalentTo([FirstHpPanel, SecondHpPanel]);
-        ItemsOf(body).Should().Equal(
-            """{"masterItemId":1046001,"quantity":7}""", """{"masterItemId":1046002,"quantity":0}""");
+        body.Items.Should().Equal(
+            new TestItemViewModel { MasterItemId = 1046001, Quantity = 7 },
+            new TestItemViewModel { MasterItemId = 1046002, Quantity = 0 });
     }
 
     [Fact(DisplayName = "Character mana board refine should take nothing and return the same totals when the panel is already unlocked, as after a Retry")]
@@ -124,9 +123,9 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
         var response = await UnlockAsync();
 
         Then("I expect the panel and all 20 materials");
-        var body = await response.ReadGameContentAsAsync<UnlockResponse>();
+        var body = await response.ReadGameContentAsAsync<TestCharacterManaBoardRefineResponseViewModel>();
         body.Character.MasterManaBoardPanelIds.Should().Equal(FirstHpPanel);
-        ItemsOf(body).Should().Equal("""{"masterItemId":1046001,"quantity":20}""");
+        body.Items.Should().Equal(new TestItemViewModel { MasterItemId = 1046001, Quantity = 20 });
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
@@ -196,10 +195,10 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
         var response = await UnlockAsync();
 
         Then("I expect the panel, no copper left, and 95 gems as the new balance");
-        var body = await response.ReadGameContentAsAsync<UnlockResponse>();
+        var body = await response.ReadGameContentAsAsync<TestCharacterManaBoardRefineResponseViewModel>();
         body.Character.MasterManaBoardPanelIds.Should().Equal(FirstHpPanel);
-        ItemsOf(body).Should().Equal("""{"masterItemId":1046001,"quantity":0}""");
-        body.Gem!.Value.GetRawText().Should().Be("""{"chargeAmount":0,"freeAmount":95}""");
+        body.Items.Should().Equal(new TestItemViewModel { MasterItemId = 1046001, Quantity = 0 });
+        body.Gem.Should().Be(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 95 });
 
         Then("I expect the player saved with 95 gems");
         _gameDatabaseProviderMock.Verify(
@@ -219,8 +218,8 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
         var response = await UnlockAsync();
 
         Then("I expect 10 copper at 5 and 2 silver at 10 charged, so 30 gems left");
-        var body = await response.ReadGameContentAsAsync<UnlockResponse>();
-        body.Gem!.Value.GetRawText().Should().Be("""{"chargeAmount":0,"freeAmount":30}""");
+        var body = await response.ReadGameContentAsAsync<TestCharacterManaBoardRefineResponseViewModel>();
+        body.Gem.Should().Be(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 30 });
     }
 
     [Fact(DisplayName = "Character mana board refine should return bad request and save nothing when gems should pay for a missing material, but the player has too few")]
@@ -253,20 +252,14 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
         var response = await UnlockAsync();
 
         Then("I expect the mission's new progress in the reply");
-        await response.ShouldReportCountedMissionAsync(1);
+        var reply = await response.ReadGameContentAsAsync<TestCharacterManaBoardRefineResponseViewModel>();
+        reply.Missions.ShouldReportCountedMission(1);
     }
 
     #region Helpers
 
     private Task<HttpResponseMessage> UnlockAsync() =>
         _httpClient.PostGameAsync("/api/character/manaboard/refine", _request, Defaults.PlayerId);
-
-    private static IEnumerable<string> ItemsOf(UnlockResponse response) => response.Items.Select(item => item.GetRawText());
-
-    private sealed record UnlockResponse(CharacterResponse Character, IReadOnlyList<JsonElement> Items, JsonElement? Gem);
-
-    private sealed record CharacterResponse(
-        string CharacterId, IReadOnlyList<long> MasterManaBoardPanelIds, IReadOnlyList<string> EquipmentIds);
 
     #endregion
 }

@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.TestModels.Migrations;
 using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Identity;
 using Gareth.Domain.Providers;
@@ -69,10 +70,10 @@ public class MigrationNameGetsSpecification : IClassFixture<WebApplicationFactor
 
         Then("I expect the player's name and user id");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("code").GetInt32().Should().Be(0);
-        body.GetProperty("name").GetString().Should().Be("Quilto");
-        body.GetProperty("userId").GetInt64().Should().Be(long.Parse(Defaults.PlayerId, System.Globalization.CultureInfo.InvariantCulture));
+        var body = await response.ReadGameContentAsAsync<TestMigrationNameResponseViewModel>();
+        body.Code.Should().Be(0);
+        body.Name.Should().Be("Quilto");
+        body.UserId.Should().Be(long.Parse(Defaults.PlayerId, System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [Theory(DisplayName = "Migration name gets should refuse when the code ")]

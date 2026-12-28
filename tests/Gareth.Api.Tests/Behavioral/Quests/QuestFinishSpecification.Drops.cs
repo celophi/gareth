@@ -1,5 +1,6 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
+using Gareth.Api.Tests.TestModels.Protocol;
+using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Quests;
@@ -29,10 +30,11 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the drop listed twice, and two candies beside the clear item");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.DropRewardIds.Should().Equal(CandyDropId, CandyDropId);
-        RawTextsOf(body.Reward.Items).Should().Equal(
-            """{"masterItemId":9001,"quantity":3}""", """{"masterItemId":1010001,"quantity":2}""");
+        body.Reward.Items.Should().Equal(
+            new TestItemViewModel { MasterItemId = 9001, Quantity = 3 },
+            new TestItemViewModel { MasterItemId = 1010001, Quantity = 2 });
 
         Then("I expect the candies saved, the battle in progress gone, and the paid drops remembered");
         _gameDatabaseProviderMock.Verify(
@@ -58,9 +60,9 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the two drops listed, no candy paid, and the drops still remembered");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.DropRewardIds.Should().Equal(CandyDropId, CandyDropId);
-        RawTextsOf(body.Reward.Items).Should().Equal("""{"masterItemId":9001,"quantity":3}""");
+        body.Reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = 9001, Quantity = 3 });
         _gameDatabaseProviderMock.Verify(
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
                 player.Items.All(item => item.MasterId != CandyId)
@@ -87,7 +89,7 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect an empty drop list and no candy");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.DropRewardIds.Should().BeEmpty();
         _gameDatabaseProviderMock.Verify(
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
@@ -113,11 +115,11 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the drop listed, and the Knitwit Icon kept and sent");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.DropRewardIds.Should().Equal(KnitwitDropId);
-        var reward = (await response.ReadGameContentAsAsync<JsonElement>()).GetProperty("reward");
-        reward.GetProperty("characters").EnumerateArray()
-            .Should().Contain(character => character.GetProperty("masterCharacterId").GetInt64() == KnitwitIconId);
+        var reward = (await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>()).Reward;
+        reward.Characters
+            .Should().Contain(character => character.MasterCharacterId == KnitwitIconId);
         Saved().Characters.Should().Contain(character => character.MasterCharacterId == KnitwitIconId);
     }
 }

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Shared;
@@ -38,10 +39,22 @@ public sealed class AdminSetAccountCrystalsSpecification : IDisposable
     public async Task Test1()
     {
         When("I set the crystal balance to 75");
-        var response = await SetAsync(new AccountBalanceChange(50, 75));
+        var response = await SetAsync(new TestAccountBalanceChange { ExpectedAmount = 50, Amount = 75 });
 
         Then("I expect crystals saved and Lucre unchanged");
-        await response.ShouldBeOkWithResponseAsync(new AccountBalanceSummary(1000001, null, 200, 75));
+        await response.ShouldBeOkWithResponseAsync(new TestAccountBalanceSummary
+        {
+            UserId = 1000001,
+            Name = null,
+            Lucre = 200,
+            FreeCrystals = 75,
+            SpellShards = 0,
+            LoginDays = 0,
+            EventPoints = [],
+            PlayerVersion = 0,
+            TraderPoints = [],
+            InventoryItems = [],
+        });
         _player!.GemSpends.Should().BeEmpty();
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Once());
     }
@@ -53,7 +66,7 @@ public sealed class AdminSetAccountCrystalsSpecification : IDisposable
         _player = _player! with { Gems = 30 };
 
         When("I submit an old expected balance");
-        var response = await SetAsync(new AccountBalanceChange(50, 75));
+        var response = await SetAsync(new TestAccountBalanceChange { ExpectedAmount = 50, Amount = 75 });
 
         Then("I expect a conflict and no save");
         response.ShouldHaveStatusCode(HttpStatusCode.Conflict);
@@ -64,7 +77,7 @@ public sealed class AdminSetAccountCrystalsSpecification : IDisposable
     public async Task Test3()
     {
         When("I submit a negative balance");
-        var response = await SetAsync(new AccountBalanceChange(50, -1));
+        var response = await SetAsync(new TestAccountBalanceChange { ExpectedAmount = 50, Amount = -1 });
 
         Then("I expect a bad request and no save");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
@@ -72,7 +85,7 @@ public sealed class AdminSetAccountCrystalsSpecification : IDisposable
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    private async Task<HttpResponseMessage> SetAsync(AccountBalanceChange change)
+    private async Task<HttpResponseMessage> SetAsync(TestAccountBalanceChange change)
     {
         using var request = new HttpRequestMessage(HttpMethod.Put, "/admin/accounts/1000001/crystals") { Content = JsonContent.Create(change) };
         request.Headers.Add(AdminHeaders.ApiKey, Defaults.AdminKey);

@@ -1,4 +1,5 @@
 using Gareth.Api.Tests.TestModels.Missions;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
@@ -58,12 +59,11 @@ public class MissionReceiveSpecification : IClassFixture<WebApplicationFactoryFi
 
         Then("I expect it received, its 50 gems paid and the mission point total at 9");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.ShouldContainNoNulls();
-        body.GetProperty("updatedMissions").EnumerateArray().Should().Contain(mission =>
-            mission.GetRawText() == $$"""{"masterMissionId":{{LoginSevenId}},"progress":7,"status":3}""");
-        body.GetProperty("updatedPoints").GetRawText().Should().Be($$"""[{"masterPointId":{{MissionPointId}},"quantity":9}]""");
-        body.GetProperty("reward").GetProperty("gems").GetRawText().Should().Contain("1050");
+        var body = await response.ReadGameContentAsAsync<TestMissionReceiveResponseViewModel>();
+        await response.ShouldContainNoNullsAsync();
+        body.UpdatedMissions.Should().Contain(new TestMissionViewModel { MasterMissionId = LoginSevenId, Progress = 7, Status = 3 });
+        body.UpdatedPoints.Should().Equal(new TestPointViewModel { MasterPointId = MissionPointId, Quantity = 9 });
+        body.Reward.Gems.Should().Equal(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 1050 });
         _player.Gems.Should().Be(1050);
         _player.Missions.Should().Contain(Record(LoginSevenId, 9, MissionStatus.Received));
     }
@@ -75,9 +75,8 @@ public class MissionReceiveSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await _httpClient.PostGameAsync("/api/mission/receive", _request, Defaults.PlayerId);
 
         Then("I expect the 14-day login mission sent at 9");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("updatedMissions").EnumerateArray().Should().Contain(mission =>
-            mission.GetRawText() == $$"""{"masterMissionId":{{LoginFourteenId}},"progress":9,"status":1}""");
+        var body = await response.ReadGameContentAsAsync<TestMissionReceiveResponseViewModel>();
+        body.UpdatedMissions.Should().Contain(new TestMissionViewModel { MasterMissionId = LoginFourteenId, Progress = 9, Status = 1 });
         _player.Missions.Should().Contain(Record(LoginFourteenId, 9, MissionStatus.Progress));
     }
 
@@ -102,8 +101,8 @@ public class MissionReceiveSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await _httpClient.PostGameAsync("/api/mission/receive", _request, Defaults.PlayerId);
 
         Then("I expect the title in the reward and kept by the player");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("reward").GetProperty("titles").GetRawText().Should().Be($$"""[{"masterUserTitleId":{{TitleId}}}]""");
+        var body = await response.ReadGameContentAsAsync<TestMissionReceiveResponseViewModel>();
+        body.Reward.Titles.Should().Equal(new TestTitleViewModel { MasterUserTitleId = TitleId });
         _player.TitleIds.Should().Equal(TitleId);
     }
 
@@ -115,10 +114,10 @@ public class MissionReceiveSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await _httpClient.PostGameAsync("/api/mission/receive", _request, Defaults.PlayerId);
 
         Then("I expect a level 12 star three piece with the two fixed sub-options");
-        var body = await response.ReadGameJsonAsync();
-        var equipment = body.GetProperty("reward").GetProperty("equipments").EnumerateArray().Single();
-        equipment.GetProperty("masterEquipmentId").GetInt64().Should().Be(FixedMasterEquipmentId);
-        equipment.GetProperty("level").GetInt32().Should().Be(12);
+        var body = await response.ReadGameContentAsAsync<TestMissionReceiveResponseViewModel>();
+        var equipment = body.Reward.Equipments.Single();
+        equipment.MasterEquipmentId.Should().Be(FixedMasterEquipmentId);
+        equipment.Level.Should().Be(12);
         var saved = _player.Equipments.Single();
         saved.Rarity.Should().Be(3);
         saved.Exp.Should().Be(1100);
@@ -135,9 +134,9 @@ public class MissionReceiveSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await _httpClient.PostGameAsync("/api/mission/receive", _request, Defaults.PlayerId);
 
         Then("I expect the character in the reward and in the roster");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("reward").GetProperty("characters").EnumerateArray().Single()
-            .GetProperty("masterCharacterId").GetInt64().Should().Be(RewardCharacterId);
+        var body = await response.ReadGameContentAsAsync<TestMissionReceiveResponseViewModel>();
+        body.Reward.Characters.Single()
+            .MasterCharacterId.Should().Be(RewardCharacterId);
         _player.Characters.Should().Contain(character => character.MasterCharacterId == RewardCharacterId);
     }
 
@@ -150,8 +149,8 @@ public class MissionReceiveSpecification : IClassFixture<WebApplicationFactoryFi
 
         Then("I expect nothing received and nothing paid");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("updatedPoints").GetArrayLength().Should().Be(0);
+        var body = await response.ReadGameContentAsAsync<TestMissionReceiveResponseViewModel>();
+        body.UpdatedPoints.Should().BeEmpty();
         _player.Gems.Should().Be(1000);
         _player.Missions.Should().NotContain(mission => mission.Status == (int)MissionStatus.Received);
     }
@@ -179,10 +178,10 @@ public class MissionReceiveSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await _httpClient.PostGameAsync("/api/mission/receive", _request, Defaults.PlayerId);
 
         Then("I expect the gems in the gift box, sent as an event mission, and the player's gems unchanged");
-        var body = await response.ReadGameJsonAsync();
-        var gift = body.GetProperty("reward").GetProperty("gifts").EnumerateArray().Should().ContainSingle().Subject;
-        gift.GetProperty("itemCount").GetInt32().Should().Be(300);
-        gift.GetProperty("masterReasonId").GetInt64().Should().Be(430000210003);
+        var body = await response.ReadGameContentAsAsync<TestMissionReceiveResponseViewModel>();
+        var gift = body.Reward.Gifts.Should().ContainSingle().Subject;
+        gift.ItemCount.Should().Be(300);
+        gift.MasterReasonId.Should().Be(430000210003);
         _player.Gifts.Should().ContainSingle();
         _player.Gems.Should().Be(1000);
     }
@@ -195,8 +194,8 @@ public class MissionReceiveSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await _httpClient.PostGameAsync("/api/mission/receive", _request, Defaults.PlayerId);
 
         Then("I expect the stamp group in the reward and kept by the player");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("reward").GetProperty("stamps").GetRawText().Should().Be($$"""[{"masterMultiStampGroupId":{{StampGroupId}}}]""");
+        var body = await response.ReadGameContentAsAsync<TestMissionReceiveResponseViewModel>();
+        body.Reward.Stamps.Should().Equal(new TestStampViewModel { MasterMultiStampGroupId = StampGroupId });
         _player.StampGroupIds.Should().Equal(StampGroupId);
     }
 }

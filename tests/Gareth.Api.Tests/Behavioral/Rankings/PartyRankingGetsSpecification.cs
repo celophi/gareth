@@ -61,11 +61,11 @@ public class PartyRankingGetsSpecification : IClassFixture<WebApplicationFactory
         var response = await PostAsync("/api/party/ranking/gets");
 
         Then("I expect seven parties with three slots, the avatar leading the first");
-        var parties = (await response.ReadGameJsonAsync()).GetProperty("rankingParties").EnumerateArray().ToList();
+        var parties = (await response.ReadGameContentAsAsync<TestRankingPartiesResponseViewModel>()).RankingParties.ToList();
         parties.Should().HaveCount(7);
-        parties.Should().OnlyContain(party => party.GetProperty("slots").GetArrayLength() == 3);
-        parties.Select(party => party.GetProperty("isSelected").GetBoolean()).Should().Equal(true, false, false, false, false, false, false);
-        parties[0].GetProperty("slots")[0].GetProperty("mainCharacterId").GetString().Should().Be("c00000001");
+        parties.Should().OnlyContain(party => party.Slots.Count == 3);
+        parties.Select(party => party.IsSelected).Should().Equal(true, false, false, false, false, false, false);
+        parties[0].Slots[0].MainCharacterId.Should().Be("c00000001");
     }
 
     [Fact(DisplayName = "Party ranking gets should refuse an episode that has no ranked event")]
@@ -92,9 +92,9 @@ public class PartyRankingGetsSpecification : IClassFixture<WebApplicationFactory
         var response = await PostAsync("/api/party/ranking/gets");
 
         Then("I expect the avatar and the first party to show 1,800 power");
-        var party = (await response.ReadGameJsonAsync()).GetProperty("rankingParties")[0];
-        party.GetProperty("slots")[0].GetProperty("mainScore").GetInt64().Should().Be(1800);
-        party.GetProperty("score").GetInt64().Should().Be(1800);
+        var party = (await response.ReadGameContentAsAsync<TestRankingPartiesResponseViewModel>()).RankingParties[0];
+        party.Slots[0].MainScore.Should().Be(1800);
+        party.Score.Should().Be(1800);
     }
 
     #region Helpers

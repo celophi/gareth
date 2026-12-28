@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Shared;
@@ -58,10 +59,10 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         var package = await ExportAsync();
 
         When("I import the package onto the destination account");
-        var response = await ImportAsync(new AccountPlayerImportRequest(package, 3));
+        var response = await ImportAsync(new TestAccountPlayerImportRequest { Package = package, ExpectedTargetVersion = 3 });
 
         Then("I expect his save at the destination number and the device identity unchanged");
-        await response.ShouldBeOkWithResponseAsync(new AccountPlayerImportSummary(1000002, "Trevor"));
+        await response.ShouldBeOkWithResponseAsync(new TestAccountPlayerImportSummary { UserId = 1000002, Name = "Trevor" });
         _target.Number.Should().Be(2);
         _target.Version.Should().Be(4);
         _target.Name.Should().Be("Trevor");
@@ -87,7 +88,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         var package = await ExportAsync();
 
         When("I import with that stale version");
-        var response = await ImportAsync(new AccountPlayerImportRequest(package, 2));
+        var response = await ImportAsync(new TestAccountPlayerImportRequest { Package = package, ExpectedTargetVersion = 2 });
 
         Then("I expect a conflict and no replacement");
         response.ShouldHaveStatusCode(HttpStatusCode.Conflict);
@@ -108,7 +109,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
             });
 
         When("I import the exported progress");
-        var response = await ImportAsync(new AccountPlayerImportRequest(package, 3));
+        var response = await ImportAsync(new TestAccountPlayerImportRequest { Package = package, ExpectedTargetVersion = 3 });
 
         Then("I expect a conflict after one try, without replacing the player");
         response.ShouldHaveStatusCode(HttpStatusCode.Conflict);
@@ -123,7 +124,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         var package = (await ExportAsync()) with { Sha256 = "bad-checksum" };
 
         When("I submit that file");
-        var response = await ImportAsync(new AccountPlayerImportRequest(package, 3));
+        var response = await ImportAsync(new TestAccountPlayerImportRequest { Package = package, ExpectedTargetVersion = 3 });
 
         Then("I expect a bad request and no replacement");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
@@ -140,7 +141,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         var package = (await ExportAsync()) with { FormatVersion = 2 };
 
         When("I submit the unsupported file");
-        var response = await ImportAsync(new AccountPlayerImportRequest(package, 3));
+        var response = await ImportAsync(new TestAccountPlayerImportRequest { Package = package, ExpectedTargetVersion = 3 });
 
         Then("I expect a bad request and no replacement");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
@@ -158,7 +159,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         _targetAccount = null;
 
         When("I import onto that user id");
-        var response = await ImportAsync(new AccountPlayerImportRequest(package, 3));
+        var response = await ImportAsync(new TestAccountPlayerImportRequest { Package = package, ExpectedTargetVersion = 3 });
 
         Then("I expect not found without replacing a player");
         response.ShouldHaveStatusCode(HttpStatusCode.NotFound);
@@ -173,7 +174,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         _databaseMock.Invocations.Clear();
 
         When("I import without an admin key");
-        var response = await ImportAsync(new AccountPlayerImportRequest(package, 3), key: null);
+        var response = await ImportAsync(new TestAccountPlayerImportRequest { Package = package, ExpectedTargetVersion = 3 }, key: null);
 
         Then("I expect unauthorized and no database reads or writes");
         response.ShouldHaveStatusCode(HttpStatusCode.Unauthorized);
@@ -199,7 +200,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         var package = WithPlayerField(await ExportAsync(), field, value);
 
         When("I submit that file");
-        var response = await ImportAsync(new AccountPlayerImportRequest(package, 3));
+        var response = await ImportAsync(new TestAccountPlayerImportRequest { Package = package, ExpectedTargetVersion = 3 });
 
         Then("I expect a bad request and the destination player as it was");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
@@ -219,7 +220,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         var package = sourceUserId is { } id ? (await ExportAsync()) with { SourceUserId = id } : null;
 
         When("I submit it");
-        var response = await ImportAsync(new AccountPlayerImportRequest(package, 3));
+        var response = await ImportAsync(new TestAccountPlayerImportRequest { Package = package, ExpectedTargetVersion = 3 });
 
         Then("I expect a bad request and no replacement");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
@@ -229,7 +230,7 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    private static PlayerTransferPackage WithPlayerField(PlayerTransferPackage package, string field, string value)
+    private static TestPlayerTransferPackage WithPlayerField(TestPlayerTransferPackage package, string field, string value)
     {
         var save = JsonNode.Parse(package.Player.GetRawText())!.AsObject();
         save[field] = JsonNode.Parse(value);
@@ -238,16 +239,16 @@ public sealed class AdminImportAccountPlayerSpecification : IDisposable
         return package with { Player = player, Sha256 = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(player))) };
     }
 
-    private async Task<PlayerTransferPackage> ExportAsync()
+    private async Task<TestPlayerTransferPackage> ExportAsync()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/admin/accounts/1000006/export");
         request.Headers.Add(AdminHeaders.ApiKey, Defaults.AdminKey);
         using var response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
-        return (await response.Content.ReadFromJsonAsync<PlayerTransferPackage>(TestContext.Current.CancellationToken))!;
+        return (await response.ReadContentAsAsync<TestPlayerTransferPackage>())!;
     }
 
-    private async Task<HttpResponseMessage> ImportAsync(AccountPlayerImportRequest change, string? key = Defaults.AdminKey)
+    private async Task<HttpResponseMessage> ImportAsync(TestAccountPlayerImportRequest change, string? key = Defaults.AdminKey)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/admin/accounts/1000002/import")
         {

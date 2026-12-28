@@ -1,6 +1,5 @@
-using Gareth.Api.Parties;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Parties;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -48,8 +47,6 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
 
         _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -61,21 +58,26 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
 
         Then("I expect all seven parties with party two replaced, and party two selected");
         var expectedParties = ExpectedViewModels.StarterParties().ToList();
-        expectedParties[1] = new PartyStructViewModel(
-            2,
+        expectedParties[1] = new TestPartyViewModel
+        {
+            PartyId = 2,
+            Slots =
             [
-                new PartySlotStructViewModel("c00000002", string.Empty, 10, 0),
-                new PartySlotStructViewModel("c00000001", string.Empty, 20, 0),
-                new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0),
+                new TestPartySlotViewModel { MainCharacterId = "c00000002", SubCharacterId = string.Empty, MainScore = 10, SubScore = 0 },
+                new TestPartySlotViewModel { MainCharacterId = "c00000001", SubCharacterId = string.Empty, MainScore = 20, SubScore = 0 },
+                new TestPartySlotViewModel { MainCharacterId = string.Empty, SubCharacterId = string.Empty, MainScore = 0, SubScore = 0 },
             ],
-            [41],
-            7,
-            8,
-            30);
-        await response.ShouldBeOkWithGameResponseAsync(new PartySetsResponseViewModel(
-            0,
-            ExpectedViewModels.StarterUserStatus(partyId: 2),
-            expectedParties));
+            MasterItemIds = [41],
+            MasterUserTitleId = 7,
+            MasterUserTitleIdForEfficacy = 8,
+            Score = 30,
+        };
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartySetsResponseViewModel
+        {
+            Code = 0,
+            UpdatedUserStatus = ExpectedViewModels.StarterUserStatus(partyId: 2),
+            UpdatedParties = expectedParties,
+        });
     }
 
     [Fact(DisplayName = "Party sets should save the merged parties and the selected party id")]
@@ -107,7 +109,7 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
         var response = await SetPartiesAsync();
 
         Then("I expect the stored party one and the new party two only");
-        var body = await response.ReadGameContentAsAsync<PartySetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestPartySetsResponseViewModel>();
         body.UpdatedParties.Select(party => party.PartyId).Should().Equal(1, 2);
         body.UpdatedParties[0].Slots.Single().MainCharacterId.Should().Be("c00000002");
     }
@@ -125,7 +127,7 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
         var response = await SetPartiesAsync();
 
         Then("I expect party one to stay selected");
-        var body = await response.ReadGameContentAsAsync<PartySetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestPartySetsResponseViewModel>();
         body.UpdatedUserStatus.PartyId.Should().Be(1);
     }
 
@@ -139,9 +141,17 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
         var response = await SetPartiesAsync();
 
         Then("I expect party two with an empty slot and zero values");
-        var body = await response.ReadGameContentAsAsync<PartySetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestPartySetsResponseViewModel>();
         body.UpdatedParties[1].Should().BeEquivalentTo(
-            new PartyStructViewModel(2, [new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0)], [], 0, 0, 0));
+            new TestPartyViewModel
+            {
+                PartyId = 2,
+                Slots = [new TestPartySlotViewModel { MainCharacterId = string.Empty, SubCharacterId = string.Empty, MainScore = 0, SubScore = 0 }],
+                MasterItemIds = [],
+                MasterUserTitleId = 0,
+                MasterUserTitleIdForEfficacy = 0,
+                Score = 0,
+            });
     }
 
     [Fact(DisplayName = "Party sets should store a party with no slots when the client leaves the slots out")]
@@ -154,7 +164,7 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
         var response = await SetPartiesAsync();
 
         Then("I expect party two with no slots");
-        var body = await response.ReadGameContentAsAsync<PartySetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestPartySetsResponseViewModel>();
         body.UpdatedParties[1].Slots.Should().BeEmpty();
     }
 
@@ -169,10 +179,12 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
         var response = await SetPartiesAsync();
 
         Then("I expect the starter parties with party three selected");
-        await response.ShouldBeOkWithGameResponseAsync(new PartySetsResponseViewModel(
-            0,
-            ExpectedViewModels.StarterUserStatus(partyId: 3),
-            ExpectedViewModels.StarterParties()));
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartySetsResponseViewModel
+        {
+            Code = 0,
+            UpdatedUserStatus = ExpectedViewModels.StarterUserStatus(partyId: 3),
+            UpdatedParties = ExpectedViewModels.StarterParties(),
+        });
     }
 
     [Fact(DisplayName = "Party sets should return bad request when no player has the user id")]
@@ -200,8 +212,14 @@ public class PartySetsSpecification : IClassFixture<WebApplicationFactoryFixture
         var response = await SetPartiesAsync();
 
         Then("I expect party two with an empty slot");
-        var body = await response.ReadGameContentAsAsync<PartySetsResponseViewModel>();
-        body.UpdatedParties[1].Slots.Should().BeEquivalentTo([new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0)]);
+        var body = await response.ReadGameContentAsAsync<TestPartySetsResponseViewModel>();
+        body.UpdatedParties[1].Slots.Should().BeEquivalentTo([new TestPartySlotViewModel
+        {
+            MainCharacterId = string.Empty,
+            SubCharacterId = string.Empty,
+            MainScore = 0,
+            SubScore = 0,
+        }]);
     }
 
     #region Helpers

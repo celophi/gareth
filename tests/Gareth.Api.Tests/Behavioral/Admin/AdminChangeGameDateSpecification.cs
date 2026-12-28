@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -47,10 +48,10 @@ public sealed class AdminChangeGameDateSpecification : IDisposable
     public async Task Test1()
     {
         When("I set the game date to Sunday 12 June 2022");
-        var response = await SendAsync(HttpMethod.Put, "/admin/calendar", new GameDateChange("2022-06-12"));
+        var response = await SendAsync(HttpMethod.Put, "/admin/calendar", new TestGameDateChange { GameDate = "2022-06-12" });
 
         Then("I expect 235 weeks back, kept with today as the date before");
-        var status = await response.ReadContentAsAsync<GameCalendarStatus>();
+        var status = await response.ReadContentAsAsync<TestGameCalendarStatus>();
         status.WeeksBack.Should().Be(235);
         status.GameDate.Should().Be(new DateOnly(2022, 6, 12));
         _databaseMock.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 235 && saved.EarlierShiftWeeks.SequenceEqual(new[] { 0 }))), Times.Once());
@@ -60,13 +61,13 @@ public sealed class AdminChangeGameDateSpecification : IDisposable
     public async Task Test2()
     {
         Given("the game date set to 2022");
-        await SendAsync(HttpMethod.Put, "/admin/calendar", new GameDateChange("2022-06-12"));
+        await SendAsync(HttpMethod.Put, "/admin/calendar", new TestGameDateChange { GameDate = "2022-06-12" });
 
         When("I set the game date to today");
-        var response = await SendAsync(HttpMethod.Put, "/admin/calendar", new GameDateChange("Today"));
+        var response = await SendAsync(HttpMethod.Put, "/admin/calendar", new TestGameDateChange { GameDate = "Today" });
 
         Then("I expect no weeks back, kept with 2022 as the date before");
-        (await response.ReadContentAsAsync<GameCalendarStatus>()).WeeksBack.Should().Be(0);
+        (await response.ReadContentAsAsync<TestGameCalendarStatus>()).WeeksBack.Should().Be(0);
         _databaseMock.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 0 && saved.EarlierShiftWeeks.SequenceEqual(new[] { 235 }))), Times.Once());
     }
 
@@ -78,7 +79,7 @@ public sealed class AdminChangeGameDateSpecification : IDisposable
     public async Task Test3(string _, string? gameDate, string expectedDetail)
     {
         When("I set the game date");
-        var response = await SendAsync(HttpMethod.Put, "/admin/calendar", new GameDateChange(gameDate));
+        var response = await SendAsync(HttpMethod.Put, "/admin/calendar", new TestGameDateChange { GameDate = gameDate });
 
         Then("I expect it refused, and nothing kept");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(

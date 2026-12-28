@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -51,11 +52,12 @@ public class QuestMultiStartSpecification : IClassFixture<WebApplicationFactoryF
 
         Then("I expect the chapter, my stamina less the chapter's cost, and the enemy");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("code").GetInt32().Should().Be(0);
-        body.GetProperty("questChapter").GetProperty("masterQuestChapterId").GetInt64().Should().Be(ChapterId);
-        body.GetProperty("userStatus").GetProperty("stamina").GetProperty("quantity").GetInt32().Should().Be(10);
-        body.GetProperty("enemies").EnumerateArray().Single().GetProperty("enemyId").GetInt32().Should().Be(5);
+        var body = await response.ReadGameContentAsAsync<TestQuestStartResponseViewModel>();
+        body.Code.Should().Be(0);
+        body.QuestChapter.MasterQuestChapterId.Should().Be(ChapterId);
+        body.UserStatus.Stamina.Quantity.Should().Be(10);
+        body.Enemies.Select(enemy => enemy.GetRawText()).Should().Equal(
+            """{"enemyId":5,"masterEnemyId":700205073001,"masterQuestDropGroupId":0,"masterQuestDropIds":[]}""");
     }
 
     [Fact(DisplayName = "Quest multi start should save a battle tied to the room, with the multi party and nothing to resume")]

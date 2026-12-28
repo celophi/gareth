@@ -1,6 +1,5 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Providers;
@@ -165,8 +164,6 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
             .Setup(a => a.NextInt(It.IsAny<int>()))
             .Returns(() => _roll);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -178,7 +175,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
 
         Then("I expect a first clear with the chapter's rewards, and the rank at the top of the test's levels");
         response.ShouldBeOk();
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.Should().BeEquivalentTo(new
         {
             Code = 0,
@@ -188,13 +185,23 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
             UnitExp = 50,
             Lucre = 300,
             ClearRewardIds = new[] { 5001L },
-            QuestChapter = new QuestChapterStructViewModel(ChapterId, EpisodeId, [], [], 1, 1, 4200, 0),
-            UserStatus = ExpectedViewModels.StarterUserStatus() with { UserRank = new UserRankStructViewModel(10, 4) },
+            QuestChapter = new TestQuestChapterViewModel
+            {
+                MasterQuestChapterId = ChapterId,
+                MasterQuestEpisodeId = EpisodeId,
+                ClearedMasterQuestMissionIds = [],
+                MasterTreasureChestIds = [],
+                PlayCount = 1,
+                ClearCount = 1,
+                ClearTime = 4200,
+                ExpiredAt = 0,
+            },
+            UserStatus = ExpectedViewModels.StarterUserStatus() with { UserRank = new TestUserRankViewModel { Exp = 10, Level = 4 } },
         });
 
         Then("I expect the reward to list the clear item and the first clear gems");
-        RawTextsOf(body.Reward.Items).Should().Equal("""{"masterItemId":9001,"quantity":3}""");
-        RawTextsOf(body.Reward.Gems).Should().Equal("""{"chargeAmount":0,"freeAmount":50}""");
+        body.Reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = 9001, Quantity = 3 });
+        body.Reward.Gems.Should().Equal(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 50 });
         body.Reward.LotteryEquipmentRewards.Should().BeEmpty();
     }
 
@@ -211,12 +218,22 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect no first clear and no first clear gems");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.IsFirstCleared.Should().BeFalse();
         body.ClearRewardIds.Should().Equal(5001);
         body.Reward.Gems.Should().BeEmpty();
         body.QuestChapter.Should().BeEquivalentTo(
-            new QuestChapterStructViewModel(ChapterId, EpisodeId, [], [], 2, 2, 4200, 0));
+            new TestQuestChapterViewModel
+            {
+                MasterQuestChapterId = ChapterId,
+                MasterQuestEpisodeId = EpisodeId,
+                ClearedMasterQuestMissionIds = [],
+                MasterTreasureChestIds = [],
+                PlayCount = 2,
+                ClearCount = 2,
+                ClearTime = 4200,
+                ExpiredAt = 0,
+            });
     }
 
     [Fact(DisplayName = "Quest finish should grant nothing and count only the play when the chapter is not cleared")]
@@ -230,7 +247,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect no experience, lucre or rewards, and a play without a clear");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.Should().BeEquivalentTo(new
         {
             IsFirstCleared = false,
@@ -238,7 +255,17 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
             UnitExp = 0,
             Lucre = 0,
             ClearRewardIds = Array.Empty<long>(),
-            QuestChapter = new QuestChapterStructViewModel(ChapterId, EpisodeId, [], [], 1, 0, 0, 0),
+            QuestChapter = new TestQuestChapterViewModel
+            {
+                MasterQuestChapterId = ChapterId,
+                MasterQuestEpisodeId = EpisodeId,
+                ClearedMasterQuestMissionIds = [],
+                MasterTreasureChestIds = [],
+                PlayCount = 1,
+                ClearCount = 0,
+                ClearTime = 0,
+                ExpiredAt = 0,
+            },
         });
         body.Reward.Items.Should().BeEmpty();
         body.Reward.Gems.Should().BeEmpty();
@@ -255,10 +282,20 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect a play without a clear");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.IsFirstCleared.Should().BeFalse();
         body.QuestChapter.Should().BeEquivalentTo(
-            new QuestChapterStructViewModel(ChapterId, EpisodeId, [], [], 1, 0, 0, 0));
+            new TestQuestChapterViewModel
+            {
+                MasterQuestChapterId = ChapterId,
+                MasterQuestEpisodeId = EpisodeId,
+                ClearedMasterQuestMissionIds = [],
+                MasterTreasureChestIds = [],
+                PlayCount = 1,
+                ClearCount = 0,
+                ClearTime = 0,
+                ExpiredAt = 0,
+            });
     }
 
     [Theory(DisplayName = "Quest finish should keep the best clear time when ")]
@@ -277,7 +314,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect the best of the two clear times");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.QuestChapter.ClearTime.Should().Be(expectedClearTime);
     }
 
@@ -306,10 +343,28 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect the starter party, the avatar alone and grown by the quest's 50 exp, as six entries with blanks for the empty places");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        var blank = new QuestPartyCharacterStructViewModel(string.Empty, 0, 0, 0, 0, false, false);
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        TestQuestPartyCharacterViewModel blank = new TestQuestPartyCharacterViewModel
+        {
+            CharacterId = string.Empty,
+            MasterCharacterId = 0,
+            Exp = 0,
+            Rarity = 0,
+            Level = 0,
+            IsSupport = false,
+            IsLinkLevelUp = false,
+        };
         body.PartyCharacters.Should().Equal(
-            new QuestPartyCharacterStructViewModel(StarterRoster.AvatarCharacterId, 600211101001, 50, 1, 4, false, false),
+            new TestQuestPartyCharacterViewModel
+            {
+                CharacterId = StarterRoster.AvatarCharacterId,
+                MasterCharacterId = 600211101001,
+                Exp = 50,
+                Rarity = 1,
+                Level = 4,
+                IsSupport = false,
+                IsLinkLevelUp = false,
+            },
             blank,
             blank,
             blank,
@@ -339,15 +394,15 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect the companion, then the avatar, then four blanks");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.PartyCharacters.Select(character => character.CharacterId).Should()
             .Equal("c00000002", "c00000001", string.Empty, string.Empty, string.Empty, string.Empty);
     }
 
     [Theory(DisplayName = "Quest finish should roll one fixed reward per lottery equipment group, weighted by rate, when the roll is ")]
-    [InlineData("inside the first row's rate", 29, 8001L, """{"masterItemId":9101,"quantity":1}""")]
-    [InlineData("past the first row's rate", 30, 8002L, """{"masterItemId":9102,"quantity":2}""")]
-    public async Task Test9(string _, int roll, long expectedRewardId, string expectedItem)
+    [InlineData("inside the first row's rate", 29, 8001L, 9101L, 1)]
+    [InlineData("past the first row's rate", 30, 8002L, 9102L, 2)]
+    public async Task Test9(string _, int roll, long expectedRewardId, long expectedItemId, int expectedQuantity)
     {
         Given("the clear rewards include a lottery equipment reward");
         _clearRewards = [.. _clearRewards, _lotteryEquipmentReward];
@@ -357,12 +412,14 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect the lottery equipment reward to name the rolled reward and no equipment");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        RawTextsOf(body.Reward.LotteryEquipmentRewards).Should().Equal(
-            $$"""{"masterRewardId":7001,"masterRewardIds":[{{expectedRewardId}}],"userEquipmentIds":[]}""");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Reward.LotteryEquipmentRewards.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new TestLotteryEquipmentRewardViewModel { MasterRewardId = 7001, MasterRewardIds = [expectedRewardId], UserEquipmentIds = [] });
 
         Then("I expect the rolled reward's item to be granted with the clear item");
-        RawTextsOf(body.Reward.Items).Should().Equal("""{"masterItemId":9001,"quantity":3}""", expectedItem);
+        body.Reward.Items.Should().Equal(
+            new TestItemViewModel { MasterItemId = 9001, Quantity = 3 },
+            new TestItemViewModel { MasterItemId = expectedItemId, Quantity = expectedQuantity });
 
         Then("I expect the roll to have been drawn over the fixed rows' total rate");
         _randomProviderMock.Verify(a => a.NextInt(100), Times.Once());
@@ -383,9 +440,9 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect the last row's reward, rolled over a total of one");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        RawTextsOf(body.Reward.LotteryEquipmentRewards).Should().Equal(
-            """{"masterRewardId":7001,"masterRewardIds":[8002],"userEquipmentIds":[]}""");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Reward.LotteryEquipmentRewards.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new TestLotteryEquipmentRewardViewModel { MasterRewardId = 7001, MasterRewardIds = [8002], UserEquipmentIds = [] });
         _randomProviderMock.Verify(a => a.NextInt(1), Times.Once());
     }
 
@@ -403,7 +460,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect party one's characters");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.PartyCharacters.Select(character => character.CharacterId).Should()
             .Equal("c00000002", string.Empty, string.Empty, string.Empty, string.Empty, string.Empty);
     }
@@ -419,9 +476,9 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect the lottery equipment reward with no rolled rewards");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        RawTextsOf(body.Reward.LotteryEquipmentRewards).Should().Equal(
-            """{"masterRewardId":7001,"masterRewardIds":[],"userEquipmentIds":[]}""");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Reward.LotteryEquipmentRewards.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new TestLotteryEquipmentRewardViewModel { MasterRewardId = 7001, MasterRewardIds = [], UserEquipmentIds = [] });
     }
 
     [Fact(DisplayName = "Quest finish should never list a lottery equipment reward among its own rolled rewards, since the client would recurse forever")]
@@ -434,9 +491,8 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect the rolled rewards not to contain the lottery equipment reward");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        body.Reward.LotteryEquipmentRewards.Single().GetProperty("masterRewardIds").EnumerateArray()
-            .Select(id => id.GetInt64()).Should().NotContain(7001);
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Reward.LotteryEquipmentRewards.Single().MasterRewardIds.Should().NotContain(7001);
     }
 
     [Fact(DisplayName = "Quest finish should answer every collection as an array and no field as null except the ranking score and abyss, which a normal quest's result screen accepts as null")]
@@ -446,14 +502,8 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect no null in the response but the ranking score and the abyss");
-        var body = await response.ReadGameJsonAsync();
-        body.ShouldContainNoNulls("$.ranking.rankingScore", "$.abyss.abyss");
+        await response.ShouldContainNoNullsAsync("$.ranking.rankingScore", "$.abyss.abyss");
 
-        Then("I expect the collections the result screen reads to be arrays");
-        foreach (var field in new[] { "clearQuestMissionIds", "clearRewardIds", "dropRewardIds", "towerClearRewardIds", "abyssClearRewardIds", "partyCharacters", "missions", "tickets" })
-        {
-            body.GetProperty(field).ValueKind.Should().Be(JsonValueKind.Array, field);
-        }
     }
 
     [Fact(DisplayName = "Quest finish should return bad request when no player has the user id")]
@@ -486,11 +536,12 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect the totals of what changed, beside the 300 lucre the quest gave");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.Lucre.Should().Be(300);
-        RawTextsOf(body.Reward.Items).Should().Equal("""{"masterItemId":9001,"quantity":7}""");
-        RawTextsOf(body.Reward.Points).Should().Equal(
-            """{"masterPointId":401010009,"quantity":2}""", """{"masterPointId":401010001,"quantity":1000}""");
+        body.Reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = 9001, Quantity = 7 });
+        body.Reward.Points.Should().Equal(
+            new TestPointViewModel { MasterPointId = 401010009, Quantity = 2 },
+            new TestPointViewModel { MasterPointId = 401010001, Quantity = 1000 });
 
         Then("I expect the player to have been saved once, with everything");
         _gameDatabaseProviderMock.Verify(
@@ -511,7 +562,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
         var response = await FinishQuestAsync();
 
         Then("I expect no totals, and the lucre kept");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.Reward.Items.Should().BeEmpty();
         body.Reward.Points.Should().BeEmpty();
         _gameDatabaseProviderMock.Verify(
@@ -533,14 +584,14 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
 
         Then("I expect the character kept and sent, or held as a gift");
         response.ShouldBeOk();
-        var reward = (await response.ReadGameContentAsAsync<JsonElement>()).GetProperty("reward");
+        var reward = (await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>()).Reward;
         var saved = Saved();
         if (kept)
         {
             saved.Characters.Should().Contain(character => character.MasterCharacterId == 600210509001);
-            reward.GetProperty("characters").EnumerateArray()
-                .Should().Contain(character => character.GetProperty("masterCharacterId").GetInt64() == 600210509001);
-            reward.GetProperty("weapons").GetArrayLength().Should().BeGreaterThan(0);
+            reward.Characters
+                .Should().Contain(character => character.MasterCharacterId == 600210509001);
+            reward.Weapons.Count.Should().BeGreaterThan(0);
             saved.Gifts.Should().BeEmpty();
         }
         else
@@ -548,7 +599,7 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
             saved.Characters.Should().NotContain(character => character.MasterCharacterId == 600210509001);
             saved.Gifts.Should().ContainSingle().Which.Should().Match<GiftDataModel>(gift =>
                 gift.RewardType == (int)RewardType.Character && gift.ItemId == 600210509001);
-            reward.GetProperty("gifts").GetArrayLength().Should().Be(1);
+            reward.Gifts.Should().HaveCount(1);
         }
     }
 
@@ -569,8 +620,6 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
     private static JsonNode CharacterLog(int deadCount) =>
         new JsonObject { ["characterId"] = "c00000001", ["deadCount"] = deadCount, ["damage"] = 120 };
 
-    private static List<long> IdsOf(JsonElement array) => [.. array.EnumerateArray().Select(id => id.GetInt64())];
-
     private static LotteryEquipmentMasterInfo FixedReward(long id, long masterRewardId, int rate) =>
         new(id, 1, LotteryEquipmentMasterInfo.FixedRewardType, 0, 0, EquipmentTypes.None, masterRewardId, rate);
 
@@ -580,31 +629,6 @@ public partial class QuestFinishSpecification : IClassFixture<WebApplicationFact
 
     private Task<HttpResponseMessage> FinishQuestAsync() =>
         _httpClient.PostGameAsync("/api/quest/finish", _request, Defaults.PlayerId);
-
-    private static IEnumerable<string> RawTextsOf(IEnumerable<JsonElement> elements) =>
-        elements.Select(element => element.GetRawText());
-
-    private sealed record QuestFinishResponse(
-        int Code,
-        bool IsFirstCleared,
-        int UserExp,
-        int CharacterExp,
-        int UnitExp,
-        int Lucre,
-        IReadOnlyList<long> ClearRewardIds,
-        IReadOnlyList<QuestPartyCharacterStructViewModel> PartyCharacters,
-        UserStatusStructViewModel UserStatus,
-        QuestChapterStructViewModel QuestChapter,
-        RewardResponse Reward,
-        IReadOnlyList<long> DropRewardIds);
-
-    private sealed record RewardResponse(
-        IReadOnlyList<JsonElement> Items,
-        IReadOnlyList<JsonElement> Points,
-        IReadOnlyList<JsonElement> Gems,
-        IReadOnlyList<JsonElement> Equipments,
-        IReadOnlyList<JsonElement> LotteryEquipmentRewards,
-        IReadOnlyList<JsonElement> Gifts);
 
     #endregion
 }

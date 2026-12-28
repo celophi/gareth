@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Shared;
@@ -42,10 +43,22 @@ public sealed class AdminSetAccountLucreSpecification : IDisposable
         _player = _player! with { Points = [.. _player.Points, new BalanceDataModel { MasterId = 401020001, Quantity = 7 }] };
 
         When("I set the Lucre balance to 350");
-        var response = await SetAsync(1000001, new AccountBalanceChange(200, 350));
+        var response = await SetAsync(1000001, new TestAccountBalanceChange { ExpectedAmount = 200, Amount = 350 });
 
         Then("I expect the saved balances and the other point unchanged");
-        await response.ShouldBeOkWithResponseAsync(new AccountBalanceSummary(1000001, null, 350, 50));
+        await response.ShouldBeOkWithResponseAsync(new TestAccountBalanceSummary
+        {
+            UserId = 1000001,
+            Name = null,
+            Lucre = 350,
+            FreeCrystals = 50,
+            SpellShards = 0,
+            LoginDays = 0,
+            EventPoints = [],
+            PlayerVersion = 0,
+            TraderPoints = [],
+            InventoryItems = [],
+        });
         _player!.Points.Should().ContainEquivalentOf(new BalanceDataModel { MasterId = 401020001, Quantity = 7 });
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Once());
     }
@@ -57,7 +70,7 @@ public sealed class AdminSetAccountLucreSpecification : IDisposable
         _player = _player! with { Points = [new BalanceDataModel { MasterId = 401010001, Quantity = 210 }] };
 
         When("I try to set Lucre based on the old value");
-        var response = await SetAsync(1000001, new AccountBalanceChange(200, 350));
+        var response = await SetAsync(1000001, new TestAccountBalanceChange { ExpectedAmount = 200, Amount = 350 });
 
         Then("I expect a conflict and no save");
         response.ShouldHaveStatusCode(HttpStatusCode.Conflict);
@@ -70,7 +83,7 @@ public sealed class AdminSetAccountLucreSpecification : IDisposable
     public async Task Test3(string _, int amount)
     {
         When("I submit an out-of-range balance");
-        var response = await SetAsync(1000001, new AccountBalanceChange(200, amount));
+        var response = await SetAsync(1000001, new TestAccountBalanceChange { ExpectedAmount = 200, Amount = amount });
 
         Then("I expect a bad request and no save");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
@@ -82,10 +95,22 @@ public sealed class AdminSetAccountLucreSpecification : IDisposable
     public async Task Test4()
     {
         When("I save the current value");
-        var response = await SetAsync(1000001, new AccountBalanceChange(200, 200));
+        var response = await SetAsync(1000001, new TestAccountBalanceChange { ExpectedAmount = 200, Amount = 200 });
 
         Then("I expect the balances and no database write");
-        await response.ShouldBeOkWithResponseAsync(new AccountBalanceSummary(1000001, null, 200, 50));
+        await response.ShouldBeOkWithResponseAsync(new TestAccountBalanceSummary
+        {
+            UserId = 1000001,
+            Name = null,
+            Lucre = 200,
+            FreeCrystals = 50,
+            SpellShards = 0,
+            LoginDays = 0,
+            EventPoints = [],
+            PlayerVersion = 0,
+            TraderPoints = [],
+            InventoryItems = [],
+        });
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
@@ -96,7 +121,7 @@ public sealed class AdminSetAccountLucreSpecification : IDisposable
         _player = null;
 
         When("I submit a balance");
-        var response = await SetAsync(1000001, new AccountBalanceChange(0, 20));
+        var response = await SetAsync(1000001, new TestAccountBalanceChange { ExpectedAmount = 0, Amount = 20 });
 
         Then("I expect not found and no write");
         response.ShouldHaveStatusCode(HttpStatusCode.NotFound);
@@ -107,7 +132,7 @@ public sealed class AdminSetAccountLucreSpecification : IDisposable
     public async Task Test6()
     {
         When("I save Lucre without an admin key");
-        var response = await SetAsync(1000001, new AccountBalanceChange(200, 350), key: null);
+        var response = await SetAsync(1000001, new TestAccountBalanceChange { ExpectedAmount = 200, Amount = 350 }, key: null);
 
         Then("I expect unauthorized and no player read or save");
         response.ShouldHaveStatusCode(HttpStatusCode.Unauthorized);
@@ -127,7 +152,7 @@ public sealed class AdminSetAccountLucreSpecification : IDisposable
             });
 
         When("I save Lucre based on the old value");
-        var response = await SetAsync(1000001, new AccountBalanceChange(200, 350));
+        var response = await SetAsync(1000001, new TestAccountBalanceChange { ExpectedAmount = 200, Amount = 350 });
 
         Then("I expect a conflict and no second save attempt");
         response.ShouldHaveStatusCode(HttpStatusCode.Conflict);
@@ -139,7 +164,7 @@ public sealed class AdminSetAccountLucreSpecification : IDisposable
     public async Task Test8()
     {
         When("I submit a negative expected balance");
-        var response = await SetAsync(1000001, new AccountBalanceChange(-1, 350));
+        var response = await SetAsync(1000001, new TestAccountBalanceChange { ExpectedAmount = -1, Amount = 350 });
 
         Then("I expect a named bad request and no player save");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
@@ -162,7 +187,7 @@ public sealed class AdminSetAccountLucreSpecification : IDisposable
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    private Task<HttpResponseMessage> SetAsync(long userId, AccountBalanceChange change, string? key = Defaults.AdminKey) =>
+    private Task<HttpResponseMessage> SetAsync(long userId, TestAccountBalanceChange change, string? key = Defaults.AdminKey) =>
         SendAsync(userId, JsonContent.Create(change), key);
 
     private async Task<HttpResponseMessage> SendAsync(long userId, HttpContent content, string? key)

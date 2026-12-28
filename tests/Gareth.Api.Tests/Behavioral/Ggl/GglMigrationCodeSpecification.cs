@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text;
-using System.Text.Json;
+using Gareth.Api.Tests.TestModels.Ggl;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -59,9 +59,13 @@ public class GglMigrationCodeSpecification : IClassFixture<WebApplicationFactory
         var response = await SendSignedAsync(HttpMethod.Get, "/v1.0/migration/code?renew=0");
 
         Then("I expect the code the guid picks");
-        var body = await OkJsonAsync(response);
-        body.GetProperty("result").GetString().Should().Be("OK");
-        body.GetProperty("migration_code").GetString().Should().Be(Code);
+        await response.ShouldBeOkWithResponseAsync(new TestGglMigrationCodeResponseViewModel
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            MigrationCode = Code,
+        });
 
         Then("I expect the code kept for the account");
         _gameDatabaseProviderMock.Verify(
@@ -81,7 +85,13 @@ public class GglMigrationCodeSpecification : IClassFixture<WebApplicationFactory
         var response = await SendSignedAsync(HttpMethod.Get, $"/v1.0/migration/code?renew={renew}");
 
         Then("I expect the expected code");
-        (await OkJsonAsync(response)).GetProperty("migration_code").GetString().Should().Be(expected);
+        await response.ShouldBeOkWithResponseAsync(new TestGglMigrationCodeResponseViewModel
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            MigrationCode = expected,
+        });
     }
 
     [Fact(DisplayName = "Ggl migration code should answer a GGL failure when the request is not signed by the account")]
@@ -108,7 +118,13 @@ public class GglMigrationCodeSpecification : IClassFixture<WebApplicationFactory
         var response = await _httpClient.SendAsync(request, TestContext.Current.CancellationToken);
 
         Then("I expect the code");
-        (await OkJsonAsync(response)).GetProperty("migration_code").GetString().Should().Be(Code);
+        await response.ShouldBeOkWithResponseAsync(new TestGglMigrationCodeResponseViewModel
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            MigrationCode = Code,
+        });
     }
 
     #region Helpers
@@ -132,23 +148,8 @@ public class GglMigrationCodeSpecification : IClassFixture<WebApplicationFactory
         return _httpClient.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
-    private static async Task<JsonElement> OkJsonAsync(HttpResponseMessage response)
-    {
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        response.StatusCode.Should().Be(HttpStatusCode.OK, content);
-
-        return JsonDocument.Parse(content).RootElement;
-    }
-
-    private static async Task ShouldBeGglFailureAsync(HttpResponseMessage response, int code, string message)
-    {
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest, content);
-
-        var body = JsonDocument.Parse(content).RootElement;
-        body.GetProperty("code").GetInt32().Should().Be(code);
-        body.GetProperty("message").GetString().Should().Be(message);
-    }
+    private static Task ShouldBeGglFailureAsync(HttpResponseMessage response, int code, string message) =>
+        response.ShouldBeWithResponseAsync(HttpStatusCode.BadRequest, new TestGglFailureResponseViewModel { Code = code, Message = message });
 
     #endregion
 }

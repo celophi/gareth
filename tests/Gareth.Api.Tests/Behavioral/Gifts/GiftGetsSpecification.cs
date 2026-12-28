@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.TestModels.Gifts;
 using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -77,10 +78,10 @@ public class GiftGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
         Then("I expect the character and the tickets, and not the received gift or the one sent 30 days ago");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("gifts").EnumerateArray().Select(gift => gift.GetProperty("giftId").GetString())
+        var body = await response.ReadGameContentAsAsync<TestGiftGetsResponseViewModel>();
+        body.Gifts.Select(gift => gift.GiftId)
             .Should().Equal("g00000001", "g00000002");
-        body.ShouldContainNoNulls();
+        await response.ShouldContainNoNullsAsync();
     }
 
     [Fact(DisplayName = "Gift gets should give a gift 30 days, and no end to one that did not fit in a full box")]
@@ -91,8 +92,8 @@ public class GiftGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
 
         Then("I expect no end for the character, and 30 days from when they were sent for the tickets");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("gifts").EnumerateArray().Select(gift => gift.GetProperty("expiredAt").GetInt64())
+        var body = await response.ReadGameContentAsAsync<TestGiftGetsResponseViewModel>();
+        body.Gifts.Select(gift => gift.ExpiredAt)
             .Should().Equal(0L, Defaults.UtcNowUnixSeconds - 60 + (30 * 24 * 60 * 60));
     }
 }

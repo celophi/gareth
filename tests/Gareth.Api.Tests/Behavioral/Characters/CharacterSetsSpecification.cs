@@ -77,8 +77,6 @@ public class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFix
             .Setup(a => a.WeaponTypeOf(It.IsAny<long>()))
             .Returns((long masterWeaponId) => MasterWeapons[masterWeaponId].WeaponType);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -93,13 +91,13 @@ public class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFix
 
         Then("I expect the avatar back with the custom lance");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        var characters = body.GetProperty("characters");
-        characters.GetArrayLength().Should().Be(1);
-        characters[0].GetProperty("characterId").GetString().Should().Be(StarterRoster.AvatarCharacterId);
-        characters[0].GetProperty("masterWeaponId").GetInt64().Should().Be(CustomLanceId);
-        characters[0].GetProperty("equipmentIds").GetArrayLength().Should().Be(0);
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestCharacterSetsResponseViewModel>();
+        var characters = body.Characters;
+        characters.Should().HaveCount(1);
+        characters[0].CharacterId.Should().Be(StarterRoster.AvatarCharacterId);
+        characters[0].MasterWeaponId.Should().Be(CustomLanceId);
+        characters[0].EquipmentIds.Should().BeEmpty();
+        await response.ShouldContainNoNullsAsync();
 
         Then("I expect the weapon saved and the avatar's own lance kept");
         _player.StarterCharacters.Single(starter => starter.CharacterId == StarterRoster.AvatarCharacterId)
@@ -122,11 +120,11 @@ public class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFix
 
         Then("I expect the avatar with the custom lance and Duffle back on his own lance");
         response.ShouldBeOk();
-        var characters = (await response.ReadGameJsonAsync()).GetProperty("characters");
-        characters.GetArrayLength().Should().Be(2);
-        characters[0].GetProperty("masterWeaponId").GetInt64().Should().Be(CustomLanceId);
-        characters[1].GetProperty("characterId").GetString().Should().Be(StarterRoster.SecondCompanionCharacterId);
-        characters[1].GetProperty("masterWeaponId").GetInt64().Should().Be(DuffleLanceId);
+        var characters = (await response.ReadGameContentAsAsync<TestCharacterSetsResponseViewModel>()).Characters;
+        characters.Should().HaveCount(2);
+        characters[0].MasterWeaponId.Should().Be(CustomLanceId);
+        characters[1].CharacterId.Should().Be(StarterRoster.SecondCompanionCharacterId);
+        characters[1].MasterWeaponId.Should().Be(DuffleLanceId);
     }
 
     [Fact(DisplayName = "Character sets should save the lock and the strategies and give back a character's default weapon")]
@@ -147,10 +145,10 @@ public class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFix
 
         Then("I expect Duffle locked with the strategy and his default lance, and all of it kept");
         response.ShouldBeOk();
-        var character = (await response.ReadGameJsonAsync()).GetProperty("characters")[0];
-        character.GetProperty("isLocked").GetBoolean().Should().BeTrue();
-        character.GetProperty("masterCharacterStrategyIds").GetRawText().Should().Be($"[{StrategyId}]");
-        character.GetProperty("masterWeaponId").GetInt64().Should().Be(DuffleLanceId);
+        var character = (await response.ReadGameContentAsAsync<TestCharacterSetsResponseViewModel>()).Characters[0];
+        character.IsLocked.Should().BeTrue();
+        character.MasterCharacterStrategyIds.Should().Equal(StrategyId);
+        character.MasterWeaponId.Should().Be(DuffleLanceId);
         _player.StarterCharacters.Single().Should().Match<CharacterDataModel>(starter =>
             starter.IsLocked && starter.StrategyIds.SequenceEqual(new[] { StrategyId }) && starter.MasterWeaponId == DuffleLanceId);
     }
@@ -203,9 +201,9 @@ public class CharacterSetsSpecification : IClassFixture<WebApplicationFactoryFix
 
         Then("I expect the avatar unchanged");
         response.ShouldBeOk();
-        var character = (await response.ReadGameJsonAsync()).GetProperty("characters")[0];
-        character.GetProperty("masterWeaponId").GetInt64().Should().Be(CustomLanceId);
-        character.GetProperty("isLocked").GetBoolean().Should().BeTrue();
+        var character = (await response.ReadGameContentAsAsync<TestCharacterSetsResponseViewModel>()).Characters[0];
+        character.MasterWeaponId.Should().Be(CustomLanceId);
+        character.IsLocked.Should().BeTrue();
     }
 
     #region Helpers

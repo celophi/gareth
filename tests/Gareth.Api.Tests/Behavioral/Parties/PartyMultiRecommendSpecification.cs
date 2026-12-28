@@ -1,6 +1,5 @@
-using Gareth.Api.Parties;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Parties;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -71,19 +70,24 @@ public class PartyMultiRecommendSpecification : IClassFixture<WebApplicationFact
         var response = await _httpClient.PostGameAsync("/api/party/multi/recommend", _request, Defaults.PlayerId);
 
         Then("I expect the three strongest characters");
-        await response.ShouldBeOkWithGameResponseAsync(new PartyMultiRecommendResponseViewModel(
-            0,
-            new MultiPartyStructViewModel(
-                2,
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartyMultiRecommendResponseViewModel
+        {
+            Code = 0,
+            MultiParty = new TestMultiPartyViewModel
+            {
+                PartyId = 2,
+                Slots =
                 [
-                    new MultiPartySlotStructViewModel("c00000004", 0),
-                    new MultiPartySlotStructViewModel("c00000003", 0),
-                    new MultiPartySlotStructViewModel("c00000005", 0),
+                    new TestMultiPartySlotViewModel { CharacterId = "c00000004", Score = 0 },
+                    new TestMultiPartySlotViewModel { CharacterId = "c00000003", Score = 0 },
+                    new TestMultiPartySlotViewModel { CharacterId = "c00000005", Score = 0 },
                 ],
-                [],
-                0,
-                0,
-                0)));
+                MasterItemIds = [],
+                MasterUserTitleId = 0,
+                MasterUserTitleIdForEfficacy = 0,
+                Score = 0,
+            },
+        });
     }
 
     [Fact(DisplayName = "Party multi recommend should save the recommended co-op party")]
@@ -123,7 +127,7 @@ public class PartyMultiRecommendSpecification : IClassFixture<WebApplicationFact
         var response = await _httpClient.PostGameAsync("/api/party/multi/recommend", _request, Defaults.PlayerId);
 
         Then("I expect co-op party one led by the strongest character");
-        var body = await response.ReadGameContentAsAsync<PartyMultiRecommendResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestPartyMultiRecommendResponseViewModel>();
         body.MultiParty.PartyId.Should().Be(1);
         body.MultiParty.Slots[0].CharacterId.Should().Be("c00000004");
     }
@@ -139,8 +143,8 @@ public class PartyMultiRecommendSpecification : IClassFixture<WebApplicationFact
         var response = await _httpClient.PostGameAsync("/api/party/multi/recommend", _request, Defaults.PlayerId);
 
         Then("I expect it to show 1,500 power and the party to add up to the same");
-        var body = await response.ReadGameContentAsAsync<PartyMultiRecommendResponseViewModel>();
-        body.MultiParty.Slots[0].Should().Be(new MultiPartySlotStructViewModel("c00000004", 1500));
+        var body = await response.ReadGameContentAsAsync<TestPartyMultiRecommendResponseViewModel>();
+        body.MultiParty.Slots[0].Should().Be(new TestMultiPartySlotViewModel { CharacterId = "c00000004", Score = 1500 });
         body.MultiParty.Score.Should().Be(1500);
     }
 

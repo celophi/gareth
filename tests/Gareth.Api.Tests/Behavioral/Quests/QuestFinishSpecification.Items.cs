@@ -1,3 +1,5 @@
+using Gareth.Api.Tests.TestModels.Protocol;
+using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Quests;
@@ -14,9 +16,10 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the candy beside the clear item, and the chest as opened");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        RawTextsOf(body.Reward.Items).Should().Equal(
-            """{"masterItemId":9001,"quantity":3}""", """{"masterItemId":1010001,"quantity":2}""");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Reward.Items.Should().Equal(
+            new TestItemViewModel { MasterItemId = 9001, Quantity = 3 },
+            new TestItemViewModel { MasterItemId = 1010001, Quantity = 2 });
         body.QuestChapter.MasterTreasureChestIds.Should().Equal(CandyChestId);
 
         Then("I expect both to have been saved");
@@ -38,10 +41,10 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect one gift of 200 gems from a scout quest treasure box, and only the first clear's gems on the player");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         var gift = body.Reward.Gifts.Should().ContainSingle().Subject;
-        gift.GetProperty("itemCount").GetInt32().Should().Be(200);
-        gift.GetProperty("masterReasonId").GetInt64().Should().Be(430000150000);
+        gift.ItemCount.Should().Be(200);
+        gift.MasterReasonId.Should().Be(430000150000);
         body.QuestChapter.MasterTreasureChestIds.Should().Equal(GiftChestId);
         _gameDatabaseProviderMock.Verify(
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Gems == 1050 && player.Gifts.Count == 1)),
@@ -59,8 +62,8 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect one entry with the new balance, as the client sets its gems to it");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        RawTextsOf(body.Reward.Gems).Should().Equal("""{"chargeAmount":0,"freeAmount":1150}""");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Reward.Gems.Should().Equal(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 1150 });
         body.QuestChapter.MasterTreasureChestIds.Should().Equal(GemChestId);
 
         Then("I expect the player saved with 1150 gems");
@@ -91,7 +94,7 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect no reward, and the same opened chests as before");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.Reward.Items.Should().BeEmpty();
         body.Reward.Gems.Should().BeEmpty();
         body.QuestChapter.MasterTreasureChestIds.Should().Equal(openedBefore);
@@ -113,8 +116,8 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the new total of the candy, saved too");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        RawTextsOf(body.Reward.Items).Should().Equal($$"""{"masterItemId":1010001,"quantity":{{expected}}}""");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = 1010001, Quantity = expected });
         _gameDatabaseProviderMock.Verify(
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Items.Sum(item => item.Quantity) == expected)),
             Times.Once());
@@ -133,8 +136,8 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect six candies");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        RawTextsOf(body.Reward.Items).Should().Equal("""{"masterItemId":1010001,"quantity":6}""");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = 1010001, Quantity = 6 });
     }
 
     [Theory(DisplayName = "Quest finish should make sure the player has a candy for the battle item tutorial of 1-7, where the game waits until one is picked, when the player ")]
@@ -162,9 +165,9 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect this many candies to be saved, and the response to name them only when they changed");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        RawTextsOf(body.Reward.Items).Should().Equal(
-            expected == owned ? [] : [$$"""{"masterItemId":1010001,"quantity":{{expected}}}"""]);
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Reward.Items.Should().Equal(
+            expected == owned ? [] : [new TestItemViewModel { MasterItemId = 1010001, Quantity = expected }]);
         _gameDatabaseProviderMock.Verify(
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Items.Sum(item => item.Quantity) == expected)),
             Times.Once());
@@ -182,7 +185,7 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect no new totals, and the candy kept");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.Reward.Items.Should().BeEmpty();
         _gameDatabaseProviderMock.Verify(
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Items.Single().Quantity == 1)),

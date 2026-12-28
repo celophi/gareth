@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
@@ -64,12 +65,26 @@ public sealed class AdminSetAccountTraderPointsSpecification : IDisposable
 
         Then("I expect each harvest's separate balance and availability");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
-        var account = await response.Content.ReadFromJsonAsync<AccountBalanceSummary>(TestContext.Current.CancellationToken);
+        var account = await response.ReadContentAsAsync<TestAccountBalanceSummary>();
         account.Should().NotBeNull();
         account!.TraderPoints.Should().BeEquivalentTo(
         [
-            new TraderPointSummary(ReleaseCelebrationPointsId, "Release Celebration Harvest", 200, 10000, true),
-            new TraderPointSummary(OtherHarvestPointsId, "Treasure Rush Harvest (May 2022)", 0, 10000, false),
+            new TestTraderPointSummary
+            {
+                MasterLotteryPointItemId = ReleaseCelebrationPointsId,
+                Name = "Release Celebration Harvest",
+                Quantity = 200,
+                MaxLimit = 10000,
+                IsOpen = true,
+            },
+            new TestTraderPointSummary
+            {
+                MasterLotteryPointItemId = OtherHarvestPointsId,
+                Name = "Treasure Rush Harvest (May 2022)",
+                Quantity = 0,
+                MaxLimit = 10000,
+                IsOpen = false,
+            },
         ], options => options.WithStrictOrdering());
     }
 
@@ -83,7 +98,7 @@ public sealed class AdminSetAccountTraderPointsSpecification : IDisposable
         };
 
         When("I set Release Celebration trader points to 2600");
-        var response = await SetAsync(ReleaseCelebrationPointsId, new AccountBalanceChange(200, 2600));
+        var response = await SetAsync(ReleaseCelebrationPointsId, new TestAccountBalanceChange { ExpectedAmount = 200, Amount = 2600 });
 
         Then("I expect only Release Celebration points to change");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
@@ -98,7 +113,7 @@ public sealed class AdminSetAccountTraderPointsSpecification : IDisposable
     public async Task Test3()
     {
         When("I set an unopened harvest from zero to 40 points");
-        var response = await SetAsync(OtherHarvestPointsId, new AccountBalanceChange(0, 40));
+        var response = await SetAsync(OtherHarvestPointsId, new TestAccountBalanceChange { ExpectedAmount = 0, Amount = 40 });
 
         Then("I expect the new balance and the other harvest unchanged");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
@@ -110,7 +125,7 @@ public sealed class AdminSetAccountTraderPointsSpecification : IDisposable
     public async Task Test4()
     {
         When("I submit a balance based on an outdated amount");
-        var response = await SetAsync(ReleaseCelebrationPointsId, new AccountBalanceChange(199, 2600));
+        var response = await SetAsync(ReleaseCelebrationPointsId, new TestAccountBalanceChange { ExpectedAmount = 199, Amount = 2600 });
 
         Then("I expect a conflict without saving");
         response.ShouldHaveStatusCode(HttpStatusCode.Conflict);
@@ -123,7 +138,7 @@ public sealed class AdminSetAccountTraderPointsSpecification : IDisposable
     public async Task Test5(string _, int amount)
     {
         When("I submit an invalid trader-point amount");
-        var response = await SetAsync(ReleaseCelebrationPointsId, new AccountBalanceChange(200, amount));
+        var response = await SetAsync(ReleaseCelebrationPointsId, new TestAccountBalanceChange { ExpectedAmount = 200, Amount = amount });
 
         Then("I expect a bad request without saving");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
@@ -135,7 +150,7 @@ public sealed class AdminSetAccountTraderPointsSpecification : IDisposable
     public async Task Test6()
     {
         When("I submit an item outside the trader-point catalog");
-        var response = await SetAsync(9999, new AccountBalanceChange(0, 40));
+        var response = await SetAsync(9999, new TestAccountBalanceChange { ExpectedAmount = 0, Amount = 40 });
 
         Then("I expect not found without saving");
         response.ShouldHaveStatusCode(HttpStatusCode.NotFound);
@@ -146,7 +161,7 @@ public sealed class AdminSetAccountTraderPointsSpecification : IDisposable
     public async Task Test7()
     {
         When("I submit an edit without the admin key");
-        var response = await SetAsync(ReleaseCelebrationPointsId, new AccountBalanceChange(200, 2600), key: null);
+        var response = await SetAsync(ReleaseCelebrationPointsId, new TestAccountBalanceChange { ExpectedAmount = 200, Amount = 2600 }, key: null);
 
         Then("I expect an unauthorized response without reading the player");
         response.ShouldHaveStatusCode(HttpStatusCode.Unauthorized);
@@ -160,7 +175,7 @@ public sealed class AdminSetAccountTraderPointsSpecification : IDisposable
         return await _client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
-    private async Task<HttpResponseMessage> SetAsync(long pointItemId, AccountBalanceChange change, string? key = Defaults.AdminKey)
+    private async Task<HttpResponseMessage> SetAsync(long pointItemId, TestAccountBalanceChange change, string? key = Defaults.AdminKey)
     {
         using var request = new HttpRequestMessage(HttpMethod.Put, $"/admin/accounts/1000001/trader-points/{pointItemId}")
         {

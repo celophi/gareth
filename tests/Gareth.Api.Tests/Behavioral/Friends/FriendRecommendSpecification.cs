@@ -1,6 +1,4 @@
-using Gareth.Api.Friends;
-using Gareth.Api.Protocol;
-using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Friends;
 using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers.MasterData;
@@ -45,8 +43,11 @@ public class FriendRecommendSpecification : IClassFixture<WebApplicationFactoryF
         var response = await _httpClient.PostGameAsync("/api/friend/recommend", _request, Defaults.PlayerId);
 
         Then("I expect the players found, the most recently seen first");
-        await response.ShouldBeOkWithGameResponseAsync(new FriendProfilesResponseViewModel(
-            0, [Profile(Lise, "Lise", 10, seenDaysAgo: 4), Profile(Hawk, "Hawk", 2, seenDaysAgo: 5)]));
+        await response.ShouldBeOkWithGameResponseAsync(new TestFriendProfilesResponseViewModel
+        {
+            Code = 0,
+            UserProfiles = [Profile(Lise, "Lise", 10, seenDaysAgo: 4), Profile(Hawk, "Hawk", 2, seenDaysAgo: 5)],
+        });
 
         Then("I expect them asked without a rank, and without me, Riesz, Duran or Angela");
         _gameDatabaseProviderMock.Verify(
@@ -59,15 +60,17 @@ public class FriendRecommendSpecification : IClassFixture<WebApplicationFactoryF
     private static bool IsEveryoneKnown(IReadOnlyCollection<long> excluded) =>
         excluded.Order().SequenceEqual([Defaults.AccountNumber, Riesz, Duran, Angela]);
 
-    private static UserProfileStructViewModel Profile(long number, string name, int rank, int seenDaysAgo) => new(
-        UserIdOf(number),
-        name,
-        new UserRankStructViewModel(rank * 100, rank),
-        600100000000 + number,
-        0,
-        GameTime.Of(Defaults.UtcNow.AddDays(-seenDaysAgo)),
-        GameTime.Of(DateTimeOffset.FromUnixTimeSeconds(Defaults.RegisteredAtUnixSeconds)),
-        GameTime.Of(Defaults.UtcNow.AddDays(-seenDaysAgo)));
+    private static TestUserProfileViewModel Profile(long number, string name, int rank, int seenDaysAgo) => new()
+    {
+        UserId = UserIdOf(number),
+        Name = name,
+        Rank = new TestUserRankViewModel { Exp = rank * 100, Level = rank },
+        FavoriteMasterCharacterId = 600100000000 + number,
+        MasterUserTitleId = 0,
+        LoginAt = Defaults.UtcNow.AddDays(-seenDaysAgo).ToUnixTimeSeconds(),
+        RegisteredAt = DateTimeOffset.FromUnixTimeSeconds(Defaults.RegisteredAtUnixSeconds).ToUnixTimeSeconds(),
+        LastUpdatedAt = Defaults.UtcNow.AddDays(-seenDaysAgo).ToUnixTimeSeconds(),
+    };
 
     #endregion
 }

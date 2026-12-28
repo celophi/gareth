@@ -1,6 +1,5 @@
-using Gareth.Api.Equipments;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Equipments;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Providers;
 using Gareth.Domain.Providers.MasterData;
@@ -84,8 +83,6 @@ public class EquipmentResetSpecification : IClassFixture<WebApplicationFactoryFi
             .Setup(a => a.NextInt(It.IsAny<int>()))
             .Returns(3);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -96,26 +93,45 @@ public class EquipmentResetSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await _httpClient.PostGameAsync("/api/equipment/reset", _request, Defaults.PlayerId);
 
         Then("I expect the piece at level one with its first stats, the hammers and the lucre left");
-        await response.ShouldBeOkWithGameResponseAsync(new EquipmentResetResponseViewModel(
-            0,
-            new EquipmentStructViewModel(
-                EquipmentId,
-                MasterEquipmentId,
-                Rarity,
-                0,
-                1,
-                HealthMainOptionId,
+        await response.ShouldBeOkWithGameResponseAsync(new TestEquipmentResetResponseViewModel
+        {
+            Code = 0,
+            Equipment = new TestEquipmentViewModel
+            {
+                EquipmentId = EquipmentId,
+                MasterEquipmentId = MasterEquipmentId,
+                Rarity = Rarity,
+                Exp = 0,
+                Level = 1,
+                MasterEquipmentMainOptionId = HealthMainOptionId,
+                SubOptions =
                 [
-                    new EquipmentSubOptionStructViewModel(HealthSubOptionId, 22, 0, true, false),
-                    new EquipmentSubOptionStructViewModel(RetiredSubOptionId, 7, 0, true, false),
+                    new TestEquipmentSubOptionViewModel
+                    {
+                        MasterEquipmentSubOptionId = HealthSubOptionId,
+                        Value = 22,
+                        ValueUpCount = 0,
+                        IsDefault = true,
+                        IsHighStatus = false,
+                    },
+                    new TestEquipmentSubOptionViewModel
+                    {
+                        MasterEquipmentSubOptionId = RetiredSubOptionId,
+                        Value = 7,
+                        ValueUpCount = 0,
+                        IsDefault = true,
+                        IsHighStatus = false,
+                    },
                 ],
-                StarterRoster.AvatarCharacterId,
-                true,
-                Defaults.RegisteredAtGameTime,
-                0),
-            new ItemStructViewModel(HammerId, 1),
-            new PointStructViewModel(LucreId, 50_000),
-            []));
+                CharacterId = StarterRoster.AvatarCharacterId,
+                IsLocked = true,
+                RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+                MasterFixedEquipmentId = 0,
+            },
+            Item = new TestItemViewModel { MasterItemId = HammerId, Quantity = 1 },
+            Point = new TestPointViewModel { MasterPointId = LucreId, Quantity = 50_000 },
+            Missions = [],
+        });
 
         Then("I expect it all saved once");
         _gameDatabaseProviderMock.Verify(

@@ -2,7 +2,7 @@ namespace Gareth.Api.Tests.TestModels.Protocol;
 
 public sealed record TestUserRankViewModel
 {
-    public long Exp { get; init; }
+    public required long Exp { get; init; }
 
-    public int Level { get; init; }
+    public required int Level { get; init; }
 }

@@ -2,13 +2,13 @@ namespace Gareth.Api.Tests.TestModels.Admin;
 
 public sealed record TestAccountSummary
 {
-    public long? UserId { get; init; }
+    public required long? UserId { get; init; }
 
-    public string XUid { get; init; } = default!;
+    public required string XUid { get; init; }
 
-    public string Uuid { get; init; } = default!;
+    public required string Uuid { get; init; }
 
-    public string? Name { get; init; }
+    public required string? Name { get; init; }
 
-    public DateTimeOffset RegisteredAt { get; init; }
+    public required DateTimeOffset RegisteredAt { get; init; }
 }

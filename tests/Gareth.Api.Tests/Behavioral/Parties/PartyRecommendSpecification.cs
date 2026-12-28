@@ -1,6 +1,5 @@
-using Gareth.Api.Parties;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Parties;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -44,8 +43,6 @@ public class PartyRecommendSpecification : IClassFixture<WebApplicationFactoryFi
 
         _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
-
-
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock
             .Setup(a => a.GetCharacter(It.IsAny<long>()))
@@ -73,18 +70,21 @@ public class PartyRecommendSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await RecommendAsync();
 
         Then("I expect the three strongest as mains and the next three as subs");
-        var body = await response.ReadGameContentAsAsync<PartyRecommendResponseViewModel>();
-        body.Party.Should().BeEquivalentTo(new PartyStructViewModel(
-            2,
+        var body = await response.ReadGameContentAsAsync<TestPartyRecommendResponseViewModel>();
+        body.Party.Should().BeEquivalentTo(new TestPartyViewModel
+        {
+            PartyId = 2,
+            Slots =
             [
-                new PartySlotStructViewModel("c00000004", "c00000002", 0, 0),
-                new PartySlotStructViewModel("c00000003", "c00000000", 0, 0),
-                new PartySlotStructViewModel("c00000005", "c00000001", 0, 0),
+                new TestPartySlotViewModel { MainCharacterId = "c00000004", SubCharacterId = "c00000002", MainScore = 0, SubScore = 0 },
+                new TestPartySlotViewModel { MainCharacterId = "c00000003", SubCharacterId = "c00000000", MainScore = 0, SubScore = 0 },
+                new TestPartySlotViewModel { MainCharacterId = "c00000005", SubCharacterId = "c00000001", MainScore = 0, SubScore = 0 },
             ],
-            [],
-            0,
-            0,
-            0));
+            MasterItemIds = [],
+            MasterUserTitleId = 0,
+            MasterUserTitleIdForEfficacy = 0,
+            Score = 0,
+        });
         body.Characters.Select(character => character.CharacterId).Should().Equal("c00000004", "c00000003", "c00000005", "c00000002", "c00000000", "c00000001");
         body.MemoryGems.Should().BeEmpty();
     }
@@ -99,11 +99,11 @@ public class PartyRecommendSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await RecommendAsync();
 
         Then("I expect the two fire characters as the first two mains");
-        var body = await response.ReadGameContentAsAsync<PartyRecommendResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestPartyRecommendResponseViewModel>();
         body.Party.Slots.Should().Equal(
-            new PartySlotStructViewModel("c00000003", string.Empty, 0, 0),
-            new PartySlotStructViewModel("c00000005", string.Empty, 0, 0),
-            new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0));
+            new TestPartySlotViewModel { MainCharacterId = "c00000003", SubCharacterId = string.Empty, MainScore = 0, SubScore = 0 },
+            new TestPartySlotViewModel { MainCharacterId = "c00000005", SubCharacterId = string.Empty, MainScore = 0, SubScore = 0 },
+            new TestPartySlotViewModel { MainCharacterId = string.Empty, SubCharacterId = string.Empty, MainScore = 0, SubScore = 0 });
     }
 
     [Fact(DisplayName = "Party recommend should save the recommended party")]
@@ -132,7 +132,7 @@ public class PartyRecommendSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await RecommendAsync();
 
         Then("I expect party one led by the strongest character");
-        var body = await response.ReadGameContentAsAsync<PartyRecommendResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestPartyRecommendResponseViewModel>();
         body.Party.PartyId.Should().Be(1);
         body.Party.Slots[0].MainCharacterId.Should().Be("c00000004");
     }
@@ -161,8 +161,14 @@ public class PartyRecommendSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await RecommendAsync();
 
         Then("I expect it to show 1,500 power and the party to add up to the same");
-        var body = await response.ReadGameContentAsAsync<PartyRecommendResponseViewModel>();
-        body.Party.Slots[0].Should().Be(new PartySlotStructViewModel("c00000004", "c00000002", 1500, 0));
+        var body = await response.ReadGameContentAsAsync<TestPartyRecommendResponseViewModel>();
+        body.Party.Slots[0].Should().Be(new TestPartySlotViewModel
+        {
+            MainCharacterId = "c00000004",
+            SubCharacterId = "c00000002",
+            MainScore = 1500,
+            SubScore = 0,
+        });
         body.Party.Score.Should().Be(1500);
     }
 
