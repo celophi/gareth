@@ -150,9 +150,13 @@ The server is running.
   Dashboard   http://localhost:5107 (only on this computer)
 ```
 
-Open the dashboard to see the server's status and traffic, the accounts and the requests phones make, and to set the
-date the game shows (see [old events](tools.md#old-events)). If `start` warns that the
-address does not answer, allow the port through your computer's firewall.
+Open the dashboard to see the server's status and traffic, the accounts and the requests phones make, to send players
+gifts, and to set the date the game shows. If `start` warns that the address does not answer, allow the port through
+your computer's firewall.
+
+A new server replays the game's original year: it starts at the launch in April 2022, its events and harvests (the
+game's summons) open and close as they first did, and it starts over by itself when it reaches the end. See
+[the game's date](tools.md#the-games-date) to change that.
 
 `start` remembers your choices in a file named `.env`, so from now on `./gareth start` is enough. The server
 also starts again whenever Docker does, unless you stopped it.

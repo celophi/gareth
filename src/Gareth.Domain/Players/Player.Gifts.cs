@@ -31,6 +31,12 @@ public sealed partial class Player
         _giftBox.Extend(extendsType);
     }
 
+    public void SendGift(OperatorGift gift, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        gift.EnsureCanBeSent(masterDataProvider, now);
+        _giftBox.Send(gift, now);
+    }
+
     public GiftReceipt ReceiveGifts(IReadOnlyList<string> giftIds, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         List<GiftRecord> received = [];

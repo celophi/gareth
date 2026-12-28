@@ -67,6 +67,12 @@ internal sealed partial class MasterDataProvider(MasterDataOptions options, Game
         JsonSerializer.Deserialize<List<JsonElement>>(stream, SerializationOptions)!
             .ToDictionary(row => row.GetProperty(idColumn).GetInt64(), row => row.GetProperty(column).GetInt32());
 
+    private static Dictionary<long, string?> ReadReleaseLabels(Stream stream, string idColumn) =>
+        JsonSerializer.Deserialize<List<JsonElement>>(stream, SerializationOptions)!
+            .ToDictionary(
+                row => row.GetProperty(idColumn).GetInt64(),
+                row => row.TryGetProperty("ReleaseLabel", out var release) ? release.GetString() : null);
+
     private static Dictionary<string, long> ReadDefineValues(Stream stream) =>
         JsonSerializer.Deserialize<List<DefineValueRow>>(stream, SerializationOptions)!
             .ToDictionary(row => row.DefineName, row => row.Value);

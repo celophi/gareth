@@ -30,5 +30,18 @@ public static class GameDateMapping
                 scheduled.Event.OpenAt,
                 scheduled.Event.CloseAt,
                 scheduled.IsOpen,
-                scheduled.Opening is not null))]);
+                scheduled.Opening is not null))])
+        {
+            StartsOverAt = overview.StartsOverAt,
+            Harvests =
+            [
+                .. overview.Harvests.Select(scheduled => new ScheduledHarvestSummary(
+                    scheduled.Harvest.MasterLotteryShopId,
+                    HarvestNames.OfShop(scheduled.Harvest.Name, scheduled.Harvest.MasterLotteryShopId),
+                    scheduled.Harvest.OpenAt,
+                    scheduled.Harvest.CloseAt,
+                    scheduled.IsOpen,
+                    scheduled.Opening is not null)),
+            ],
+        };
 }

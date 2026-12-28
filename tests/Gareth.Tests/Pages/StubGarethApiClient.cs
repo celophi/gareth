@@ -37,6 +37,16 @@ public sealed class StubGarethApiClient : IGarethApiClient
 
     public Func<long, Task<GameCalendarStatus>> OpenEvent { get; init; } = _ => throw new HttpRequestException("Not stubbed");
 
+    public Func<long, Task<GameCalendarStatus>> OpenHarvest { get; init; } = _ => throw new HttpRequestException("Not stubbed");
+
+    public Func<Task<GameCalendarStatus>> ReplayFromLaunch { get; init; } = () => throw new HttpRequestException("Not stubbed");
+
+    public Func<Task<GiftOptions>> GiftOptions { get; init; } = () => throw new HttpRequestException("Not stubbed");
+
+    public Func<long, GiftSending, Task<GiftDelivery>> SendGift { get; init; } = (_, _) => throw new HttpRequestException("Not stubbed");
+
+    public Func<GiftSending, Task<GiftDelivery>> SendGiftToEveryone { get; init; } = _ => throw new HttpRequestException("Not stubbed");
+
     public Func<Task<IReadOnlyList<NoticeRecord>>> Notices { get; init; } = () => throw new HttpRequestException("Not stubbed");
 
     public Func<NoticeChange, Task<NoticeRecord>> CreateNotice { get; init; } = _ => throw new HttpRequestException("Not stubbed");
@@ -82,6 +92,16 @@ public sealed class StubGarethApiClient : IGarethApiClient
     public Task<GameCalendarStatus> ChangeGameDateAsync(string gameDate, CancellationToken cancellationToken = default) => ChangeGameDate(gameDate);
 
     public Task<GameCalendarStatus> OpenEventAsync(long masterQuestEpisodeId, CancellationToken cancellationToken = default) => OpenEvent(masterQuestEpisodeId);
+
+    public Task<GameCalendarStatus> OpenHarvestAsync(long masterLotteryShopId, CancellationToken cancellationToken = default) => OpenHarvest(masterLotteryShopId);
+
+    public Task<GameCalendarStatus> ReplayFromLaunchAsync(CancellationToken cancellationToken = default) => ReplayFromLaunch();
+
+    public Task<GiftOptions> ListGiftOptionsAsync(CancellationToken cancellationToken = default) => GiftOptions();
+
+    public Task<GiftDelivery> SendGiftAsync(long userId, GiftSending gift, CancellationToken cancellationToken = default) => SendGift(userId, gift);
+
+    public Task<GiftDelivery> SendGiftToEveryoneAsync(GiftSending gift, CancellationToken cancellationToken = default) => SendGiftToEveryone(gift);
 
     public Task<IReadOnlyList<NoticeRecord>> ListNoticesAsync(CancellationToken cancellationToken = default) => Notices();
 

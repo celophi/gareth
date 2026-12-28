@@ -597,6 +597,38 @@ public sealed class GarethApiClientTests : IDisposable
         account.SpellShards.Should().Be(9999);
     }
 
+    [Fact(DisplayName = "Gareth api client should put the harvest to open to the admin calendar harvest endpoint")]
+    public async Task Test35()
+    {
+        Given("the api opens the harvest");
+        _responseContent = CalendarJson;
+
+        When("I open a harvest");
+        await _apiClient.OpenHarvestAsync(50000001, Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect a put of its shop");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.Method.Should().Be(HttpMethod.Put);
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/calendar/harvest"));
+        (await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be("""{"masterLotteryShopId":50000001}""");
+    }
+
+    [Fact(DisplayName = "Gareth api client should put to the admin calendar replay endpoint and return when it starts over")]
+    public async Task Test36()
+    {
+        Given("the api starts the replay");
+        _responseContent = """{"weeksBack":243,"gameDate":"2022-05-02","events":[],"startsOverAt":"2028-01-10T06:00:00+00:00","harvests":[]}""";
+
+        When("I start the replay");
+        var calendar = await _apiClient.ReplayFromLaunchAsync(Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect a put to the replay endpoint, and the day it starts over");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.Method.Should().Be(HttpMethod.Put);
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/calendar/replay"));
+        calendar.StartsOverAt.Should().Be(new DateTimeOffset(2028, 1, 10, 6, 0, 0, TimeSpan.Zero));
+    }
+
     private const string NoticeJson = """{"id":"notice-1","title":"Welcome","html":"<p>Body</p>","startsAt":"2026-12-26T16:05:00+00:00","endsAt":"2026-12-31T16:00:00+00:00"}""";
     private static readonly NoticeRecord SampleNotice = new("notice-1", "Welcome", "<p>Body</p>",
         new DateTimeOffset(2026, 12, 26, 16, 5, 0, TimeSpan.Zero),

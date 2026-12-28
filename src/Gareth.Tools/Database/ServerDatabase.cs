@@ -34,7 +34,8 @@ public sealed class ServerDatabase(IProcessProvider processes, ServerFolder fold
     public const string DumpScript = $"mongodump --uri \"{Uri}\" --archive --gzip --excludeCollection=receivedRequests --quiet";
 
     public const string RestoreScript =
-        $"mongorestore --uri \"{Uri}\" --archive={RestoreFileInContainer} --gzip --drop --nsInclude='gareth.*' --quiet; "
+        $"mongosh \"{Uri}\" --quiet --eval \"db.settings.deleteOne({{ _id: 'calendar' }})\" && "
+        + $"mongorestore --uri \"{Uri}\" --archive={RestoreFileInContainer} --gzip --drop --nsInclude='gareth.*' --quiet; "
         + $"status=$?; rm -f {RestoreFileInContainer}; exit $status";
 
     private string[] Compose => ["compose", "--project-directory", folder.Root, "--file", folder.Compose];

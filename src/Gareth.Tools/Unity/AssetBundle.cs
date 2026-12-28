@@ -25,6 +25,8 @@ public sealed class AssetBundle
         return new AssetBundle(objects.ToDictionary(item => item.PathId), ReadContainer(manifest.Data));
     }
 
+    public bool Contains(string assetPath) => _container.ContainsKey(assetPath);
+
     public byte[] ReadTextAsset(string assetPath)
     {
         if (!_container.TryGetValue(assetPath, out var pathId)

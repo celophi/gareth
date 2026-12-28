@@ -47,6 +47,7 @@ public static class DependencyInjection
             .AddTransient<ILotteryService, LotteryService>()
             .AddTransient<IExchangeService, ExchangeService>()
             .AddTransient<IGiftService, GiftService>()
+            .AddTransient<IOperatorGiftService, OperatorGiftService>()
             .AddTransient<ICharacterService, CharacterService>()
             .AddTransient<ILoginBonusService, LoginBonusService>()
             .AddTransient<IMissionService, MissionService>()

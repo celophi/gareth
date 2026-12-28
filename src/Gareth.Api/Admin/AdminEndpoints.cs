@@ -26,10 +26,13 @@ public static class AdminEndpoints
         admin.MapGet(AdminRoutes.Accounts, ListAccountsAsync).WithName("AdminAccounts");
         admin.MapGet(AdminRoutes.Requests, ListRequestsAsync).WithName("AdminRequests");
         admin.MapPost(AdminRoutes.Imports, ImportAccountAsync).WithName("AdminImportAccount");
-        admin.MapGet(AdminRoutes.Calendar, GetCalendar).WithName("AdminCalendar");
+        admin.MapGet(AdminRoutes.Calendar, GetCalendarAsync).WithName("AdminCalendar");
         admin.MapPut(AdminRoutes.Calendar, ChangeGameDateAsync).WithName("AdminChangeGameDate");
         admin.MapPut(AdminRoutes.CalendarEvent, OpenEventAsync).WithName("AdminOpenEvent");
+        admin.MapPut(AdminRoutes.CalendarHarvest, OpenHarvestAsync).WithName("AdminOpenHarvest");
+        admin.MapPut(AdminRoutes.CalendarReplay, ReplayFromLaunchAsync).WithName("AdminReplayFromLaunch");
         admin.MapAccountBalanceAdminEndpoints();
+        admin.MapGiftAdminEndpoints();
         admin.MapAccountTransferAdminEndpoints();
         admin.MapNoticeAdminEndpoints();
 
@@ -88,8 +91,12 @@ public static class AdminEndpoints
         return TypedResults.Ok(new ImportedAccountSummary(account.XUid.ToString(), account.Uuid.Value));
     }
 
-    private static IResult GetCalendar(ICalendarService calendarService) =>
-        TypedResults.Ok(calendarService.Overview().ToStatus());
+    private static async Task<IResult> GetCalendarAsync(ICalendarService calendarService)
+    {
+        var overview = await calendarService.OverviewAsync();
+
+        return TypedResults.Ok(overview.ToStatus());
+    }
 
     private static async Task<IResult> ChangeGameDateAsync(GameDateChange change, ICalendarService calendarService)
     {
@@ -101,6 +108,20 @@ public static class AdminEndpoints
     private static async Task<IResult> OpenEventAsync(EventOpening opening, ICalendarService calendarService)
     {
         var overview = await calendarService.OpenEventAsync(opening.MasterQuestEpisodeId);
+
+        return TypedResults.Ok(overview.ToStatus());
+    }
+
+    private static async Task<IResult> OpenHarvestAsync(HarvestOpening opening, ICalendarService calendarService)
+    {
+        var overview = await calendarService.OpenHarvestAsync(opening.MasterLotteryShopId);
+
+        return TypedResults.Ok(overview.ToStatus());
+    }
+
+    private static async Task<IResult> ReplayFromLaunchAsync(ICalendarService calendarService)
+    {
+        var overview = await calendarService.ReplayFromLaunchAsync();
 
         return TypedResults.Ok(overview.ToStatus());
     }

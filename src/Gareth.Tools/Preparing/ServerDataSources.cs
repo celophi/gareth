@@ -9,7 +9,10 @@ public static class ServerDataSources
         0x8292DF,
         MasterTableLayouts.Version1131,
         "8b15e1f81b5f6b218e99abd024476b40",
-        "1fd45abed3086babd285ed7dc74a1f26");
+        "1fd45abed3086babd285ed7dc74a1f26")
+    {
+        GameTextFolder = "f44427ab884947386d0626ed58628a45",
+    };
 
     public static IReadOnlyDictionary<string, ServerDataSource> ByVersion { get; } = new Dictionary<string, ServerDataSource>
     {

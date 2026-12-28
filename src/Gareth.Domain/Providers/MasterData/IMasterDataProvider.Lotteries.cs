@@ -13,4 +13,6 @@ public partial interface IMasterDataProvider
     LotteryPointItemMasterInfo? FindLotteryPointItem(long masterLotteryShopId);
 
     IReadOnlyList<LotteryPointItemMasterInfo> LotteryPointItems { get; }
+
+    IReadOnlyList<HarvestScheduleMasterInfo> HarvestSchedule();
 }

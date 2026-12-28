@@ -1379,6 +1379,133 @@ public sealed class MasterDataProviderTests : IDisposable
             .Should().BeEquivalentTo([7, 14, 30, 60, 90, 180, 360]);
     }
 
+    [Fact(DisplayName = "Master data provider should list each harvest that takes Spirit Crystals once, with its name and the times the game shows, whatever the calendar")]
+    public void Test59()
+    {
+        Given("a harvest with a single and a ten-ally pull, one with no name or end, a free one, a ticket one, and one that never opens");
+        WriteTable("MasterLottery", """
+            [
+              {"ReleaseLabel":"release.lottery_june","MasterLotteryId":21,"MasterLotteryShopId":2,"RewardCount":1,"GemCost":300,"TicketCost":0,"ConsumeItemId":0},
+              {"ReleaseLabel":"release.lottery_april","MasterLotteryId":11,"MasterLotteryShopId":1,"RewardCount":1,"GemCost":300,"TicketCost":0,"ConsumeItemId":0},
+              {"ReleaseLabel":"release.lottery_april","MasterLotteryId":12,"MasterLotteryShopId":1,"RewardCount":10,"GemCost":2700,"TicketCost":0,"ConsumeItemId":0},
+              {"ReleaseLabel":"release.lottery_april","MasterLotteryId":31,"MasterLotteryShopId":3,"RewardCount":1,"GemCost":0,"TicketCost":0,"ConsumeItemId":0},
+              {"ReleaseLabel":"release.lottery_april","MasterLotteryId":41,"MasterLotteryShopId":4,"RewardCount":1,"GemCost":300,"TicketCost":1,"ConsumeItemId":1100001},
+              {"ReleaseLabel":"release.lottery_never","MasterLotteryId":51,"MasterLotteryShopId":5,"RewardCount":1,"GemCost":300,"TicketCost":0,"ConsumeItemId":0}
+            ]
+            """);
+        WriteTable("MasterRelease", """
+            [
+              {"ReleaseLabel":"release.lottery_june","OpenAt":"2022/06/01 6:00:00","CloseAt":"","IsLocal":false},
+              {"ReleaseLabel":"release.lottery_april","OpenAt":"2022/04/27 6:00:00","CloseAt":"2022/05/31 5:59:59","IsLocal":false}
+            ]
+            """);
+        WriteTable("L10NLotteryShop", """
+            [
+              {"Id":1,"Key":"name","Text":"Harvest"},
+              {"Id":1,"Key":"description","Text":"Apr 2022 Release Celebration Harvest"},
+              {"Id":2,"Key":"description","Text":""}
+            ]
+            """);
+
+        When("I list the harvests of a provider 236 weeks back");
+        var schedule = new MasterDataProvider(new MasterDataOptions { Directory = _directory }, GameCalendar.WeeksBack(236)).HarvestSchedule();
+
+        Then("I expect the two that take crystals, earliest first, at their own dates");
+        schedule.Should().Equal(
+            new HarvestScheduleMasterInfo(
+                1, "Apr 2022 Release Celebration Harvest", "release.lottery_april",
+                new DateTimeOffset(2022, 4, 27, 6, 0, 0, TimeSpan.Zero), new DateTimeOffset(2022, 5, 31, 5, 59, 59, TimeSpan.Zero)),
+            new HarvestScheduleMasterInfo(2, null, "release.lottery_june", new DateTimeOffset(2022, 6, 1, 6, 0, 0, TimeSpan.Zero), null));
+    }
+
+    [Fact(DisplayName = "Master data provider should list the allies the game gives, with their names and release, and leave out the ones nothing gives")]
+    public void Test60()
+    {
+        Given("allies given by a harvest, by a quest and without names, one nothing gives, and a character who is not an ally");
+        WriteTable("MasterCharacter", """
+            [
+              {"ReleaseLabel":"release.initial","MasterCharacterId":101,"MasterIdentityId":1,"Rarity":5,"CharacterType":1},
+              {"ReleaseLabel":"release.later","MasterCharacterId":102,"MasterIdentityId":1,"Rarity":4,"CharacterType":1},
+              {"ReleaseLabel":"release.initial","MasterCharacterId":103,"MasterIdentityId":2,"Rarity":3,"CharacterType":1},
+              {"ReleaseLabel":"release.initial","MasterCharacterId":104,"MasterIdentityId":1,"Rarity":5,"CharacterType":1},
+              {"ReleaseLabel":"release.initial","MasterCharacterId":105,"MasterIdentityId":1,"Rarity":3,"CharacterType":3}
+            ]
+            """);
+        WriteTable("MasterLotteryReward", """
+            [
+              {"MasterLotteryRewardId":1,"MasterLotteryRewardGroupId":1,"LotteryRewardType":3,"LotteryRewardId":101},
+              {"MasterLotteryRewardId":2,"MasterLotteryRewardGroupId":1,"LotteryRewardType":3,"LotteryRewardId":103},
+              {"MasterLotteryRewardId":3,"MasterLotteryRewardGroupId":1,"LotteryRewardType":4,"LotteryRewardId":104},
+              {"MasterLotteryRewardId":4,"MasterLotteryRewardGroupId":1,"LotteryRewardType":3,"LotteryRewardId":105}
+            ]
+            """);
+        WriteTable("MasterReward", """[{"MasterRewardId":1,"MasterRewardGroupId":1,"RewardType":3,"RewardItemId":102,"Quantity":1}]""");
+        WriteTable("MasterRelease", """
+            [
+              {"ReleaseLabel":"release.initial","OpenAt":"","CloseAt":"","IsLocal":false},
+              {"ReleaseLabel":"release.later","OpenAt":"2023/02/01 6:00:00","CloseAt":"","IsLocal":false}
+            ]
+            """);
+        WriteTable("L10NIdentity", """[{"Id":1,"Key":"name","Text":"Isabella"},{"Id":1,"Key":"cv","Text":"VA: Someone"}]""");
+        WriteTable("L10NCharacter", """[{"Id":101,"Key":"title","Text":"Hidden Beast"}]""");
+
+        When("I list the allies");
+        var allies = CreateProvider().ObtainableCharacters;
+
+        Then("I expect the three given ones, with the title when there is one and no name when the game's names lack it");
+        allies.Should().BeEquivalentTo(
+        [
+            new ObtainableMasterInfo(101, "Isabella (Hidden Beast)", 5, ReleaseWindow.Always),
+            new ObtainableMasterInfo(102, "Isabella", 4, new ReleaseWindow(new DateTime(2023, 2, 1, 6, 0, 0), null, false)),
+            new ObtainableMasterInfo(103, null, 3, ReleaseWindow.Always),
+        ]);
+    }
+
+    [Fact(DisplayName = "Master data provider should list the Memory Gems the game gives, and leave out materials and the ones nothing gives")]
+    public void Test61()
+    {
+        Given("a gem a harvest gives, a material a quest gives, and a gem nothing gives");
+        WriteTable("MasterMemoryGem", """
+            [
+              {"ReleaseLabel":"release.initial","MasterMemoryGemId":201,"Rarity":5,"MemoryGemType":0},
+              {"ReleaseLabel":"release.initial","MasterMemoryGemId":202,"Rarity":3,"MemoryGemType":1},
+              {"ReleaseLabel":"release.initial","MasterMemoryGemId":203,"Rarity":4,"MemoryGemType":0}
+            ]
+            """);
+        WriteTable("MasterLotteryReward", """[{"MasterLotteryRewardId":1,"MasterLotteryRewardGroupId":1,"LotteryRewardType":4,"LotteryRewardId":201}]""");
+        WriteTable("MasterReward", """[{"MasterRewardId":1,"MasterRewardGroupId":1,"RewardType":4,"RewardItemId":202,"Quantity":1}]""");
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.initial","OpenAt":"","CloseAt":"","IsLocal":false}]""");
+        WriteTable("L10NMemoryGem", """[{"Id":201,"Key":"name","Text":"Cibba"},{"Id":201,"Key":"description","Text":"Of old"}]""");
+
+        When("I list the Memory Gems");
+        var memoryGems = CreateProvider().ObtainableMemoryGems;
+
+        Then("I expect only the gem the harvest gives, by its name");
+        memoryGems.Should().Equal(new ObtainableMasterInfo(201, "Cibba", 5, ReleaseWindow.Always));
+    }
+
+    [Trait(GameData.Trait, GameData.Value)]
+    [Fact(DisplayName = "Master data provider should name every harvest, ally and Memory Gem of the game's real tables, and have a harvest open every day of the original year")]
+    public void Test62()
+    {
+        Given("the game's extracted master data");
+        var directory = RepositoryMasterDirectory();
+        GameData.Require(Directory.Exists(directory), $"The extracted master data is not at {directory}.");
+        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory }, GameCalendar.Today);
+
+        When("I list the harvests");
+        var harvests = provider.HarvestSchedule();
+
+        Then("I expect each named, and at least one open on every day from launch until the game closed");
+        harvests.Should().HaveCount(54).And.OnlyContain(harvest => harvest.Name != null);
+        Enumerable.Range(0, 383).Select(day => new DateTimeOffset(2022, 4, 27, 12, 0, 0, TimeSpan.Zero).AddDays(day))
+            .Should().OnlyContain(day => harvests.Any(harvest => harvest.IsOpenAt(day)));
+
+        Then("I expect every ally and Memory Gem the game gives named");
+        provider.ObtainableCharacters.Should().NotBeEmpty().And.OnlyContain(ally => ally.Name != null);
+        provider.ObtainableMemoryGems.Should().NotBeEmpty().And.OnlyContain(memoryGem => memoryGem.Name != null);
+    }
+
     private static IEnumerable<string> ClosedCellsOf(BingoSheetMasterInfo sheet, MasterDataProvider provider)
     {
         var launch = new DateTime(2022, 4, 27, 6, 0, 0);

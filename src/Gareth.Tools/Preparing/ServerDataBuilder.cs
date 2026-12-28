@@ -33,12 +33,21 @@ public sealed class ServerDataBuilder(IFileSystemProvider files, string outputDi
     public IReadOnlyDictionary<string, int> ExtractMasterData(ZipReader apk, ServerDataSource source, CancellationToken cancellationToken)
     {
         var password = ReadPassword(apk.Read(apk.Entry(ClientPatches.MetadataEntry)), source);
-        var bundle = AssetBundle.Read(apk.Read(apk.Entry(source.MasterBundleEntry)));
+        var masterData = AssetBundle.Read(apk.Read(apk.Entry(source.MasterBundleEntry)));
+        var gameText = ReadGameText(source);
         var rowCounts = new Dictionary<string, int>();
         foreach (var layout in source.MasterTables)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var table = new MasterTable(MasterDataCipher.Decrypt(bundle.ReadTextAsset(layout.AssetPath), password));
+            var bundle = layout.IsGameText ? gameText : masterData;
+            if (layout.IsGameText && bundle?.Contains(layout.AssetPath) != true)
+            {
+                Write(RelativePathOf(layout), stream => stream.Write("[]"u8));
+                rowCounts[layout.Name] = 0;
+                continue;
+            }
+
+            var table = new MasterTable(MasterDataCipher.Decrypt(bundle!.ReadTextAsset(layout.AssetPath), password));
             Write(RelativePathOf(layout), stream => rowCounts[layout.Name] = table.WriteJson(layout, stream));
         }
 
@@ -87,6 +96,23 @@ public sealed class ServerDataBuilder(IFileSystemProvider files, string outputDi
     public static string LayoutsOf(ServerDataSource source) => MasterTableLayouts.TextOf(source.MasterTables);
 
     private static string RelativePathOf(MasterTableLayout table) => Path.Combine(MasterDataFolder, $"{table.Name}.json");
+
+    private AssetBundle? ReadGameText(ServerDataSource source)
+    {
+        var folder = Path.Combine(outputDirectory, CdnFolder, CdnPlatformFolder, source.GameTextFolder);
+        if (source.GameTextFolder.Length == 0 || !files.DirectoryExists(folder) || files.FilesIn(folder) is not [var path, ..])
+        {
+            return null;
+        }
+
+        using var contents = new MemoryStream();
+        using (var stream = files.OpenRead(path))
+        {
+            stream.CopyTo(contents);
+        }
+
+        return AssetBundle.Read(contents.ToArray());
+    }
 
     private static byte[] ReadPassword(byte[] metadata, ServerDataSource source) =>
         metadata.Length >= source.MasterPasswordOffset + ServerDataSource.MasterPasswordLength

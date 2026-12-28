@@ -18,4 +18,17 @@ public class HarvestNamesTests
         Then("I expect the name");
         name.Should().Be(expected);
     }
+
+    [Theory(DisplayName = "Harvest names should name a shop's harvest ")]
+    [InlineData("without the month before its name", "Apr 2022 Release Celebration Harvest", "Release Celebration Harvest")]
+    [InlineData("as it is when no month comes first", "Standard Harvest", "Standard Harvest")]
+    [InlineData("by its id when the game's names are missing", null, "Harvest 6001002001")]
+    public void Test2(string _, string? shopName, string expected)
+    {
+        When("I name the harvest");
+        var name = HarvestNames.OfShop(shopName, 6001002001);
+
+        Then("I expect the name");
+        name.Should().Be(expected);
+    }
 }

@@ -8,9 +8,15 @@ public interface ICalendarService
 
     GameCalendar? ClockOf(DateTimeOffset shownSentAt);
 
-    CalendarOverview Overview();
+    Task<GameCalendar> CatchUpAsync();
+
+    Task<CalendarOverview> OverviewAsync();
 
     Task<CalendarOverview> ShowDateAsync(DateOnly? date);
 
+    Task<CalendarOverview> ReplayFromLaunchAsync();
+
     Task<CalendarOverview> OpenEventAsync(long masterQuestEpisodeId);
+
+    Task<CalendarOverview> OpenHarvestAsync(long masterLotteryShopId);
 }

@@ -21,13 +21,29 @@ public class CalendarTests : BunitContext
         40000003, "Gift quest, July 2022 (part 1)", "release.campaign_202207_download_300_present_1",
         new DateTimeOffset(2022, 7, 15, 6, 0, 0, TimeSpan.Zero), null, false, false);
 
-    private static readonly GameCalendarStatus Shifted = new(236, new DateOnly(2022, 5, 24), [StoryEvent, RankedEvent, ShortEvent]);
+    private static readonly ScheduledHarvestSummary ReleaseHarvest = new(
+        50000001, "Release Celebration Harvest",
+        new DateTimeOffset(2022, 4, 27, 6, 0, 0, TimeSpan.Zero), new DateTimeOffset(2022, 5, 31, 5, 59, 59, TimeSpan.Zero), true, true);
 
-    private static readonly GameCalendarStatus Today = new(0, new DateOnly(2026, 12, 21), [StoryEvent]);
+    private static readonly ScheduledHarvestSummary JuneHarvest = new(
+        50000002, "Marks of Mana Harvest",
+        new DateTimeOffset(2022, 6, 1, 6, 0, 0, TimeSpan.Zero), new DateTimeOffset(2022, 6, 30, 5, 59, 59, TimeSpan.Zero), false, true);
+
+    private static readonly GameCalendarStatus Shifted = new(236, new DateOnly(2022, 5, 24), [StoryEvent, RankedEvent, ShortEvent])
+    {
+        Harvests = [ReleaseHarvest, JuneHarvest],
+    };
+
+    private static readonly GameCalendarStatus Today = new(0, new DateOnly(2026, 12, 21), [StoryEvent])
+    {
+        Harvests = [ReleaseHarvest with { IsOpen = false }, JuneHarvest],
+    };
+
+    private static readonly GameCalendarStatus Replaying = Shifted with { StartsOverAt = new DateTimeOffset(2027, 11, 22, 6, 0, 0, TimeSpan.Zero) };
 
     public CalendarTests() => Services.AddSingleton(TimeProvider.System);
 
-    [Fact(DisplayName = "Game date page should show the date the game shows and how many weeks back it is")]
+    [Fact(DisplayName = "Game date page should show the date the game shows and how many weeks back it is, and that it is not replaying")]
     public void Test1()
     {
         Given("the server shows the game a date 236 weeks back");
@@ -36,8 +52,8 @@ public class CalendarTests : BunitContext
         When("I show the game date page");
         var screen = this.Show<Calendar>();
 
-        Then("I expect the date in words and the weeks back");
-        screen.Facts.Should().Equal(("The game shows", "Tuesday 24 May 2022"), ("Weeks back", "236 weeks"));
+        Then("I expect the date in words, the weeks back and the replay off");
+        screen.Facts.Should().Equal(("The game shows", "Tuesday 24 May 2022"), ("Weeks back", "236 weeks"), ("Replay", "Off"));
     }
 
     [Fact(DisplayName = "Game date page should say the date is today's, and offer no way back to it, when the game shows today")]
@@ -139,7 +155,7 @@ public class CalendarTests : BunitContext
         var screen = this.Show<Calendar>();
 
         Then("I expect an open button only for the event that is closed and can open");
-        screen.Table.Rows.Select(row => (Name: row[0], Closes: row[2], Now: row[3], Action: row[4])).Should().Equal(
+        screen.Section("Events").Table.Rows.Select(row => (Name: row[0], Closes: row[2], Now: row[3], Action: row[4])).Should().Equal(
             ("Story event 1", "2022-05-31", string.Empty, "Open"),
             ("Ranked event, May 2022", "2022-05-31", "Open", string.Empty),
             ("Gift quest, July 2022 (part 1)", "Never", string.Empty, "Not today"));
@@ -207,5 +223,89 @@ public class CalendarTests : BunitContext
 
         Then("I expect a loading status");
         screen.Status.Should().Be("Loading the game date…");
+    }
+
+    [Fact(DisplayName = "Game date page should say when the replay starts over while it is on")]
+    public void Test11()
+    {
+        Given("the server replays the original year");
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Calendar = () => Task.FromResult(Replaying) });
+
+        When("I show the game date page");
+        var screen = this.Show<Calendar>();
+
+        Then("I expect the day it starts over, and a button to start it again now");
+        screen.Facts.Should().Contain(("Replay", "Starts over 22 Nov 2027"));
+        screen.Section("Replay the original year").Buttons.Should().Equal("Start again from launch");
+    }
+
+    [Fact(DisplayName = "Game date page should start the replay from launch and confirm the date")]
+    public void Test12()
+    {
+        Given("the server shows today and can replay");
+        var replays = 0;
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Calendar = () => Task.FromResult(Today),
+            ReplayFromLaunch = () =>
+            {
+                replays++;
+                return Task.FromResult(Replaying);
+            },
+        });
+        var screen = this.Show<Calendar>();
+
+        When("I start the replay");
+        screen.Press("Replay from launch");
+
+        Then("I expect it asked for once, and the page to show it on");
+        replays.Should().Be(1);
+        screen.Status.Should().Be("The game now shows 2022-05-24.");
+        screen.Facts.Should().Contain(("Replay", "Starts over 22 Nov 2027"));
+    }
+
+    [Fact(DisplayName = "Game date page should list the harvests, and open one and say it is open")]
+    public void Test13()
+    {
+        Given("the server shows a date with the release harvest open");
+        var opened = new List<long>();
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Calendar = () => Task.FromResult(Shifted),
+            OpenHarvest = shop =>
+            {
+                opened.Add(shop);
+                return Task.FromResult(Shifted with { GameDate = new DateOnly(2022, 6, 5) });
+            },
+        });
+        var screen = this.Show<Calendar>();
+
+        Given("the harvests are listed with only the closed one able to open");
+        screen.Section("Harvests").Table.Rows.Select(row => (Name: row[0], Opens: row[1], Now: row[3], Action: row[4])).Should().Equal(
+            ("Release Celebration Harvest", "2022-04-27", "Open", string.Empty),
+            ("Marks of Mana Harvest", "2022-06-01", string.Empty, "Open"));
+
+        When("I open the closed one");
+        screen.Press("Open Marks of Mana Harvest");
+
+        Then("I expect its shop asked for and the harvest named as open");
+        opened.Should().Equal(50000002);
+        screen.Status.Should().Be("The game now shows 2022-06-05, and Marks of Mana Harvest is open.");
+    }
+
+    [Theory(DisplayName = "Game date page should warn that players cannot spend crystals on allies only when no harvest is open: ")]
+    [InlineData("none open", false, true)]
+    [InlineData("one open", true, false)]
+    public void Test14(string _, bool isOpen, bool expectsWarning)
+    {
+        Given("the server has one harvest");
+        var status = Today with { Harvests = [ReleaseHarvest with { IsOpen = isOpen }] };
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Calendar = () => Task.FromResult(status) });
+
+        When("I show the game date page");
+        var screen = this.Show<Calendar>();
+
+        Then("I expect the warning only when nothing is open");
+        screen.Text.Contains("No harvest that takes Spirit Crystals is open on this date", StringComparison.Ordinal).Should().Be(expectsWarning);
     }
 }

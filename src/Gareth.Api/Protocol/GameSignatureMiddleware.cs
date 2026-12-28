@@ -41,7 +41,7 @@ public sealed class GameSignatureMiddleware(RequestDelegate next)
             return;
         }
 
-        var current = calendarService.Current;
+        var current = await calendarService.CatchUpAsync();
         var sentAt = GameRequestSignature.SentAt(context.Request);
         var clock = sentAt is { } shown ? calendarService.ClockOf(shown) ?? current : current;
         requestCalendar.Calendar = clock;

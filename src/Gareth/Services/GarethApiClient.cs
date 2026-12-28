@@ -69,6 +69,22 @@ public class GarethApiClient(HttpClient httpClient) : IGarethApiClient
     public Task<GameCalendarStatus> OpenEventAsync(long masterQuestEpisodeId, CancellationToken cancellationToken = default) =>
         PutAsync(AdminRoutes.CalendarEvent, new EventOpening(masterQuestEpisodeId), cancellationToken);
 
+    public Task<GameCalendarStatus> OpenHarvestAsync(long masterLotteryShopId, CancellationToken cancellationToken = default) =>
+        PutAsync(AdminRoutes.CalendarHarvest, new HarvestOpening(masterLotteryShopId), cancellationToken);
+
+    public Task<GameCalendarStatus> ReplayFromLaunchAsync(CancellationToken cancellationToken = default) =>
+        PutAsync<object?>(AdminRoutes.CalendarReplay, null, cancellationToken);
+
+    public async Task<GiftOptions> ListGiftOptionsAsync(CancellationToken cancellationToken = default) =>
+        await httpClient.GetFromJsonAsync<GiftOptions>(AdminRoutes.Gifts, cancellationToken)
+            ?? throw new HttpRequestException("The API returned no gifts to choose from.");
+
+    public Task<GiftDelivery> SendGiftAsync(long userId, GiftSending gift, CancellationToken cancellationToken = default) =>
+        PostGiftAsync($"{AdminRoutes.Accounts}/{userId}/gifts", gift, cancellationToken);
+
+    public Task<GiftDelivery> SendGiftToEveryoneAsync(GiftSending gift, CancellationToken cancellationToken = default) =>
+        PostGiftAsync(AdminRoutes.Gifts, gift, cancellationToken);
+
     public async Task<IReadOnlyList<NoticeRecord>> ListNoticesAsync(CancellationToken cancellationToken = default) =>
         await httpClient.GetFromJsonAsync<List<NoticeRecord>>(AdminRoutes.Notices, cancellationToken) ?? [];
 
@@ -117,6 +133,14 @@ public class GarethApiClient(HttpClient httpClient) : IGarethApiClient
         }
 
         response.EnsureSuccessStatusCode();
+    }
+
+    private async Task<GiftDelivery> PostGiftAsync(string path, GiftSending gift, CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.PostAsJsonAsync(path, gift, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<GiftDelivery>(cancellationToken)
+            ?? throw new HttpRequestException("The API returned no gift delivery.");
     }
 
     private async Task<GameCalendarStatus> PutAsync<T>(string path, T body, CancellationToken cancellationToken)

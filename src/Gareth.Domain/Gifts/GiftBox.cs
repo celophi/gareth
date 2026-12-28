@@ -90,6 +90,15 @@ public sealed class GiftBox
     internal GiftRecord Hold(RewardType rewardType, long itemId, DateTimeOffset now) =>
         Send(rewardType, itemId, 1, GiftReasons.OverPossession, now);
 
+    internal void Send(OperatorGift gift, DateTimeOffset now)
+    {
+        var isOneByOne = gift.RewardType is RewardType.Character or RewardType.MemoryGem;
+        foreach (var count in isOneByOne ? Enumerable.Repeat(1, gift.Count) : [gift.Count])
+        {
+            Send(gift.RewardType, gift.ItemId, count, gift.MasterReasonId, now);
+        }
+    }
+
     internal void DropExpired(DateTimeOffset now) => _gifts.RemoveAll(gift => gift.IsExpired(now));
 
     internal GiftRecord Send(RewardType rewardType, long itemId, int itemCount, long masterReasonId, DateTimeOffset now)

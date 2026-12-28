@@ -27,6 +27,12 @@ public static partial class HarvestNames
         return $"{kind} Harvest ({month.ToString("MMMM yyyy", culture)})";
     }
 
+    public static string OfShop(string? name, long masterLotteryShopId) =>
+        name is null ? $"Harvest {masterLotteryShopId}" : MonthPrefixPattern().Replace(name, string.Empty);
+
+    [GeneratedRegex(@"^[A-Z][a-z]{2} \d{4} ")]
+    private static partial Regex MonthPrefixPattern();
+
     [GeneratedRegex(@"^release\.lottery_(?<year>20\d\d)(?<month>0[1-9]|1[0-2])_(?<kind>.+?)(_start)?$")]
     private static partial Regex LabelPattern();
 }

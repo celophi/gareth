@@ -45,6 +45,19 @@ flowchart LR
     real["Real time<br/>22 Dec 2026"] -- "set back 260 weeks" --> shown["What the phone sees<br/>28 Dec 2021"]
 ```
 
+### Replaying the original year
+
+A new server doesn't show today's date. It replays the game's original year: it starts in the first week after the launch
+in April 2022 and moves on a day at a time, like any other date that's been set back. The only extra thing it remembers
+is that it's replaying.
+
+There's no timer for the end either. Each time a request comes in, Gareth checks whether the date it shows has reached
+15 May 2023, the day the game closed. If it has, Gareth goes back to the launch and saves that. To a phone it looks the
+same as you changing the date.
+
+A server that already had players before this existed keeps showing the date it did, so an update never moves anyone's
+date by surprise.
+
 ### Changing the date while people are playing
 
 The phone keeps its own copy of the game clock, set from Gareth's answers, and puts the time in every request it

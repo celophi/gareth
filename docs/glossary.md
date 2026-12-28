@@ -38,6 +38,7 @@ They follow the game client's own names.
 | **Mana board** | ManaBoards | A character's board of stat panels, seven chains of 14. Unlocking a panel costs crystals of the character's element and raises one stat for good |
 | **Crystal** | Inventories | An item that unlocks mana board panels, in three grades for each of eight elements, plus one that works for every element, the *Benevodon Prismacoin*. The game names the others after the element's spirit and the grade, such as *Salamando Copper*. The spirits are Gnome (earth), Sylphid (wind), Undine (water), Salamando (fire), Shade (dark), Lumina (light), Luna (moon) and Dryad (wood), and the grades are Copper, Silver and Gold |
 | **Upgrade item** | Inventories | An item that makes a character, memory gem or piece of equipment stronger: Experience Tomes, Altena Alloys, Echo materials (Seed, Sprout and Bloom), crystals, Awakening Orbs and serums |
+| **Harvest** | Lotteries | What the game calls a summon: a shop that draws allies or memory gems for spirit crystals or tickets. Most are open for a few weeks |
 | **Harvest ticket** | Inventories | An item that pays for one harvest, such as the *4★ Ally-Echo Harvest Ticket*. Each ticket works in its own harvest only |
 | **Inventory item** | Inventories | An item the dashboard can change the quantity of: the upgrade items and the harvest tickets |
 | **Serum** | Inventories | An item that raises one stat of a character for good: Health, Magic, Strength, Constitution, Intellect, Spirit or Luck Serum. The game's data calls it *status water* |
@@ -54,6 +55,7 @@ They follow the game client's own names.
 | **Quest log** | Quests | A player's quest records, the battle in progress and the drops last paid, with the rules for drops, treasure chests and missions |
 | **Stamina bars** | Staminas | A player's normal and event stamina, with the rules for regeneration, charging a quest, refills and the rank-up refill |
 | **Gift box** | Gifts | A player's gifts and box extensions, with the rules for receiving gifts, extending a box and holding a character when the box is full |
+| **Operator gift** | Gifts | A gift sent from the dashboard to one player or to everyone, with one of the game's own reasons |
 | **Invitation** | Invites | Who invited a player to *Friends of Echoes*, and how many invite rewards the player has been sent for each condition |
 | **Lottery book** | Lotteries | A player's record of each lottery: draws, the current step and points |
 | **Exchange ledger** | Exchanges | A player's record of each shop exchange, with the limits and when they reset |
@@ -84,6 +86,8 @@ They follow the game client's own names.
 | **Section** | Abysses | Ten floors of an abyss, ending at a checkpoint. The client shows one section at a time |
 | **Quest stage** | Abysses | The stage of a floor a try has reached, counted from 1. A lost try keeps it, so the next try goes on from there |
 | **Game calendar** | Shared kernel | The date the game is shown: today, or a whole number of weeks earlier so old events open again. Only what goes to and from the game moves; stored times stay real |
+| **Original year** | Calendars | The time the game ran, from its launch on 27 April 2022 until it closed on 15 May 2023 |
+| **Replay** | Calendars | Showing the original year from launch, a day at a time, and starting over when it ends. A new server does this |
 | **Event** | Events | A quest episode that is open for a while, by master event id. Every event in the game's data is a ranked event |
 | **Play limit** | Quests | How many times an episode can be won before it resets: daily, weekly or never. Most episodes have none |
 | **Episode ticket** | Quests | A player's count of wins of a limited episode in the current day or week. The client calls it a quest episode ticket |

@@ -17,7 +17,7 @@ else if (account is null)
 }
 else
 {
-    <p class="hint">@DisplayName · User id @account.UserId</p>
+    <p class="hint">@DisplayName · User id @account.UserId · <a href="@($"/gifts?to={account.UserId}")">Send a gift</a></p>
 
     <dl class="facts account-balances">
         <div>

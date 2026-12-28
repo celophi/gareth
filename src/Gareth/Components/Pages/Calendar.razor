@@ -33,7 +33,30 @@ else
                     <span class="badge badge-warning">@calendar.WeeksBack weeks</span>
                 }</dd>
         </div>
+        <div class="tile-replay">
+            <dt>Replay</dt>
+            <dd>@if (calendar.StartsOverAt is { } startsOver)
+                {
+                    <span class="badge badge-ok">Starts over @startsOver.UtcDateTime.ToString("d MMM yyyy", Culture)</span>
+                }
+                else
+                {
+                    <span class="badge">Off</span>
+                }</dd>
+        </div>
     </dl>
+
+    @if (!calendar.Harvests.Any(harvest => harvest.IsOpen))
+    {
+        <p class="notice notice-warning" role="note">No harvest that takes Spirit Crystals is open on this date, so players cannot spend crystals on new allies. Replay the original year, or open a harvest below.</p>
+    }
+
+    <section class="panel" aria-labelledby="replay-heading">
+        <h2 id="replay-heading">Replay the original year</h2>
+        <p>The game goes back to its launch in April 2022, and its events and harvests open and close as they first did. When it reaches the day the game closed, in May 2023, it starts over by itself.</p>
+        <button class="button button-primary" type="button" disabled="@busy" @onclick="ReplayFromLaunchAsync">@(calendar.StartsOverAt is null ? "Replay from launch" : "Start again from launch")</button>
+        <p class="hint">Players keep everything they have. A reward they already collected is not given again the next time round. While the replay is on, setting another date or opening something only moves it; today's date turns it off.</p>
+    </section>
 
     <section class="panel" aria-labelledby="change-heading">
         <h2 id="change-heading">Change it</h2>
@@ -57,50 +80,11 @@ else
         }
     </section>
 
-    <h2 id="events-heading">Events</h2>
-    <div class="table-scroll" role="region" aria-labelledby="events-heading" tabindex="0">
-        <table>
-            <caption>Every event with dates in the game's data. Open sets the date so it is on.</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Event</th>
-                    <th scope="col">Opens</th>
-                    <th scope="col">Closes</th>
-                    <th scope="col">Now</th>
-                    <th scope="col"><span class="visually-hidden">Action</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var scheduled in calendar.Events)
-                {
-                    <tr>
-                        <td><span title="@scheduled.ReleaseLabel">@scheduled.Name</span></td>
-                        <td><time datetime="@scheduled.OpenAt.ToString("O")">@scheduled.OpenAt.UtcDateTime.ToString(DateFormat, Culture)</time></td>
-                        <td>@if (scheduled.CloseAt is { } close)
-                            {
-                                <time datetime="@close.ToString("O")">@close.UtcDateTime.ToString(DateFormat, Culture)</time>
-                            }
-                            else
-                            {
-                                <span>Never</span>
-                            }</td>
-                        <td>@if (scheduled.IsOpen)
-                            {
-                                <span class="badge badge-ok">Open</span>
-                            }</td>
-                        <td>@if (!scheduled.IsOpen && scheduled.CanOpen)
-                            {
-                                <button class="button button-small" type="button" aria-label="@($"Open {scheduled.Name}")" disabled="@busy" @onclick="() => OpenEventAsync(scheduled)">Open</button>
-                            }
-                            else if (!scheduled.IsOpen)
-                            {
-                                <span class="muted" title="It lasts less than a week, and no whole number of weeks back lands in it today.">Not today</span>
-                            }</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    <ScheduleTable HeadingId="harvests-heading" Heading="Harvests" NameHeading="Harvest" Rows="HarvestRows" Disabled="busy"
+                   Caption="Every harvest that takes Spirit Crystals. Open sets the date so it is on. FP means Fresh Pick." />
+
+    <ScheduleTable HeadingId="events-heading" Heading="Events" NameHeading="Event" Rows="EventRows" Disabled="busy"
+                   Caption="Every event with dates in the game's data. Open sets the date so it is on." />
 }
 
 @code {
@@ -130,8 +114,25 @@ else
 
     private Task BackToTodayAsync() => ChangeAsync(() => Api.ChangeGameDateAsync(GameDateChange.Today));
 
-    private Task OpenEventAsync(ScheduledEventSummary scheduled) =>
-        ChangeAsync(() => Api.OpenEventAsync(scheduled.MasterQuestEpisodeId), scheduled.Name);
+    private Task ReplayFromLaunchAsync() => ChangeAsync(() => Api.ReplayFromLaunchAsync());
+
+    private IEnumerable<ScheduleRow> EventRows => calendar!.Events.Select(scheduled => new ScheduleRow(
+        scheduled.Name,
+        scheduled.ReleaseLabel,
+        scheduled.OpenAt,
+        scheduled.CloseAt,
+        scheduled.IsOpen,
+        scheduled.CanOpen,
+        EventCallback.Factory.Create(this, () => ChangeAsync(() => Api.OpenEventAsync(scheduled.MasterQuestEpisodeId), scheduled.Name))));
+
+    private IEnumerable<ScheduleRow> HarvestRows => calendar!.Harvests.Select(scheduled => new ScheduleRow(
+        scheduled.Name,
+        null,
+        scheduled.OpenAt,
+        scheduled.CloseAt,
+        scheduled.IsOpen,
+        scheduled.CanOpen,
+        EventCallback.Factory.Create(this, () => ChangeAsync(() => Api.OpenHarvestAsync(scheduled.MasterLotteryShopId), scheduled.Name))));
 
     private async Task ChangeAsync(Func<Task<GameCalendarStatus>> change, string? opened = null)
     {

@@ -160,22 +160,24 @@ public sealed class SettingsSpecification
         calendar.Earlier.Should().Equal(GameCalendar.Today);
     }
 
-    [Fact(DisplayName = "Server should show the game today's date when the database keeps none")]
+    [Fact(DisplayName = "Server should show the game today's date when a server with players keeps none")]
     public void Test8()
     {
-        Given("a database that keeps no game date, with the calendar loader kept");
+        Given("a database with a player that keeps no game date, with the calendar loader kept");
         using var factory = new ConfigurableWebApplicationFactory<Program>(new ConfigurableWebApplicationFactoryOptions
         {
             CommandLineArguments = WebApplicationFactoryFixture.CommandLineArguments,
             HostedServiceFilter = descriptor => descriptor.ImplementationType?.Name != "ServerCalendarLoader",
         });
         factory.Mock<IGameDatabaseProvider>().Setup(a => a.GetCalendarAsync()).ReturnsAsync((CalendarDataModel?)null);
+        factory.Mock<IGameDatabaseProvider>().Setup(a => a.CountAccountsAsync()).ReturnsAsync(1);
 
         When("the server starts");
         var calendar = factory.Services.GetRequiredService<IServerCalendarProvider>().Calendar;
 
         Then("I expect today's date");
-        calendar.Should().Be(ServerCalendar.Today);
+        calendar.Current.Should().Be(GameCalendar.Today);
+        calendar.IsReplaying.Should().BeFalse();
     }
 
     [Fact(DisplayName = "Server should refuse to start without master data, and say to run start")]

@@ -30,6 +30,16 @@ public static class GiftReasons
 
     public const long InviteCodeEntered = 430000620001;
 
+    public const long Reward = 430000000002;
+
+    public const long ProductionTeam = 430000560000;
+
+    public const long IssueResolved = 430000900000;
+
+    public const long MaintenanceCompleted = 430000900001;
+
+    public static IReadOnlyList<long> OfOperator { get; } = [ProductionTeam, Reward, IssueResolved, MaintenanceCompleted];
+
     public static long OfMission(MissionMasterInfo mission) => mission.Category switch
     {
         MissionMasterInfo.DailyCategory => DailyMission,

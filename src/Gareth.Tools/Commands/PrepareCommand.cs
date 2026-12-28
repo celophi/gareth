@@ -162,17 +162,23 @@ public static class PrepareCommand
             var packs = builder.ExtractAssetPacks(apk, cancellationToken);
             await output.WriteLineAsync($"  {ServerDataBuilder.AssetPackFolder,-10}  {packs} bundles");
 
-            await BuildMasterDataAsync(apk, source, builder, cancellationToken);
             await output.WriteLineAsync($"  {ServerDataBuilder.CdnFolder,-10}  copying {cdn.Count} files, {cdn.Sum(file => file.Source.Length) / 1e9:0.0} GB");
             builder.CopyCdn(cdn, cancellationToken);
+            await BuildMasterDataAsync(apk, source, builder, cancellationToken);
             await output.WriteLineAsync(_warnings.Any ? "Done. Remember the warnings above if something does not work." : "Done.");
         }
 
         private async Task BuildMasterDataAsync(ZipReader apk, ServerDataSource source, ServerDataBuilder builder, CancellationToken cancellationToken)
         {
-            foreach (var (table, rows) in builder.ExtractMasterData(apk, source, cancellationToken))
+            var rowCounts = builder.ExtractMasterData(apk, source, cancellationToken);
+            foreach (var (table, rows) in rowCounts)
             {
                 await output.WriteLineAsync($"  {ServerDataBuilder.MasterDataFolder,-10}  {table}: {rows} rows");
+            }
+
+            if (source.MasterTables.Any(table => table.IsGameText && rowCounts[table.Name] == 0))
+            {
+                await output.WriteLineAsync("  The game's English names were not found in the device data, so the dashboard shows ids instead of some names. The game is not affected.");
             }
         }
     }

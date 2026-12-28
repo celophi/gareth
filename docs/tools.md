@@ -104,20 +104,35 @@ not the device data backup.
 | `--device-data` | the one in `data/originals` | Your device data backup |
 | `--port` | the port in an `http://` address, or else the last one, or 8900 | The port the server uses on this computer. Set it when a router or proxy passes another port on to it |
 | `--own-proxy` | the last choice, or no | Your own proxy or tunnel answers the address and passes requests to this computer's port, keeping their `Host` header and path, so Gareth runs no proxy. `--own-proxy false` goes back to Gareth's. For a proxy on another machine, see [configuration](configuration.md) |
-| `--game-date` | the date the server keeps | The date the game shows, such as `2022-05-22`, to play an event of that time again. See [old events](#old-events) |
+| `--game-date` | the date the server keeps, or `replay` on a new server | The date the game shows, such as `2022-05-22`, `replay` for the original year from launch, or `today`. See [the game's date](#the-games-date) |
 | `--settings` | `.env` | The settings file. `compose.yaml` and `data` must be in the same folder |
 
-### Old events
+### The game's date
 
-The game's events ran on fixed dates in 2022 and 2023, so on today's date none of them is open. The server can show the
+The game's events and harvests (its summons) ran on fixed dates in 2022 and 2023. On today's date no event is open, and
+neither is any harvest that takes spirit crystals, so players can't spend them on new allies. The server can show the
 game an older date. It rounds the date to a whole number of weeks back from today, so the weekday and the daily and
 weekly resets stay right. The game's clock then moves on normally from there.
 
-There are two ways to set it. Both work while the server runs, and the server keeps the date when it restarts.
+#### Replaying the original year
 
-- On the dashboard's **Game date** page. Choose a date and press **Set date**, or press **Open** next to an event to
-  show the game a date in its first week. **Back to today** goes back to the real date. An event shorter than a week
-  can only be opened on the weekdays it covers.
+A new server replays the original year. It starts at the launch on 27 April 2022, or up to a week after it to keep the
+weekday right. The date then moves on a day at a time, and events and harvests open and close as they first did. When it
+reaches 15 May 2023, the day the game closed, it starts over at the launch by itself.
+
+A server that already had players when it was updated keeps the date it had. To start the replay there, press **Replay
+from launch** on the dashboard's **Game date** page, or run `./gareth start --game-date replay`.
+
+Players keep everything they have when it starts over. Rewards that can only be collected once, such as those for
+clearing an event quest for the first time, are not given again the next time round.
+
+#### Choosing a date
+
+There are two ways to set a date. Both work while the server runs, and the server keeps the date when it restarts.
+
+- On the dashboard's **Game date** page. Choose a date and press **Set date**, or press **Open** next to a harvest or an
+  event to show the game a date in its first week. One shorter than a week can only be opened on the weekdays it covers.
+  **Back to today** goes back to the real date.
 - With `start`, which prints the date the game will show:
 
 ```sh
@@ -127,6 +142,9 @@ There are two ways to set it. Both work while the server runs, and the server ke
 This shows the first ranked event, *Bravers Arise I* (open from 20 May 2022 until 31 May 2022). Its rank rewards arrive
 in the gift box once its results are out, so set a date after it ends, such as `2022-06-05`, to see them.
 `--game-date today` goes back to the real date.
+
+While the replay is on, choosing another date in the original year only moves it to that date, and it still starts over at
+the end. Going back to today turns it off.
 
 Players who are in the game when the date changes are sent to the title screen at their next step, and come back on the
 new date. A battle that has already begun finishes first, on the date it began.

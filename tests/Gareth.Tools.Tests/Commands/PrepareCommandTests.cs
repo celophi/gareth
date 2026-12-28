@@ -310,8 +310,10 @@ public sealed class PrepareCommandTests : IDisposable
 
         When("I extract the asset packs and tables, and check the backup without copying its 6.5 GB");
         var packs = builder.ExtractAssetPacks(apk, cancellationToken);
-        var tables = builder.ExtractMasterData(apk, ServerDataSources.Version1131, cancellationToken);
         var check = backup.Check(apk);
+        var gameText = check.Files.Where(file => file.DownloadPath.StartsWith(ServerDataSources.Version1131.GameTextFolder, StringComparison.Ordinal)).ToList();
+        builder.CopyCdn(gameText, cancellationToken);
+        var tables = builder.ExtractMasterData(apk, ServerDataSources.Version1131, cancellationToken);
 
         Then("I expect every asset pack, every table the server reads, and every bundle in the catalog");
         packs.Should().Be(408);
@@ -393,6 +395,10 @@ public sealed class PrepareCommandTests : IDisposable
             ["MasterEquipmentSeries"] = 19,
             ["MasterInvite"] = 1,
             ["MasterInviteCondition"] = 4,
+            ["L10NCharacter"] = 161,
+            ["L10NIdentity"] = 177,
+            ["L10NMemoryGem"] = 252,
+            ["L10NLotteryShop"] = 282,
         });
         check.IsComplete.Should().BeTrue(check.Describe());
         check.Files.Should().HaveCount(9985).And.OnlyHaveUniqueItems(file => file.DownloadPath);
@@ -401,6 +407,46 @@ public sealed class PrepareCommandTests : IDisposable
         var chapters = JsonElement.Parse(await ReadAsync("master", "MasterQuestChapter.json"));
         chapters[0].GetProperty("MasterQuestChapterId").GetInt64().Should().Be(210010000101);
         chapters[0].GetProperty("ClearMasterRewardGroupId").GetInt64().Should().Be(420013000001);
+    }
+
+    [Fact(DisplayName = "Prepare should write the game's English names from the bundle in the device data")]
+    public async Task Test17()
+    {
+        Given("a backup whose cached bundle has a table of names");
+        var knownApks = WriteOriginals(SyntheticOriginals.ApkEntries(), SyntheticOriginals.DeviceDataEntriesWithGameText());
+
+        When("I prepare");
+        var (exitCode, output) = await PrepareAsync(knownApks, SyntheticOriginals.SourcesWithGameText);
+
+        Then("I expect the names as JSON, and nothing said to be missing");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("  master      L10NThing: 1 rows").And.NotContain("English names were not found");
+        var names = JsonElement.Parse(await ReadAsync("master", "L10NThing.json"));
+        JsonElement.DeepEquals(names, JsonElement.Parse("""[{"Id":7,"Text":"Ally of Mana"}]""")).Should().BeTrue(names.ToString());
+    }
+
+    [Theory(DisplayName = "Prepare should write no names, say so and carry on when the device data has ")]
+    [InlineData("the bundle without the names in it", false)]
+    [InlineData("no such bundle", true)]
+    public async Task Test18(string _, bool isBundleMissing)
+    {
+        Given("a backup without the game's names");
+        var deviceData = SyntheticOriginals.DeviceDataEntries();
+        if (isBundleMissing)
+        {
+            deviceData.Remove(SyntheticOriginals.CachedBundleEntry);
+        }
+
+        var knownApks = WriteOriginals(SyntheticOriginals.ApkEntries(), deviceData);
+
+        When("I prepare");
+        var (exitCode, output) = await PrepareAsync(knownApks, SyntheticOriginals.SourcesWithGameText);
+
+        Then("I expect an empty table, a note about it, and the other tables written");
+        exitCode.Should().Be(0, output);
+        output.Should().Contain("The game's English names were not found in the device data, so the dashboard shows ids instead of some names. The game is not affected.");
+        (await ReadAsync("master", "L10NThing.json")).Should().Equal("[]"u8.ToArray());
+        FilesIn("master").Should().BeEquivalentTo(["MasterThing.json", "L10NThing.json", "layouts.txt"]);
     }
 
     public void Dispose() => _directory.Dispose();

@@ -12,6 +12,8 @@ public sealed record ServerDataSource(
 {
     public const int MasterPasswordLength = 64;
 
+    public string GameTextFolder { get; init; } = string.Empty;
+
     public string CatalogCacheName => $"{CatalogHash}_{CatalogLanguage}_{CatalogVersion}.bundle";
 
     public string CatalogDownloadPath => $"{CatalogHash}/{CatalogVersion}.bundle";

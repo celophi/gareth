@@ -1,0 +1,57 @@
+@using System.Globalization
+
+<h2 id="@HeadingId">@Heading</h2>
+<div class="table-scroll" role="region" aria-labelledby="@HeadingId" tabindex="0">
+    <table>
+        <caption>@Caption</caption>
+        <thead>
+            <tr>
+                <th scope="col">@NameHeading</th>
+                <th scope="col">Opens</th>
+                <th scope="col">Closes</th>
+                <th scope="col">Now</th>
+                <th scope="col"><span class="visually-hidden">Action</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Rows)
+            {
+                <tr>
+                    <td><span title="@row.Hint">@row.Name</span></td>
+                    <td><time datetime="@row.OpenAt.ToString("O")">@DateOf(row.OpenAt)</time></td>
+                    <td>@if (row.CloseAt is { } close)
+                        {
+                            <time datetime="@close.ToString("O")">@DateOf(close)</time>
+                        }
+                        else
+                        {
+                            <span>Never</span>
+                        }</td>
+                    <td>@if (row.IsOpen)
+                        {
+                            <span class="badge badge-ok">Open</span>
+                        }</td>
+                    <td>@if (!row.IsOpen && row.CanOpen)
+                        {
+                            <button class="button button-small" type="button" aria-label="@($"Open {row.Name}")" disabled="@Disabled" @onclick="row.Open">Open</button>
+                        }
+                        else if (!row.IsOpen)
+                        {
+                            <span class="muted" title="It lasts less than a week, and no whole number of weeks back lands in it today.">Not today</span>
+                        }</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string HeadingId { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Heading { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Caption { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string NameHeading { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public IEnumerable<ScheduleRow> Rows { get; set; } = [];
+    [Parameter] public bool Disabled { get; set; }
+
+    private static string DateOf(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}

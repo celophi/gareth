@@ -17,6 +17,16 @@ public static class SyntheticOriginals
 
     private static readonly MasterTableLayout Layout = new("MasterThing", [new("Label", MasterColumnType.Text, 0), new("Id", MasterColumnType.LongNumber, 1)]);
 
+    private static readonly MasterTableLayout TextLayout =
+        new("L10NThing", [new("Id", MasterColumnType.LongNumber, 0), new("Text", MasterColumnType.Text, 1)]) { IsGameText = true };
+
+    private static readonly byte[] Password = [.. Enumerable.Range(0, ServerDataSource.MasterPasswordLength).Select(value => (byte)(value * 3))];
+
+    public static Dictionary<string, ServerDataSource> SourcesWithGameText { get; } = new()
+    {
+        [SyntheticApk.Version] = new ServerDataSource(MasterBundleEntry, PasswordOffset, [Layout, TextLayout], "dddd", "eeee") { GameTextFolder = "cccc" },
+    };
+
     public static Dictionary<string, ServerDataSource> Sources { get; } = new()
     {
         [SyntheticApk.Version] = new ServerDataSource(MasterBundleEntry, PasswordOffset, [Layout], "dddd", "eeee"),
@@ -29,19 +39,28 @@ public static class SyntheticOriginals
 
     public static Dictionary<string, byte[]> ApkEntries() => ApkEntries(Table());
 
-    public static Dictionary<string, byte[]> ApkEntries(byte[] table)
-    {
-        var password = Enumerable.Range(0, ServerDataSource.MasterPasswordLength).Select(value => (byte)(value * 3)).ToArray();
-        return new Dictionary<string, byte[]>
+    public static Dictionary<string, byte[]> ApkEntries(byte[] table) =>
+        new()
         {
-            [ClientPatches.MetadataEntry] = [.. new byte[PasswordOffset], .. password, 1, 2, 3],
-            [MasterBundleEntry] = SyntheticBundle.Create(new Dictionary<string, byte[]> { [Layout.AssetPath] = SyntheticMasterTable.Encrypt(table, password) }),
+            [ClientPatches.MetadataEntry] = [.. new byte[PasswordOffset], .. Password, 1, 2, 3],
+            [MasterBundleEntry] = SyntheticBundle.Create(new Dictionary<string, byte[]> { [Layout.AssetPath] = SyntheticMasterTable.Encrypt(table, Password) }),
             [OtherBundleEntry] = Encoding.UTF8.GetBytes("another bundle"),
             ["assets/bin/Data/other.bytes"] = Encoding.UTF8.GetBytes("not an asset pack"),
         };
-    }
 
     public static Dictionary<string, byte[]> DeviceDataEntries() => DeviceDataEntries(CatalogEntry, "dddd");
+
+    public static Dictionary<string, byte[]> DeviceDataEntriesWithGameText()
+    {
+        var text = SyntheticMasterTable.Create(2, new Dictionary<int, object> { [0] = 7L, [1] = "Ally of Mana" });
+        var deviceData = DeviceDataEntries();
+        deviceData[CachedBundleEntry] = SyntheticBundle.Create(new Dictionary<string, byte[]>
+        {
+            [TextLayout.AssetPath] = SyntheticMasterTable.Encrypt(text, Password),
+        });
+
+        return deviceData;
+    }
 
     public static Dictionary<string, byte[]> OtherLanguageDeviceDataEntries() =>
         DeviceDataEntries($"{CacheFolder}/ffff_fr_abab.bundle/ffff/__data", "ffff");

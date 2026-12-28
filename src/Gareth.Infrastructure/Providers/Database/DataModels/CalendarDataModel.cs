@@ -14,6 +14,9 @@ internal sealed record CalendarDataModel : IVersionedDataModel
     [BsonElement("earlierShiftWeeks")]
     public List<int> EarlierShiftWeeks { get; init; } = [];
 
+    [BsonElement("isReplaying")]
+    public bool IsReplaying { get; init; }
+
     [BsonElement("version")]
     public long Version { get; init; }
 }

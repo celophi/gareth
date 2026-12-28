@@ -1,0 +1,198 @@
+@page "/gifts"
+@using System.Globalization
+@rendermode InteractiveServer
+@inject IGarethApiClient Api
+
+<PageTitle>Gifts · Gareth</PageTitle>
+
+<h1>Gifts</h1>
+<p class="hint">Gifts arrive in the game's own gift box, where players collect them within 30 days. Nothing here takes anything away.</p>
+
+@if (loadError is not null)
+{
+    <p class="notice notice-error" role="alert">@loadError</p>
+}
+else if (options is null)
+{
+    <p role="status">Loading gifts…</p>
+}
+else if (players.Count == 0)
+{
+    <p class="panel">There is nobody to send a gift to yet. A player appears here once they have started the game.</p>
+}
+else
+{
+    <section class="panel" aria-labelledby="send-heading">
+        <h2 id="send-heading">Send a gift</h2>
+        <form class="notice-form" @onsubmit="AskOrSendAsync" @onsubmit:preventDefault>
+            <label for="gift-to">To</label>
+            <select id="gift-to" class="balance-select" @bind="to" @bind:after="Forget" disabled="@busy">
+                <option value="@Everyone">Everyone (@Format(players.Count))</option>
+                @foreach (var player in players)
+                {
+                    <option @key="player.UserId" value="@player.UserId">@NameOf(player)</option>
+                }
+            </select>
+
+            <label for="gift-kind">Kind</label>
+            <select id="gift-kind" class="balance-select" @bind="Kind" @bind:after="Forget" disabled="@busy">
+                @foreach (var kind in Kinds)
+                {
+                    <option @key="kind" value="@kind">@KindNames[kind]</option>
+                }
+            </select>
+
+            @if (GiftsOfKind.Count > 1)
+            {
+                <label for="gift-item">@KindNames[Kind]</label>
+                <select @key="Kind" id="gift-item" class="balance-select" @bind="itemId" @bind:after="Forget" disabled="@busy">
+                    @foreach (var category in GiftsOfKind.GroupBy(gift => gift.Category))
+                    {
+                        <optgroup @key="category.Key" label="@category.Key">
+                            @foreach (var gift in category)
+                            {
+                                <option @key="gift.ItemId" value="@gift.ItemId">@gift.Name</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+            }
+
+            <label for="gift-count">How many (up to @Format(Chosen.MostAtOnce))</label>
+            <input id="gift-count" type="number" min="1" max="@Chosen.MostAtOnce" step="1" required @bind="count" @bind:after="Forget" disabled="@busy" />
+
+            <label for="gift-reason">Reason shown in the game</label>
+            <select id="gift-reason" class="balance-select" @bind="reasonId" @bind:after="Forget" disabled="@busy">
+                @foreach (var reason in options.Reasons)
+                {
+                    <option @key="reason.MasterReasonId" value="@reason.MasterReasonId">@reason.Text</option>
+                }
+            </select>
+
+            <div class="notice-row-actions">
+                @if (isAsking)
+                {
+                    <button class="button" type="button" disabled="@busy" @onclick="Forget">Cancel</button>
+                    <button class="button button-primary" type="submit" disabled="@busy">Send to all @Format(players.Count) players</button>
+                }
+                else
+                {
+                    <button class="button button-primary" type="submit" disabled="@busy">Send gift</button>
+                }
+            </div>
+        </form>
+        <p class="hint">Items, allies and Memory Gems are listed once the game has brought them out by the date it shows. Everyone means the players here now, not those who join later. Allies and Memory Gems wait in the gift box while a player has no room for them.</p>
+
+        @if (sendError is not null)
+        {
+            <p class="notice notice-error" role="alert">@sendError</p>
+        }
+        @if (sent is not null)
+        {
+            <p class="notice notice-ok" role="status">@sent</p>
+        }
+    </section>
+}
+
+@code {
+    private const long Everyone = 0;
+
+    private static readonly Dictionary<GiftKind, string> KindNames = new()
+    {
+        [GiftKind.SpiritCrystals] = "Spirit Crystals",
+        [GiftKind.Lucre] = "Lucre",
+        [GiftKind.Item] = "Item",
+        [GiftKind.Ally] = "Ally",
+        [GiftKind.MemoryGem] = "Memory Gem",
+    };
+
+    [SupplyParameterFromQuery(Name = "to")] private long? RequestedPlayer { get; set; }
+
+    private GiftOptions? options;
+    private IReadOnlyList<AccountSummary> players = [];
+    private string? loadError;
+    private string? sendError;
+    private string? sent;
+    private bool busy;
+    private bool isAsking;
+    private long to;
+    private GiftKind chosenKind;
+    private long itemId;
+    private int count = 1;
+    private long reasonId;
+
+    private GiftKind Kind
+    {
+        get => chosenKind;
+        set
+        {
+            chosenKind = value;
+            itemId = GiftsOfKind[0].ItemId;
+        }
+    }
+
+    private IEnumerable<GiftKind> Kinds => options!.Gifts.Select(gift => gift.Kind).Distinct();
+
+    private IReadOnlyList<GiftOption> GiftsOfKind => [.. options!.Gifts.Where(gift => gift.Kind == chosenKind)];
+
+    private GiftOption Chosen => GiftsOfKind.First(gift => gift.ItemId == itemId);
+
+    protected override async Task OnInitializedAsync() =>
+        loadError = await ApiCall.LoadAsync("Could not load the gifts.", async () =>
+        {
+            players = [.. (await Api.ListAccountsAsync()).Where(account => account.UserId is not null)];
+            options = await Api.ListGiftOptionsAsync();
+            Kind = options.Gifts[0].Kind;
+            reasonId = options.Reasons[0].MasterReasonId;
+            to = players.Any(player => player.UserId == RequestedPlayer) ? RequestedPlayer!.Value : Everyone;
+        });
+
+    private void Forget()
+    {
+        isAsking = false;
+        sendError = null;
+        sent = null;
+    }
+
+    private Task AskOrSendAsync()
+    {
+        if (to == Everyone && !isAsking)
+        {
+            Forget();
+            isAsking = true;
+
+            return Task.CompletedTask;
+        }
+
+        return SendAsync();
+    }
+
+    private async Task SendAsync()
+    {
+        Forget();
+        busy = true;
+        sendError = await ApiCall.ChangeAsync("Could not send the gift.", async () =>
+        {
+            var gift = new GiftSending(chosenKind, itemId, count, reasonId);
+            var delivery = to == Everyone ? await Api.SendGiftToEveryoneAsync(gift) : await Api.SendGiftAsync(to, gift);
+            sent = Describe(delivery);
+        });
+        busy = false;
+    }
+
+    private string Describe(GiftDelivery delivery)
+    {
+        var recipient = to == Everyone
+            ? delivery.SentCount == 1 ? "1 player" : $"{Format(delivery.SentCount)} players"
+            : NameOf(players.First(player => player.UserId == to));
+        var missed = delivery.MissedUserIds.Count == 0
+            ? string.Empty
+            : $" It did not reach {string.Join(", ", delivery.MissedUserIds)}: send it to them again.";
+
+        return $"Sent {Format(count)} × {Chosen.Name} to {recipient}.{missed}";
+    }
+
+    private static string NameOf(AccountSummary player) => $"{(string.IsNullOrEmpty(player.Name) ? "(not named yet)" : player.Name)} · {player.UserId}";
+
+    private static string Format(int amount) => amount.ToString("N0", CultureInfo.InvariantCulture);
+}

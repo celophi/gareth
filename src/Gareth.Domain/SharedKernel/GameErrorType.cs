@@ -232,6 +232,21 @@ public enum GameErrorType
     [Description("No whole number of weeks back opens this event today. It has not started yet, or it lasts less than a week and today's weekday is not in it.")]
     EventCannotOpen,
 
+    [Description("This harvest does not exist.")]
+    HarvestNotFound,
+
+    [Description("No whole number of weeks back opens this harvest today. It lasts less than a week, and today's weekday is not in it.")]
+    HarvestCannotOpen,
+
+    [Description("This is not something the server can send on the date the game shows.")]
+    GiftNotOffered,
+
+    [Description("This is not a number of them the server can send at once.")]
+    GiftCountInvalid,
+
+    [Description("This is not a reason the server can give for a gift.")]
+    GiftReasonInvalid,
+
     [Description("This player was already reported in this event.")]
     RankingReportRepeated,
 

@@ -9,22 +9,26 @@ namespace Gareth.Infrastructure.Tests.Calendars;
 
 public sealed class ServerCalendarProviderTests
 {
+    private static readonly DateTimeOffset Now = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
+
     private readonly Mock<IGameDatabaseProvider> _databaseMock = new();
 
-    [Fact(DisplayName = "Server calendar provider should show today's date before it loads, and when the database keeps none")]
+    [Fact(DisplayName = "Server calendar provider should show today's date before it loads, and when a server with players keeps none")]
     public async Task Test1()
     {
-        Given("a database that keeps no game date");
+        Given("a database with players that keeps no game date");
         _databaseMock.Setup(a => a.GetCalendarAsync()).ReturnsAsync((CalendarDataModel?)null);
+        _databaseMock.Setup(a => a.CountAccountsAsync()).ReturnsAsync(3);
         var provider = CreateProvider(EmptyMasterData.Directory);
         var before = provider.Calendar;
 
         When("I load it");
         await provider.LoadAsync();
 
-        Then("I expect today's date both times");
+        Then("I expect today's date both times, and kept");
         before.Should().BeSameAs(ServerCalendar.Today);
-        provider.Calendar.Should().BeSameAs(ServerCalendar.Today);
+        provider.Calendar.Should().Be(ServerCalendar.Today with { Version = 1 });
+        _databaseMock.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 0 && !saved.IsReplaying)), Times.Once());
     }
 
     [Fact(DisplayName = "Server calendar provider should load the date the database keeps, and the dates before it")]
@@ -47,7 +51,7 @@ public sealed class ServerCalendarProviderTests
     {
         Given("a provider showing today");
         var provider = CreateProvider(EmptyMasterData.Directory);
-        var changed = ServerCalendar.Today.ChangedTo(GameCalendar.WeeksBack(235));
+        var changed = ServerCalendar.Today.ChangedTo(GameCalendar.WeeksBack(235), Now);
 
         When("I save 235 weeks back");
         var isSaved = await provider.TrySaveAsync(changed);
@@ -65,7 +69,7 @@ public sealed class ServerCalendarProviderTests
         var provider = CreateProvider(Path.Combine(AppContext.BaseDirectory, "no-game-files", "no-master-data"));
 
         When("I save 235 weeks back");
-        var save = () => provider.TrySaveAsync(ServerCalendar.Today.ChangedTo(GameCalendar.WeeksBack(235)));
+        var save = () => provider.TrySaveAsync(ServerCalendar.Today.ChangedTo(GameCalendar.WeeksBack(235), Now));
 
         Then("I expect it refused, with today still kept and shown");
         await save.Should().ThrowAsync<InvalidOperationException>();
@@ -82,7 +86,7 @@ public sealed class ServerCalendarProviderTests
         _databaseMock.Setup(a => a.GetCalendarAsync()).ReturnsAsync(new CalendarDataModel { ShiftWeeks = 10, EarlierShiftWeeks = [0], Version = 1 });
 
         When("I save 235 weeks back");
-        var isSaved = await provider.TrySaveAsync(ServerCalendar.Today.ChangedTo(GameCalendar.WeeksBack(235)));
+        var isSaved = await provider.TrySaveAsync(ServerCalendar.Today.ChangedTo(GameCalendar.WeeksBack(235), Now));
 
         Then("I expect it not saved, and their date shown, ready to change again");
         isSaved.Should().BeFalse();
@@ -90,6 +94,60 @@ public sealed class ServerCalendarProviderTests
         provider.Calendar.Version.Should().Be(1);
     }
 
-    private ServerCalendarProvider CreateProvider(string masterDirectory) =>
-        new(_databaseMock.Object, new MasterDataCache(new MasterDataOptions { Directory = masterDirectory }));
+    [Fact(DisplayName = "Server calendar provider should start a new server in the replay, and keep that")]
+    public async Task Test6()
+    {
+        Given("a database with no game date and no players");
+        _databaseMock.Setup(a => a.GetCalendarAsync()).ReturnsAsync((CalendarDataModel?)null);
+        _databaseMock.Setup(a => a.CountAccountsAsync()).ReturnsAsync(0);
+        var provider = CreateProvider(EmptyMasterData.Directory);
+
+        When("I load it");
+        await provider.LoadAsync();
+
+        Then("I expect the original launch, replaying, and kept");
+        provider.Calendar.Current.Should().Be(GameCalendar.WeeksBack(241));
+        provider.Calendar.IsReplaying.Should().BeTrue();
+        _databaseMock.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 241 && saved.IsReplaying)), Times.Once());
+    }
+
+    [Fact(DisplayName = "Server calendar provider should load a replay as a replay")]
+    public async Task Test7()
+    {
+        Given("a database that keeps a replay 241 weeks back");
+        _databaseMock.Setup(a => a.GetCalendarAsync()).ReturnsAsync(new CalendarDataModel { ShiftWeeks = 241, IsReplaying = true });
+        var provider = CreateProvider(EmptyMasterData.Directory);
+
+        When("I load it");
+        await provider.LoadAsync();
+
+        Then("I expect it still replaying");
+        provider.Calendar.IsReplaying.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Server calendar provider should show the date another server kept first when both start on an empty database")]
+    public async Task Test8()
+    {
+        Given("an empty database, where another server keeps 10 weeks back just before this one can");
+        _databaseMock.SetupSequence(a => a.GetCalendarAsync())
+            .ReturnsAsync((CalendarDataModel?)null)
+            .ReturnsAsync(new CalendarDataModel { ShiftWeeks = 10, Version = 1 })
+            .ReturnsAsync(new CalendarDataModel { ShiftWeeks = 10, Version = 1 });
+        _databaseMock.Setup(a => a.SaveCalendarAsync(It.IsAny<CalendarDataModel>())).ReturnsAsync(DocumentSave.Conflict);
+        var provider = CreateProvider(EmptyMasterData.Directory);
+
+        When("I load it");
+        await provider.LoadAsync();
+
+        Then("I expect their date");
+        provider.Calendar.Current.Should().Be(GameCalendar.WeeksBack(10));
+    }
+
+    private ServerCalendarProvider CreateProvider(string masterDirectory)
+    {
+        var clock = new Mock<TimeProvider>();
+        clock.Setup(a => a.GetUtcNow()).Returns(Now);
+
+        return new ServerCalendarProvider(_databaseMock.Object, new MasterDataCache(new MasterDataOptions { Directory = masterDirectory }), clock.Object);
+    }
 }

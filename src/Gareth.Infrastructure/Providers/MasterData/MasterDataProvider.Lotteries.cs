@@ -6,6 +6,8 @@ namespace Gareth.Infrastructure.Providers.MasterData;
 internal sealed partial class MasterDataProvider
 {
     private readonly Dictionary<long, LotteryMasterInfo> lotteries = Load("MasterLottery.json", ReadLotteries, options.Directory);
+    private readonly Dictionary<long, string?> lotteryReleases = Load(
+        "MasterLottery.json", stream => ReadReleaseLabels(stream, "MasterLotteryId"), options.Directory);
     private readonly Dictionary<long, List<LotteryRateGroup>> rateGroups = Load("MasterLotteryRate.json", ReadRateGroups, options.Directory);
     private readonly Dictionary<long, List<LotteryRewardMasterInfo>> rewards = Load("MasterLotteryReward.json", ReadRewards, options.Directory);
     private readonly Dictionary<long, List<LotteryStepMasterInfo>> lotterySteps = Load("MasterLotteryStep.json", ReadLotterySteps, options.Directory);
@@ -28,6 +30,22 @@ internal sealed partial class MasterDataProvider
 
     public IReadOnlyList<LotteryPointItemMasterInfo> LotteryPointItems =>
         [.. lotteryPointItems.Values.OrderBy(row => row.MasterLotteryPointItemId).Select(PointItemOf)];
+
+    public IReadOnlyList<HarvestScheduleMasterInfo> HarvestSchedule() =>
+        [.. lotteries.Values
+            .Where(lottery => lottery.IsPaidWithGems)
+            .DistinctBy(lottery => lottery.MasterLotteryShopId)
+            .Select(lottery => (Shop: lottery.MasterLotteryShopId, Label: lotteryReleases[lottery.MasterLotteryId] ?? string.Empty))
+            .Select(harvest => (harvest.Shop, harvest.Label, Release: ReleaseOf(harvest.Label)))
+            .Where(harvest => harvest.Release.OpenAt is { } open && open != DateTime.MaxValue)
+            .Select(harvest => new HarvestScheduleMasterInfo(
+                harvest.Shop,
+                harvestNames.GetValueOrDefault(harvest.Shop),
+                harvest.Label,
+                ShownAt(harvest.Release.OpenAt!.Value),
+                harvest.Release.CloseAt is { } close ? ShownAt(close) : null))
+            .OrderBy(harvest => harvest.OpenAt)
+            .ThenBy(harvest => harvest.MasterLotteryShopId)];
 
     private static Dictionary<long, LotteryMasterInfo> ReadLotteries(Stream stream) =>
         JsonSerializer.Deserialize<List<LotteryRow>>(stream, SerializationOptions)!

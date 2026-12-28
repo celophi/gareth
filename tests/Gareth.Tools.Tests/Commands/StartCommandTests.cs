@@ -318,7 +318,7 @@ public sealed class StartCommandTests : IDisposable
     }
 
     [Theory(DisplayName = "Start should fail and say why when the game date is ")]
-    [InlineData("not a date", "12/06/2022", "--game-date must be a date such as 2022-06-12, or today, not 12/06/2022.")]
+    [InlineData("not a date", "12/06/2022", "--game-date must be a date such as 2022-06-12, today or replay, not 12/06/2022.")]
     [InlineData("in the future", "2027-01-01", "--game-date must be a date from the last hundred years and not in the future, not 2027-01-01.")]
     [InlineData("over a hundred years ago", "1900-01-01", "--game-date must be a date from the last hundred years and not in the future, not 1900-01-01.")]
     public async Task Test16(string _, string gameDate, string expected)
@@ -560,6 +560,29 @@ public sealed class StartCommandTests : IDisposable
         exitCode.Should().Be(0, output);
         (await SettingsAsync()).Should().Contain("GARETH_BIND_ADDRESS=192.168.1.20")
             .And.NotContain(line => line.StartsWith("GARETH_TRUSTED_PROXIES=", StringComparison.Ordinal));
+    }
+
+    [Theory(DisplayName = "Start should replay the original year when the game date is ")]
+    [InlineData("replay")]
+    [InlineData("Replay")]
+    public async Task Test31(string gameDate)
+    {
+        Given("a server that replays when asked");
+        var web = new StubWebProvider(
+            _ => true, _ => new WebReply(200, """{"weeksBack":242,"gameDate":"2022-05-02","events":[],"startsOverAt":"2028-01-03T06:00:00+00:00","harvests":[]}"""));
+
+        When("I start with that game date");
+        var (exitCode, output) = await StartAsync(_docker, web, "--address", Address, "--apk", _apk, "--device-data", _deviceData, "--game-date", gameDate);
+
+        Then("I expect the replay put to the server with the admin key, and shown");
+        exitCode.Should().Be(0, output);
+        var adminKey = (await SettingsAsync()).Single(line => line.StartsWith("GARETH_ADMIN_KEY=", StringComparison.Ordinal))["GARETH_ADMIN_KEY=".Length..];
+        web.Sent.Should().ContainSingle().Which.Should().Match<SentWebRequest>(sent =>
+            sent.Method == HttpMethod.Put
+            && sent.Url == "http://127.0.0.1:8901/admin/calendar/replay"
+            && sent.Headers["X-Admin-Key"] == adminKey
+            && sent.Json == null);
+        output.Should().Contain("  Game date   2022-05-02 (replaying the original year; change it on the dashboard's Game date page)");
     }
 
     public void Dispose() => _directory.Dispose();

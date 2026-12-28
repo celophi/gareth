@@ -11,7 +11,7 @@ MongoDB. This page is about the MongoDB side.
 | `accounts` | One per device. The device's uuid, its public key and the account number it was given. |
 | `players` | One per player. Everything about their game: characters, weapons, items, quest progress, missions and so on. |
 | `counters` | Just one document, `accountNumber`, which hands out the next account number. |
-| `settings` | The game date, if you've set it back from the dashboard. See [Time](time.md). |
+| `settings` | The game date, and whether it replays the original year. See [Time](time.md). |
 | `transfers` | Data transfer codes, one per player who's made one. |
 | `friendships` | Friend applications and friends, one document for each pair of players. |
 | `coopRooms` | Co-op rooms: who hosts, who's in, the room number and when the host last checked in. |

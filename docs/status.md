@@ -23,7 +23,9 @@ doesn't mention may not work either.
 
 **Characters**
 
-- Summons with spirit crystals or tickets, at the game's prices, including the half-price first ×10 and step-ups.
+- Summons with spirit crystals or tickets, at the game's prices, including the half-price first ×10 and step-ups. The
+  ones for spirit crystals only open on their original dates, so the game must show a date in the original year. A new
+  server does ([the game's date](tools.md#the-games-date)).
 - Levels from battles, Experience Tomes and Stat Serums.
 - Limit breaking, evolving, awakening and selling.
 - Weapons: changing, swapping and locking, and weapon experience.
@@ -52,12 +54,18 @@ doesn't mention may not work either.
 - The notice board, with [notices](notices.md) you write on the dashboard.
 - Changing a player's Lucre, free spirit crystals, Spell Shards, event points, trader points, upgrade items and harvest
   tickets on the dashboard, and raising their login days. The player may need to restart the game to see it.
+- Gifts from the dashboard, to one player or to everyone: spirit crystals, Lucre, upgrade items, harvest tickets, allies
+  and memory gems. They arrive in the gift box with a reason you choose. Only what the game had brought out by the date
+  it shows can be sent.
 - The spirit crystal shop opens with nothing to buy, and its usage log lists the last 3 months of spending.
 
 **Events and other modes**
 
 - Twillwool Tower, and the Gingham Riftspire (the abyss) with its daily tries, retreats, checkpoints and boss damage.
-- Old events, by setting the game's date back on the dashboard ([old events](tools.md#old-events)): story events,
+- The original year again, from launch until the game closed, with its events and harvests opening and closing as they
+  first did, over and over ([the game's date](tools.md#the-games-date)). Starting over was tried on a phone, but nobody
+  has played a whole year through.
+- Old events, by setting the game's date on the dashboard: story events,
   treasure rushes, boss rushes, gift quests, challenges and gear dungeons, with event points and the EP Trader.
 - Ranked events, with their party, scores, rankings, reports and rank rewards.
 - Co-op, once you've [set up a Photon app](coop.md): opening a room, the *Room List*, joining by number, playing a
@@ -74,7 +82,7 @@ doesn't mention may not work either.
 - *Data Transfer* to another phone, and *Delete User Data*.
 - *Friends of Echoes*, the invite campaign: your code, entering a friend's code, and the rewards when invited
   friends clear chapters 1, 3 and 5. It only runs on its original dates, August 2022 to February 2023, so set the
-  game's date back to see it ([old events](tools.md#old-events)).
+  game's date back to see it ([the game's date](tools.md#the-games-date)).
 - *Email Registration* opens Square Enix's old sign-up page, which no longer works, and counts its mission. That
   mission unlocks after chapter 2-11.
 - Operators can add words that player names can't contain, with `GARETH_BLOCKED_WORDS`

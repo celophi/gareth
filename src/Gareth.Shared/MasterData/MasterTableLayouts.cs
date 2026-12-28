@@ -905,9 +905,16 @@ public static class MasterTableLayouts
             new("RewardIssueCount", WholeNumber, 9),
             new("SortOrder", WholeNumber, 10),
         ]),
+        GameText("L10NCharacter"),
+        GameText("L10NIdentity"),
+        GameText("L10NMemoryGem"),
+        GameText("L10NLotteryShop"),
     ];
 
     public static string TextOf(IEnumerable<MasterTableLayout> tables) =>
         string.Concat(tables.Select(table =>
             $"{table.Name}: {string.Join(", ", table.Columns.Select(column => $"{column.Name} {column.Type} {column.Slot}"))}\n"));
+
+    private static MasterTableLayout GameText(string name) =>
+        new(name, [new("Id", LongNumber, 0), new("Key", Text, 1), new("Text", Text, 2)]) { IsGameText = true };
 }

@@ -375,7 +375,7 @@ h2 {
     font-weight: 600;
 }
 
-.facts + .panel, .facts + .board {
+.facts + .panel, .facts + .board, main > .panel + .panel, main > .notice + .panel, main > .hint + .panel {
     margin-top: 1rem;
 }
 
@@ -464,6 +464,7 @@ h2 {
 .tile-date { --icon: url("icons/calendar.svg"); --chip-top: #7ab8ff; --chip-bottom: #23409c; --chip-glow: rgba(90, 150, 255, 0.4); }
 .tile-maintenance { --icon: url("icons/wrench.svg"); --chip-top: #ffd57a; --chip-bottom: #9a5a0c; --chip-glow: rgba(255, 198, 74, 0.35); }
 .tile-weeks { --icon: url("icons/clock.svg"); --chip-top: #8ff0a8; --chip-bottom: #12763a; --chip-glow: rgba(91, 227, 125, 0.4); }
+.tile-replay { --icon: url("icons/clock.svg"); --chip-top: #ffb3e6; --chip-bottom: #7a1f63; --chip-glow: rgba(255, 130, 210, 0.35); }
 
 .identity {
     grid-template-columns: minmax(0, 1fr);
@@ -980,6 +981,10 @@ input[type="date"]:focus-visible {
 
 .notice-ok {
     color: var(--green);
+}
+
+.notice-warning {
+    color: var(--amber);
 }
 
 .panel .notice {

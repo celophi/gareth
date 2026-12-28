@@ -149,4 +149,41 @@ public class PlayerGiftsTests
         new(42030001001, ExchangeItemMasterInfo.PointConsumeType, 401010001, 0, TraderRewardGroupId, 0, 0, 0);
 
     #endregion
+
+    [Theory(DisplayName = "Player should get an operator's gift as ")]
+    [InlineData("one gift of the whole amount, for crystals", RewardType.Gem, 0, 3000, new[] { 3000 })]
+    [InlineData("a gift of one each, for allies", RewardType.Character, 600210302001, 3, new[] { 1, 1, 1 })]
+    [InlineData("a gift of one each, for memory gems", RewardType.MemoryGem, 4001010003, 2, new[] { 1, 1 })]
+    public void Test7(string _, RewardType rewardType, long itemId, int count, int[] expectedCounts)
+    {
+        Given("an ally and a memory gem that are out");
+        _masterDataProviderMock.Setup(a => a.ObtainableCharacters).Returns([new ObtainableMasterInfo(600210302001, "Angela", 4, ReleaseWindow.Always)]);
+        _masterDataProviderMock.Setup(a => a.ObtainableMemoryGems).Returns([new ObtainableMasterInfo(4001010003, "Cibba", 2, ReleaseWindow.Always)]);
+
+        When("an operator sends the gift");
+        _player.SendGift(new OperatorGift(rewardType, itemId, count, GiftReasons.ProductionTeam), _masterDataProviderMock.Object, Defaults.UtcNow);
+
+        Then("I expect it in the gift box for thirty days, with the operator's reason");
+        _player.Gifts.Select(gift => gift.ItemCount).Should().Equal(expectedCounts);
+        _player.Gifts.Should().OnlyContain(gift =>
+            gift.RewardType == rewardType
+            && gift.ItemId == itemId
+            && gift.MasterReasonId == 430000560000
+            && gift.ExpiresAt == Defaults.UtcNow.AddDays(30));
+    }
+
+    [Theory(DisplayName = "Player should not get an operator's gift ")]
+    [InlineData("of something the game does not have", RewardType.Character, 123, 1, GiftReasons.Reward, GameErrorType.GiftNotOffered)]
+    [InlineData("of none", RewardType.Gem, 0, 0, GiftReasons.Reward, GameErrorType.GiftCountInvalid)]
+    [InlineData("of more than one gift may hold", RewardType.Gem, 0, 1_000_001, GiftReasons.Reward, GameErrorType.GiftCountInvalid)]
+    [InlineData("with a reason the game keeps for itself", RewardType.Gem, 0, 1, GiftReasons.Ranking, GameErrorType.GiftReasonInvalid)]
+    public void Test8(string _, RewardType rewardType, long itemId, int count, long reasonId, GameErrorType expectedError)
+    {
+        When("an operator sends it");
+        var send = () => _player.SendGift(new OperatorGift(rewardType, itemId, count, reasonId), _masterDataProviderMock.Object, Defaults.UtcNow);
+
+        Then("I expect it refused, and nothing in the gift box");
+        send.Should().Throw<GameException>().Which.ErrorType.Should().Be(expectedError);
+        _player.Gifts.Should().BeEmpty();
+    }
 }

@@ -57,6 +57,7 @@ public class AccountDetailTests : BunitContext
         Then("I expect the account identity and current balances");
         screen.Headings[0].Should().Be("Account 1000001");
         screen.Text.Should().Contain("Quilta").And.Contain("1,200").And.Contain("80");
+        screen.Link("Send a gift").Address.Should().Be("/gifts?to=1000001");
         screen.Field("New Lucre balance").Value.Should().Be("1200");
         screen.Field("New Free Spirit Crystals balance").Value.Should().Be("80");
     }

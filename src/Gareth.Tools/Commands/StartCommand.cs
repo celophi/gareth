@@ -18,6 +18,7 @@ public static class StartCommand
     internal const int DefaultDashboardPort = 5107;
     internal const int DefaultAdminPort = 8901;
     private const int AdminKeyLength = 48;
+    private const string Replay = "replay";
     private const int MaxShiftWeeks = 5200;
     private const int DaysInWeek = 7;
     private const string MissingDocker =
@@ -56,7 +57,8 @@ public static class StartCommand
         var gameDateOption = new Option<string?>("--game-date")
         {
             Description = "The date the game shows, such as 2022-06-12, to play an event of that time again. Rounded to a whole number of weeks back, "
-                + "so the weekday stays right. The server keeps it; give today to go back to the real date. The dashboard can change it too.",
+                + "so the weekday stays right. The server keeps it; give today to go back to the real date, or replay to play the original year from launch, over and over. "
+                + "A new server replays. The dashboard can change it too.",
         };
         var ownProxyOption = new Option<bool?>("--own-proxy")
         {
@@ -161,14 +163,14 @@ public static class StartCommand
 
         private void CheckGameDate(string? gameDate)
         {
-            if (gameDate is null || string.Equals(gameDate, GameDateChange.Today, StringComparison.OrdinalIgnoreCase))
+            if (gameDate is null || IsReplay(gameDate) || string.Equals(gameDate, GameDateChange.Today, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
 
             if (!DateOnly.TryParseExact(gameDate, GameDateChange.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
             {
-                throw new OperatorException($"--game-date must be a date such as 2022-06-12, or {GameDateChange.Today}, not {gameDate}.");
+                throw new OperatorException($"--game-date must be a date such as 2022-06-12, {GameDateChange.Today} or {Replay}, not {gameDate}.");
             }
 
             var days = TodayDate().DayNumber - date.DayNumber;
@@ -178,6 +180,8 @@ public static class StartCommand
                 throw new OperatorException($"--game-date must be a date from the last hundred years and not in the future, not {gameDate}.");
             }
         }
+
+        private static bool IsReplay(string gameDate) => string.Equals(gameDate, Replay, StringComparison.OrdinalIgnoreCase);
 
         private DateOnly TodayDate() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
 
@@ -311,11 +315,15 @@ public static class StartCommand
 
         private async Task<GameCalendarStatus?> GameCalendarAsync(int port, string adminKey, string? gameDate, CancellationToken cancellationToken)
         {
-            var url = $"http://127.0.0.1:{port}/{AdminRoutes.Calendar}";
+            var server = $"http://127.0.0.1:{port}";
             var headers = new Dictionary<string, string> { [AdminHeaders.ApiKey] = adminKey };
-            var reply = gameDate is null
-                ? await web.SendAsync(HttpMethod.Get, url, headers, null, cancellationToken)
-                : await web.SendAsync(HttpMethod.Put, url, headers, JsonSerializer.Serialize(new GameDateChange(gameDate), JsonOptions), cancellationToken);
+            var reply = gameDate switch
+            {
+                null => await web.SendAsync(HttpMethod.Get, $"{server}/{AdminRoutes.Calendar}", headers, null, cancellationToken),
+                _ when IsReplay(gameDate) => await web.SendAsync(HttpMethod.Put, $"{server}/{AdminRoutes.CalendarReplay}", headers, null, cancellationToken),
+                _ => await web.SendAsync(
+                    HttpMethod.Put, $"{server}/{AdminRoutes.Calendar}", headers, JsonSerializer.Serialize(new GameDateChange(gameDate), JsonOptions), cancellationToken),
+            };
 
             if (reply.Succeeded)
             {
@@ -354,8 +362,9 @@ public static class StartCommand
             await output.WriteLineAsync($"  Dashboard   http://localhost:{dashboardPort ?? DefaultDashboardPort.ToString(CultureInfo.InvariantCulture)} (only on this computer)");
             if (calendar is { WeeksBack: > 0 })
             {
+                var how = calendar.StartsOverAt is null ? $"{calendar.WeeksBack} weeks back" : "replaying the original year";
                 await output.WriteLineAsync(
-                    $"  Game date   {calendar.GameDate.ToString(GameDateChange.DateFormat, CultureInfo.InvariantCulture)} ({calendar.WeeksBack} weeks back; change it on the dashboard's Game date page)");
+                    $"  Game date   {calendar.GameDate.ToString(GameDateChange.DateFormat, CultureInfo.InvariantCulture)} ({how}; change it on the dashboard's Game date page)");
             }
 
             if (proxy.Kind == ProxyKind.Bundled)

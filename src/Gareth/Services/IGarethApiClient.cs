@@ -36,6 +36,16 @@ public interface IGarethApiClient
 
     Task<GameCalendarStatus> OpenEventAsync(long masterQuestEpisodeId, CancellationToken cancellationToken = default);
 
+    Task<GameCalendarStatus> OpenHarvestAsync(long masterLotteryShopId, CancellationToken cancellationToken = default);
+
+    Task<GameCalendarStatus> ReplayFromLaunchAsync(CancellationToken cancellationToken = default);
+
+    Task<GiftOptions> ListGiftOptionsAsync(CancellationToken cancellationToken = default);
+
+    Task<GiftDelivery> SendGiftAsync(long userId, GiftSending gift, CancellationToken cancellationToken = default);
+
+    Task<GiftDelivery> SendGiftToEveryoneAsync(GiftSending gift, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<NoticeRecord>> ListNoticesAsync(CancellationToken cancellationToken = default);
 
     Task<NoticeRecord> CreateNoticeAsync(NoticeChange notice, CancellationToken cancellationToken = default);

@@ -51,6 +51,9 @@ public sealed class RestoreCommandTests : IDisposable
             $"{_compose} start server");
         ServerDatabase.RestoreScript.Should().Contain("--drop").And.Contain("--nsInclude='gareth.*'").And.Contain($"rm -f {ServerDatabase.RestoreFileInContainer}");
 
+        Then("I expect the server's own game date gone before the load, so a dump from before game dates shows today");
+        ServerDatabase.RestoreScript.Should().StartWith("mongosh").And.Contain("""db.settings.deleteOne({ _id: 'calendar' })" && mongorestore""");
+
         Then("I expect the players it replaced kept, and say so");
         var before = Path.Combine(_directory.Path, "backups", "gareth-before-restore-20261214-120000.archive.gz");
         File.Exists(before).Should().BeTrue();
