@@ -73,7 +73,8 @@ If a service needs to change a player in a new way, add a method to `Player`.
 - Each aggregate root has one repository interface, and the repository lives in Infrastructure. Nothing else loads or
   saves it, and it only writes the domain object it's given ([BSP0024](../coding-rules.md#bsp0024)).
 - A save checks that nobody else saved first ([BSP0030](../coding-rules.md#bsp0030)). See [Data](data.md).
-- `Providers/` has the interfaces for game data, randomness and ids, and the game data records.
+- `Providers/` has the interfaces for the outside world, like randomness and ids. The game data's interface and its
+  records are in `Providers/MasterData/`.
 - Every game number comes from the game's data or from what the game sends. Don't make one up, and don't add a
   fallback for data the game always has.
 

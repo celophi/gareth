@@ -1,5 +1,5 @@
 using Gareth.Domain.Characters;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
 

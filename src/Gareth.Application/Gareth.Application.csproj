@@ -16,7 +16,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Gareth.Api.Tests" />
+    <InternalsVisibleTo Include="Gareth.Application.Tests" />
+    <InternalsVisibleTo Include="Gareth.Infrastructure.Tests" />
     <!-- Lets Moq create mocks of internal types. -->
     <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
   </ItemGroup>

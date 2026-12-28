@@ -1,5 +1,5 @@
 using System.Net.Http.Json;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Shared;

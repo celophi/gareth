@@ -1,7 +1,7 @@
 using Gareth.Domain.Missions;
 using Gareth.Domain.Parties;
 using Gareth.Domain.Players;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Tests.Friends;

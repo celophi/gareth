@@ -1,7 +1,7 @@
 using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.MemoryGems;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 
 namespace Gareth.Domain.Parties;
 

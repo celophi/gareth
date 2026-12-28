@@ -1,8 +1,9 @@
 using Gareth.Api.Friends;
 using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Missions;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestFriends;

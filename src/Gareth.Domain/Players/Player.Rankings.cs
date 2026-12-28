@@ -1,7 +1,7 @@
 using Gareth.Domain.Gifts;
 using Gareth.Domain.MemoryGems;
 using Gareth.Domain.Parties;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.Quests;
 using Gareth.Domain.Rankings;
 using Gareth.Domain.SharedKernel;

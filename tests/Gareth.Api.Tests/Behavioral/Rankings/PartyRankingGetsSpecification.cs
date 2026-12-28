@@ -1,4 +1,5 @@
-using Gareth.Domain.Providers;
+using Gareth.Api.Tests.TestModels.Rankings;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;

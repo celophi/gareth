@@ -1,4 +1,4 @@
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Quests;

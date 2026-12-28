@@ -1,4 +1,5 @@
 using Gareth.Api.Quests;
+using Gareth.Api.Tests.TestModels.Users;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 

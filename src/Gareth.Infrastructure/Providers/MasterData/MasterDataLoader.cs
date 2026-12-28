@@ -1,4 +1,4 @@
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Microsoft.Extensions.Hosting;
 
 namespace Gareth.Infrastructure.Providers.MasterData;

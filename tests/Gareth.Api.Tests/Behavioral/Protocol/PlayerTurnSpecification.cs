@@ -1,4 +1,5 @@
 using Gareth.Api.ErrorHandling;
+using Gareth.Api.Tests.TestModels.Equipments;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestEquipmentMasterData;
@@ -12,7 +13,7 @@ public class PlayerTurnSpecification : IClassFixture<WebApplicationFactoryFixtur
     private readonly HttpClient _httpClient;
 
     private readonly Mock<IGameDatabaseProvider> _gameDatabaseProviderMock;
-    private readonly Mock<Domain.Providers.IMasterDataProvider> _masterDataProviderMock;
+    private readonly Mock<Domain.Providers.MasterData.IMasterDataProvider> _masterDataProviderMock;
 
     private readonly TaskCompletionSource _firstLoadStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _firstLoadReleased = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -62,7 +63,7 @@ public class PlayerTurnSpecification : IClassFixture<WebApplicationFactoryFixtur
                 return DocumentSave.Saved;
             });
 
-        _masterDataProviderMock = webApplicationFactory.Mock<Domain.Providers.IMasterDataProvider>();
+        _masterDataProviderMock = webApplicationFactory.Mock<Domain.Providers.MasterData.IMasterDataProvider>();
         _masterDataProviderMock.SetUpEquipmentLevels();
 
 

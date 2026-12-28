@@ -2,7 +2,7 @@ using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.Quests;
 using Gareth.Domain.SharedKernel;
 

@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Identity;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;

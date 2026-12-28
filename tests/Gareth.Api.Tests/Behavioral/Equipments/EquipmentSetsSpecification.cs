@@ -1,7 +1,8 @@
 using Gareth.Api.Equipments;
+using Gareth.Api.Tests.TestModels.Equipments;
 using Gareth.Domain.Characters;
-using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 
 namespace Gareth.Api.Tests.Behavioral.Equipments;
 

@@ -1,3 +1,5 @@
+using Gareth.Api.Tests.TestModels.Quests;
+
 namespace Gareth.Api.Tests.Behavioral.Quests;
 
 public class QuestEpisodeTicketChargeSpecification : IClassFixture<WebApplicationFactoryFixture>

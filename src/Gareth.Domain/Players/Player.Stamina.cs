@@ -1,5 +1,5 @@
 using Gareth.Domain.Inventories;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.Staminas;
 
 namespace Gareth.Domain.Players;

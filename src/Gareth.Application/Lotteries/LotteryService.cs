@@ -2,6 +2,7 @@ using Gareth.Application.Players;
 using Gareth.Domain.Lotteries;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Application.Lotteries;

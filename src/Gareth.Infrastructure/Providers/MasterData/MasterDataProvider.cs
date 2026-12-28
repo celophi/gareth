@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Shared.MasterData;
 

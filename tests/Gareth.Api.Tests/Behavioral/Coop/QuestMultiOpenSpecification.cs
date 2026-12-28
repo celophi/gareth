@@ -1,6 +1,7 @@
 using Gareth.Api.Coop;
 using Gareth.Api.Protocol;
 using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestCoopRooms;

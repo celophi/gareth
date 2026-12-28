@@ -16,14 +16,20 @@ None of the tests need the game's files, and CI doesn't have them.
 - **Domain** (`tests/Gareth.Domain.Tests/`). These call the game rules directly. Write one when a rule has a case the
   behavioral tests can't reach well, like the edge of a game day or an exact calculation. Don't repeat what a
   behavioral test already checks. `TestPlayers.With(...)` builds a player from its parts.
-- **Unit** (`tests/Gareth.Api.Tests/Unit/`). The game's format checked against known bytes, request signing, each
-  provider, and services that aren't behind an endpoint. The MongoDB tests start a real `mongo:8.0` container, so they
-  need Docker. Without it they're skipped on your machine, but they fail in CI.
+- **Application** (`tests/Gareth.Application.Tests/`). Services that aren't behind an endpoint, like `PlayerChanges`, with
+  the repositories and providers mocked.
+- **Infrastructure** (`tests/Gareth.Infrastructure.Tests/`). Each provider, and the repositories. The MongoDB tests start
+  a real `mongo:8.0` container, so they need Docker. Without it they're skipped on your machine, but they fail in CI.
+- **API units** (`tests/Gareth.Api.Tests/Unit/`). The game's format checked against known bytes, request signing, and the
+  names the dashboard shows.
 - **Dashboard** (`tests/Gareth.Tests/`). bUnit tests of each page. They use it the way a person does, through `Screen`:
   `screen.Type("Title", "Maintenance")`, `screen.Press("Add notice")`. They never look things up by CSS class, id or tag
   ([BSP0027](../coding-rules.md#bsp0027)).
 - **Tools** (`tests/Gareth.Tools.Tests/`). The tools run on small made-up copies of the game's files.
 - **Analyzers** (`tests/Gareth.Analyzers.Tests/`). What each [coding rule](../coding-rules.md) reports and doesn't.
+
+A test project's folders match the project it tests, so the tests of `Providers/Signing/` in `Gareth.Infrastructure` are
+in `Providers/Signing/` in `Gareth.Infrastructure.Tests`.
 
 ## Behavioral specs
 
@@ -32,7 +38,8 @@ tests from its name:
 
 - It's named after the route: `QuestStartSpecification` for `QuestStart`. A big one can be split into partial files,
   like `QuestFinishSpecification.Drops.cs`.
-- It sits in the folder matching its endpoints' folder: `Behavioral/Quests/` for `Gareth.Api.Quests`.
+- It sits in the folder matching its endpoints' folder: `Behavioral/Quests/` for `Gareth.Api.Quests`. The requests it
+  sends and the answers it reads are in the folder of the same name in `TestModels/`.
 - Every class with behavioral tests has a name ending in `Specification`, which a test checks. A class that tests
   several routes at once has to be split, one per route.
 - Every test starts with the route in words: "Quest start should ...".

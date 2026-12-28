@@ -1,5 +1,5 @@
 using System.Net.Http.Json;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Shared;
 
 namespace Gareth.Api.Tests.Behavioral.Admin;

@@ -2,7 +2,7 @@ using Gareth.Domain.Characters;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.ManaBoards;
 using Gareth.Domain.Missions;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 
 namespace Gareth.Domain.Players;
 

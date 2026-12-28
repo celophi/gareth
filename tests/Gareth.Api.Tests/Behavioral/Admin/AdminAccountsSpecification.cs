@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 

@@ -1,4 +1,4 @@
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 
 namespace Gareth.Domain.Lotteries;
 

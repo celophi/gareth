@@ -1,6 +1,7 @@
-using Gareth.Api.Protocol;
 using Gareth.Api.Lotteries;
+using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Lotteries;
 using Gareth.Domain.Players;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;

@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 using Gareth.Api.Coop;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Domain.Missions;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;

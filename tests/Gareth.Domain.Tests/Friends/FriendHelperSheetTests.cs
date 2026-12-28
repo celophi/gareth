@@ -4,7 +4,7 @@ using Gareth.Domain.Friends;
 using Gareth.Domain.MemoryGems;
 using Gareth.Domain.Parties;
 using Gareth.Domain.Players;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Domain.Staminas;
 

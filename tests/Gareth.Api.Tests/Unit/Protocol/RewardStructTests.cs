@@ -5,7 +5,7 @@ using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Api.Tests.Unit.Protocol;

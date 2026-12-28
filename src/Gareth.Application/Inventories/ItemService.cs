@@ -1,7 +1,7 @@
 using Gareth.Application.Players;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Players;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 
 namespace Gareth.Application.Inventories;
 

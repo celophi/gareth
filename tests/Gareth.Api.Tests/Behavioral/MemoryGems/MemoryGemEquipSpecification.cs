@@ -1,9 +1,10 @@
 using Gareth.Api.MemoryGems;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.MemoryGems;
 using Gareth.Domain.Characters;
-using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database.DataModels;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestMemoryGemMasterData;
 
 namespace Gareth.Api.Tests.Behavioral.MemoryGems;

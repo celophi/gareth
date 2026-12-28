@@ -1,9 +1,11 @@
 using Gareth.Api.Equipments;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Equipments;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Providers;
-using Gareth.Infrastructure.Providers.Database.DataModels;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestEquipmentMasterData;
 
 namespace Gareth.Api.Tests.Behavioral.Equipments;

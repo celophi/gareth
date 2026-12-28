@@ -1,4 +1,5 @@
 using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.Quests;
 
 namespace Gareth.Domain.Tests.Quests;

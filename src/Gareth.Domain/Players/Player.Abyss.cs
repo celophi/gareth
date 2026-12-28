@@ -1,5 +1,5 @@
 using Gareth.Domain.Abysses;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Players;

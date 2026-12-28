@@ -1,6 +1,6 @@
 using Gareth.Domain.Gifts;
 using Gareth.Domain.Invites;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Domain.Players;

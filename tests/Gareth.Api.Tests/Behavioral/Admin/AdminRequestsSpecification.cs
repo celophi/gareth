@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Infrastructure.Providers.RequestLog;
 
 namespace Gareth.Api.Tests.Behavioral.Admin;

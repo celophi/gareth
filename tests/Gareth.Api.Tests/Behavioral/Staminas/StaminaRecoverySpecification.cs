@@ -1,7 +1,8 @@
 using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Staminas;
-using Gareth.Domain.Providers;
+using Gareth.Api.Tests.TestModels.Staminas;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 

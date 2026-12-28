@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Gareth.Api.Protocol;
+using Gareth.Api.Tests.TestModels.Maintenance;
 
 namespace Gareth.Api.Tests.Behavioral.Maintenance;
 

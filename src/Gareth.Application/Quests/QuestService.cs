@@ -4,6 +4,7 @@ using Gareth.Application.Rankings;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.Quests;
 using Microsoft.Extensions.Logging;
 

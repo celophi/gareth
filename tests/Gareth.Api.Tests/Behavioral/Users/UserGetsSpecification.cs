@@ -1,9 +1,10 @@
 using System.Text.Json;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Users;
 using Gareth.Api.Users;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Players;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;

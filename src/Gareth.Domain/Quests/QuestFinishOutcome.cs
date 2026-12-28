@@ -2,7 +2,7 @@ using Gareth.Domain.Abysses;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.Rankings;
 
 namespace Gareth.Domain.Quests;

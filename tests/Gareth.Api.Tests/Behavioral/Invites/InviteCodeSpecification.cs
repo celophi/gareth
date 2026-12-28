@@ -1,4 +1,5 @@
-using Gareth.Domain.Providers;
+using Gareth.Api.Tests.TestModels.Invites;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestInviteMasterData;

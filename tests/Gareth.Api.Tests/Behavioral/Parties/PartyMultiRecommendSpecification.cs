@@ -1,6 +1,7 @@
 using Gareth.Api.Parties;
 using Gareth.Api.Protocol.ViewModels;
-using Gareth.Domain.Providers;
+using Gareth.Api.Tests.TestModels.Parties;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 

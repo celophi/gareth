@@ -26,7 +26,7 @@ using Gareth.Api.Proxies;
 using Gareth.Api.Quests;
 using Gareth.Api.Rankings;
 using Gareth.Api.Titles;
-using Gareth.Api.Tutorial;
+using Gareth.Api.Tutorials;
 using Gareth.Api.Users;
 using Gareth.Api.Web;
 using Gareth.Application;

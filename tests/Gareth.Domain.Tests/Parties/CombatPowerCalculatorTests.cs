@@ -3,7 +3,7 @@ using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.MemoryGems;
 using Gareth.Domain.Parties;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 
 namespace Gareth.Domain.Tests.Parties;
 

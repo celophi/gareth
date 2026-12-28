@@ -1,6 +1,7 @@
+using Gareth.Api.Tests.TestModels.Characters;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Missions;
-using Gareth.Domain.Providers;
+using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
