@@ -1,15 +1,14 @@
 GET       /admin/accounts                                                              AdminAccounts
 GET       /admin/accounts/{userId:long}                                                AdminAccount
-PUT       /admin/accounts/{userId:long}/ally-echo-harvest-tickets                      AdminSetAccountAllyEchoHarvestTickets
 PUT       /admin/accounts/{userId:long}/crystals                                       AdminSetAccountCrystals
 PUT       /admin/accounts/{userId:long}/event-points/{masterPointId:long}              AdminSetAccountEventPoints
 GET       /admin/accounts/{userId:long}/export                                         AdminExportAccount
 POST      /admin/accounts/{userId:long}/import                                         AdminImportAccountPlayer
+PUT       /admin/accounts/{userId:long}/inventory-items/{masterItemId:long}            AdminSetAccountInventoryItem
 PUT       /admin/accounts/{userId:long}/login-days                                     AdminSetAccountLoginDays
 PUT       /admin/accounts/{userId:long}/lucre                                          AdminSetAccountLucre
 PUT       /admin/accounts/{userId:long}/spell-shards                                   AdminSetAccountSpellShards
 PUT       /admin/accounts/{userId:long}/trader-points/{masterLotteryPointItemId:long}  AdminSetAccountTraderPoints
-PUT       /admin/accounts/{userId:long}/upgrade-items/{masterItemId:long}              AdminSetAccountUpgradeItem
 GET       /admin/calendar                                                              AdminCalendar
 PUT       /admin/calendar                                                              AdminChangeGameDate
 PUT       /admin/calendar/event                                                        AdminOpenEvent

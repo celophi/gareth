@@ -11,7 +11,7 @@ public class HttpStatusCodesTests
     [InlineData("not found when there is no such game file", GameErrorType.AssetNotFound, 404)]
     [InlineData("not found when there is no such player", GameErrorType.PlayerNotFound, 404)]
     [InlineData("not found when there are no such trader points", GameErrorType.TraderPointItemNotFound, 404)]
-    [InlineData("not found when there is no such upgrade item", GameErrorType.UpgradeItemNotFound, 404)]
+    [InlineData("not found when there is no such inventory item", GameErrorType.InventoryItemNotFound, 404)]
     [InlineData("conflict when a balance changed after it was shown", GameErrorType.AccountBalanceChanged, 409)]
     [InlineData("bad request to a balance that is out of range", GameErrorType.AccountBalanceInvalid, 400)]
     [InlineData("bad request to a notice that breaks a rule", GameErrorType.NoticeInvalid, 400)]

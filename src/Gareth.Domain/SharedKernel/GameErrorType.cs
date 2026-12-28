@@ -346,11 +346,11 @@ public enum GameErrorType
     [Description("Event points must be a whole number from zero to 999,999,999.")]
     EventPointBalanceInvalid,
 
-    [Description("This upgrade item is not in the editable item catalog.")]
-    UpgradeItemNotFound,
+    [Description("This item is not one the dashboard can change.")]
+    InventoryItemNotFound,
 
-    [Description("The upgrade item balance must be a whole number within this item's stack limit.")]
-    UpgradeItemBalanceInvalid,
+    [Description("The item balance must be a whole number within this item's stack limit.")]
+    InventoryItemBalanceInvalid,
 
     [Description("The notice is invalid.")]
     NoticeInvalid,
@@ -366,7 +366,4 @@ public enum GameErrorType
 
     [Description("Login days must be a whole number from zero to 9,999 and cannot be reduced.")]
     LoginDaysInvalid,
-
-    [Description("The harvest ticket balance must be a whole number from zero to 99,999.")]
-    HarvestTicketBalanceInvalid,
 }

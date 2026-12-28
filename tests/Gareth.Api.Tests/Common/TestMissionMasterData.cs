@@ -125,6 +125,20 @@ public static class TestMissionMasterData
             .Returns((long id) => floors.Single(floor => floor.MasterQuestChapterId == id));
     }
 
+    public static void SetUpLoginCellOnSecondSheet(this Mock<IMasterDataProvider> mock)
+    {
+        mock.SetUpMissions();
+        IReadOnlyList<MissionMasterInfo> missions =
+        [
+            .. Missions.Where(mission => mission.MasterMissionId != SecondCellMissionId),
+            Mission(SecondCellMissionId, MissionTypes.LoginCount, 14, category: MissionMasterInfo.BingoCategory)
+                with { Release = new ReleaseWindow(Defaults.UtcNow.UtcDateTime.AddDays(-1), null, false) },
+        ];
+        mock.Setup(a => a.Missions).Returns(missions);
+        mock.Setup(a => a.FindMission(It.IsAny<long>()))
+            .Returns((long id) => missions.FirstOrDefault(mission => mission.MasterMissionId == id));
+    }
+
     public static async Task ShouldReportCountedMissionAsync(this HttpResponseMessage response, int progress)
     {
         var body = await response.ReadGameJsonAsync();

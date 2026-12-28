@@ -8,5 +8,5 @@ public partial interface IMasterDataProvider
 
     IReadOnlyList<EventPointMasterInfo> EventPoints { get; }
 
-    IReadOnlyList<UpgradeItemMasterInfo> UpgradeItems { get; }
+    IReadOnlyList<InventoryItemMasterInfo> InventoryItems { get; }
 }

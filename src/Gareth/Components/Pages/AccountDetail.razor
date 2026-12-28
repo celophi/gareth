@@ -33,10 +33,6 @@ else
             <dd>@Format(account.SpellShards)</dd>
         </div>
         <div>
-            <dt>4★ Ally Echo Harvest tickets</dt>
-            <dd>@Format(account.AllyEchoHarvestTickets)</dd>
-        </div>
-        <div>
             <dt>Login days</dt>
             <dd>@Format(account.LoginDays)</dd>
         </div>
@@ -59,12 +55,6 @@ else
             <h2 id="spell-shards-heading">Set Spell Shards</h2>
             <BalanceEditor InputId="spell-shards-amount" Name="Spell Shards" Quantity="account.SpellShards" MaxLimit="BalanceLimit" Disabled="busy"
                            Save="change => SaveAsync(() => Api.SetSpellShardsAsync(UserId, change))" />
-        </section>
-
-        <section class="panel" aria-labelledby="ally-echo-harvest-tickets-heading">
-            <h2 id="ally-echo-harvest-tickets-heading">Set 4★ Ally Echo Harvest tickets</h2>
-            <BalanceEditor InputId="ally-echo-harvest-tickets-amount" Name="4★ Ally Echo Harvest tickets" Quantity="account.AllyEchoHarvestTickets"
-                           MaxLimit="TicketLimit" Disabled="busy" Save="change => SaveAsync(() => Api.SetAllyEchoHarvestTicketsAsync(UserId, change))" />
         </section>
 
         <section class="panel" aria-labelledby="login-days-heading">
@@ -93,29 +83,29 @@ else
                              Disabled="busy" Save="(itemId, change) => SaveAsync(() => Api.SetTraderPointsAsync(UserId, itemId, change))" />
     }
 
-    @if (account.UpgradeItems.Count > 0)
+    @if (account.InventoryItems.Count > 0)
     {
-        <section class="panel upgrade-items-editor" aria-labelledby="upgrade-items-heading">
-            <h2 id="upgrade-items-heading">Inventory items</h2>
+        <section class="panel inventory-items-editor" aria-labelledby="inventory-items-heading">
+            <h2 id="inventory-items-heading">Inventory items</h2>
             <p class="hint">Set each item's inventory balance separately. An item may not appear in the game until its release date.</p>
-            @foreach (var category in account.UpgradeItems.GroupBy(item => item.Category, StringComparer.Ordinal))
+            @foreach (var category in account.InventoryItems.GroupBy(item => item.Category, StringComparer.Ordinal))
             {
                 <h3>@category.Key</h3>
-                <div class="upgrade-item-list">
+                <div class="inventory-item-list">
                     @foreach (var item in category)
                     {
-                        <div @key="item.MasterItemId" class="upgrade-item" role="group" aria-label="@item.Name">
-                            <div class="upgrade-item-title">
+                        <div @key="item.MasterItemId" class="inventory-item" role="group" aria-label="@item.Name">
+                            <div class="inventory-item-title">
                                 <strong>@item.Name</strong>
                                 <span class="hint">Item @item.MasterItemId</span>
                             </div>
-                            <p class="hint upgrade-item-balance">Current: <strong>@Format(item.Quantity)</strong> · Limit: @Format(item.MaxLimit)</p>
+                            <p class="hint inventory-item-balance">Current: <strong>@Format(item.Quantity)</strong> · Limit: @Format(item.MaxLimit)</p>
                             @if (!item.IsOpen)
                             {
                                 <p class="hint">Not available at the current game date.</p>
                             }
-                            <BalanceEditor InputId="@($"upgrade-amount-{item.MasterItemId}")" Name="@item.Name" Quantity="item.Quantity" MaxLimit="item.MaxLimit"
-                                           Disabled="busy" Save="change => SaveAsync(() => Api.SetUpgradeItemAsync(UserId, item.MasterItemId, change))" />
+                            <BalanceEditor InputId="@($"inventory-amount-{item.MasterItemId}")" Name="@item.Name" Quantity="item.Quantity" MaxLimit="item.MaxLimit"
+                                           Disabled="busy" Save="change => SaveAsync(() => Api.SetInventoryItemAsync(UserId, item.MasterItemId, change))" />
                         </div>
                     }
                 </div>
@@ -131,7 +121,6 @@ else
 
 @code {
     private const int BalanceLimit = 999_999_999;
-    private const int TicketLimit = 99_999;
     private const int LoginDaysLimit = 9_999;
 
     [Parameter] public long UserId { get; set; }

@@ -11,11 +11,10 @@ public static class AdminAccountBalanceEndpoints
         admin.MapPut(AdminRoutes.AccountLucre, SetLucreAsync).WithName("AdminSetAccountLucre");
         admin.MapPut(AdminRoutes.AccountCrystals, SetCrystalsAsync).WithName("AdminSetAccountCrystals");
         admin.MapPut(AdminRoutes.AccountSpellShards, SetSpellShardsAsync).WithName("AdminSetAccountSpellShards");
-        admin.MapPut(AdminRoutes.AccountAllyEchoHarvestTickets, SetAllyEchoHarvestTicketsAsync).WithName("AdminSetAccountAllyEchoHarvestTickets");
         admin.MapPut(AdminRoutes.AccountLoginDays, SetLoginDaysAsync).WithName("AdminSetAccountLoginDays");
         admin.MapPut(AdminRoutes.AccountTraderPoints, SetTraderPointsAsync).WithName("AdminSetAccountTraderPoints");
         admin.MapPut(AdminRoutes.AccountEventPoints, SetEventPointsAsync).WithName("AdminSetAccountEventPoints");
-        admin.MapPut(AdminRoutes.AccountUpgradeItem, SetUpgradeItemAsync).WithName("AdminSetAccountUpgradeItem");
+        admin.MapPut(AdminRoutes.AccountInventoryItem, SetInventoryItemAsync).WithName("AdminSetAccountInventoryItem");
 
         return admin;
     }
@@ -51,14 +50,6 @@ public static class AdminAccountBalanceEndpoints
         return TypedResults.Ok(balances.ToSummary());
     }
 
-    private static async Task<IResult> SetAllyEchoHarvestTicketsAsync(
-        long userId, AccountBalanceChange change, IPlayerBalanceService playerBalanceService)
-    {
-        var balances = await playerBalanceService.SetAllyEchoHarvestTicketsAsync(userId, change.ToEdit());
-
-        return TypedResults.Ok(balances.ToSummary());
-    }
-
     private static async Task<IResult> SetLoginDaysAsync(
         long userId, AccountBalanceChange change, IPlayerBalanceService playerBalanceService)
     {
@@ -75,10 +66,10 @@ public static class AdminAccountBalanceEndpoints
         return TypedResults.Ok(balances.ToSummary());
     }
 
-    private static async Task<IResult> SetUpgradeItemAsync(
+    private static async Task<IResult> SetInventoryItemAsync(
         long userId, long masterItemId, AccountBalanceChange change, IPlayerBalanceService playerBalanceService)
     {
-        var balances = await playerBalanceService.SetUpgradeItemAsync(userId, masterItemId, change.ToEdit());
+        var balances = await playerBalanceService.SetInventoryItemAsync(userId, masterItemId, change.ToEdit());
 
         return TypedResults.Ok(balances.ToSummary());
     }

@@ -21,14 +21,13 @@ public sealed class StubGarethApiClient : IGarethApiClient
 
     public Func<long, AccountBalanceChange, Task<AccountBalanceSummary>> SetSpellShards { get; init; } = (_, _) => throw new HttpRequestException("Not stubbed");
 
-    public Func<long, AccountBalanceChange, Task<AccountBalanceSummary>> SetAllyEchoHarvestTickets { get; init; } = (_, _) => throw new HttpRequestException("Not stubbed");
     public Func<long, AccountBalanceChange, Task<AccountBalanceSummary>> SetLoginDays { get; init; } = (_, _) => throw new HttpRequestException("Not stubbed");
 
     public Func<long, long, AccountBalanceChange, Task<AccountBalanceSummary>> SetEventPoints { get; init; } = (_, _, _) => throw new HttpRequestException("Not stubbed");
 
     public Func<long, long, AccountBalanceChange, Task<AccountBalanceSummary>> SetTraderPoints { get; init; } = (_, _, _) => throw new HttpRequestException("Not stubbed");
 
-    public Func<long, long, AccountBalanceChange, Task<AccountBalanceSummary>> SetUpgradeItem { get; init; } = (_, _, _) => throw new HttpRequestException("Not stubbed");
+    public Func<long, long, AccountBalanceChange, Task<AccountBalanceSummary>> SetInventoryItem { get; init; } = (_, _, _) => throw new HttpRequestException("Not stubbed");
 
     public Func<Task<IReadOnlyList<RequestLogEntry>>> Requests { get; init; } = () => throw new HttpRequestException("Not stubbed");
 
@@ -65,9 +64,6 @@ public sealed class StubGarethApiClient : IGarethApiClient
 
     public Task<AccountBalanceSummary> SetSpellShardsAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) => SetSpellShards(userId, change);
 
-    public Task<AccountBalanceSummary> SetAllyEchoHarvestTicketsAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
-        SetAllyEchoHarvestTickets(userId, change);
-
     public Task<AccountBalanceSummary> SetLoginDaysAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) => SetLoginDays(userId, change);
 
     public Task<AccountBalanceSummary> SetEventPointsAsync(long userId, long masterPointId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
@@ -76,8 +72,8 @@ public sealed class StubGarethApiClient : IGarethApiClient
     public Task<AccountBalanceSummary> SetTraderPointsAsync(long userId, long masterLotteryPointItemId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
         SetTraderPoints(userId, masterLotteryPointItemId, change);
 
-    public Task<AccountBalanceSummary> SetUpgradeItemAsync(long userId, long masterItemId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
-        SetUpgradeItem(userId, masterItemId, change);
+    public Task<AccountBalanceSummary> SetInventoryItemAsync(long userId, long masterItemId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
+        SetInventoryItem(userId, masterItemId, change);
 
     public Task<IReadOnlyList<RequestLogEntry>> ListRequestsAsync(int count, CancellationToken cancellationToken = default) => Requests();
 

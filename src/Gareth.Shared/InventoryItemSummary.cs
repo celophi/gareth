@@ -1,6 +1,6 @@
 namespace Gareth.Shared;
 
-public sealed record UpgradeItemSummary(
+public sealed record InventoryItemSummary(
     long MasterItemId,
     string Name,
     string Category,

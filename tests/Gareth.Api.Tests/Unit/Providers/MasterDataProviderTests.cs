@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using Gareth.Api.Admin;
+using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -1197,7 +1198,7 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.FindEquipmentSeries(401).Should().Be(new EquipmentSeriesMasterInfo(401, 1, 3, 2, 11800, 402));
     }
 
-    [Fact(DisplayName = "Master data provider should load every upgrade item with a stack limit and apply a shifted game date to their releases")]
+    [Fact(DisplayName = "Master data provider should load every inventory item with a stack limit and apply a shifted game date to their releases")]
     public void Test52()
     {
         Given("an April 2022 game date while the actual clock is in December 2026");
@@ -1212,6 +1213,7 @@ public sealed class MasterDataProviderTests : IDisposable
             .Append(new { ReleaseLabel = "release.initial", MasterManaBoardItemId = 1049000L, MaxLimit = 99999, Price = 0, Value = 0 });
         WriteTable("MasterManaBoardItem", JsonSerializer.Serialize(crystalRows));
         WriteTable("MasterLotteryPointItem", """[{"ReleaseLabel":"release.lottery_202204_release_start","MasterLotteryPointItemId":6007002001,"MasterLotteryShopId":6001002001,"MaxLimit":10000,"AutoExchangeReleaseLabel":"release.lottery_202204_release_point_exchange"}]""");
+        WriteTable("MasterLottery", """[{"ReleaseLabel":"release.initial","MasterLotteryId":6002300101,"ConsumeItemId":1080002,"TicketCost":1},{"ReleaseLabel":"release.status_water_start","MasterLotteryId":6002300401,"ConsumeItemId":1080004,"TicketCost":1},{"ReleaseLabel":"release.status_water_start","MasterLotteryId":6002300402,"ConsumeItemId":1080004,"TicketCost":10},{"ReleaseLabel":"release.initial","MasterLotteryId":6002000101,"ConsumeItemId":0,"TicketCost":0,"GemCost":300}]""");
         WriteTable("MasterRelease", """[{"ReleaseLabel":"release.initial","OpenAt":"","CloseAt":"","IsLocal":false,"Region":15},{"ReleaseLabel":"release.status_water_start","OpenAt":"2022/08/04 6:00:00","CloseAt":"","IsLocal":false,"Region":15},{"ReleaseLabel":"release.lottery_202204_release_start","OpenAt":"2022/04/01 6:00:00","CloseAt":"","IsLocal":false,"Region":15},{"ReleaseLabel":"release.lottery_202204_release_point_exchange","OpenAt":"2022/06/06 6:00:00","CloseAt":"","IsLocal":false,"Region":15}]""");
         var actualNow = new DateTimeOffset(2026, 12, 26, 12, 0, 0, TimeSpan.Zero);
         var calendar = GameCalendar.Showing(new DateOnly(2022, 4, 30), actualNow);
@@ -1219,38 +1221,43 @@ public sealed class MasterDataProviderTests : IDisposable
         When("I load the master data for the shifted calendar");
         var provider = new MasterDataProvider(new MasterDataOptions { Directory = _directory }, calendar);
 
-        Then("I expect the release harvest available, future serum unavailable, and every upgrade item but the one without a stack limit");
+        Then("I expect the release harvest available, future serum unavailable, and every inventory item but the one without a stack limit");
         var points = provider.LotteryPointItems.Single();
         points.Release.IsOpenAt(actualNow, GameRegion.Americas).Should().BeTrue();
         points.AutoExchangeRelease!.HasOpenedBy(actualNow, GameRegion.Americas).Should().BeFalse();
-        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1020001, 99999, ReleaseWindow.Always));
-        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1050001, 99999, ReleaseWindow.Always));
-        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1050002, 99999, ReleaseWindow.Always));
-        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1050003, 99999, ReleaseWindow.Always));
-        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1030001, 99999, ReleaseWindow.Always));
-        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1030002, 99999, ReleaseWindow.Always));
-        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1030003, 99999, ReleaseWindow.Always));
-        provider.UpgradeItems.Should().ContainEquivalentOf(new UpgradeItemMasterInfo(1070001, 99999, ReleaseWindow.Always));
-        provider.UpgradeItems.Select(item => item.MasterItemId).Where(id => id / 10000 == 104).Should().Equal([.. crystalIds, 1049000]);
-        provider.UpgradeItems.Single(item => item.MasterItemId == 1120001).Release.IsOpenAt(actualNow, GameRegion.Americas).Should().BeFalse();
-        provider.UpgradeItems.Should().NotContain(item => item.MasterItemId == 9999999);
+        provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1020001, 99999, ReleaseWindow.Always));
+        provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1050001, 99999, ReleaseWindow.Always));
+        provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1050002, 99999, ReleaseWindow.Always));
+        provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1050003, 99999, ReleaseWindow.Always));
+        provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1030001, 99999, ReleaseWindow.Always));
+        provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1030002, 99999, ReleaseWindow.Always));
+        provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1030003, 99999, ReleaseWindow.Always));
+        provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1070001, 99999, ReleaseWindow.Always));
+        provider.InventoryItems.Select(item => item.MasterItemId).Where(id => id / 10000 == 104).Should().Equal([.. crystalIds, 1049000]);
+        provider.InventoryItems.Single(item => item.MasterItemId == 1120001).Release.IsOpenAt(actualNow, GameRegion.Americas).Should().BeFalse();
+        provider.InventoryItems.Should().NotContain(item => item.MasterItemId == 9999999);
+
+        Then("I expect one item for each ticket that pays for a harvest, open with its harvest");
+        provider.InventoryItems.Where(item => item.MasterItemId / 10000 == 108)
+            .Select(item => (item.MasterItemId, item.MaxLimit, item.Release.IsOpenAt(actualNow, GameRegion.Americas)))
+            .Should().Equal((1080002, 99999, true), (1080004, 99999, false));
     }
 
     [Trait(GameData.Trait, GameData.Value)]
-    [Fact(DisplayName = "Master data provider should list no upgrade item from the game's real tables that the dashboard has no name for")]
+    [Fact(DisplayName = "Master data provider should list no inventory item from the game's real tables that the dashboard has no name for")]
     public void Test53()
     {
         Given("the game's extracted master data");
         var directory = RepositoryMasterDirectory();
         GameData.Require(Directory.Exists(directory), $"The extracted master data is not at {directory}.");
 
-        When("I list its upgrade items");
-        var items = new MasterDataProvider(new MasterDataOptions { Directory = directory }, GameCalendar.Today).UpgradeItems;
+        When("I list its inventory items");
+        var items = new MasterDataProvider(new MasterDataOptions { Directory = directory }, GameCalendar.Today).InventoryItems;
 
         Then("I expect a name for each of them");
         items.Should().NotBeEmpty();
-        items.Select(item => item.MasterItemId).Where(id => UpgradeItemNames.Of(id).Category == UpgradeItemNames.OtherItems)
-            .Should().BeEmpty("the dashboard would show these as a number; read their names in the game and add them to UpgradeItemNames");
+        items.Select(item => item.MasterItemId).Where(id => InventoryItemNames.Of(id).Category == InventoryItemNames.OtherItems)
+            .Should().BeEmpty("the dashboard would show these as a number; read their names in the game and add them to InventoryItemNames");
     }
 
     [Fact(DisplayName = "Master data provider should list the points EP Traders take, each with every release of its traders")]
@@ -1370,6 +1377,27 @@ public sealed class MasterDataProviderTests : IDisposable
         Then("I expect no blank cell on any sheet");
         provider.BingoSheets.Should().NotBeEmpty().And.OnlyContain(sheet => sheet.Cells.Count == 9);
         closedCells.Should().BeEmpty();
+    }
+
+    [Trait(GameData.Trait, GameData.Value)]
+    [Fact(DisplayName = "Master data provider should tell the bingo login cells out since launch from the ones of an event in the game's real tables")]
+    public void Test59()
+    {
+        Given("the game's extracted master data");
+        var directory = RepositoryMasterDirectory();
+        GameData.Require(Directory.Exists(directory), $"The extracted master data is not at {directory}.");
+        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory }, GameCalendar.Today);
+
+        When("I list the login missions");
+        var missions = provider.Missions.Where(mission => mission.Type == MissionTypes.LoginCount).ToList();
+
+        Then("I expect Newbie Bingo's 14 and 30 days out since launch, and the 2, 4 and 10 days of the event of June 2022 not");
+        missions.Where(mission => mission.IsBingoLoginTile).Select(mission => (mission.Goal, mission.IsOutSinceLaunch))
+            .Should().BeEquivalentTo([(14, true), (30, true), (2, false), (4, false), (10, false)]);
+
+        Then("I expect one chain of regular login missions out since launch");
+        missions.Where(mission => mission.Category == MissionMasterInfo.NormalCategory && mission.IsOutSinceLaunch).Select(mission => mission.Goal)
+            .Should().BeEquivalentTo([7, 14, 30, 60, 90, 180, 360]);
     }
 
     private static IEnumerable<string> ClosedCellsOf(BingoSheetMasterInfo sheet, MasterDataProvider provider)

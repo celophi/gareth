@@ -24,9 +24,6 @@ internal class PlayerBalanceService(
     public Task<PlayerBalances> SetSpellShardsAsync(long userId, BalanceEdit edit) =>
         EditAsync(userId, player => player.EditSpellShards(edit));
 
-    public Task<PlayerBalances> SetAllyEchoHarvestTicketsAsync(long userId, BalanceEdit edit) =>
-        EditAsync(userId, player => player.EditAllyEchoHarvestTickets(edit));
-
     public Task<PlayerBalances> SetLoginDaysAsync(long userId, BalanceEdit edit) =>
         EditAsync(userId, player => player.EditLoginDays(edit, masterDataProvider));
 
@@ -36,8 +33,8 @@ internal class PlayerBalanceService(
     public Task<PlayerBalances> SetEventPointsAsync(long userId, long masterPointId, BalanceEdit edit) =>
         EditAsync(userId, player => player.EditEventPoints(masterPointId, edit, masterDataProvider));
 
-    public Task<PlayerBalances> SetUpgradeItemAsync(long userId, long masterItemId, BalanceEdit edit) =>
-        EditAsync(userId, player => player.EditUpgradeItem(masterItemId, edit, masterDataProvider));
+    public Task<PlayerBalances> SetInventoryItemAsync(long userId, long masterItemId, BalanceEdit edit) =>
+        EditAsync(userId, player => player.EditInventoryItem(masterItemId, edit, masterDataProvider));
 
     private static UserId IdOf(long userId) => UserId.From(userId) ?? throw NotFound(userId);
 
@@ -76,7 +73,7 @@ internal class PlayerBalanceService(
                     item.IsEarnedAt(now, player.Region))),
             ],
             [
-                .. masterDataProvider.UpgradeItems.Select(item => new UpgradeItemBalance(
+                .. masterDataProvider.InventoryItems.Select(item => new InventoryItemBalance(
                     item.MasterItemId,
                     player.Items.Of(item.MasterItemId).Quantity,
                     player.Items.LimitOf(item.MaxLimit),
@@ -84,7 +81,6 @@ internal class PlayerBalanceService(
             ])
         {
             SpellShards = player.Points.Of(Balances.SpellShardPointId).Quantity,
-            AllyEchoHarvestTickets = player.Items.Of(Balances.AllyEchoHarvestTicketItemId).Quantity,
             LoginDays = player.LoginDays(masterDataProvider),
             EventPoints =
             [

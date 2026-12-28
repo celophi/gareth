@@ -9,9 +9,6 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
-    private const long NewbieBingoLoginFourteenDaysId = 8001050065;
-    private const long NewbieBingoLoginThirtyDaysId = 8001050075;
-
     public const long MissionPointId = MissionLog.MissionPointId;
 
     public IReadOnlyCollection<MissionRecord> MissionRecords => _missionLog.Records;
@@ -137,12 +134,14 @@ public sealed partial class Player
 
     private IReadOnlyList<MissionProgress> TrackMissions(IReadOnlyList<MissionCount> counts, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
-        if (_missionLog.StartDay(now, Region, masterMissionId => masterDataProvider.FindMission(masterMissionId)?.IsDaily == true))
+        var isNewDay = _missionLog.StartDay(now, Region, masterMissionId => masterDataProvider.FindMission(masterMissionId)?.IsDaily == true);
+        var available = AvailableMissions(masterDataProvider, now);
+        if (isNewDay)
         {
             counts = [.. counts, new MissionCount(MissionTypes.LoginCount, 1)];
+            CountUnseenLoginDay(available, masterDataProvider, now);
         }
 
-        var available = AvailableMissions(masterDataProvider, now);
         foreach (var mission in available)
         {
             var matching = counts.Where(count => count.Counts(mission)).ToList();
@@ -260,8 +259,8 @@ public sealed partial class Player
 
     private long? MeasureOf(MissionMasterInfo mission, IMasterDataProvider masterDataProvider, DateTimeOffset now) => mission.Type switch
     {
-        MissionTypes.LoginCount when mission.MasterMissionId is NewbieBingoLoginFourteenDaysId or NewbieBingoLoginThirtyDaysId =>
-            Math.Max(_missionLog.StateOf(mission).Count, TotalLoginDaysFromNormalMissions(masterDataProvider)),
+        MissionTypes.LoginCount when mission.IsBingoLoginTile && mission.IsOutSinceLaunch =>
+            Math.Max(_missionLog.StateOf(mission).Count, LoginDays(masterDataProvider)),
         MissionTypes.UserRank => Rank.Level,
         MissionTypes.QuestChapterClear or MissionTypes.QuestChapterClearSinglePlay =>
             HasClearedChapterOf(mission, masterDataProvider, now) ? 1 : 0,
@@ -287,13 +286,6 @@ public sealed partial class Player
         MissionTypes.EquipmentSeriesEfficacy => GearSetsOfCharacters(masterDataProvider).Count(sets => sets.Has(mission.ConditionA)),
         _ => null,
     };
-
-    private long TotalLoginDaysFromNormalMissions(IMasterDataProvider masterDataProvider) =>
-        masterDataProvider.Missions
-            .Where(mission => mission.Category == MissionMasterInfo.NormalCategory && mission.Type == MissionTypes.LoginCount)
-            .Select(mission => _missionLog.StateOf(mission).Count)
-            .DefaultIfEmpty()
-            .Max();
 
     private IEnumerable<GearSets> GearSetsOfCharacters(IMasterDataProvider masterDataProvider) =>
         _armory.Pieces

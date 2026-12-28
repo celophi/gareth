@@ -44,9 +44,6 @@ public class GarethApiClient(HttpClient httpClient) : IGarethApiClient
     public Task<AccountBalanceSummary> SetSpellShardsAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
         PutAccountBalanceAsync($"{AdminRoutes.Accounts}/{userId}/spell-shards", change, cancellationToken);
 
-    public Task<AccountBalanceSummary> SetAllyEchoHarvestTicketsAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
-        PutAccountBalanceAsync($"{AdminRoutes.Accounts}/{userId}/ally-echo-harvest-tickets", change, cancellationToken);
-
     public Task<AccountBalanceSummary> SetLoginDaysAsync(long userId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
         PutAccountBalanceAsync($"{AdminRoutes.Accounts}/{userId}/login-days", change, cancellationToken);
 
@@ -56,8 +53,8 @@ public class GarethApiClient(HttpClient httpClient) : IGarethApiClient
     public Task<AccountBalanceSummary> SetTraderPointsAsync(long userId, long masterLotteryPointItemId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
         PutAccountBalanceAsync($"{AdminRoutes.Accounts}/{userId}/trader-points/{masterLotteryPointItemId}", change, cancellationToken);
 
-    public Task<AccountBalanceSummary> SetUpgradeItemAsync(long userId, long masterItemId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
-        PutAccountBalanceAsync($"{AdminRoutes.Accounts}/{userId}/upgrade-items/{masterItemId}", change, cancellationToken);
+    public Task<AccountBalanceSummary> SetInventoryItemAsync(long userId, long masterItemId, AccountBalanceChange change, CancellationToken cancellationToken = default) =>
+        PutAccountBalanceAsync($"{AdminRoutes.Accounts}/{userId}/inventory-items/{masterItemId}", change, cancellationToken);
 
     public async Task<IReadOnlyList<RequestLogEntry>> ListRequestsAsync(int count, CancellationToken cancellationToken = default) =>
         await httpClient.GetFromJsonAsync<List<RequestLogEntry>>($"{AdminRoutes.Requests}?count={count}", cancellationToken) ?? [];

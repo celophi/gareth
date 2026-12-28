@@ -95,7 +95,7 @@ never changes a player.
 Use the game's own words, in code and on the dashboard: Lucre, not gil or gold. The [glossary](../glossary.md) has them.
 If a word isn't there, look at how the game's screens say it, and add it.
 
-The names of the items on an account's page are in `UpgradeItemNames`, in the order the page shows them. Which items there
+The names of the items on an account's page are in `InventoryItemNames`, in the order the page shows them. Which items there
 are comes from the game data.
 
 ## Infrastructure

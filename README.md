@@ -20,8 +20,8 @@ The project includes:
 
 - **a game server**, which answers the client and hosts the game's assets;
 - **a dashboard**, which shows the server's status and traffic, the accounts and recent requests, sets the date the
-  game shows, and lets you change how much Lucre and how many free spirit crystals, event points, trader points and
-  upgrade items a player has;
+  game shows, and lets you change how much Lucre and how many free spirit crystals, Spell Shards, event points, trader
+  points, upgrade items and harvest tickets a player has, and raise their login days;
 - **command line tools**, which prepare the server's data and patch the client, using your own copy of the game.
 
 > Gareth is a fan project. It is not affiliated with or endorsed by Square Enix or Wright Flyer Studios. It does not

@@ -1,4 +1,6 @@
+using Gareth.Domain.Missions;
 using Gareth.Domain.SharedKernel;
+
 namespace Gareth.Domain.Providers;
 
 public sealed record MissionMasterInfo(
@@ -28,6 +30,10 @@ public sealed record MissionMasterInfo(
     public bool IsDaily => Category == DailyCategory;
 
     public bool IsBingoCell => Category is BingoCategory or EventBingoCategory;
+
+    public bool IsBingoLoginTile => IsBingoCell && Type == MissionTypes.LoginCount;
+
+    public bool IsOutSinceLaunch => Release.OpenAt is null;
 
     public bool IsChained => UnlockingTriggerId != 0;
 

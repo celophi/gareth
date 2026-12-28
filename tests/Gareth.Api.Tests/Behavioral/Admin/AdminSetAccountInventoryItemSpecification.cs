@@ -8,9 +8,10 @@ using Gareth.Shared;
 
 namespace Gareth.Api.Tests.Behavioral.Admin;
 
-public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
+public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
 {
     private const long SmallTomeId = 1020001;
+    private const long HarvestTicketId = 1080002;
     private const long HealthSerumId = 1120001;
     private const long UnnamedItemId = 1000;
     private const long AwakeningOrbId = 1070001;
@@ -27,7 +28,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
         Items = [new BalanceDataModel { MasterId = SmallTomeId, Quantity = 40 }],
     };
 
-    public AdminSetAccountUpgradeItemSpecification()
+    public AdminSetAccountInventoryItemSpecification()
     {
         _databaseMock = _context.Mock<IGameDatabaseProvider>();
         _databaseMock.Setup(database => database.GetPlayerByNumberAsync(1)).ReturnsAsync(() => _player);
@@ -38,12 +39,13 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
                 return Task.FromResult(DocumentSave.Saved);
             });
 
-        _context.Mock<IMasterDataProvider>().Setup(provider => provider.UpgradeItems).Returns(
+        _context.Mock<IMasterDataProvider>().Setup(provider => provider.InventoryItems).Returns(
         [
-            new UpgradeItemMasterInfo(UnnamedItemId, 99999, ReleaseWindow.Always),
-            new UpgradeItemMasterInfo(AwakeningOrbId, 99999, ReleaseWindow.Always),
-            new UpgradeItemMasterInfo(HealthSerumId, 99999, ReleaseWindow.Never),
-            new UpgradeItemMasterInfo(SmallTomeId, 99999, ReleaseWindow.Always),
+            new InventoryItemMasterInfo(UnnamedItemId, 99999, ReleaseWindow.Always),
+            new InventoryItemMasterInfo(AwakeningOrbId, 99999, ReleaseWindow.Always),
+            new InventoryItemMasterInfo(HarvestTicketId, 99999, ReleaseWindow.Always),
+            new InventoryItemMasterInfo(HealthSerumId, 99999, ReleaseWindow.Never),
+            new InventoryItemMasterInfo(SmallTomeId, 99999, ReleaseWindow.Always),
         ]);
 
         _client = _context.CreateClient();
@@ -51,29 +53,30 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
 
     public void Dispose() => _context.Dispose();
 
-    [Fact(DisplayName = "Admin set account upgrade item should list the items by category, including zero and unreleased balances")]
+    [Fact(DisplayName = "Admin set account inventory item should list the items by category, including zero and unreleased balances")]
     public async Task Test1()
     {
         When("I open the player's account");
         var response = await GetAsync();
 
-        Then("I expect each upgrade item with its category, stack limit, and release status");
+        Then("I expect each inventory item with its category, stack limit, and release status");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
         var account = await response.Content.ReadFromJsonAsync<AccountBalanceSummary>(TestContext.Current.CancellationToken);
         account.Should().NotBeNull();
-        account!.UpgradeItems.Should().BeEquivalentTo(
+        account!.InventoryItems.Should().BeEquivalentTo(
         [
-            new UpgradeItemSummary(SmallTomeId, "Experience Tome (S)", "Experience Tomes", 40, 99999, true),
-            new UpgradeItemSummary(HealthSerumId, "Health Serum", "Serums", 0, 99999, false),
-            new UpgradeItemSummary(AwakeningOrbId, "Awakening Orb", "Awakening Orbs", 0, 99999, true),
-            new UpgradeItemSummary(UnnamedItemId, "Item 1000", "Other items", 0, 99999, true),
+            new InventoryItemSummary(SmallTomeId, "Experience Tome (S)", "Experience Tomes", 40, 99999, true),
+            new InventoryItemSummary(HealthSerumId, "Health Serum", "Serums", 0, 99999, false),
+            new InventoryItemSummary(AwakeningOrbId, "Awakening Orb", "Awakening Orbs", 0, 99999, true),
+            new InventoryItemSummary(HarvestTicketId, "4★ Ally-Echo Harvest Ticket", "Harvest tickets", 0, 99999, true),
+            new InventoryItemSummary(UnnamedItemId, "Item 1000", "Other items", 0, 99999, true),
         ], options => options.WithStrictOrdering());
     }
 
-    [Fact(DisplayName = "Admin set account upgrade item should change one item without changing other balances")]
+    [Fact(DisplayName = "Admin set account inventory item should change one item without changing other balances")]
     public async Task Test2()
     {
-        Given("the player owns another upgrade item");
+        Given("the player owns another inventory item");
         _player = _player with { Items = [.. _player.Items, new BalanceDataModel { MasterId = AwakeningOrbId, Quantity = 2 }] };
 
         When("I set small Experience Tomes to 9999");
@@ -88,7 +91,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Once());
     }
 
-    [Fact(DisplayName = "Admin set account upgrade item should assign an item with a zero starting balance")]
+    [Fact(DisplayName = "Admin set account inventory item should assign an item with a zero starting balance")]
     public async Task Test3()
     {
         When("I set an unowned serum to 9999");
@@ -100,7 +103,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
         _player.Items.Should().ContainEquivalentOf(new BalanceDataModel { MasterId = SmallTomeId, Quantity = 40 });
     }
 
-    [Fact(DisplayName = "Admin set account upgrade item should reject a stale balance")]
+    [Fact(DisplayName = "Admin set account inventory item should reject a stale balance")]
     public async Task Test4()
     {
         When("I submit a quantity based on an old displayed balance");
@@ -111,7 +114,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    [Theory(DisplayName = "Admin set account upgrade item should reject a quantity when ")]
+    [Theory(DisplayName = "Admin set account inventory item should reject a quantity when ")]
     [InlineData("it is negative", -1)]
     [InlineData("it exceeds the stack limit", 100000)]
     public async Task Test5(string _, int amount)
@@ -121,11 +124,11 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
 
         Then("I expect a bad request without saving");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
-            "UpgradeItemBalanceInvalid", "The upgrade item balance must be a whole number within this item's stack limit.");
+            "InventoryItemBalanceInvalid", "The item balance must be a whole number within this item's stack limit.");
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    [Fact(DisplayName = "Admin set account upgrade item should reject an item outside the curated catalog")]
+    [Fact(DisplayName = "Admin set account inventory item should reject an item outside the curated catalog")]
     public async Task Test6()
     {
         When("I submit an unrelated inventory item");
@@ -136,7 +139,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
         _databaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 
-    [Fact(DisplayName = "Admin set account upgrade item should require the admin key")]
+    [Fact(DisplayName = "Admin set account inventory item should require the admin key")]
     public async Task Test7()
     {
         When("I submit an edit without an admin key");
@@ -147,7 +150,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
         _databaseMock.Verify(database => database.GetPlayerByNumberAsync(It.IsAny<long>()), Times.Never());
     }
 
-    [Fact(DisplayName = "Admin set account upgrade item should reject a concurrent player change")]
+    [Fact(DisplayName = "Admin set account inventory item should reject a concurrent player change")]
     public async Task Test8()
     {
         Given("another request changes the tome balance during the save");
@@ -176,7 +179,7 @@ public sealed class AdminSetAccountUpgradeItemSpecification : IDisposable
 
     private async Task<HttpResponseMessage> SetAsync(long itemId, AccountBalanceChange change, string? key = Defaults.AdminKey)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Put, $"/admin/accounts/1000001/upgrade-items/{itemId}")
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"/admin/accounts/1000001/inventory-items/{itemId}")
         {
             Content = JsonContent.Create(change),
         };

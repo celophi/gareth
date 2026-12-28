@@ -3,14 +3,14 @@
 Echoes of Mana closed in May 2023. The game's data files survive, but the rules that ran only on its servers don't.
 Gareth has to recreate those rules from evidence such as videos, screenshots and player posts.
 
-This page lists 28 of these rules, what Gareth does for each, and the evidence behind it. It is for players and server
+This page lists 29 of these rules, what Gareth does for each, and the evidence behind it. It is for players and server
 operators. If you have evidence that a rule is right or wrong, please [report it](#report-evidence).
 
 | Status | Meaning | Rules |
 | --- | --- | --- |
 | [Unconfirmed](#unconfirmed-rules) | We chose a value. The evidence we have doesn't show what the original used | 4 |
 | [Partly confirmed](#partly-confirmed-rules) | Some evidence supports what Gareth does, but not enough to be sure | 4 |
-| [Confirmed](#confirmed-rules) | Videos, screenshots, player tests or the game's data support what Gareth does | 20 |
+| [Confirmed](#confirmed-rules) | Videos, screenshots, player tests or the game's data support what Gareth does | 21 |
 
 ## Report evidence
 
@@ -154,6 +154,7 @@ If you only remember how something worked, report it and say that it is from mem
 | # | Rule | What Gareth does | Evidence |
 | --- | --- | --- | --- |
 | **G28** | Which Twillwool Tower floor the two tower tiles of Newbie Bingo ask for | The same floor of the tower that is open: the first tower until 20 December 2022, the second one after that | The game's last data names only the second tower. Players [reached the tower from a bingo tile](https://krsw.5ch.io/test/read.cgi/gamesm/1651096645/62) on launch day, and [finished all the cards](https://krsw.5ch.io/test/read.cgi/gamesm/1653459466/569) in May 2022, when only the first tower existed. That the floor numbers were the same is our reading |
+| **G29** | From when the login tiles of the bingo cards count | From the tile's release, whichever card you are on. Newbie Bingo's 14 and 30 days count every day you have logged in. An event's tiles count from the start of the event | On day 14 after launch, a player [already had the 30-day card](https://krsw.5ch.io/test/read.cgi/gamesm/1652095345/414), and on day 30 another [had finished every card](https://krsw.5ch.io/test/read.cgi/gamesm/1653459466/569). In June 2022 the 10-day tile was [in play on day 4 of its event](https://krsw.5ch.io/test/read.cgi/gamesm/1655726305/342), and [a login before the event opened](https://krsw.5ch.io/test/read.cgi/gamesm/1655587437/7) didn't count |
 
 ### Friends, invites and rankings
 

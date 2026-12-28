@@ -4,7 +4,6 @@ public sealed record AccountBalanceSummary(long UserId, string? Name, int Lucre,
 {
     public int SpellShards { get; init; }
 
-    public int AllyEchoHarvestTickets { get; init; }
     public int LoginDays { get; init; }
 
     public IReadOnlyList<EventPointSummary> EventPoints { get; init; } = Array.Empty<EventPointSummary>();
@@ -13,5 +12,5 @@ public sealed record AccountBalanceSummary(long UserId, string? Name, int Lucre,
 
     public IReadOnlyList<TraderPointSummary> TraderPoints { get; init; } = Array.Empty<TraderPointSummary>();
 
-    public IReadOnlyList<UpgradeItemSummary> UpgradeItems { get; init; } = Array.Empty<UpgradeItemSummary>();
+    public IReadOnlyList<InventoryItemSummary> InventoryItems { get; init; } = Array.Empty<InventoryItemSummary>();
 }

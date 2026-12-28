@@ -90,12 +90,12 @@ public sealed class PlayerLoginDaysTests
     [Fact(DisplayName = "Editing login days should ignore unrelated login mission counters")]
     public void Test5()
     {
-        Given("an unrelated normal login mission has its own count");
+        Given("a normal login mission of a campaign has its own count");
         var player = WithMissions(
             new MissionRecord(SevenId, 6, MissionStatus.Progress),
             new MissionRecord(8001013306, 21, MissionStatus.Clear));
         var masterData = MasterData(
-            new MissionMasterInfo(8001013306, MissionMasterInfo.NormalCategory, MissionTypes.LoginCount, 0, 1, "", "", 0, 0, ReleaseWindow.Always));
+            new MissionMasterInfo(8001013306, MissionMasterInfo.NormalCategory, MissionTypes.LoginCount, 0, 1, "", "", 0, 0, new ReleaseWindow(new DateTime(2022, 6, 1, 6, 0, 0), null, false)));
 
         Given("the lifetime login count is read");
         var before = player.LoginDays(masterData);
@@ -128,7 +128,7 @@ public sealed class PlayerLoginDaysTests
     {
         Given("the server has no normal login mission data");
         var player = WithMissions();
-        var masterData = new Mock<IMasterDataProvider>().Object;
+        var masterData = new Mock<IMasterDataProvider> { DefaultValueProvider = EmptyListDefaultValueProvider.Instance }.Object;
 
         When("I try to raise login days");
         var change = () => player.EditLoginDays(new BalanceEdit(0, 14), masterData);
@@ -136,6 +136,25 @@ public sealed class PlayerLoginDaysTests
         Then("I expect the missing data error and no new mission");
         change.Should().Throw<GameException>().Which.ErrorType.Should().Be(GameErrorType.MasterDataMissing);
         player.MissionRecords.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Login days should keep counting after every login reward is received")]
+    public void Test8()
+    {
+        Given("all known normal login rewards have been received at 30 days");
+        var player = WithMissions(
+            new MissionRecord(SevenId, 7, MissionStatus.Received),
+            new MissionRecord(FourteenId, 14, MissionStatus.Received),
+            new MissionRecord(ThirtyId, 30, MissionStatus.Received));
+        var masterData = MasterData();
+
+        When("the player logs in the next day");
+        var sent = player.RefreshMissions(masterData, SeenAt.AddDays(1));
+
+        Then("I expect 31 login days, the reward still received, and the game told of 30 out of 30");
+        player.LoginDays(masterData).Should().Be(31);
+        player.MissionRecords.Should().Contain(new MissionRecord(ThirtyId, 31, MissionStatus.Received));
+        sent.Should().Contain(new MissionProgress(ThirtyId, 30, MissionStatus.Received));
     }
 
     private static Player WithMissions(params MissionRecord[] records) =>
@@ -150,7 +169,7 @@ public sealed class PlayerLoginDaysTests
             LoginMission(ThirtyId, 30, FourteenId),
             .. extra,
         ];
-        var provider = new Mock<IMasterDataProvider>();
+        var provider = new Mock<IMasterDataProvider> { DefaultValueProvider = EmptyListDefaultValueProvider.Instance };
         provider.Setup(data => data.Missions).Returns(missions);
         provider.Setup(data => data.FindMission(It.IsAny<long>()))
             .Returns((long id) => missions.FirstOrDefault(mission => mission.MasterMissionId == id));

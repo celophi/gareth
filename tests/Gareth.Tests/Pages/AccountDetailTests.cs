@@ -35,13 +35,13 @@ public class AccountDetailTests : BunitContext
         SpellShards = quantity,
     };
 
-    private static AccountBalanceSummary WithUpgradeItems(int tomeQuantity = 50, int serumQuantity = 0, int orbQuantity = 0) => new(UserId, "Quilta", 1200, 80)
+    private static AccountBalanceSummary WithInventoryItems(int tomeQuantity = 50, int serumQuantity = 0, int orbQuantity = 0) => new(UserId, "Quilta", 1200, 80)
     {
-        UpgradeItems =
+        InventoryItems =
         [
-            new UpgradeItemSummary(1020001, "Experience Tome (S)", "Experience Tomes", tomeQuantity, 99999, true),
-            new UpgradeItemSummary(1120001, "Health Serum", "Serums", serumQuantity, 99999, false),
-            new UpgradeItemSummary(1070001, "Awakening Orb", "Awakening Orbs", orbQuantity, 99999, true),
+            new InventoryItemSummary(1020001, "Experience Tome (S)", "Experience Tomes", tomeQuantity, 99999, true),
+            new InventoryItemSummary(1120001, "Health Serum", "Serums", serumQuantity, 99999, false),
+            new InventoryItemSummary(1070001, "Awakening Orb", "Awakening Orbs", orbQuantity, 99999, true),
         ],
     };
 
@@ -331,11 +331,11 @@ public class AccountDetailTests : BunitContext
         screen.Alert.Should().Be("Enter a whole number from 0 to 10,000.");
     }
 
-    [Fact(DisplayName = "Account detail should group upgrade items and show each balance, cap, and release availability")]
+    [Fact(DisplayName = "Account detail should group inventory items and show each balance, cap, and release availability")]
     public void Test13()
     {
         Given("the account has experience tomes, serums, and awakening orbs");
-        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Account = _ => Task.FromResult(WithUpgradeItems()) });
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Account = _ => Task.FromResult(WithInventoryItems()) });
 
         When("I show the account detail page");
         var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
@@ -348,18 +348,18 @@ public class AccountDetailTests : BunitContext
         screen.Section("Awakening Orb").Text.Should().Contain("Awakening Orb");
     }
 
-    [Fact(DisplayName = "Account detail should save one serum's zero balance without changing other upgrade items")]
+    [Fact(DisplayName = "Account detail should save one serum's zero balance without changing other inventory items")]
     public void Test14()
     {
         Given("the account has an unreleased serum with no balance");
         var saved = new List<(long ItemId, AccountBalanceChange Change)>();
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
         {
-            Account = _ => Task.FromResult(WithUpgradeItems()),
-            SetUpgradeItem = (_, itemId, change) =>
+            Account = _ => Task.FromResult(WithInventoryItems()),
+            SetInventoryItem = (_, itemId, change) =>
             {
                 saved.Add((itemId, change));
-                return Task.FromResult(WithUpgradeItems(serumQuantity: 9999));
+                return Task.FromResult(WithInventoryItems(serumQuantity: 9999));
             },
         });
         var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
@@ -376,15 +376,15 @@ public class AccountDetailTests : BunitContext
         screen.Section("Health Serum").Status.Should().Be("Health Serum set to 9,999.");
     }
 
-    [Fact(DisplayName = "Account detail should reload an upgrade item after a stale save")]
+    [Fact(DisplayName = "Account detail should reload an inventory item after a stale save")]
     public void Test15()
     {
         Given("the tome balance changes after the page loads");
         var loads = 0;
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
         {
-            Account = _ => Task.FromResult(++loads == 1 ? WithUpgradeItems() : WithUpgradeItems(tomeQuantity: 60)),
-            SetUpgradeItem = (_, _, _) => throw new HttpRequestException("Stale amount", null, HttpStatusCode.Conflict),
+            Account = _ => Task.FromResult(++loads == 1 ? WithInventoryItems() : WithInventoryItems(tomeQuantity: 60)),
+            SetInventoryItem = (_, _, _) => throw new HttpRequestException("Stale amount", null, HttpStatusCode.Conflict),
         });
         var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
         screen.Type("New Experience Tome (S) balance", "9999");
@@ -398,18 +398,18 @@ public class AccountDetailTests : BunitContext
         screen.Section("Experience Tome (S)").Alert.Should().Contain("changed since the page loaded");
     }
 
-    [Fact(DisplayName = "Account detail should reject an upgrade-item amount above its cap")]
+    [Fact(DisplayName = "Account detail should reject an inventory item amount above its cap")]
     public void Test16()
     {
         Given("the account has an Awakening Orb with a 99,999 cap");
         var calls = 0;
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
         {
-            Account = _ => Task.FromResult(WithUpgradeItems()),
-            SetUpgradeItem = (_, _, _) =>
+            Account = _ => Task.FromResult(WithInventoryItems()),
+            SetInventoryItem = (_, _, _) =>
             {
                 calls++;
-                return Task.FromResult(WithUpgradeItems());
+                return Task.FromResult(WithInventoryItems());
             },
         });
         var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
@@ -423,19 +423,19 @@ public class AccountDetailTests : BunitContext
         screen.Section("Awakening Orb").Alert.Should().Be("Enter a whole number from 0 to 99,999.");
     }
 
-    [Fact(DisplayName = "Account detail should show each category of upgrade items in the order the server gives them")]
+    [Fact(DisplayName = "Account detail should show each category of inventory items in the order the server gives them")]
     public void Test17()
     {
         Given("the account has an alloy, Echo Seed, Salamando Copper, a tome, and an item in a future category");
         var withMaterials = new AccountBalanceSummary(UserId, "Quilta", 1200, 80)
         {
-            UpgradeItems =
+            InventoryItems =
             [
-                new UpgradeItemSummary(1044001, "Salamando Copper", "Elemental crystals", 7, 99999, true),
-                new UpgradeItemSummary(1030001, "Echo Seed", "Echo materials", 0, 99999, true),
-                new UpgradeItemSummary(1050001, "Altena Alloy (S)", "Altena Alloys", 12, 99999, true),
-                new UpgradeItemSummary(9900001, "Future Token", "Future materials", 1, 99999, true),
-                new UpgradeItemSummary(1020001, "Experience Tome (S)", "Experience Tomes", 50, 99999, true),
+                new InventoryItemSummary(1044001, "Salamando Copper", "Elemental crystals", 7, 99999, true),
+                new InventoryItemSummary(1030001, "Echo Seed", "Echo materials", 0, 99999, true),
+                new InventoryItemSummary(1050001, "Altena Alloy (S)", "Altena Alloys", 12, 99999, true),
+                new InventoryItemSummary(9900001, "Future Token", "Future materials", 1, 99999, true),
+                new InventoryItemSummary(1020001, "Experience Tome (S)", "Experience Tomes", 50, 99999, true),
             ],
         };
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient { Account = _ => Task.FromResult(withMaterials) });
@@ -484,8 +484,8 @@ public class AccountDetailTests : BunitContext
         Given("the account has a tome and the API refuses the change");
         Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
         {
-            Account = _ => Task.FromResult(WithUpgradeItems()),
-            SetUpgradeItem = (_, _, _) => throw new HttpRequestException("Item limit exceeded.", null, status),
+            Account = _ => Task.FromResult(WithInventoryItems()),
+            SetInventoryItem = (_, _, _) => throw new HttpRequestException("Item limit exceeded.", null, status),
         });
         var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
         screen.Type("New Experience Tome (S) balance", "9999");
@@ -914,36 +914,5 @@ public class AccountDetailTests : BunitContext
         loads.Should().Be(2);
         screen.Section("Set Spell Shards").Alert.Should().Contain("changed since the page loaded");
         screen.Field("New Spell Shards balance").Value.Should().Be("200");
-    }
-
-    [Fact(DisplayName = "Account detail should edit Ally Echo Harvest tickets without changing other balances")]
-    public void Test38()
-    {
-        Given("the player has one ticket and the API accepts the edit");
-        var changes = new List<AccountBalanceChange>();
-        static AccountBalanceSummary AccountWithTickets(int quantity) => new(UserId, "Quilta", 1200, 80)
-        {
-            AllyEchoHarvestTickets = quantity,
-        };
-        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
-        {
-            Account = _ => Task.FromResult(AccountWithTickets(1)),
-            SetAllyEchoHarvestTickets = (_, change) =>
-            {
-                changes.Add(change);
-                return Task.FromResult(AccountWithTickets(999));
-            },
-        });
-        var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        screen.Field("New 4★ Ally Echo Harvest tickets balance").Value.Should().Be("1");
-        screen.Type("New 4★ Ally Echo Harvest tickets balance", "999");
-
-        When("I save the harvest ticket balance");
-        screen.Press("Save 4★ Ally Echo Harvest tickets");
-
-        Then("I expect a guarded ticket edit and refreshed balances");
-        changes.Should().Equal(new AccountBalanceChange(1, 999));
-        screen.Field("New 4★ Ally Echo Harvest tickets balance").Value.Should().Be("999");
-        screen.Field("New Lucre balance").Value.Should().Be("1200");
     }
 }

@@ -172,6 +172,23 @@ public class MissionGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         missions.Should().Contain((FirstCellMissionId, 0, (int)MissionStatus.Progress));
     }
 
+    [Fact(DisplayName = "Mission gets should show the days a login cell counted while the player was on an earlier bingo sheet")]
+    public async Task Test8()
+    {
+        Given("a login cell on the second sheet, two logins on the first, and the first sheet then completed");
+        _masterDataProviderMock.SetUpLoginCellOnSecondSheet();
+        await GetMissionsAsync();
+        _now = _now.AddDays(1);
+        await GetMissionsAsync();
+        _player = _player with { BingoSheets = [new BingoSheetDataModel { MasterBingoMissionSheetId = FirstSheetId, LineCount = 8 }] };
+
+        When("I get the missions");
+        var missions = await GetMissionsAsync();
+
+        Then("I expect both days on the login cell");
+        missions.Should().Contain((SecondCellMissionId, 2, (int)MissionStatus.Progress));
+    }
+
     private async Task<List<(long Id, int Progress, int Status)>> GetMissionsAsync()
     {
         var response = await _httpClient.SendAsync(GameHttpRequest.Signed(

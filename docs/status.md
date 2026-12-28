@@ -50,8 +50,8 @@ doesn't mention may not work either.
 - The Lucre Shop and the traders. Items, lucre, gems and trade points are kept, and items can be sold.
 - Buying more ally slots.
 - The notice board, with [notices](notices.md) you write on the dashboard.
-- Changing a player's Lucre, free spirit crystals, event points, trader points and upgrade items on the dashboard. The
-  player may need to restart the game to see it.
+- Changing a player's Lucre, free spirit crystals, Spell Shards, event points, trader points, upgrade items and harvest
+  tickets on the dashboard, and raising their login days. The player may need to restart the game to see it.
 - The spirit crystal shop opens with nothing to buy, and its usage log lists the last 3 months of spending.
 
 **Events and other modes**

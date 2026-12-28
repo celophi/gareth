@@ -8,6 +8,8 @@ namespace Gareth.Domain.Tests.Missions;
 public class PlayerBingoLoginTests
 {
     private const long NormalLoginId = 8001010001;
+    private const long EventLoginId = 8001051170;
+    private const long FirstSheetId = 9001;
     private static readonly DateTimeOffset Now = Defaults.UtcNow;
 
     [Theory(DisplayName = "Newbie Bingo should include previous login days when ")]
@@ -65,16 +67,15 @@ public class PlayerBingoLoginTests
     [Fact(DisplayName = "Event Bingo should keep its login count separate from the normal login missions")]
     public void Test4()
     {
-        Given("nine lifetime login days and a new event Bingo login cell");
-        const long bingoId = 8001051170;
+        Given("nine lifetime login days and an event login cell released today, after the day's login");
         var player = WithLoginDays(9);
-        var provider = MasterData(BingoLogin(bingoId, 2, MissionMasterInfo.EventBingoCategory));
+        var provider = MasterData(EventLogin(Now.AddHours(-1)));
 
         When("the player refreshes their missions");
         var progress = player.RefreshMissions(provider, Now);
 
         Then("I expect the event cell to start at zero");
-        progress.Single(mission => mission.MasterMissionId == bingoId).Progress.Should().Be(0);
+        progress.Single(mission => mission.MasterMissionId == EventLoginId).Progress.Should().Be(0);
     }
 
     [Fact(DisplayName = "Newbie Bingo should include the current count of a chained normal login mission")]
@@ -105,6 +106,65 @@ public class PlayerBingoLoginTests
         progress.Single(mission => mission.MasterMissionId == bingoId).Progress.Should().Be(21);
     }
 
+    [Theory(DisplayName = "Event Bingo should count login days from its release while the player is on an earlier sheet, when ")]
+    [InlineData("it was released before the first of three logins", 0, 3)]
+    [InlineData("it was released before the last of three logins", 2, 1)]
+    [InlineData("it is released after the last login", 3, 0)]
+    public void Test6(string _, int releasedAfterDays, int expected)
+    {
+        Given("an event login cell on the second sheet, and a player on the first");
+        var player = WithLoginDays(9);
+        var provider = MasterData(EventLogin(Now.AddDays(releasedAfterDays).AddHours(1)) with { Goal = 10 }, sheetIndex: 2);
+
+        Given("the player logs in on three days");
+        var sent = Enumerable.Range(1, 3).SelectMany(day => player.RefreshMissions(provider, Now.AddDays(day))).ToList();
+
+        When("the player reaches the second sheet");
+        var progress = OnSecondSheet(player).RefreshMissions(provider, Now.AddDays(3).AddMinutes(1));
+
+        Then("I expect the days since its release, and nothing sent about the cell before its sheet came up");
+        sent.Should().NotContain(mission => mission.MasterMissionId == EventLoginId);
+        progress.Where(mission => mission.MasterMissionId == EventLoginId).Sum(mission => mission.Progress).Should().Be(expected);
+    }
+
+    [Fact(DisplayName = "Bingo login cell should be ready to receive when its sheet comes up, if its days are already done")]
+    public void Test7()
+    {
+        Given("a two-day event login cell on the second sheet, and three logins while on the first");
+        var player = WithLoginDays(9);
+        var provider = MasterData(EventLogin(Now), sheetIndex: 2);
+        foreach (var day in Enumerable.Range(1, 3))
+        {
+            player.RefreshMissions(provider, Now.AddDays(day));
+        }
+
+        When("the player reaches the second sheet");
+        var progress = OnSecondSheet(player).RefreshMissions(provider, Now.AddDays(3).AddMinutes(1));
+
+        Then("I expect the cell cleared at two of two days");
+        progress.Should().Contain(new MissionProgress(EventLoginId, 2, MissionStatus.Clear));
+    }
+
+    [Fact(DisplayName = "Bingo login cell should stop counting once it is received")]
+    public void Test8()
+    {
+        Given("a received event login cell on a sheet the player has completed");
+        var player = OnSecondSheet(WithLoginDays(9, new MissionRecord(EventLoginId, 2, MissionStatus.Received)));
+        var provider = MasterData(EventLogin(Now));
+
+        When("the player logs in the next day");
+        player.RefreshMissions(provider, Now.AddDays(1));
+
+        Then("I expect the cell unchanged");
+        player.MissionRecords.Should().Contain(new MissionRecord(EventLoginId, 2, MissionStatus.Received));
+    }
+
+    private static Player OnSecondSheet(Player player) =>
+        TestPlayers.With(parts => parts with
+        {
+            MissionLog = new MissionLog(player.MissionRecords, [new BingoSheetRecord(FirstSheetId, BingoSheetMasterInfo.LineCount)], player.MissionsSeenAt),
+        });
+
     private static Player WithLoginDays(int days, params MissionRecord[] otherRecords) =>
         TestPlayers.With(parts => parts with
         {
@@ -114,7 +174,10 @@ public class PlayerBingoLoginTests
                 Now),
         });
 
-    private static IMasterDataProvider MasterData(MissionMasterInfo bingo, params MissionMasterInfo[] extraNormalMissions)
+    private static IMasterDataProvider MasterData(MissionMasterInfo bingo, params MissionMasterInfo[] extraNormalMissions) =>
+        MasterData(bingo, 1, extraNormalMissions);
+
+    private static IMasterDataProvider MasterData(MissionMasterInfo bingo, int sheetIndex, params MissionMasterInfo[] extraNormalMissions)
     {
         MissionMasterInfo[] missions =
         [
@@ -126,15 +189,25 @@ public class PlayerBingoLoginTests
         provider.Setup(data => data.Missions).Returns(missions);
         provider.Setup(data => data.BingoSheets).Returns(
         [
-            new BingoSheetMasterInfo(9001, 9000, 1, [], 0, [new BingoCellMasterInfo(4, bingo.MasterMissionId)], ReleaseWindow.Always),
+            .. Enumerable.Range(1, 2).Select(index => new BingoSheetMasterInfo(
+                FirstSheetId + index - 1,
+                9000,
+                index,
+                [],
+                0,
+                index == sheetIndex ? [new BingoCellMasterInfo(4, bingo.MasterMissionId)] : [],
+                ReleaseWindow.Always)),
         ]);
         provider.Setup(data => data.FindMission(It.IsAny<long>()))
             .Returns((long id) => missions.FirstOrDefault(mission => mission.MasterMissionId == id));
         return provider.Object;
     }
 
-    private static MissionMasterInfo BingoLogin(long id, int goal, int category = MissionMasterInfo.BingoCategory) =>
-        new(id, category, MissionTypes.LoginCount, 0, goal, "", "", 0, 0, ReleaseWindow.Always);
+    private static MissionMasterInfo EventLogin(DateTimeOffset releasedAt) =>
+        BingoLogin(EventLoginId, 2) with { Release = new ReleaseWindow(releasedAt.UtcDateTime, null, false) };
+
+    private static MissionMasterInfo BingoLogin(long id, int goal) =>
+        new(id, MissionMasterInfo.BingoCategory, MissionTypes.LoginCount, 0, goal, "", "", 0, 0, ReleaseWindow.Always);
 
     private static MissionMasterInfo NormalLogin(long id, int goal, long triggerId = 0) =>
         new(id, MissionMasterInfo.NormalCategory, MissionTypes.LoginCount, triggerId, goal, "", "", 0, 0, ReleaseWindow.Always);

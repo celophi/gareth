@@ -53,15 +53,10 @@ public sealed class MissionLog(IEnumerable<MissionRecord> records, IEnumerable<B
         }
     }
 
-    internal void RaiseLoginDays(MissionMasterInfo mission, long count)
+    internal void CountUnseen(MissionMasterInfo mission, long amount)
     {
         var record = StateOf(mission);
-        _records[mission.MasterMissionId] = record with
-        {
-            Count = count,
-            Status = record.IsReceived ? MissionStatus.Received : count >= mission.Goal ? MissionStatus.Clear : MissionStatus.Progress,
-        };
-        Touch(mission.MasterMissionId);
+        Store(mission, record, record.Count + amount);
     }
 
     internal void KeepBest(MissionMasterInfo mission, long value)
@@ -122,9 +117,14 @@ public sealed class MissionLog(IEnumerable<MissionRecord> records, IEnumerable<B
 
     private void Save(MissionMasterInfo mission, MissionRecord record, long count)
     {
-        var status = record.IsCleared || count >= mission.Goal ? MissionStatus.Clear : MissionStatus.Progress;
-        _records[mission.MasterMissionId] = record with { Count = count, Status = status };
+        Store(mission, record, count);
         Touch(mission.MasterMissionId);
+    }
+
+    private void Store(MissionMasterInfo mission, MissionRecord record, long count)
+    {
+        var status = record.IsCleared ? record.Status : count >= mission.Goal ? MissionStatus.Clear : MissionStatus.Progress;
+        _records[mission.MasterMissionId] = record with { Count = count, Status = status };
     }
 
     private void Touch(long masterMissionId)
