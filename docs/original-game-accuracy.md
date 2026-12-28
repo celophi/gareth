@@ -3,14 +3,14 @@
 Echoes of Mana closed in May 2023. The game's data files survive, but the rules that ran only on its servers don't.
 Gareth has to recreate those rules from evidence such as videos, screenshots and player posts.
 
-This page lists 27 of these rules, what Gareth does for each, and the evidence behind it. It is for players and server
+This page lists 28 of these rules, what Gareth does for each, and the evidence behind it. It is for players and server
 operators. If you have evidence that a rule is right or wrong, please [report it](#report-evidence).
 
 | Status | Meaning | Rules |
 | --- | --- | --- |
 | [Unconfirmed](#unconfirmed-rules) | We chose a value. The evidence we have doesn't show what the original used | 4 |
 | [Partly confirmed](#partly-confirmed-rules) | Some evidence supports what Gareth does, but not enough to be sure | 4 |
-| [Confirmed](#confirmed-rules) | Videos, screenshots, player tests or the game's data support what Gareth does | 19 |
+| [Confirmed](#confirmed-rules) | Videos, screenshots, player tests or the game's data support what Gareth does | 20 |
 
 ## Report evidence
 
@@ -148,6 +148,12 @@ If you only remember how something worked, report it and say that it is from mem
 | **G12** | When the daily count of AP refills resets | At 4:00 am in your region | Players' posts [on Reddit](https://www.reddit.com/comments/udrb4f) and [on 5ch](https://krsw.5ch.io/test/read.cgi/gamesm/1651080308/621) at launch |
 | **G14** | When the everyday login bonus starts for a new player | On the first day, at the same time as the beginner bonus | [A rank 1 player's gift box](https://i.imgur.com/rYNEa6z.jpg) on launch day holds the first day of both |
 | **G15** | How long gifts stay in the gift box | 30 days. Items sent there because your storage was full never expire | Gift boxes with 29 or 30 days left on [chest gifts](https://i.imgur.com/Geb6Bz1.jpg), [login bonuses](https://i.imgur.com/rYNEa6z.jpg), [ranking rewards](https://i.imgur.com/xT0YLLP.jpg), [packs](https://i.imgur.com/ItPPBDu.jpg) and [apology gifts](https://i.imgur.com/3opZfRY.jpg). Allies that didn't fit are marked ["No Limit"](https://youtu.be/87-ha2uSu_U?t=355) |
+
+### Missions
+
+| # | Rule | What Gareth does | Evidence |
+| --- | --- | --- | --- |
+| **G28** | Which Twillwool Tower floor the two tower tiles of Newbie Bingo ask for | The same floor of the tower that is open: the first tower until 20 December 2022, the second one after that | The game's last data names only the second tower. Players [reached the tower from a bingo tile](https://krsw.5ch.io/test/read.cgi/gamesm/1651096645/62) on launch day, and [finished all the cards](https://krsw.5ch.io/test/read.cgi/gamesm/1653459466/569) in May 2022, when only the first tower existed. That the floor numbers were the same is our reading |
 
 ### Friends, invites and rankings
 

@@ -35,6 +35,10 @@ public static class TestMissionMasterData
     public const long FirstCellMissionId = 8001050001;
     public const long SecondCellMissionId = 8001050011;
 
+    public const long TowerEpisodeId = 200000040001;
+    public const long OpenSeasonFloorId = 210040001110;
+    public const long NextSeasonFloorId = 210040001210;
+
     public const long PotionId = 1010001;
     public const long TitleId = 15001010002;
     public const long FixedEquipmentId = 3014001101;
@@ -102,6 +106,25 @@ public static class TestMissionMasterData
             .Returns((long id) => missions.FirstOrDefault(mission => mission.MasterMissionId == id));
     }
 
+    public static void SetUpTowerCellOfNextSeason(this Mock<IMasterDataProvider> mock)
+    {
+        mock.SetUpMissions();
+        var nextSeason = new ReleaseWindow(Defaults.UtcNow.UtcDateTime.AddDays(1), null, false);
+        IReadOnlyList<MissionMasterInfo> missions =
+        [
+            .. Missions.Where(mission => mission.MasterMissionId != FirstCellMissionId),
+            Mission(FirstCellMissionId, MissionTypes.QuestChapterClear, 1, category: MissionMasterInfo.BingoCategory, conditionA: $"{NextSeasonFloorId}")
+                with { Release = nextSeason },
+        ];
+        mock.Setup(a => a.Missions).Returns(missions);
+        mock.Setup(a => a.FindMission(It.IsAny<long>()))
+            .Returns((long id) => missions.FirstOrDefault(mission => mission.MasterMissionId == id));
+        IReadOnlyList<QuestChapterMasterInfo> floors = [Floor(OpenSeasonFloorId), Floor(NextSeasonFloorId) with { Release = nextSeason }];
+        mock.Setup(a => a.QuestChaptersOf(TowerEpisodeId)).Returns(floors);
+        mock.Setup(a => a.GetQuestChapter(It.IsAny<long>()))
+            .Returns((long id) => floors.Single(floor => floor.MasterQuestChapterId == id));
+    }
+
     public static async Task ShouldReportCountedMissionAsync(this HttpResponseMessage response, int progress)
     {
         var body = await response.ReadGameJsonAsync();
@@ -148,6 +171,8 @@ public static class TestMissionMasterData
         string conditionA = "",
         long rewardGroupId = 0) =>
         new(id, category, type, triggerId, goal, conditionA, string.Empty, rewardGroupId, 1, ReleaseWindow.Always);
+
+    private static QuestChapterMasterInfo Floor(long id) => new(id, TowerEpisodeId, 0, 0, 0, 0, 0, 0, 0, 0) { ChapterNum = 10 };
 
     private static BingoSheetMasterInfo Sheet(long id, int index, long firstMissionId) =>
         new(

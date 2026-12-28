@@ -1,3 +1,5 @@
+using Gareth.Domain.SharedKernel;
+
 namespace Gareth.Domain.Providers;
 
 public sealed record QuestChapterMasterInfo(
@@ -25,6 +27,10 @@ public sealed record QuestChapterMasterInfo(
 
     public int ChapterNum { get; init; }
 
+    public int Difficulty { get; init; }
+
+    public ReleaseWindow Release { get; init; } = ReleaseWindow.Always;
+
     public long ChapterUnlockValue { get; init; }
 
     public long EventPointId { get; init; }
@@ -40,4 +46,10 @@ public sealed record QuestChapterMasterInfo(
     public const int EventStaminaType = 2;
 
     public bool UsesEventStamina => StaminaType == EventStaminaType;
+
+    public bool IsAnotherSeasonOf(QuestChapterMasterInfo chapter) =>
+        MasterQuestChapterId != chapter.MasterQuestChapterId
+        && MasterQuestEpisodeId == chapter.MasterQuestEpisodeId
+        && ChapterNum == chapter.ChapterNum
+        && Difficulty == chapter.Difficulty;
 }
