@@ -250,6 +250,8 @@ public sealed partial class Player
             new MissionCount(MissionTypes.QuestEpisodeTypeClear, 1, mission => mission.TargetIdsA.Contains(masterInfo.EpisodeType)),
             new MissionCount(MissionTypes.QuestClearMemoryGem, wearsMemoryGem ? 1 : 0),
             new MissionCount(MissionTypes.QuestClearTimeRank, 1, mission => timeRank >= mission.ConditionA),
+            new MissionCount(MissionTypes.QuestChapterClearTimeRank, 1,
+                mission => mission.ConditionA == masterInfo.MasterQuestChapterId && timeRank >= mission.ConditionB),
         ];
     }
 }
