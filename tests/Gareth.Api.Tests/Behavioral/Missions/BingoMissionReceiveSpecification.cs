@@ -123,4 +123,27 @@ public class BingoMissionReceiveSpecification : IClassFixture<WebApplicationFact
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
             "BingoSheetNotFound", "This bingo sheet does not exist.", "Bingo sheet 8003029999 does not exist.");
     }
+
+    [Fact(DisplayName = "Bingo mission receive should complete a sheet whose last cell asks for a tower floor, cleared in the season open now")]
+    public async Task Test5()
+    {
+        Given("a cell asking for a floor of the tower season that opens tomorrow, its floor cleared today, and the other eight cells received");
+        _masterDataProviderMock.SetUpTowerCellOfNextSeason();
+        _player = _player with
+        {
+            QuestChapters = [new QuestChapterDataModel { MasterQuestChapterId = OpenSeasonFloorId, PlayCount = 1, ClearCount = 1, ClearTime = 60 }],
+            Missions = [.. Enumerable.Range(1, 8).Select(cell => Record(FirstCellMissionId + cell, 3, MissionStatus.Received))],
+            BingoSheets = [new BingoSheetDataModel { MasterBingoMissionSheetId = FirstSheetId, LineCount = 5 }],
+        };
+
+        When("I open the sheet");
+        var response = await _httpClient.PostGameAsync("/api/bingomission/receive", _request, Defaults.PlayerId);
+
+        Then("I expect the cell received and the sheet complete");
+        response.ShouldBeOk();
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("updatedMissions").EnumerateArray().Should().Contain(mission =>
+            mission.GetRawText() == $$"""{"masterMissionId":{{FirstCellMissionId}},"progress":1,"status":3}""");
+        body.GetProperty("updatedBingoMissionSheets").GetRawText().Should().Be($$"""[{"masterBingoMissionSheetId":{{FirstSheetId}},"bingoLineCount":8}]""");
+    }
 }

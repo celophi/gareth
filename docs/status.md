@@ -44,7 +44,9 @@ doesn't mention may not work either.
   the original, except things that didn't fit in a full box.
 - Missions: daily, regular and special, the beginner and event bingo cards, mission points and levels, and their titles
   and gear. Missions for gear set effects and event points were seen in the game. The ones for ranked event
-  scores, and for evolving or limit breaking one named ally, are built but haven't been seen yet.
+  scores, and for evolving or limit breaking one named ally, are built but haven't been seen yet. If the game's date
+  is before 20 December 2022, the two tower tiles of Newbie Bingo count the tower of that time. Open it from the quest
+  screen: tapping the tile leads to the later tower and says "Quest is locked."
 - The Lucre Shop and the traders. Items, lucre, gems and trade points are kept, and items can be sold.
 - Buying more ally slots.
 - The notice board, with [notices](notices.md) you write on the dashboard.

@@ -21,6 +21,9 @@ internal class PlayerBalanceService(
     public Task<PlayerBalances> SetFreeCrystalsAsync(long userId, BalanceEdit edit) =>
         EditAsync(userId, player => player.EditFreeCrystals(edit));
 
+    public Task<PlayerBalances> SetSpellShardsAsync(long userId, BalanceEdit edit) =>
+        EditAsync(userId, player => player.EditSpellShards(edit));
+
     public Task<PlayerBalances> SetTraderPointsAsync(long userId, long masterLotteryPointItemId, BalanceEdit edit) =>
         EditAsync(userId, player => player.EditTraderPoints(masterLotteryPointItemId, edit, masterDataProvider));
 
@@ -74,6 +77,7 @@ internal class PlayerBalanceService(
                     item.Release.IsOpenAt(now, player.Region))),
             ])
         {
+            SpellShards = player.Points.Of(Balances.SpellShardPointId).Quantity,
             EventPoints =
             [
                 .. masterDataProvider.EventPoints.Select(point => new EventPointBalance(

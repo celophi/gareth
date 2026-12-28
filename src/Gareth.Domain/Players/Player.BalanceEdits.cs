@@ -8,6 +8,8 @@ public sealed partial class Player
 {
     public bool EditLucre(BalanceEdit edit) => _wallet.EditLucre(edit);
 
+    public bool EditSpellShards(BalanceEdit edit) => _wallet.EditSpellShards(edit);
+
     public bool EditFreeCrystals(BalanceEdit edit) => _wallet.EditGems(edit);
 
     public bool EditTraderPoints(long masterLotteryPointItemId, BalanceEdit edit, IMasterDataProvider masterDataProvider)

@@ -155,7 +155,7 @@ public sealed partial class Player
 
         foreach (var mission in available.OrderBy(mission => mission.Type == MissionTypes.MissionClear))
         {
-            if (MeasureOf(mission, masterDataProvider) is { } value)
+            if (MeasureOf(mission, masterDataProvider, now) is { } value)
             {
                 _missionLog.Measure(mission, value);
             }
@@ -175,7 +175,7 @@ public sealed partial class Player
             .ToHashSet();
 
         return [.. masterDataProvider.Missions
-            .Where(mission => IsAvailable(mission, bingoMissionIds, now))
+            .Where(mission => IsAvailable(mission, bingoMissionIds, masterDataProvider, now))
             .OrderBy(mission => mission.MasterMissionId)];
     }
 
@@ -183,12 +183,28 @@ public sealed partial class Player
         IsAvailable(
             mission,
             CurrentBingoSheets(masterDataProvider, now).SelectMany(sheet => sheet.Cells).Select(cell => cell.MasterMissionId).ToHashSet(),
+            masterDataProvider,
             now);
 
-    private bool IsAvailable(MissionMasterInfo mission, IReadOnlySet<long> bingoMissionIds, DateTimeOffset now) =>
-        mission.Release.IsOpenAt(now, Region)
+    private bool IsAvailable(
+        MissionMasterInfo mission, IReadOnlySet<long> bingoMissionIds, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+        (!mission.IsBingoCell || bingoMissionIds.Contains(mission.MasterMissionId))
         && (!mission.IsChained || _missionLog.IsReceived(mission.UnlockingTriggerId))
-        && (!mission.IsBingoCell || bingoMissionIds.Contains(mission.MasterMissionId));
+        && (mission.Release.IsOpenAt(now, Region) || ChaptersInOpenSeason(mission, masterDataProvider, now).Any());
+
+    private IEnumerable<QuestChapterMasterInfo> ChaptersInOpenSeason(
+        MissionMasterInfo mission, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+    {
+        if (!mission.IsBingoCell || mission.Type != MissionTypes.QuestChapterClear)
+        {
+            return [];
+        }
+
+        var target = masterDataProvider.GetQuestChapter(mission.ConditionA);
+
+        return masterDataProvider.QuestChaptersOf(target.MasterQuestEpisodeId)
+            .Where(chapter => chapter.IsAnotherSeasonOf(target) && chapter.Release.IsOpenAt(now, Region));
+    }
 
     private IEnumerable<BingoSheetMasterInfo> CurrentBingoSheets(IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
         masterDataProvider.BingoSheets
@@ -238,13 +254,17 @@ public sealed partial class Player
         return (points, levelRewards);
     }
 
-    private long? MeasureOf(MissionMasterInfo mission, IMasterDataProvider masterDataProvider) => mission.Type switch
+    private bool HasClearedChapterOf(MissionMasterInfo mission, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+        QuestChapterAt(mission.ConditionA).ClearCount > 0
+        || ChaptersInOpenSeason(mission, masterDataProvider, now).Any(chapter => QuestChapterAt(chapter.MasterQuestChapterId).ClearCount > 0);
+
+    private long? MeasureOf(MissionMasterInfo mission, IMasterDataProvider masterDataProvider, DateTimeOffset now) => mission.Type switch
     {
         MissionTypes.LoginCount when mission.MasterMissionId is NewbieBingoLoginFourteenDaysId or NewbieBingoLoginThirtyDaysId =>
             Math.Max(_missionLog.StateOf(mission).Count, TotalLoginDaysFromNormalMissions(masterDataProvider)),
         MissionTypes.UserRank => Rank.Level,
         MissionTypes.QuestChapterClear or MissionTypes.QuestChapterClearSinglePlay =>
-            QuestChapterAt(mission.ConditionA).ClearCount > 0 ? 1 : 0,
+            HasClearedChapterOf(mission, masterDataProvider, now) ? 1 : 0,
         MissionTypes.QuestChapterClearTimeRank => BestTimeRankOf(mission.ConditionA, masterDataProvider) >= mission.ConditionB ? 1 : 0,
         MissionTypes.CharacterCollection => AllCharacters().Select(character => character.MasterCharacterId).Distinct().Count(),
         MissionTypes.MemoryGemCollection => _memoryGemCase.Gems.Select(gem => gem.MasterMemoryGemId).Distinct().Count(),

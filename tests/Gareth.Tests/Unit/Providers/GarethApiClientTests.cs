@@ -578,6 +578,25 @@ public sealed class GarethApiClientTests : IDisposable
             .Should().Be(new EventPointSummary(401020011, "EP (Trail to the Toughest)", 9999, 999999999, true));
     }
 
+    [Fact(DisplayName = "Gareth api client should update Spell Shards with the old balance as a guard")]
+    public async Task Test34()
+    {
+        Given("the api responds with the updated Spell Shards balance");
+        _responseContent = """{"userId":1000001,"name":"Quilta","lucre":1200,"freeCrystals":80,"spellShards":9999}""";
+
+        When("I set Spell Shards");
+        var account = await _apiClient.SetSpellShardsAsync(1000001, new AccountBalanceChange(123, 9999),
+            Xunit.TestContext.Current.CancellationToken);
+
+        Then("I expect a guarded request to the shard endpoint and the refreshed balance");
+        var request = _apiStub.Requests.Should().ContainSingle().Subject;
+        request.Method.Should().Be(HttpMethod.Put);
+        request.RequestUri.Should().Be(new Uri("https://api.example/admin/accounts/1000001/spell-shards"));
+        (await request.Content!.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken))
+            .Should().Be("""{"expectedAmount":123,"amount":9999}""");
+        account.SpellShards.Should().Be(9999);
+    }
+
     private const string NoticeJson = """{"id":"notice-1","title":"Welcome","html":"<p>Body</p>","startsAt":"2026-12-26T16:05:00+00:00","endsAt":"2026-12-31T16:00:00+00:00"}""";
     private static readonly NoticeRecord SampleNotice = new("notice-1", "Welcome", "<p>Body</p>",
         new DateTimeOffset(2026, 12, 26, 16, 5, 0, TimeSpan.Zero),

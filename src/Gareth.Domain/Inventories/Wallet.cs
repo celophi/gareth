@@ -39,6 +39,9 @@ public sealed class Wallet(int gems, IEnumerable<Balance> items, IEnumerable<Bal
     internal bool EditLucre(BalanceEdit edit) =>
         Points.Edit(Balances.LucrePointId, edit, Balances.PointLimit, GameErrorType.AccountBalanceInvalid);
 
+    internal bool EditSpellShards(BalanceEdit edit) =>
+        Points.Edit(Balances.SpellShardPointId, edit, Balances.PointLimit, GameErrorType.AccountBalanceInvalid);
+
     internal bool EditEventPoint(long masterPointId, BalanceEdit edit) =>
         Points.Edit(masterPointId, edit, Balances.PointLimit, GameErrorType.EventPointBalanceInvalid);
 

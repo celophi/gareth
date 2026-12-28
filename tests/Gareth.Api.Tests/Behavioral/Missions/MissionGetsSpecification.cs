@@ -159,6 +159,19 @@ public class MissionGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         missions.Select(mission => mission.Id).Should().Contain(SecondCellMissionId).And.NotContain(FirstCellMissionId);
     }
 
+    [Fact(DisplayName = "Mission gets should send a bingo cell whose tower season is not open yet, when the season open now has the same floor")]
+    public async Task Test7()
+    {
+        Given("a cell asking for a floor of the tower season that opens tomorrow");
+        _masterDataProviderMock.SetUpTowerCellOfNextSeason();
+
+        When("I get the missions");
+        var missions = await GetMissionsAsync();
+
+        Then("I expect the cell sent with no progress, so the game shows it instead of a blank tile");
+        missions.Should().Contain((FirstCellMissionId, 0, (int)MissionStatus.Progress));
+    }
+
     private async Task<List<(long Id, int Progress, int Status)>> GetMissionsAsync()
     {
         var response = await _httpClient.SendAsync(GameHttpRequest.Signed(
