@@ -12,6 +12,7 @@ public static class AccountBalanceMapping
         new(balances.UserId, balances.Name, balances.Lucre, balances.FreeCrystals)
         {
             PlayerVersion = balances.PlayerVersion,
+            SpellShards = balances.SpellShards,
             TraderPoints =
             [
                 .. balances.TraderPoints.Select(point => new TraderPointSummary(

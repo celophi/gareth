@@ -30,6 +30,11 @@ public class AccountDetailTests : BunitContext
         ],
     };
 
+    private static AccountBalanceSummary WithSpellShards(int quantity) => new(UserId, "Quilta", 1200, 80)
+    {
+        SpellShards = quantity,
+    };
+
     private static AccountBalanceSummary WithUpgradeItems(int tomeQuantity = 50, int serumQuantity = 0, int orbQuantity = 0) => new(UserId, "Quilta", 1200, 80)
     {
         UpgradeItems =
@@ -859,5 +864,55 @@ public class AccountDetailTests : BunitContext
         screen.Field("Event and difficulty").Choices.Select(choice => choice.Split(" · ")[0])
             .Should().Equal("High Level EP (Deviant Fruit)", "EP (Deviant Fruit)", "Ranking EP");
         screen.Field("Event and difficulty").Value.Should().StartWith("Ranking EP · 1,234");
+    }
+
+    [Fact(DisplayName = "Account detail should show and save Spell Shards without changing another balance")]
+    public void Test36()
+    {
+        Given("the player has 123 Spell Shards and the API accepts an edit");
+        var changes = new List<AccountBalanceChange>();
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(WithSpellShards(123)),
+            SetSpellShards = (_, change) =>
+            {
+                changes.Add(change);
+                return Task.FromResult(WithSpellShards(9999));
+            },
+        });
+        var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        screen.Field("New Spell Shards balance").Value.Should().Be("123");
+        screen.Type("New Spell Shards balance", "9999");
+
+        When("I save Spell Shards");
+        screen.Press("Save Spell Shards");
+
+        Then("I expect a guarded shard edit and refreshed balances");
+        changes.Should().Equal(new AccountBalanceChange(123, 9999));
+        screen.Field("New Spell Shards balance").Value.Should().Be("9999");
+        screen.Field("New Lucre balance").Value.Should().Be("1200");
+        screen.Section("Set Spell Shards").Status.Should().Be("Spell Shards set to 9,999.");
+    }
+
+    [Fact(DisplayName = "Account detail should reload Spell Shards after a concurrent change")]
+    public void Test37()
+    {
+        Given("the player's shard balance changes after the page loads");
+        var loads = 0;
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(++loads == 1 ? WithSpellShards(123) : WithSpellShards(200)),
+            SetSpellShards = (_, _) => throw new HttpRequestException("Stale amount", null, HttpStatusCode.Conflict),
+        });
+        var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        screen.Type("New Spell Shards balance", "9999");
+
+        When("I save the old shard balance");
+        screen.Press("Save Spell Shards");
+
+        Then("I expect the current shard amount and a retry message");
+        loads.Should().Be(2);
+        screen.Section("Set Spell Shards").Alert.Should().Contain("changed since the page loaded");
+        screen.Field("New Spell Shards balance").Value.Should().Be("200");
     }
 }

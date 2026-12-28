@@ -84,4 +84,39 @@ public sealed class PlayerBalancesTests
         changed.Should().BeFalse();
         player.Points.Of(Balances.LucrePointId).Quantity.Should().Be(123);
     }
+
+    [Fact(DisplayName = "A player's Spell Shards should change as points without changing Lucre")]
+    public void Test6()
+    {
+        Given("a player with 10 Spell Shards and 123 Lucre");
+        var player = Player.Enroll(AccountNumber.From(1), Defaults.RegisteredAt);
+        player.EditSpellShards(new BalanceEdit(0, 10));
+        player.EditLucre(new BalanceEdit(0, 123));
+
+        When("I set the Spell Shards to 9999");
+        var changed = player.EditSpellShards(new BalanceEdit(10, 9999));
+
+        Then("I expect only that point balance to change");
+        changed.Should().BeTrue();
+        player.Points.Of(Balances.SpellShardPointId).Quantity.Should().Be(9999);
+        player.Points.Of(Balances.LucrePointId).Quantity.Should().Be(123);
+        player.Items.All.Should().BeEmpty();
+    }
+
+    [Theory(DisplayName = "A player's Spell Shards should not be edited when ")]
+    [InlineData("the amount is negative", 0, -1, GameErrorType.AccountBalanceInvalid)]
+    [InlineData("the amount exceeds the point limit", 0, 1_000_000_000, GameErrorType.AccountBalanceInvalid)]
+    [InlineData("the displayed balance is stale", 1, 9999, GameErrorType.AccountBalanceChanged)]
+    public void Test7(string _, int expected, int amount, GameErrorType error)
+    {
+        Given("a player with no Spell Shards");
+        var player = Player.Enroll(AccountNumber.From(1), Defaults.RegisteredAt);
+
+        When("I submit an invalid or stale Spell Shard edit");
+        var edit = () => player.EditSpellShards(new BalanceEdit(expected, amount));
+
+        Then("I expect the refusal without creating a point balance");
+        edit.Should().Throw<GameException>().Which.ErrorType.Should().Be(error);
+        player.Points.All.Should().BeEmpty();
+    }
 }

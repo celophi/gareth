@@ -28,6 +28,10 @@ else
             <dt>Free Spirit Crystals</dt>
             <dd>@Format(account.FreeCrystals)</dd>
         </div>
+        <div>
+            <dt>Spell Shards</dt>
+            <dd>@Format(account.SpellShards)</dd>
+        </div>
     </dl>
 
     <div class="balance-panels">
@@ -41,6 +45,12 @@ else
             <h2 id="crystals-heading">Set free Spirit Crystals</h2>
             <BalanceEditor InputId="crystals-amount" Name="Free Spirit Crystals" Quantity="account.FreeCrystals" MaxLimit="BalanceLimit" Disabled="busy"
                            Save="change => SaveAsync(() => Api.SetFreeCrystalsAsync(UserId, change))" />
+        </section>
+
+        <section class="panel" aria-labelledby="spell-shards-heading">
+            <h2 id="spell-shards-heading">Set Spell Shards</h2>
+            <BalanceEditor InputId="spell-shards-amount" Name="Spell Shards" Quantity="account.SpellShards" MaxLimit="BalanceLimit" Disabled="busy"
+                           Save="change => SaveAsync(() => Api.SetSpellShardsAsync(UserId, change))" />
         </section>
     </div>
 

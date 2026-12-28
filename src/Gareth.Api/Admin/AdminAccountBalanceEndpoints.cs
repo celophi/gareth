@@ -10,6 +10,7 @@ public static class AdminAccountBalanceEndpoints
         admin.MapGet(AdminRoutes.Account, GetAsync).WithName("AdminAccount");
         admin.MapPut(AdminRoutes.AccountLucre, SetLucreAsync).WithName("AdminSetAccountLucre");
         admin.MapPut(AdminRoutes.AccountCrystals, SetCrystalsAsync).WithName("AdminSetAccountCrystals");
+        admin.MapPut(AdminRoutes.AccountSpellShards, SetSpellShardsAsync).WithName("AdminSetAccountSpellShards");
         admin.MapPut(AdminRoutes.AccountTraderPoints, SetTraderPointsAsync).WithName("AdminSetAccountTraderPoints");
         admin.MapPut(AdminRoutes.AccountEventPoints, SetEventPointsAsync).WithName("AdminSetAccountEventPoints");
         admin.MapPut(AdminRoutes.AccountUpgradeItem, SetUpgradeItemAsync).WithName("AdminSetAccountUpgradeItem");
@@ -36,6 +37,14 @@ public static class AdminAccountBalanceEndpoints
         long userId, AccountBalanceChange change, IPlayerBalanceService playerBalanceService)
     {
         var balances = await playerBalanceService.SetFreeCrystalsAsync(userId, change.ToEdit());
+
+        return TypedResults.Ok(balances.ToSummary());
+    }
+
+    private static async Task<IResult> SetSpellShardsAsync(
+        long userId, AccountBalanceChange change, IPlayerBalanceService playerBalanceService)
+    {
+        var balances = await playerBalanceService.SetSpellShardsAsync(userId, change.ToEdit());
 
         return TypedResults.Ok(balances.ToSummary());
     }
