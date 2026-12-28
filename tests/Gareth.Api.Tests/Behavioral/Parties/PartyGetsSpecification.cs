@@ -139,6 +139,29 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
             "No player has the supplied user id. A device enrolls its player with client/id first.");
     }
 
+    [Fact(DisplayName = "Party gets should add the power of the gear and memory gem each character wears")]
+    public async Task Test6()
+    {
+        Given("an avatar with 1,000 HP wearing a gem of 200 HP and a ring of ten percent HP, a companion with 500 HP, and a spare gem and ring");
+        _masterDataProviderMock.SetUpPower(TestPowerMasterData.AvatarMasterCharacterId, 1000);
+        _masterDataProviderMock.SetUpPower(TestPowerMasterData.CompanionMasterCharacterId, 500);
+        _masterDataProviderMock.SetUpWornPower(gemHp: 200, ringRatio: 11_000);
+        _player = _player! with
+        {
+            Parties = [new PartyDataModel { PartyId = 1, Slots = [new PartySlotDataModel { MainCharacterId = "c00000001", SubCharacterId = "c00000002" }] }],
+            MemoryGems = [TestPowerMasterData.GemOf("c00000001"), TestPowerMasterData.GemOf(string.Empty)],
+            Equipments = [TestPowerMasterData.RingOf("c00000001"), TestPowerMasterData.RingOf(string.Empty)],
+        };
+
+        When("I get the parties");
+        var response = await GetPartiesAsync();
+
+        Then("I expect 1,320 power for the avatar, 500 for the companion, and 1,820 for the party");
+        await response.ShouldBeOkWithGameResponseAsync(new PartyGetsResponseViewModel(
+            0,
+            [new PartyStructViewModel(1, [new PartySlotStructViewModel("c00000001", "c00000002", 1320, 500)], [], 0, 0, 1820)]));
+    }
+
     #region Helpers
 
     private Task<HttpResponseMessage> GetPartiesAsync() =>

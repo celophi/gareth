@@ -25,6 +25,7 @@ public class MissionReceiveSpecification : IClassFixture<WebApplicationFactoryFi
             Record(TitleMissionId, 1, MissionStatus.Clear),
             Record(FixedEquipmentMissionId, 1, MissionStatus.Clear),
             Record(CharacterMissionId, 1, MissionStatus.Clear),
+            Record(StampMissionId, 1, MissionStatus.Clear),
         ],
         MissionsSeenAt = Defaults.UtcNow.ToUnixTimeSeconds(),
         Points = [Balance(MissionPointId, 8)],
@@ -183,5 +184,18 @@ public class MissionReceiveSpecification : IClassFixture<WebApplicationFactoryFi
         gift.GetProperty("masterReasonId").GetInt64().Should().Be(430000210003);
         _player.Gifts.Should().ContainSingle();
         _player.Gems.Should().Be(1000);
+    }
+
+    [Fact(DisplayName = "Mission receive should give the stamps of a stamp reward")]
+    public async Task Test9()
+    {
+        When("I receive the mission that pays a stamp group");
+        _request.MasterMissionIds = [StampMissionId];
+        var response = await _httpClient.PostGameAsync("/api/mission/receive", _request, Defaults.PlayerId);
+
+        Then("I expect the stamp group in the reward and kept by the player");
+        var body = await response.ReadGameJsonAsync();
+        body.GetProperty("reward").GetProperty("stamps").GetRawText().Should().Be($$"""[{"masterMultiStampGroupId":{{StampGroupId}}}]""");
+        _player.StampGroupIds.Should().Equal(StampGroupId);
     }
 }

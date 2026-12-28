@@ -1,6 +1,7 @@
 using System.Globalization;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
+using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.Signing;
@@ -189,6 +190,95 @@ public class MissionGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         missions.Should().Contain((SecondCellMissionId, 2, (int)MissionStatus.Progress));
     }
 
+    [Theory(DisplayName = "Mission gets should count what the player owns or has reached for ")]
+    [InlineData("the different memory gems owned", MissionTypes.MemoryGemCollection, "", "", 2)]
+    [InlineData("the memory gems at level 10 or more", MissionTypes.MemoryGemLevel, "10", "", 3)]
+    [InlineData("the three star memory gems at level 10 or more", MissionTypes.MemoryGemRarityLevel, "3", "10", 1)]
+    [InlineData("the different gear owned", MissionTypes.EquipmentCollection, "", "", 3)]
+    [InlineData("the gear at level 12 or more", MissionTypes.EquipmentLevel, "12", "", 2)]
+    [InlineData("the characters at four stars and level 40 or more", MissionTypes.RefineCharacterRarity, "4", "40", 1)]
+    [InlineData("the highest abyss floor cleared", MissionTypes.AbyssFloor, "", "", 7)]
+    public async Task Test9(string _, int missionType, string conditionA, string conditionB, int expected)
+    {
+        Given("a mission of that kind, and a player with gems, gear and characters at several levels, floor 7 of the abyss cleared and floor 9 lost");
+        _masterDataProviderMock.SetUpCountedMission(missionType, conditionA, conditionB);
+        GivenACollection();
+
+        When("I get the missions");
+        var missions = await GetMissionsAsync();
+
+        Then("I expect only what the mission asks for counted");
+        missions.Should().Contain((CountedMissionId, expected, (int)MissionStatus.Progress));
+    }
+
+    [Fact(DisplayName = "Mission gets should show the player's earlier login days on a bingo login cell that has been out since launch")]
+    public async Task Test10()
+    {
+        Given("a login cell on the first sheet, and a player with 9 login days who has not seen the cell before");
+        _masterDataProviderMock.SetUpLoginCellSinceLaunch();
+        _player = _player with
+        {
+            Missions = [Record(LoginSevenId, 9, MissionStatus.Received), Record(LoginFourteenId, 9, MissionStatus.Progress)],
+            MissionsSeenAt = Defaults.UtcNow.ToUnixTimeSeconds(),
+        };
+
+        When("I get the missions");
+        var missions = await GetMissionsAsync();
+
+        Then("I expect all 9 days on the login cell");
+        missions.Should().Contain((FirstCellMissionId, 9, (int)MissionStatus.Progress));
+    }
+
+    #region Helpers
+
+    private void GivenACollection()
+    {
+        const long storyChapterId = 210010001130;
+        const long clearedFloorId = 210050001107;
+        const long lostFloorId = 210050001109;
+        const long storyEpisodeId = 210010001;
+        const long abyssEpisodeId = 210050001;
+        _player = _player with
+        {
+            MemoryGems =
+            [
+                new MemoryGemDataModel { MemoryGemId = "m1", MasterMemoryGemId = TestMemoryGemMasterData.EpisodeGemId, Level = 10 },
+                new MemoryGemDataModel { MemoryGemId = "m2", MasterMemoryGemId = TestMemoryGemMasterData.EpisodeGemId, Level = 9 },
+                new MemoryGemDataModel { MemoryGemId = "m3", MasterMemoryGemId = TestMemoryGemMasterData.SelfOnlyGemId, Level = 10 },
+                new MemoryGemDataModel { MemoryGemId = "m4", MasterMemoryGemId = TestMemoryGemMasterData.SelfOnlyGemId, Level = 20 },
+            ],
+            Equipments =
+            [
+                new EquipmentDataModel { EquipmentId = "e1", MasterEquipmentId = 3001001101, Level = 12 },
+                new EquipmentDataModel { EquipmentId = "e2", MasterEquipmentId = 3001001101, Level = 11 },
+                new EquipmentDataModel { EquipmentId = "e3", MasterEquipmentId = 3001001102, Level = 15 },
+                new EquipmentDataModel { EquipmentId = "e4", MasterEquipmentId = 3001001103, Level = 1 },
+            ],
+            Characters =
+            [
+                new CharacterDataModel { CharacterId = "c1", MasterCharacterId = 600212101001, Rarity = 4, Level = 40 },
+                new CharacterDataModel { CharacterId = "c2", MasterCharacterId = 600213101001, Rarity = 4, Level = 39 },
+                new CharacterDataModel { CharacterId = "c3", MasterCharacterId = 600214101001, Rarity = 3, Level = 50 },
+            ],
+            QuestChapters =
+            [
+                new QuestChapterDataModel { MasterQuestChapterId = storyChapterId, PlayCount = 1, ClearCount = 1 },
+                new QuestChapterDataModel { MasterQuestChapterId = clearedFloorId, PlayCount = 1, ClearCount = 1 },
+                new QuestChapterDataModel { MasterQuestChapterId = lostFloorId, PlayCount = 1 },
+            ],
+        };
+        _masterDataProviderMock.Setup(a => a.FindMemoryGem(It.IsAny<long>()))
+            .Returns((long id) => TestMemoryGemMasterData.Gems.FirstOrDefault(gem => gem.MasterMemoryGemId == id));
+        _masterDataProviderMock.Setup(a => a.GetQuestChapter(It.IsAny<long>())).Returns((long id) => id switch
+        {
+            clearedFloorId => new QuestChapterMasterInfo(id, abyssEpisodeId, 0, 0, 0, 0, 0, 0, 0, 0) { ChapterNum = 7 },
+            lostFloorId => new QuestChapterMasterInfo(id, abyssEpisodeId, 0, 0, 0, 0, 0, 0, 0, 0) { ChapterNum = 9 },
+            _ => new QuestChapterMasterInfo(id, storyEpisodeId, 0, 0, 0, 0, 0, 0, 0, 0) { ChapterNum = 30 },
+        });
+        _masterDataProviderMock.Setup(a => a.AbyssOfEpisode(abyssEpisodeId))
+            .Returns(new AbyssMasterInfo(1, abyssEpisodeId, 100, 10, 3, 3, 1, ReleaseWindow.Always));
+    }
+
     private async Task<List<(long Id, int Progress, int Status)>> GetMissionsAsync()
     {
         var response = await _httpClient.SendAsync(GameHttpRequest.Signed(
@@ -202,4 +292,6 @@ public class MissionGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
             mission.GetProperty("progress").GetInt32(),
             mission.GetProperty("status").GetInt32()))];
     }
+
+    #endregion
 }

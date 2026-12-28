@@ -660,6 +660,20 @@ public class UserGetsSpecification : IClassFixture<WebApplicationFactoryFixture>
             new StampStructViewModel(63002000303));
     }
 
+    [Fact(DisplayName = "User gets should return every title the player owns")]
+    public async Task Test24()
+    {
+        Given("the player owns two titles");
+        _player = _player! with { TitleIds = [15001010002, 15001010007] };
+
+        When("I get the user data");
+        var response = await GetUserAsync();
+
+        Then("I expect both titles");
+        var body = await response.ReadGameContentAsAsync<UserGetsResponseViewModel>();
+        body.Titles.Should().Equal(new TitleStructViewModel(15001010002), new TitleStructViewModel(15001010007));
+    }
+
     #region Helpers
 
     private void GivenABattleInProgress(long helper)
