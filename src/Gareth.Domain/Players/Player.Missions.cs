@@ -253,9 +253,9 @@ public sealed partial class Player
         return (points, levelRewards);
     }
 
-    private bool HasClearedChapterOf(MissionMasterInfo mission, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
-        QuestChapterAt(mission.ConditionA).ClearCount > 0
-        || ChaptersInOpenSeason(mission, masterDataProvider, now).Any(chapter => QuestChapterAt(chapter.MasterQuestChapterId).ClearCount > 0);
+    private int ChapterClearsOf(MissionMasterInfo mission, IMasterDataProvider masterDataProvider, DateTimeOffset now) =>
+        QuestChapterAt(mission.ConditionA).ClearCount
+        + ChaptersInOpenSeason(mission, masterDataProvider, now).Sum(chapter => QuestChapterAt(chapter.MasterQuestChapterId).ClearCount);
 
     private long? MeasureOf(MissionMasterInfo mission, IMasterDataProvider masterDataProvider, DateTimeOffset now) => mission.Type switch
     {
@@ -263,7 +263,7 @@ public sealed partial class Player
             Math.Max(_missionLog.StateOf(mission).Count, LoginDays(masterDataProvider)),
         MissionTypes.UserRank => Rank.Level,
         MissionTypes.QuestChapterClear or MissionTypes.QuestChapterClearSinglePlay =>
-            HasClearedChapterOf(mission, masterDataProvider, now) ? 1 : 0,
+            ChapterClearsOf(mission, masterDataProvider, now),
         MissionTypes.QuestChapterClearTimeRank => Math.Max(
             _missionLog.StateOf(mission).Count,
             BestTimeRankOf(mission.ConditionA, masterDataProvider) >= mission.ConditionB ? 1 : 0),

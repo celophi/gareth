@@ -255,4 +255,53 @@ public partial class QuestFinishSpecification
         var ids = (await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>()).ClearQuestMissionIds;
         (ids.Count == 1).Should().Be(isAchieved);
     }
+
+    [Theory(DisplayName = "Quest finish should count each repeated clear toward the missions that ask for several ")]
+    [InlineData("clears of the chapter", MissionTypes.QuestChapterClear, "")]
+    [InlineData("S-rank clears of the chapter", MissionTypes.QuestChapterClearTimeRank, "4")]
+    public async Task Test74(string _, int missionType, string conditionB)
+    {
+        Given("a mission for this chapter at 2, and a chapter cleared twice at S rank");
+        UseMissionAfterTwoClears(missionType, conditionB);
+        _request.ClearTime = 40;
+
+        When("I clear the chapter at S rank again");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the mission sent and saved at 3");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Missions.ShouldReportCountedMission(3);
+        Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.CountedMissionId && mission.Count == 3);
+    }
+
+    [Theory(DisplayName = "Quest finish should not count a lost battle toward the missions that ask for several ")]
+    [InlineData("clears of the chapter", MissionTypes.QuestChapterClear, "")]
+    [InlineData("S-rank clears of the chapter", MissionTypes.QuestChapterClearTimeRank, "4")]
+    public async Task Test75(string _, int missionType, string conditionB)
+    {
+        Given("a mission for this chapter at 2, and a chapter cleared twice at S rank");
+        UseMissionAfterTwoClears(missionType, conditionB);
+        _request.IsCleared = false;
+        _request.ClearTime = 40;
+
+        When("I lose the chapter");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the mission not sent, and still at 2");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Missions
+            .Select(mission => mission.MasterMissionId)
+            .Should().NotContain(TestMissionMasterData.CountedMissionId);
+        Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.CountedMissionId && mission.Count == 2);
+    }
+
+    private void UseMissionAfterTwoClears(int missionType, string conditionB)
+    {
+        _masterDataProviderMock.SetUpCountedMission(missionType, "1101001", conditionB);
+        _player = _player! with
+        {
+            QuestChapters = [new QuestChapterDataModel { MasterQuestChapterId = ChapterId, PlayCount = 2, ClearCount = 2, ClearTime = 40 }],
+            Missions = [TestMissionMasterData.Record(TestMissionMasterData.CountedMissionId, 2, MissionStatus.Progress)],
+        };
+    }
 }
