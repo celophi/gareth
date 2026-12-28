@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.TestModels.Ggl;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -55,8 +56,13 @@ public class GglPaymentHistorySpecification : IClassFixture<WebApplicationFactor
         var response = await GetHistoryAsync(offset, limit);
 
         Then("I expect the response to be ok with no transactions and no next page");
-        await response.ShouldBeOkWithJsonAsync(
-            $$$"""{"result":"OK","code":0,"message":"","entry":{"offset":{{{offset}}},"limit":{{{limit}}},"has_next":false,"transactions":[]}}""");
+        await response.ShouldBeOkWithResponseAsync(new TestGglEntryResponseViewModel<TestTransactionHistoryEntryViewModel>
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            Entry = new() { Offset = offset, Limit = limit, HasNext = false, Transactions = [] },
+        });
 
         Then("I expect only the signing account's player to have been read");
         _databaseMock.Verify(database => database.GetPlayerByNumberAsync(Defaults.AccountNumber), Times.Once());
@@ -90,8 +96,29 @@ public class GglPaymentHistorySpecification : IClassFixture<WebApplicationFactor
         var response = await GetHistoryAsync(0, 1);
 
         Then("I expect the newer free-crystal debit, and a next page");
-        await response.ShouldBeOkWithJsonAsync(
-            """{"result":"OK","code":0,"message":"","entry":{"offset":0,"limit":1,"has_next":true,"transactions":[{"transaction_type":"1","date":"2026-12-13T09:00:00Z","reason":"A stamina refill","balance_change_charge":"0","balance_change_free":"30"}]}}""");
+        await response.ShouldBeOkWithResponseAsync(new TestGglEntryResponseViewModel<TestTransactionHistoryEntryViewModel>
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            Entry = new()
+            {
+                Offset = 0,
+                Limit = 1,
+                HasNext = true,
+                Transactions =
+                [
+                    new()
+                    {
+                        TransactionType = "1",
+                        Date = "2026-12-13T09:00:00Z",
+                        Reason = "A stamina refill",
+                        BalanceChangeCharge = "0",
+                        BalanceChangeFree = "30",
+                    },
+                ],
+            },
+        });
     }
 
     [Fact(DisplayName = "Ggl payment history should end with the older recent spend and leave out spends older than three months")]
@@ -104,8 +131,29 @@ public class GglPaymentHistorySpecification : IClassFixture<WebApplicationFactor
         var response = await GetHistoryAsync(1, 1);
 
         Then("I expect the older recent debit, and no next page");
-        await response.ShouldBeOkWithJsonAsync(
-            """{"result":"OK","code":0,"message":"","entry":{"offset":1,"limit":1,"has_next":false,"transactions":[{"transaction_type":"1","date":"2026-12-12T10:00:00Z","reason":"A harvest","balance_change_charge":"0","balance_change_free":"300"}]}}""");
+        await response.ShouldBeOkWithResponseAsync(new TestGglEntryResponseViewModel<TestTransactionHistoryEntryViewModel>
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            Entry = new()
+            {
+                Offset = 1,
+                Limit = 1,
+                HasNext = false,
+                Transactions =
+                [
+                    new()
+                    {
+                        TransactionType = "1",
+                        Date = "2026-12-12T10:00:00Z",
+                        Reason = "A harvest",
+                        BalanceChangeCharge = "0",
+                        BalanceChangeFree = "300",
+                    },
+                ],
+            },
+        });
     }
 
     [Fact(DisplayName = "Ggl payment history should reject an unsigned request")]
@@ -131,8 +179,37 @@ public class GglPaymentHistorySpecification : IClassFixture<WebApplicationFactor
         var response = await _httpClient.SendAsync(GglHttpRequest.Signed(HttpMethod.Get, Url), TestContext.Current.CancellationToken);
 
         Then("I expect both recent debits, newest first, on a page of twenty from the start");
-        await response.ShouldBeOkWithJsonAsync(
-            """{"result":"OK","code":0,"message":"","entry":{"offset":0,"limit":20,"has_next":false,"transactions":[{"transaction_type":"1","date":"2026-12-13T09:00:00Z","reason":"A stamina refill","balance_change_charge":"0","balance_change_free":"30"},{"transaction_type":"1","date":"2026-12-12T10:00:00Z","reason":"A harvest","balance_change_charge":"0","balance_change_free":"300"}]}}""");
+        await response.ShouldBeOkWithResponseAsync(new TestGglEntryResponseViewModel<TestTransactionHistoryEntryViewModel>
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            Entry = new()
+            {
+                Offset = 0,
+                Limit = 20,
+                HasNext = false,
+                Transactions =
+                [
+                    new()
+                    {
+                        TransactionType = "1",
+                        Date = "2026-12-13T09:00:00Z",
+                        Reason = "A stamina refill",
+                        BalanceChangeCharge = "0",
+                        BalanceChangeFree = "30",
+                    },
+                    new()
+                    {
+                        TransactionType = "1",
+                        Date = "2026-12-12T10:00:00Z",
+                        Reason = "A harvest",
+                        BalanceChangeCharge = "0",
+                        BalanceChangeFree = "300",
+                    },
+                ],
+            },
+        });
     }
 
     [Fact(DisplayName = "Ggl payment history should return an empty page for an account with no player yet")]
@@ -145,7 +222,12 @@ public class GglPaymentHistorySpecification : IClassFixture<WebApplicationFactor
         var response = await GetHistoryAsync(0, 20);
 
         Then("I expect an empty page");
-        await response.ShouldBeOkWithJsonAsync(
-            """{"result":"OK","code":0,"message":"","entry":{"offset":0,"limit":20,"has_next":false,"transactions":[]}}""");
+        await response.ShouldBeOkWithResponseAsync(new TestGglEntryResponseViewModel<TestTransactionHistoryEntryViewModel>
+        {
+            Result = "OK",
+            Code = 0,
+            Message = string.Empty,
+            Entry = new() { Offset = 0, Limit = 20, HasNext = false, Transactions = [] },
+        });
     }
 }

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Inventories;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -54,7 +55,7 @@ public sealed class AdminSetAccountSpellShardsSpecification : IDisposable
 
         Then("I expect the point balance in the account summary");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
-        var account = await response.Content.ReadFromJsonAsync<AccountBalanceSummary>(TestContext.Current.CancellationToken);
+        var account = await response.ReadContentAsAsync<TestAccountBalanceSummary>();
         account.Should().NotBeNull();
         account!.SpellShards.Should().Be(35);
         account.Lucre.Should().Be(500);
@@ -64,7 +65,7 @@ public sealed class AdminSetAccountSpellShardsSpecification : IDisposable
     public async Task Test2()
     {
         When("I set Spell Shards to 9999");
-        var response = await SetAsync(new AccountBalanceChange(35, 9999));
+        var response = await SetAsync(new TestAccountBalanceChange { ExpectedAmount = 35, Amount = 9999 });
 
         Then("I expect the shard points to change without changing other points, items or crystals");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
@@ -83,11 +84,11 @@ public sealed class AdminSetAccountSpellShardsSpecification : IDisposable
         _player = _player with { Points = [.. _player.Points.Where(point => point.MasterId != Balances.SpellShardPointId)] };
 
         When("I set its shard balance from zero to 9999");
-        var response = await SetAsync(new AccountBalanceChange(0, 9999));
+        var response = await SetAsync(new TestAccountBalanceChange { ExpectedAmount = 0, Amount = 9999 });
 
         Then("I expect a new point balance in the account summary");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
-        var account = await response.Content.ReadFromJsonAsync<AccountBalanceSummary>(TestContext.Current.CancellationToken);
+        var account = await response.ReadContentAsAsync<TestAccountBalanceSummary>();
         account!.SpellShards.Should().Be(9999);
         _player.Points.Should().ContainEquivalentOf(new BalanceDataModel { MasterId = Balances.SpellShardPointId, Quantity = 9999 });
     }
@@ -96,7 +97,7 @@ public sealed class AdminSetAccountSpellShardsSpecification : IDisposable
     public async Task Test4()
     {
         When("I submit an edit based on an outdated shard balance");
-        var response = await SetAsync(new AccountBalanceChange(34, 9999));
+        var response = await SetAsync(new TestAccountBalanceChange { ExpectedAmount = 34, Amount = 9999 });
 
         Then("I expect a conflict without saving");
         response.ShouldHaveStatusCode(HttpStatusCode.Conflict);
@@ -109,7 +110,7 @@ public sealed class AdminSetAccountSpellShardsSpecification : IDisposable
     public async Task Test5(string _, int amount)
     {
         When("I submit an invalid shard amount");
-        var response = await SetAsync(new AccountBalanceChange(35, amount));
+        var response = await SetAsync(new TestAccountBalanceChange { ExpectedAmount = 35, Amount = amount });
 
         Then("I expect a bad request without saving");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
@@ -121,7 +122,7 @@ public sealed class AdminSetAccountSpellShardsSpecification : IDisposable
     public async Task Test6()
     {
         When("I submit the current shard amount");
-        var response = await SetAsync(new AccountBalanceChange(35, 35));
+        var response = await SetAsync(new TestAccountBalanceChange { ExpectedAmount = 35, Amount = 35 });
 
         Then("I expect the same balance without a database write");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
@@ -132,7 +133,7 @@ public sealed class AdminSetAccountSpellShardsSpecification : IDisposable
     public async Task Test7()
     {
         When("I submit a shard edit without the admin key");
-        var response = await SetAsync(new AccountBalanceChange(35, 9999), key: null);
+        var response = await SetAsync(new TestAccountBalanceChange { ExpectedAmount = 35, Amount = 9999 }, key: null);
 
         Then("I expect an unauthorized response without reading the player");
         response.ShouldHaveStatusCode(HttpStatusCode.Unauthorized);
@@ -146,7 +147,7 @@ public sealed class AdminSetAccountSpellShardsSpecification : IDisposable
         return await _client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
-    private async Task<HttpResponseMessage> SetAsync(AccountBalanceChange change, string? key = Defaults.AdminKey)
+    private async Task<HttpResponseMessage> SetAsync(TestAccountBalanceChange change, string? key = Defaults.AdminKey)
     {
         using var request = new HttpRequestMessage(HttpMethod.Put, "/admin/accounts/1000001/spell-shards")
         {

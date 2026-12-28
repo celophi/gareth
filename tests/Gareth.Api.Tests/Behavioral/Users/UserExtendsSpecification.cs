@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Users;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -75,9 +76,9 @@ public class UserExtendsSpecification : IClassFixture<WebApplicationFactoryFixtu
 
         Then("I expect one extension in the status and 80 gems left");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("userStatus").GetProperty("extendCharacterCount").GetInt32().Should().Be(1);
-        body.GetProperty("gem").GetRawText().Should().Be("""{"chargeAmount":0,"freeAmount":80}""");
+        var body = await response.ReadGameContentAsAsync<TestUserExtendsResponseViewModel>();
+        body.UserStatus.ExtendCharacterCount.Should().Be(1);
+        body.Gem.Should().Be(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 80 });
         _player!.ExtendCharacterCount.Should().Be(1);
         _player.Gems.Should().Be(80);
     }

@@ -1,7 +1,5 @@
-using Gareth.Api.Friends;
-using Gareth.Api.Protocol;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Friends;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -43,7 +41,11 @@ public class FriendSearchSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await SearchAsync(UserIdOf(Hawk));
 
         Then("I expect Hawk's profile");
-        await response.ShouldBeOkWithGameResponseAsync(new FriendSearchResponseViewModel(0, Profile(Hawk, "Hawk", 2, seenDaysAgo: 5)));
+        await response.ShouldBeOkWithGameResponseAsync(new TestFriendSearchResponseViewModel
+        {
+            Code = 0,
+            UserProfile = Profile(Hawk, "Hawk", 2, seenDaysAgo: 5),
+        });
     }
 
     [Theory(DisplayName = "Friend search should refuse with the game's player not found code when the id is ")]
@@ -77,20 +79,22 @@ public class FriendSearchSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await SearchAsync(UserIdOf(Hawk));
 
         Then("I expect the title on Hawk's profile");
-        (await response.ReadGameJsonAsync()).GetProperty("userProfile").GetProperty("masterUserTitleId").GetInt64().Should().Be(TitleId);
+        (await response.ReadGameContentAsAsync<TestFriendSearchResponseViewModel>()).UserProfile.MasterUserTitleId.Should().Be(TitleId);
     }
 
     #region Helpers
 
-    private static UserProfileStructViewModel Profile(long number, string name, int rank, int seenDaysAgo) => new(
-        UserIdOf(number),
-        name,
-        new UserRankStructViewModel(rank * 100, rank),
-        600100000000 + number,
-        0,
-        GameTime.Of(Defaults.UtcNow.AddDays(-seenDaysAgo)),
-        GameTime.Of(DateTimeOffset.FromUnixTimeSeconds(Defaults.RegisteredAtUnixSeconds)),
-        GameTime.Of(Defaults.UtcNow.AddDays(-seenDaysAgo)));
+    private static TestUserProfileViewModel Profile(long number, string name, int rank, int seenDaysAgo) => new()
+    {
+        UserId = UserIdOf(number),
+        Name = name,
+        Rank = new TestUserRankViewModel { Exp = rank * 100, Level = rank },
+        FavoriteMasterCharacterId = 600100000000 + number,
+        MasterUserTitleId = 0,
+        LoginAt = Defaults.UtcNow.AddDays(-seenDaysAgo).ToUnixTimeSeconds(),
+        RegisteredAt = DateTimeOffset.FromUnixTimeSeconds(Defaults.RegisteredAtUnixSeconds).ToUnixTimeSeconds(),
+        LastUpdatedAt = Defaults.UtcNow.AddDays(-seenDaysAgo).ToUnixTimeSeconds(),
+    };
 
     private Task<HttpResponseMessage> SearchAsync(long targetUserId) => _httpClient.PostGameAsync(
         "/api/friend/search", new TestFriendTargetRequestViewModel { TargetUserId = targetUserId, Hdr = Defaults.Hdr }, Defaults.PlayerId);

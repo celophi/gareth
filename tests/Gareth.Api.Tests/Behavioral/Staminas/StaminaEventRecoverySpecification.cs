@@ -1,5 +1,4 @@
-using Gareth.Api.Protocol.ViewModels;
-using Gareth.Api.Staminas;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Staminas;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -85,11 +84,19 @@ public class StaminaEventRecoverySpecification : IClassFixture<WebApplicationFac
         var response = await RecoverAsync("/api/stamina/event/recovery");
 
         Then("I expect 23 event stamina, two item refills counted, three potions left and the gems untouched");
-        var body = await response.ReadGameContentAsAsync<StaminaRecoveryResponseViewModel>();
-        body.UpdatedUserStatus.EventStamina.Should().Be(new StaminaStructViewModel(23, MaxEventStamina, Defaults.UtcNowGameTime, 0, 2, Defaults.UtcNowGameTime));
+        var body = await response.ReadGameContentAsAsync<TestStaminaRecoveryResponseViewModel>();
+        body.UpdatedUserStatus.EventStamina.Should().Be(new TestStaminaViewModel
+        {
+            Quantity = 23,
+            MaxQuantity = MaxEventStamina,
+            LastUpdatedTime = Defaults.UtcNowUnixSeconds,
+            RecoveryCountByGem = 0,
+            RecoveryCountByItem = 2,
+            LastStaminaRecoveredAt = Defaults.UtcNowUnixSeconds,
+        });
         body.UpdatedUserStatus.Stamina.Quantity.Should().Be(3);
-        body.UpdatedItems.Should().Equal(new ItemStructViewModel(SmallEventPotionId, 3));
-        body.UpdatedGem.Should().Be(new GemStructViewModel(0, 100));
+        body.UpdatedItems.Should().Equal(new TestItemViewModel { MasterItemId = SmallEventPotionId, Quantity = 3 });
+        body.UpdatedGem.Should().Be(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 100 });
     }
 
     #region Helpers

@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Shared;
 
@@ -54,14 +55,56 @@ public sealed class AdminCalendarSpecification : IDisposable
         var response = await SendAsync(HttpMethod.Get, "/admin/calendar");
 
         Then("I expect today, no event open, and only the story event and the harvest able to open");
-        await response.ShouldBeOkWithResponseAsync(new GameCalendarStatus(0, new DateOnly(2026, 12, 13),
-        [
-            new(StoryEpisodeId, "Story event 1", StoryEvent.ReleaseLabel, StoryEvent.OpenAt, StoryEvent.CloseAt, false, true),
-            new(ShortEpisodeId, "Campaign gift quest, July 2022 (part 1)", ShortEvent.ReleaseLabel, ShortEvent.OpenAt, ShortEvent.CloseAt, false, false),
-            new(FutureEpisodeId, "Ranked event, January 2027", FutureEvent.ReleaseLabel, FutureEvent.OpenAt, null, false, false),
-        ])
+        await response.ShouldBeOkWithResponseAsync(new TestGameCalendarStatus
         {
-            Harvests = [new(ReleaseHarvestShopId, "Release Celebration Harvest", ReleaseHarvest.OpenAt, ReleaseHarvest.CloseAt, false, true)],
+            WeeksBack = 0,
+            GameDate = new DateOnly(2026, 12, 13),
+            Events =
+            [
+                new()
+                {
+                    MasterQuestEpisodeId = StoryEpisodeId,
+                    Name = "Story event 1",
+                    ReleaseLabel = StoryEvent.ReleaseLabel,
+                    OpenAt = StoryEvent.OpenAt,
+                    CloseAt = StoryEvent.CloseAt,
+                    IsOpen = false,
+                    CanOpen = true,
+                },
+                new()
+                {
+                    MasterQuestEpisodeId = ShortEpisodeId,
+                    Name = "Campaign gift quest, July 2022 (part 1)",
+                    ReleaseLabel = ShortEvent.ReleaseLabel,
+                    OpenAt = ShortEvent.OpenAt,
+                    CloseAt = ShortEvent.CloseAt,
+                    IsOpen = false,
+                    CanOpen = false,
+                },
+                new()
+                {
+                    MasterQuestEpisodeId = FutureEpisodeId,
+                    Name = "Ranked event, January 2027",
+                    ReleaseLabel = FutureEvent.ReleaseLabel,
+                    OpenAt = FutureEvent.OpenAt,
+                    CloseAt = null,
+                    IsOpen = false,
+                    CanOpen = false,
+                },
+            ],
+            Harvests =
+            [
+                new()
+                {
+                    MasterLotteryShopId = ReleaseHarvestShopId,
+                    Name = "Release Celebration Harvest",
+                    OpenAt = ReleaseHarvest.OpenAt,
+                    CloseAt = ReleaseHarvest.CloseAt,
+                    IsOpen = false,
+                    CanOpen = true,
+                },
+            ],
+            StartsOverAt = null,
         });
     }
 }

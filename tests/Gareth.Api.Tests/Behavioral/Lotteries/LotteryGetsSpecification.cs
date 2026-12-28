@@ -1,7 +1,5 @@
-using Gareth.Api.Lotteries;
-using Gareth.Api.Protocol;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Lotteries;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Players;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -37,8 +35,6 @@ public class LotteryGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
 
         _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -49,10 +45,25 @@ public class LotteryGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await GetLotteriesAsync();
 
         Then("I expect only the tutorial lottery, never drawn");
-        await response.ShouldBeOkWithGameResponseAsync(new LotteryGetsResponseViewModel(
-            0,
-            [new LotteryStructViewModel(Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtGameTime, 0, 0, 0, Defaults.RegisteredAtGameTime)],
-            []));
+        await response.ShouldBeOkWithGameResponseAsync(new TestLotteryGetsResponseViewModel
+        {
+            Code = 0,
+            Lotteries =
+            [
+                new TestLotteryViewModel
+                {
+                    MasterLotteryId = Player.TutorialLotteryId,
+                    DrawCount = 0,
+                    DrawDailyCount = 0,
+                    LastDrawAt = Defaults.RegisteredAtUnixSeconds,
+                    IssueRewardCount = 0,
+                    Step = 0,
+                    Point = 0,
+                    RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+                },
+            ],
+            TrialParties = [],
+        });
     }
 
     [Fact(DisplayName = "Lottery gets should count the tutorial lottery as drawn once the player has passed the tutorial's lottery step")]
@@ -65,7 +76,7 @@ public class LotteryGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await GetLotteriesAsync();
 
         Then("I expect the tutorial lottery drawn once");
-        var body = await response.ReadGameContentAsAsync<LotteryGetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestLotteryGetsResponseViewModel>();
         body.Lotteries.Single().DrawCount.Should().Be(1);
     }
 
@@ -88,9 +99,18 @@ public class LotteryGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await GetLotteriesAsync();
 
         Then("I expect the stored lottery with a daily count only for today");
-        var body = await response.ReadGameContentAsAsync<LotteryGetsResponseViewModel>();
-        body.Lotteries.Should().ContainEquivalentOf(new LotteryStructViewModel(
-            LotteryId, 5, expectedDailyCount, GameTime.Of(DateTimeOffset.FromUnixTimeSeconds(lastDrawAt)), 5, 0, 0, Defaults.RegisteredAtGameTime));
+        var body = await response.ReadGameContentAsAsync<TestLotteryGetsResponseViewModel>();
+        body.Lotteries.Should().ContainEquivalentOf(new TestLotteryViewModel
+        {
+            MasterLotteryId = LotteryId,
+            DrawCount = 5,
+            DrawDailyCount = expectedDailyCount,
+            LastDrawAt = DateTimeOffset.FromUnixTimeSeconds(lastDrawAt).ToUnixTimeSeconds(),
+            IssueRewardCount = 5,
+            Step = 0,
+            Point = 0,
+            RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+        });
         body.Lotteries.Should().HaveCount(2);
     }
 

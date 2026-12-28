@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -23,14 +24,14 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect a new high score at rank 2, with no rank before, and the rival listed above");
-        var ranking = (await response.ReadGameJsonAsync()).GetProperty("ranking");
-        ranking.GetProperty("isHighScoreUpdated").GetBoolean().Should().BeTrue();
-        ranking.GetProperty("rank").GetInt32().Should().Be(2);
-        ranking.GetProperty("beforeRank").GetInt32().Should().Be(0);
-        ranking.GetProperty("rankingScore").GetProperty("totalScore").GetInt32().Should().Be(23214);
-        ranking.GetProperty("rankingScore").GetProperty("userProfile").GetProperty("userId").GetInt64().Should().Be(Defaults.UserId);
-        ranking.GetProperty("aroundRankingScores").EnumerateArray()
-            .Select(entry => (entry.GetProperty("rank").GetInt32(), entry.GetProperty("userProfile").GetProperty("userId").GetInt64()))
+        var ranking = (await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>()).Ranking;
+        ranking.IsHighScoreUpdated.Should().BeTrue();
+        ranking.Rank.Should().Be(2);
+        ranking.BeforeRank.Should().Be(0);
+        ranking.RankingScore!.TotalScore.Should().Be(23214);
+        ranking.RankingScore.UserProfile!.UserId.Should().Be(Defaults.UserId);
+        ranking.AroundRankingScores
+            .Select(entry => (entry.Rank, entry.UserProfile!.UserId))
             .Should().Equal((1, RivalUserId));
 
         Then("I expect the run saved as the best for the event");
@@ -55,10 +56,10 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the score cut to its parts' limits, sent and saved");
-        var score = (await response.ReadGameJsonAsync()).GetProperty("ranking").GetProperty("rankingScore");
-        score.GetProperty("totalScore").GetInt32().Should().Be(40000);
-        score.GetProperty("clearBonusPoint").GetInt32().Should().Be(2000);
-        score.GetProperty("timeBonusPoint").GetInt32().Should().Be(20000);
+        var score = (await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>()).Ranking.RankingScore!;
+        score.TotalScore.Should().Be(40000);
+        score.ClearBonusPoint.Should().Be(2000);
+        score.TimeBonusPoint.Should().Be(20000);
         Saved().Rankings.Should().ContainSingle().Which.Best!.TotalScore.Should().Be(40000);
     }
 
@@ -72,9 +73,9 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect no rank and nothing recorded");
-        var ranking = (await response.ReadGameJsonAsync()).GetProperty("ranking");
-        ranking.GetProperty("rank").GetInt32().Should().Be(0);
-        ranking.GetProperty("aroundRankingScores").GetArrayLength().Should().Be(0);
+        var ranking = (await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>()).Ranking;
+        ranking.Rank.Should().Be(0);
+        ranking.AroundRankingScores.Should().BeEmpty();
         Saved().Rankings.Should().BeEmpty();
     }
 
@@ -93,9 +94,9 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the ticket with the tries used");
-        var ticket = (await response.ReadGameJsonAsync()).GetProperty("tickets").EnumerateArray().Should().ContainSingle().Subject;
-        ticket.GetProperty("masterQuestEpisodeId").GetInt64().Should().Be(EpisodeId);
-        ticket.GetProperty("consumedTicketCount").GetInt32().Should().Be(consumed);
+        var ticket = (await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>()).Tickets.Should().ContainSingle().Subject;
+        ticket.MasterQuestEpisodeId.Should().Be(EpisodeId);
+        ticket.ConsumedTicketCount.Should().Be(consumed);
         Saved().EpisodeTickets.Sum(saved => saved.ConsumedCount).Should().Be(consumed);
     }
 

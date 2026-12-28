@@ -1,4 +1,5 @@
-using System.Text.Json;
+using Gareth.Api.Tests.TestModels.Protocol;
+using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -46,13 +47,30 @@ public partial class QuestFinishSpecification
 
         Then("I expect the piece, at level one and worn by nobody");
         response.ShouldBeOk();
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        body.Reward.Equipments.Should().ContainSingle().Which.GetRawText().Should().Be(
-            $$"""{"equipmentId":"e00000001","masterEquipmentId":3001001101,"rarity":2,"exp":0,"level":1,"masterEquipmentMainOptionId":3004010101,"subOptions":[{"masterEquipmentSubOptionId":103,"value":10080,"valueUpCount":0,"isDefault":true,"isHighStatus":false},{"masterEquipmentSubOptionId":102,"value":4,"valueUpCount":0,"isDefault":true,"isHighStatus":true}],"characterId":"","isLocked":false,"registeredAt":{{Defaults.UtcNow.ToUnixTimeSeconds()}},"masterFixedEquipmentId":0}""");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Reward.Equipments.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new TestEquipmentViewModel
+            {
+                EquipmentId = "e00000001",
+                MasterEquipmentId = 3001001101,
+                Rarity = 2,
+                Exp = 0,
+                Level = 1,
+                MasterEquipmentMainOptionId = 3004010101,
+                SubOptions =
+                [
+                    new() { MasterEquipmentSubOptionId = 103, Value = 10080, ValueUpCount = 0, IsDefault = true, IsHighStatus = false },
+                    new() { MasterEquipmentSubOptionId = 102, Value = 4, ValueUpCount = 0, IsDefault = true, IsHighStatus = true },
+                ],
+                CharacterId = string.Empty,
+                IsLocked = false,
+                RegisteredAt = Defaults.UtcNow.ToUnixTimeSeconds(),
+                MasterFixedEquipmentId = 0,
+            });
 
         Then("I expect the result screen to be told of the piece and of no other reward");
-        body.Reward.LotteryEquipmentRewards.Should().ContainSingle().Which.GetRawText().Should().Be(
-            """{"masterRewardId":7001,"masterRewardIds":[],"userEquipmentIds":["e00000001"]}""");
+        body.Reward.LotteryEquipmentRewards.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new TestLotteryEquipmentRewardViewModel { MasterRewardId = 7001, MasterRewardIds = [], UserEquipmentIds = ["e00000001"] });
         body.Reward.Items.Should().BeEmpty();
 
         Then("I expect the first roll to have been over every row of the group");
@@ -70,11 +88,11 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect only the fixed reward");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.Reward.Equipments.Should().BeEmpty();
-        body.Reward.LotteryEquipmentRewards.Single().GetRawText().Should().Be(
-            """{"masterRewardId":7001,"masterRewardIds":[8001],"userEquipmentIds":[]}""");
-        body.Reward.Items.Single().GetRawText().Should().Be("""{"masterItemId":9101,"quantity":1}""");
+        body.Reward.LotteryEquipmentRewards.Single().Should().BeEquivalentTo(
+            new TestLotteryEquipmentRewardViewModel { MasterRewardId = 7001, MasterRewardIds = [8001], UserEquipmentIds = [] });
+        body.Reward.Items.Single().Should().Be(new TestItemViewModel { MasterItemId = 9101, Quantity = 1 });
     }
 
     [Fact(DisplayName = "Quest finish should save the new piece after those the player already has, under an id never used before")]
@@ -144,10 +162,10 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect a piece of that kind, picked among that many");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         var piece = body.Reward.Equipments.Should().ContainSingle().Which;
-        piece.GetProperty("masterEquipmentId").GetInt64().Should().Be(expectedPiece);
-        piece.GetProperty("subOptions").GetArrayLength().Should().Be(0);
+        piece.MasterEquipmentId.Should().Be(expectedPiece);
+        piece.SubOptions.Should().BeEmpty();
         _randomProviderMock.Verify(a => a.NextInt(expectedCandidates), Times.AtLeastOnce());
     }
 
@@ -165,7 +183,7 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect these two, each once");
-        (await SubOptionsOfAsync(response)).Select(option => option.GetProperty("masterEquipmentSubOptionId").GetInt64())
+        (await SubOptionsOfAsync(response)).Select(option => option.MasterEquipmentSubOptionId)
             .Should().Equal(expectedSubOptions);
     }
 
@@ -187,8 +205,8 @@ public partial class QuestFinishSpecification
 
         Then("I expect the value, marked as high only at the top of the range");
         var option = (await SubOptionsOfAsync(response)).Should().ContainSingle().Which;
-        option.GetProperty("value").GetInt32().Should().Be(expectedValue);
-        option.GetProperty("isHighStatus").GetBoolean().Should().Be(isHigh);
+        option.Value.Should().Be(expectedValue);
+        option.IsHighStatus.Should().Be(isHigh);
         _randomProviderMock.Verify(a => a.NextInt(expectedRange), Times.Once());
     }
 
@@ -227,9 +245,9 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the fixed reward, so that the result screen has something to show");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
-        body.Reward.LotteryEquipmentRewards.Single().GetRawText().Should().Be(
-            """{"masterRewardId":7001,"masterRewardIds":[8001],"userEquipmentIds":[]}""");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Reward.LotteryEquipmentRewards.Single().Should().BeEquivalentTo(
+            new TestLotteryEquipmentRewardViewModel { MasterRewardId = 7001, MasterRewardIds = [8001], UserEquipmentIds = [] });
         _randomProviderMock.Verify(a => a.NextInt(2000), Times.Once());
     }
 
@@ -245,10 +263,10 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the lottery equipment reward with nothing in it");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.Reward.Equipments.Should().BeEmpty();
-        body.Reward.LotteryEquipmentRewards.Single().GetRawText().Should().Be(
-            """{"masterRewardId":7001,"masterRewardIds":[],"userEquipmentIds":[]}""");
+        body.Reward.LotteryEquipmentRewards.Single().Should().BeEquivalentTo(
+            new TestLotteryEquipmentRewardViewModel { MasterRewardId = 7001, MasterRewardIds = [], UserEquipmentIds = [] });
     }
 
     [Fact(DisplayName = "Quest finish should give a piece without sub options when the server's data has no rates for its rarity")]
@@ -276,7 +294,7 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect no equipment and no roll");
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
         body.Reward.Equipments.Should().BeEmpty();
         body.Reward.LotteryEquipmentRewards.Should().BeEmpty();
         _randomProviderMock.Verify(a => a.NextInt(It.IsAny<int>()), Times.Never());
@@ -314,11 +332,11 @@ public partial class QuestFinishSpecification
     private static LotteryEquipmentMasterInfo Gear(EquipmentTypes allowed, int rate) =>
         new(1, 1, LotteryEquipmentMasterInfo.RolledEquipmentType, SeriesGroupId, Rarity, allowed, 0, rate);
 
-    private static async Task<List<JsonElement>> SubOptionsOfAsync(HttpResponseMessage response)
+    private static async Task<List<TestEquipmentSubOptionViewModel>> SubOptionsOfAsync(HttpResponseMessage response)
     {
-        var body = await response.ReadGameContentAsAsync<QuestFinishResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
 
-        return [.. body.Reward.Equipments.Single().GetProperty("subOptions").EnumerateArray()];
+        return [.. body.Reward.Equipments.Single().SubOptions];
     }
 
     #endregion

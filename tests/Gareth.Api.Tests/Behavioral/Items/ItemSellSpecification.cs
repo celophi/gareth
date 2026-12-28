@@ -1,5 +1,3 @@
-using Gareth.Api.Items;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Items;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -39,8 +37,6 @@ public class ItemSellSpecification : IClassFixture<WebApplicationFactoryFixture>
             .Setup(a => a.ItemPriceOf(It.IsAny<long>()))
             .Returns((long itemId) => itemId == CopperId ? 50 : 0);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -51,9 +47,15 @@ public class ItemSellSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await SellAsync();
 
         Then("I expect two to be left and 150 more lucre");
-        await response.ShouldBeOkWithGameResponseAsync(new ItemSellResponseViewModel(
-            0,
-            RewardStructViewModel.Empty with { Items = [new(CopperId, 2)], Points = [new(LucreId, 1060)] }));
+        await response.ShouldBeOkWithGameResponseAsync(new TestItemSellResponseViewModel
+        {
+            Code = 0,
+            Reward = ExpectedViewModels.NoReward with
+            {
+                Items = [new() { MasterItemId = CopperId, Quantity = 2 }],
+                Points = [new() { MasterPointId = LucreId, Quantity = 1060 }],
+            },
+        });
 
         Then("I expect the player to have been saved once, with both");
         var expected = _player with

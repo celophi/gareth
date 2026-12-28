@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -47,10 +48,10 @@ public sealed class AdminOpenEventSpecification : IDisposable
     public async Task Test1()
     {
         When("I open the story event");
-        var response = await SendAsync(HttpMethod.Put, "/admin/calendar/event", new EventOpening(StoryEpisodeId));
+        var response = await SendAsync(HttpMethod.Put, "/admin/calendar/event", new TestEventOpening { MasterQuestEpisodeId = StoryEpisodeId });
 
         Then("I expect the Sunday after it opened, and the event open");
-        var status = await response.ReadContentAsAsync<GameCalendarStatus>();
+        var status = await response.ReadContentAsAsync<TestGameCalendarStatus>();
         status.GameDate.Should().Be(new DateOnly(2022, 5, 1));
         status.Events.Single(scheduled => scheduled.MasterQuestEpisodeId == StoryEpisodeId).IsOpen.Should().BeTrue();
     }
@@ -62,7 +63,7 @@ public sealed class AdminOpenEventSpecification : IDisposable
     public async Task Test2(string _, long episodeId, string expectedType, string expectedTitle, string? expectedDetail)
     {
         When("I open it");
-        var response = await SendAsync(HttpMethod.Put, "/admin/calendar/event", new EventOpening(episodeId));
+        var response = await SendAsync(HttpMethod.Put, "/admin/calendar/event", new TestEventOpening { MasterQuestEpisodeId = episodeId });
 
         Then("I expect it refused, and nothing kept");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(expectedType, expectedTitle, expectedDetail);

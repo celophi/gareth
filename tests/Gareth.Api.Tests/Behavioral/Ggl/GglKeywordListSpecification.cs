@@ -30,7 +30,7 @@ public class GglKeywordListSpecification
         var response = await _httpClient.GetAsync("/v1.0/moderate/keywordlist", TestContext.Current.CancellationToken);
 
         Then("I expect the response to be ok with the following keyword list");
-        await response.ShouldBeOkWithResponseAsync(new TestGglKeywordListResponseViewModel
+        await response.ShouldBeOkWithResponseAsync(new TestGglEntryResponseViewModel<TestKeywordListEntryViewModel>
         {
             Result = "OK",
             Code = 0,
@@ -38,10 +38,7 @@ public class GglKeywordListSpecification
             Entry = new TestKeywordListEntryViewModel
             {
                 Timestamp = "1797154200",
-                Keywords =
-                [
-                    new TestKeywordViewModel { Id = 1, Type = 0, Rank = 1, Keyword = "⁣eom-local-placeholder⁣" },
-                ],
+                Keywords = [new TestKeywordViewModel { Id = 1, Type = 0, Rank = 1, Keyword = "⁣eom-local-placeholder⁣" }],
             },
         });
     }
@@ -53,7 +50,7 @@ public class GglKeywordListSpecification
         var response = await _blockingHttpClient.GetAsync("/v1.0/moderate/keywordlist", TestContext.Current.CancellationToken);
 
         Then("I expect the placeholder, then each blocked word as a substring with the black rank");
-        await response.ShouldBeOkWithResponseAsync(new TestGglKeywordListResponseViewModel
+        await response.ShouldBeOkWithResponseAsync(new TestGglEntryResponseViewModel<TestKeywordListEntryViewModel>
         {
             Result = "OK",
             Code = 0,

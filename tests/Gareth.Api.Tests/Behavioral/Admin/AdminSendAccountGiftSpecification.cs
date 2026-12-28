@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
@@ -46,10 +47,16 @@ public sealed class AdminSendAccountGiftSpecification : IDisposable
     public async Task Test1()
     {
         When("I send 3000 crystals");
-        var response = await SendAsync(HttpMethod.Post, "/admin/accounts/1000001/gifts", new GiftSending(GiftKind.SpiritCrystals, 0, 3000, 430000560000));
+        var response = await SendAsync(HttpMethod.Post, "/admin/accounts/1000001/gifts", new TestGiftSending
+        {
+            Kind = "SpiritCrystals",
+            ItemId = 0,
+            Count = 3000,
+            MasterReasonId = 430000560000,
+        });
 
         Then("I expect one gift with the chosen reason, waiting to be collected");
-        await response.ShouldBeOkWithResponseAsync(new GiftDelivery(1, []));
+        await response.ShouldBeOkWithResponseAsync(new TestGiftDelivery { SentCount = 1, MissedUserIds = [] });
         var gift = _player.Gifts.Should().ContainSingle().Subject;
         gift.RewardType.Should().Be(1);
         gift.ItemCount.Should().Be(3000);
@@ -61,7 +68,13 @@ public sealed class AdminSendAccountGiftSpecification : IDisposable
     public async Task Test2()
     {
         When("I send two of an ally");
-        var response = await SendAsync(HttpMethod.Post, "/admin/accounts/1000001/gifts", new GiftSending(GiftKind.Ally, 600210302001, 2, 430000000002));
+        var response = await SendAsync(HttpMethod.Post, "/admin/accounts/1000001/gifts", new TestGiftSending
+        {
+            Kind = "Ally",
+            ItemId = 600210302001,
+            Count = 2,
+            MasterReasonId = 430000000002,
+        });
 
         Then("I expect two gifts of one");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
@@ -69,16 +82,22 @@ public sealed class AdminSendAccountGiftSpecification : IDisposable
     }
 
     [Theory(DisplayName = "Admin send account gift should refuse ")]
-    [InlineData("an ally the game does not have", GiftKind.Ally, 123, 1, 430000000002, "GiftNotOffered",
+    [InlineData("an ally the game does not have", "Ally", 123, 1, 430000000002, "GiftNotOffered",
         "This is not something the server can send on the date the game shows.", null)]
-    [InlineData("more of an ally than ten", GiftKind.Ally, 600210302001, 11, 430000000002, "GiftCountInvalid",
+    [InlineData("more of an ally than ten", "Ally", 600210302001, 11, 430000000002, "GiftCountInvalid",
         "This is not a number of them the server can send at once.", "Send from 1 to 10 of this at once.")]
-    [InlineData("a reason of the game's own", GiftKind.SpiritCrystals, 0, 1, 430000540000, "GiftReasonInvalid",
+    [InlineData("a reason of the game's own", "SpiritCrystals", 0, 1, 430000540000, "GiftReasonInvalid",
         "This is not a reason the server can give for a gift.", null)]
-    public async Task Test3(string _, GiftKind kind, long itemId, int count, long reasonId, string expectedType, string expectedTitle, string? expectedDetail)
+    public async Task Test3(string _, string kind, long itemId, int count, long reasonId, string expectedType, string expectedTitle, string? expectedDetail)
     {
         When("I send it");
-        var response = await SendAsync(HttpMethod.Post, "/admin/accounts/1000001/gifts", new GiftSending(kind, itemId, count, reasonId));
+        var response = await SendAsync(HttpMethod.Post, "/admin/accounts/1000001/gifts", new TestGiftSending
+        {
+            Kind = kind,
+            ItemId = itemId,
+            Count = count,
+            MasterReasonId = reasonId,
+        });
 
         Then("I expect it refused, and nothing saved");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(expectedType, expectedTitle, expectedDetail);
@@ -91,7 +110,13 @@ public sealed class AdminSendAccountGiftSpecification : IDisposable
     public async Task Test4(string _, long userId)
     {
         When("I send crystals to them");
-        var response = await SendAsync(HttpMethod.Post, $"/admin/accounts/{userId}/gifts", new GiftSending(GiftKind.SpiritCrystals, 0, 1, 430000000002));
+        var response = await SendAsync(HttpMethod.Post, $"/admin/accounts/{userId}/gifts", new TestGiftSending
+        {
+            Kind = "SpiritCrystals",
+            ItemId = 0,
+            Count = 1,
+            MasterReasonId = 430000000002,
+        });
 
         Then("I expect not found");
         response.ShouldHaveStatusCode(HttpStatusCode.NotFound);

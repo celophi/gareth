@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -66,19 +65,19 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
 
         Then("I expect Riesz, my only friend, offering the Fire character with its memory gem and equipment");
         response.ShouldBeOk();
-        var supporters = (await response.ReadGameJsonAsync()).GetProperty("supporters");
-        supporters.GetArrayLength().Should().Be(1);
-        var supporter = supporters[0];
-        supporter.GetProperty("userId").GetInt64().Should().Be(UserIdOf(Riesz));
-        supporter.GetProperty("attribute").GetInt32().Should().Be(Fire);
-        supporter.GetProperty("supportCount").GetInt32().Should().Be(0);
-        supporter.GetProperty("score").GetInt64().Should().Be(0);
-        supporter.GetProperty("userStatus").GetProperty("name").GetString().Should().Be("Riesz");
-        IdsOf(supporter, "characters", "characterId").Should().Equal(HelperCharacterId);
-        supporter.GetProperty("characters")[0].GetProperty("memoryGemId").GetString().Should().Be("m00000001");
-        IdsOf(supporter, "memoryGems", "memoryGemId").Should().Equal("m00000001");
-        IdsOf(supporter, "equipments", "equipmentId").Should().Equal("e00000001");
-        supporter.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestQuestSupporterGetsResponseViewModel>();
+        var supporter = body.Supporters.Should().ContainSingle().Subject;
+        supporter.UserId.Should().Be(UserIdOf(Riesz));
+        supporter.Attribute.Should().Be(Fire);
+        supporter.SupportCount.Should().Be(0);
+        supporter.Score.Should().Be(0);
+        supporter.UserStatus.Name.Should().Be("Riesz");
+        var character = supporter.Characters.Should().ContainSingle().Subject;
+        character.CharacterId.Should().Be(HelperCharacterId);
+        character.MemoryGemId.Should().Be("m00000001");
+        supporter.MemoryGems.Should().ContainSingle().Which.MemoryGemId.Should().Be("m00000001");
+        supporter.Equipments.Should().ContainSingle().Which.EquipmentId.Should().Be("e00000001");
+        await response.ShouldContainNoNullsAsync();
     }
 
     [Fact(DisplayName = "Quest supporter gets should offer the friend's avatar for an attribute whose support slot was never set")]
@@ -88,11 +87,12 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
         var response = await GetSupportersAsync(2);
 
         Then("I expect Riesz's avatar, with nothing worn");
-        var supporter = (await response.ReadGameJsonAsync()).GetProperty("supporters")[0];
-        supporter.GetProperty("attribute").GetInt32().Should().Be(2);
-        IdsOf(supporter, "characters", "characterId").Should().Equal("c00000001");
-        supporter.GetProperty("memoryGems").GetArrayLength().Should().Be(0);
-        supporter.GetProperty("equipments").GetArrayLength().Should().Be(0);
+        var body = await response.ReadGameContentAsAsync<TestQuestSupporterGetsResponseViewModel>();
+        var supporter = body.Supporters.Should().ContainSingle().Subject;
+        supporter.Attribute.Should().Be(2);
+        supporter.Characters.Should().ContainSingle().Which.CharacterId.Should().Be("c00000001");
+        supporter.MemoryGems.Should().BeEmpty();
+        supporter.Equipments.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Quest supporter gets should offer nobody when the player has only applications and no friends")]
@@ -106,7 +106,9 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
 
         Then("I expect an empty list");
         response.ShouldBeOk();
-        (await response.ReadGameJsonAsync()).GetRawText().Should().Be("""{"code":0,"supporters":[]}""");
+        var body = await response.ReadGameContentAsAsync<TestQuestSupporterGetsResponseViewModel>();
+        body.Code.Should().Be(0);
+        body.Supporters.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Quest supporter gets should offer for any attribute each friend's first chosen support character, read in one go without loading the friends")]
@@ -116,9 +118,10 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
         var response = await GetSupportersAsync(0);
 
         Then("I expect Riesz's Fire character, for any attribute");
-        var supporter = (await response.ReadGameJsonAsync()).GetProperty("supporters")[0];
-        supporter.GetProperty("attribute").GetInt32().Should().Be(0);
-        IdsOf(supporter, "characters", "characterId").Should().Equal(HelperCharacterId);
+        var body = await response.ReadGameContentAsAsync<TestQuestSupporterGetsResponseViewModel>();
+        var supporter = body.Supporters.Should().ContainSingle().Subject;
+        supporter.Attribute.Should().Be(0);
+        supporter.Characters.Should().ContainSingle().Which.CharacterId.Should().Be(HelperCharacterId);
 
         Then("I expect the helpers read once for Riesz, and no friend loaded whole");
         _gameDatabaseProviderMock.Verify(a => a.ListFriendHelpersAsync(It.Is<IReadOnlyCollection<long>>(numbers => numbers.SequenceEqual(new[] { Riesz }))), Times.Once());
@@ -142,7 +145,8 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
 
         Then("I expect Riesz's support count to say whether I used them today, read without loading any whole player");
         response.ShouldBeOk();
-        (await response.ReadGameJsonAsync()).GetProperty("supporters")[0].GetProperty("supportCount").GetInt32().Should().Be(expectedCount);
+        var body = await response.ReadGameContentAsAsync<TestQuestSupporterGetsResponseViewModel>();
+        body.Supporters.Should().ContainSingle().Which.SupportCount.Should().Be(expectedCount);
         _gameDatabaseProviderMock.Verify(a => a.GetPlayerByNumberAsync(It.IsAny<long>()), Times.Never());
     }
 
@@ -156,14 +160,12 @@ public class QuestSupporterGetsSpecification : IClassFixture<WebApplicationFacto
         var response = await GetSupportersAsync(Fire);
 
         Then("I expect the helper to show 2,200 power");
-        var supporter = (await response.ReadGameJsonAsync()).GetProperty("supporters")[0];
-        supporter.GetProperty("score").GetInt64().Should().Be(2200);
+        var body = await response.ReadGameContentAsAsync<TestQuestSupporterGetsResponseViewModel>();
+        var supporter = body.Supporters.Should().ContainSingle().Subject;
+        supporter.Score.Should().Be(2200);
     }
 
     #region Helpers
-
-    private static IEnumerable<string?> IdsOf(JsonElement supporter, string list, string idName) =>
-        supporter.GetProperty(list).EnumerateArray().Select(item => item.GetProperty(idName).GetString());
 
     private Task<HttpResponseMessage> GetSupportersAsync(int attribute) => _httpClient.PostGameAsync(
         "/api/quest/supporter/gets", new TestQuestSupporterGetsRequestViewModel { Attribute = attribute, Hdr = Defaults.Hdr }, Defaults.PlayerId);

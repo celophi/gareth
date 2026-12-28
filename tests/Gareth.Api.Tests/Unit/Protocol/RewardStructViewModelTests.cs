@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Gareth.Api.Protocol;
 using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Equipments;
 using Gareth.Domain.Inventories;
@@ -10,7 +11,7 @@ using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Api.Tests.Unit.Protocol;
 
-public class RewardStructTests
+public class RewardStructViewModelTests
 {
     private static readonly QuestRewardMasterInfo LotteryEquipmentReward = new(411300200001, 420013002000, RewardType.LotteryEquipment, 520001002000, 1);
 
@@ -23,15 +24,15 @@ public class RewardStructTests
         var roll = new LotteryEquipmentRoll(LotteryEquipmentReward, [RolledItemReward], []);
 
         When("I build the reward struct");
-        var json = JsonSerializer.SerializeToElement(
-            RewardStructViewModel.Empty.WithRewards(new GrantedRewards([], [], null) { LotteryEquipmentRolls = [roll] }));
+        var reward = SentFor(new GrantedRewards([], [], null) { LotteryEquipmentRolls = [roll] });
 
         Then("I expect the entry to list only the rolled reward and no equipment");
-        var entry = json.GetProperty("LotteryEquipmentRewards").EnumerateArray().Single();
-        entry.GetProperty("masterRewardId").GetInt64().Should().Be(LotteryEquipmentReward.MasterRewardId);
-        entry.GetProperty("masterRewardIds").EnumerateArray().Select(id => id.GetInt64())
-            .Should().Equal(RolledItemReward.MasterRewardId);
-        entry.GetProperty("userEquipmentIds").GetArrayLength().Should().Be(0);
+        reward.LotteryEquipmentRewards.Should().ContainSingle().Which.Should().BeEquivalentTo(new TestLotteryEquipmentRewardViewModel
+        {
+            MasterRewardId = LotteryEquipmentReward.MasterRewardId,
+            MasterRewardIds = [RolledItemReward.MasterRewardId],
+            UserEquipmentIds = [],
+        });
     }
 
     [Fact(DisplayName = "The items and points of a reward should be the player's new totals, because the client replaces its own amounts with them")]
@@ -42,11 +43,11 @@ public class RewardStructTests
             [new Balance(RolledItemReward.RewardItemId, 7)], [new Balance(Balances.LucrePointId, 1150)], null);
 
         When("I build the reward struct");
-        var reward = RewardStructViewModel.Empty.WithRewards(granted);
+        var reward = SentFor(granted);
 
         Then("I expect the totals");
-        reward.Items.Should().Equal(new ItemStructViewModel(RolledItemReward.RewardItemId, 7));
-        reward.Points.Should().Equal(new PointStructViewModel(Balances.LucrePointId, 1150));
+        reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = RolledItemReward.RewardItemId, Quantity = 7 });
+        reward.Points.Should().Equal(new TestPointViewModel { MasterPointId = Balances.LucrePointId, Quantity = 1150 });
     }
 
     [Theory(DisplayName = "The gems of a reward should be ")]
@@ -58,10 +59,10 @@ public class RewardStructTests
         var granted = new GrantedRewards([], [], gems);
 
         When("I build the reward struct");
-        var reward = RewardStructViewModel.Empty.WithRewards(granted);
+        var reward = SentFor(granted);
 
         Then("I expect the balance, or nothing");
-        reward.Gems.Should().Equal(listed ? [new GemStructViewModel(0, 2800)] : []);
+        reward.Gems.Should().Equal(listed ? [new TestGemViewModel { ChargeAmount = 0, FreeAmount = 2800 }] : []);
     }
 
     [Fact(DisplayName = "The weapons of a reward should be the weapons it gave, with when the player got them")]
@@ -71,9 +72,13 @@ public class RewardStructTests
         var granted = new GrantedRewards([], [], null) { Weapons = [new PlayerWeapon(3201000052, DateTimeOffset.FromUnixTimeSeconds(1671000000))] };
 
         When("I build the reward struct");
-        var reward = RewardStructViewModel.Empty.WithRewards(granted);
+        var reward = SentFor(granted);
 
         Then("I expect the lance");
-        reward.Weapons.Should().Equal(new WeaponStructViewModel(3201000052, GameTime.Of(DateTimeOffset.FromUnixTimeSeconds(1671000000))));
+        reward.Weapons.Should().Equal(new TestWeaponViewModel { MasterWeaponId = 3201000052, RegisteredAt = 1671000000 });
     }
+
+    private static TestRewardViewModel SentFor(GrantedRewards granted) =>
+        JsonSerializer.Deserialize<TestRewardViewModel>(
+            JsonSerializer.Serialize(RewardStructViewModel.Empty.WithRewards(granted), GameJson.Options), TestJson.Options)!;
 }

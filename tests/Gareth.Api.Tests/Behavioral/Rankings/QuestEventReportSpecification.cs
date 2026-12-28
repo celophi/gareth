@@ -63,8 +63,8 @@ public class QuestEventReportSpecification : IClassFixture<WebApplicationFactory
         var response = await PostAsync("/api/quest/event/report");
 
         Then("I expect the report sent back and saved");
-        (await response.ReadGameJsonAsync()).GetProperty("eventReport").GetRawText().Should().Be(
-            $$"""{"masterEventId":{{EventId}},"reportUserIds":[1000002],"lastReportedAt":{{Defaults.UtcNowUnixSeconds}}}""");
+        (await response.ReadGameContentAsAsync<TestEventReportResponseViewModel>()).EventReport.Should().BeEquivalentTo(
+            new TestEventReportViewModel { MasterEventId = EventId, ReportUserIds = [1000002], LastReportedAt = Defaults.UtcNowUnixSeconds });
         _gameDatabaseProviderMock.Verify(
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player => player.Rankings.Single().ReportedUserIds.Single() == 1000002)),
             Times.Once());

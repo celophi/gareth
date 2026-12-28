@@ -2,7 +2,7 @@ namespace Gareth.Api.Tests.TestModels.Ggl;
 
 public sealed record TestKeywordListEntryViewModel
 {
-    public string Timestamp { get; init; } = default!;
+    public required string Timestamp { get; init; }
 
-    public List<TestKeywordViewModel> Keywords { get; init; } = [];
+    public required IReadOnlyList<TestKeywordViewModel> Keywords { get; init; }
 }

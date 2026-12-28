@@ -1,4 +1,5 @@
 using Gareth.Api.Tests.TestModels.Protocol;
+using Gareth.Api.Tests.TestModels.Users;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -64,11 +65,11 @@ public class UserLinkLevelReceiveAllSpecification : IClassFixture<WebApplication
 
         Then("I expect Hawkeye claimed to 3, the level 2 gems paid and the level 3 talk given nothing for");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("linkLevels").GetRawText().Should().Be(
-            $$"""[{"masterIdentityId":{{HawkeyeIdentity}},"exp":30,"level":3,"receivedLevel":3,"isConfirmed":false}]""");
-        body.GetProperty("reward").GetProperty("gems").GetRawText().Should().Be("""[{"chargeAmount":0,"freeAmount":50}]""");
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestLinkLevelReceiveAllResponseViewModel>();
+        body.LinkLevels.Should().Equal(
+            new TestLinkLevelViewModel { MasterIdentityId = HawkeyeIdentity, Exp = 30, Level = 3, ReceivedLevel = 3, IsConfirmed = false });
+        body.Reward.Gems.Should().Equal(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 50 });
+        await response.ShouldContainNoNullsAsync();
 
         Then("I expect the claim and the gems saved");
         _player.LinkLevels.Single(level => level.MasterIdentityId == HawkeyeIdentity).ReceivedLevel.Should().Be(3);

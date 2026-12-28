@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -48,12 +49,28 @@ public sealed class AdminReplayFromLaunchSpecification : IDisposable
         var response = await SendAsync(HttpMethod.Put, "/admin/calendar/replay");
 
         Then("I expect Sunday 1 May 2022, the release harvest open, and the date it starts over");
-        var status = await response.ReadContentAsAsync<GameCalendarStatus>();
+        var status = await response.ReadContentAsAsync<TestGameCalendarStatus>();
         status.GameDate.Should().Be(new DateOnly(2022, 5, 1));
         status.StartsOverAt.Should().Be(new DateTimeOffset(2027, 12, 27, 6, 0, 0, TimeSpan.Zero));
         status.Harvests.Should().Equal(
-            new ScheduledHarvestSummary(ReleaseShopId, "Release Celebration Harvest", ReleaseHarvest.OpenAt, ReleaseHarvest.CloseAt, true, true),
-            new ScheduledHarvestSummary(ShortShopId, "Harvest 6001020172", ShortHarvest.OpenAt, ShortHarvest.CloseAt, false, false));
+            new TestScheduledHarvestSummary
+            {
+                MasterLotteryShopId = ReleaseShopId,
+                Name = "Release Celebration Harvest",
+                OpenAt = ReleaseHarvest.OpenAt,
+                CloseAt = ReleaseHarvest.CloseAt,
+                IsOpen = true,
+                CanOpen = true,
+            },
+            new TestScheduledHarvestSummary
+            {
+                MasterLotteryShopId = ShortShopId,
+                Name = "Harvest 6001020172",
+                OpenAt = ShortHarvest.OpenAt,
+                CloseAt = ShortHarvest.CloseAt,
+                IsOpen = false,
+                CanOpen = false,
+            });
 
         Then("I expect it kept as a replay");
         _databaseMock.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 241 && saved.IsReplaying)), Times.Once());
@@ -66,10 +83,10 @@ public sealed class AdminReplayFromLaunchSpecification : IDisposable
         await SendAsync(HttpMethod.Put, "/admin/calendar/replay");
 
         When("I set the game date to today");
-        var response = await SendAsync(HttpMethod.Put, "/admin/calendar", new GameDateChange("today"));
+        var response = await SendAsync(HttpMethod.Put, "/admin/calendar", new TestGameDateChange { GameDate = "today" });
 
         Then("I expect today, and nothing to start over");
-        var status = await response.ReadContentAsAsync<GameCalendarStatus>();
+        var status = await response.ReadContentAsAsync<TestGameCalendarStatus>();
         status.WeeksBack.Should().Be(0);
         status.StartsOverAt.Should().BeNull();
         _databaseMock.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 0 && !saved.IsReplaying)), Times.Once());

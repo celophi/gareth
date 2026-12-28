@@ -1,3 +1,5 @@
+using Gareth.Api.Tests.TestModels.Protocol;
+using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -15,10 +17,20 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the gem named, sent in the reward, and kept at level 1");
-        var json = await response.ReadGameJsonAsync();
-        json.GetProperty("masterMemoryGemId").GetInt64().Should().Be(4001110001);
-        json.GetProperty("reward").GetProperty("memoryGems").EnumerateArray().Single().GetRawText().Should().Be(
-            $$"""{"memoryGemId":"m00000001","masterMemoryGemId":4001110001,"exp":0,"level":1,"limitBreakCount":0,"characterId":"","isLocked":false,"registeredAt":{{Defaults.UtcNow.ToUnixTimeSeconds()}}}""");
+        var json = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        json.MasterMemoryGemId.Should().Be(4001110001);
+        json.Reward.MemoryGems.Single().Should().Be(
+            new TestMemoryGemViewModel
+            {
+                MemoryGemId = "m00000001",
+                MasterMemoryGemId = 4001110001,
+                Exp = 0,
+                Level = 1,
+                LimitBreakCount = 0,
+                CharacterId = string.Empty,
+                IsLocked = false,
+                RegisteredAt = Defaults.UtcNow.ToUnixTimeSeconds(),
+            });
         Saved().MemoryGems.Should().ContainSingle().Which.MasterMemoryGemId.Should().Be(4001110001);
     }
 
@@ -36,9 +48,9 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect no gem");
-        var json = await response.ReadGameJsonAsync();
-        json.GetProperty("masterMemoryGemId").GetInt64().Should().Be(0);
-        json.GetProperty("reward").GetProperty("memoryGems").GetArrayLength().Should().Be(0);
+        var json = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        json.MasterMemoryGemId.Should().Be(0);
+        json.Reward.MemoryGems.Should().BeEmpty();
         Saved().MemoryGems.Should().BeEmpty();
     }
 
@@ -56,12 +68,12 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the gem named, no gem kept, and the gem sent as a gift");
-        var json = await response.ReadGameJsonAsync();
-        json.GetProperty("masterMemoryGemId").GetInt64().Should().Be(4001110001);
-        json.GetProperty("reward").GetProperty("memoryGems").GetArrayLength().Should().Be(0);
-        var gift = json.GetProperty("reward").GetProperty("gifts").EnumerateArray().Single();
-        gift.GetProperty("rewardType").GetInt32().Should().Be((int)RewardType.MemoryGem);
-        gift.GetProperty("itemId").GetInt64().Should().Be(4001110001);
+        var json = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        json.MasterMemoryGemId.Should().Be(4001110001);
+        json.Reward.MemoryGems.Should().BeEmpty();
+        var gift = json.Reward.Gifts.Single();
+        gift.RewardType.Should().Be((int)RewardType.MemoryGem);
+        gift.ItemId.Should().Be(4001110001);
 
         Then("I expect the gift saved and the gem box unchanged");
         Saved().MemoryGems.Should().ContainSingle();

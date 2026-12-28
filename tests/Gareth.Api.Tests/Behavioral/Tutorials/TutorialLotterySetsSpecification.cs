@@ -1,4 +1,4 @@
-using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Tutorials;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Players;
@@ -78,8 +78,6 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
                 _ => 9,
             });
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -90,21 +88,47 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
         var response = await ConfirmAsync();
 
         Then("I expect the new character and the weapons of all four characters");
-        await response.ShouldBeOkWithGameResponseAsync(new Gareth.Api.Tutorials.TutorialLotterySetsResponseViewModel(
-            0,
-            RewardStructViewModel.Empty.WithGranted(
-                [new CharacterStructViewModel("c00000003", PoolMasterCharacterId, 4, 0, 1, 0, PoolWeaponId, 0, [], [], "", [], [], false, Defaults.UtcNowGameTime)],
+        await response.ShouldBeOkWithGameResponseAsync(new TestTutorialLotterySetsResponseViewModel
+        {
+            Code = 0,
+            Reward = ExpectedViewModels.NoReward with
+            {
+                Characters =
                 [
-                    new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtGameTime),
-                    new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtGameTime),
-                    new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtGameTime),
-                    new WeaponStructViewModel(PoolWeaponId, Defaults.UtcNowGameTime),
+                    new TestCharacterViewModel
+                    {
+                        CharacterId = "c00000003",
+                        MasterCharacterId = PoolMasterCharacterId,
+                        Rarity = 4,
+                        Exp = 0,
+                        Level = 1,
+                        LimitBreakCount = 0,
+                        MasterWeaponId = PoolWeaponId,
+                        MasterCostumeId = 0,
+                        MasterManaBoardPanelIds = [],
+                        MasterCharacterStrategyIds = [],
+                        MemoryGemId = "",
+                        EquipmentIds = [],
+                        StatusItems = [],
+                        IsLocked = false,
+                        RegisteredAt = Defaults.UtcNowUnixSeconds,
+                    },
                 ],
+                Weapons =
                 [
-                    new WeaponLevelStructViewModel(8, 0, 1),
-                    new WeaponLevelStructViewModel(7, 0, 1),
-                    new WeaponLevelStructViewModel(9, 0, 1),
-                ])));
+                    new TestWeaponViewModel { MasterWeaponId = AvatarWeaponId, RegisteredAt = Defaults.RegisteredAtUnixSeconds },
+                    new TestWeaponViewModel { MasterWeaponId = CompanionWeaponId, RegisteredAt = Defaults.RegisteredAtUnixSeconds },
+                    new TestWeaponViewModel { MasterWeaponId = SecondCompanionWeaponId, RegisteredAt = Defaults.RegisteredAtUnixSeconds },
+                    new TestWeaponViewModel { MasterWeaponId = PoolWeaponId, RegisteredAt = Defaults.UtcNowUnixSeconds },
+                ],
+                WeaponLevels =
+                [
+                    new TestWeaponLevelViewModel { WeaponType = 8, Exp = 0, Level = 1 },
+                    new TestWeaponLevelViewModel { WeaponType = 7, Exp = 0, Level = 1 },
+                    new TestWeaponLevelViewModel { WeaponType = 9, Exp = 0, Level = 1 },
+                ],
+            },
+        });
     }
 
     [Fact(DisplayName = "Tutorial lottery sets should save the character and the tutorial lottery as drawn once")]
@@ -131,7 +155,7 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
         var response = await ConfirmAsync();
 
         Then("I expect the companion back and only the starter weapons");
-        var body = await response.ReadGameContentAsAsync<Gareth.Api.Tutorials.TutorialLotterySetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestTutorialLotterySetsResponseViewModel>();
         body.Reward.Characters.Single().CharacterId.Should().Be(StarterRoster.CompanionCharacterId);
         body.Reward.Weapons.Should().HaveCount(3);
 
@@ -152,7 +176,7 @@ public class TutorialLotterySetsSpecification : IClassFixture<WebApplicationFact
         var response = await ConfirmAsync();
 
         Then("I expect the same character and no second copy");
-        var body = await response.ReadGameContentAsAsync<Gareth.Api.Tutorials.TutorialLotterySetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestTutorialLotterySetsResponseViewModel>();
         body.Reward.Characters.Single().CharacterId.Should().Be("c00000003");
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }

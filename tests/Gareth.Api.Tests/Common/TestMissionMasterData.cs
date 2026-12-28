@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers.MasterData;
@@ -160,12 +161,8 @@ public static class TestMissionMasterData
             .Returns((long id) => missions.FirstOrDefault(mission => mission.MasterMissionId == id));
     }
 
-    public static async Task ShouldReportCountedMissionAsync(this HttpResponseMessage response, int progress)
-    {
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).Should().Contain(
-            $$"""{"masterMissionId":{{CountedMissionId}},"progress":{{progress}},"status":1}""");
-    }
+    public static void ShouldReportCountedMission(this IReadOnlyList<TestMissionViewModel> missions, int progress) =>
+        missions.Should().Contain(new TestMissionViewModel { MasterMissionId = CountedMissionId, Progress = progress, Status = 1 });
 
     public static void SetUpMissionList(this Mock<IMasterDataProvider> mock)
     {

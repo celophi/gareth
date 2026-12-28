@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
@@ -61,15 +62,55 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
 
         Then("I expect each inventory item with its category, stack limit, and release status");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
-        var account = await response.Content.ReadFromJsonAsync<AccountBalanceSummary>(TestContext.Current.CancellationToken);
+        var account = await response.ReadContentAsAsync<TestAccountBalanceSummary>();
         account.Should().NotBeNull();
         account!.InventoryItems.Should().BeEquivalentTo(
         [
-            new InventoryItemSummary(SmallTomeId, "Experience Tome (S)", "Experience Tomes", 40, 99999, true),
-            new InventoryItemSummary(HealthSerumId, "Health Serum", "Serums", 0, 99999, false),
-            new InventoryItemSummary(AwakeningOrbId, "Awakening Orb", "Awakening Orbs", 0, 99999, true),
-            new InventoryItemSummary(HarvestTicketId, "4★ Ally-Echo Harvest Ticket", "Harvest tickets", 0, 99999, true),
-            new InventoryItemSummary(UnnamedItemId, "Item 1000", "Other items", 0, 99999, true),
+            new TestInventoryItemSummary
+            {
+                MasterItemId = SmallTomeId,
+                Name = "Experience Tome (S)",
+                Category = "Experience Tomes",
+                Quantity = 40,
+                MaxLimit = 99999,
+                IsOpen = true,
+            },
+            new TestInventoryItemSummary
+            {
+                MasterItemId = HealthSerumId,
+                Name = "Health Serum",
+                Category = "Serums",
+                Quantity = 0,
+                MaxLimit = 99999,
+                IsOpen = false,
+            },
+            new TestInventoryItemSummary
+            {
+                MasterItemId = AwakeningOrbId,
+                Name = "Awakening Orb",
+                Category = "Awakening Orbs",
+                Quantity = 0,
+                MaxLimit = 99999,
+                IsOpen = true,
+            },
+            new TestInventoryItemSummary
+            {
+                MasterItemId = HarvestTicketId,
+                Name = "4★ Ally-Echo Harvest Ticket",
+                Category = "Harvest tickets",
+                Quantity = 0,
+                MaxLimit = 99999,
+                IsOpen = true,
+            },
+            new TestInventoryItemSummary
+            {
+                MasterItemId = UnnamedItemId,
+                Name = "Item 1000",
+                Category = "Other items",
+                Quantity = 0,
+                MaxLimit = 99999,
+                IsOpen = true,
+            },
         ], options => options.WithStrictOrdering());
     }
 
@@ -80,7 +121,7 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
         _player = _player with { Items = [.. _player.Items, new BalanceDataModel { MasterId = AwakeningOrbId, Quantity = 2 }] };
 
         When("I set small Experience Tomes to 9999");
-        var response = await SetAsync(SmallTomeId, new AccountBalanceChange(40, 9999));
+        var response = await SetAsync(SmallTomeId, new TestAccountBalanceChange { ExpectedAmount = 40, Amount = 9999 });
 
         Then("I expect only the selected item's quantity to change");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
@@ -95,7 +136,7 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
     public async Task Test3()
     {
         When("I set an unowned serum to 9999");
-        var response = await SetAsync(HealthSerumId, new AccountBalanceChange(0, 9999));
+        var response = await SetAsync(HealthSerumId, new TestAccountBalanceChange { ExpectedAmount = 0, Amount = 9999 });
 
         Then("I expect the serum item to be added without changing the tome");
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
@@ -107,7 +148,7 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
     public async Task Test4()
     {
         When("I submit a quantity based on an old displayed balance");
-        var response = await SetAsync(SmallTomeId, new AccountBalanceChange(39, 9999));
+        var response = await SetAsync(SmallTomeId, new TestAccountBalanceChange { ExpectedAmount = 39, Amount = 9999 });
 
         Then("I expect a conflict without saving");
         response.ShouldHaveStatusCode(HttpStatusCode.Conflict);
@@ -120,7 +161,7 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
     public async Task Test5(string _, int amount)
     {
         When("I submit an invalid quantity");
-        var response = await SetAsync(SmallTomeId, new AccountBalanceChange(40, amount));
+        var response = await SetAsync(SmallTomeId, new TestAccountBalanceChange { ExpectedAmount = 40, Amount = amount });
 
         Then("I expect a bad request without saving");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(
@@ -132,7 +173,7 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
     public async Task Test6()
     {
         When("I submit an unrelated inventory item");
-        var response = await SetAsync(123456789, new AccountBalanceChange(0, 9999));
+        var response = await SetAsync(123456789, new TestAccountBalanceChange { ExpectedAmount = 0, Amount = 9999 });
 
         Then("I expect not found without saving");
         response.ShouldHaveStatusCode(HttpStatusCode.NotFound);
@@ -143,7 +184,7 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
     public async Task Test7()
     {
         When("I submit an edit without an admin key");
-        var response = await SetAsync(SmallTomeId, new AccountBalanceChange(40, 9999), key: null);
+        var response = await SetAsync(SmallTomeId, new TestAccountBalanceChange { ExpectedAmount = 40, Amount = 9999 }, key: null);
 
         Then("I expect unauthorized without reading the player");
         response.ShouldHaveStatusCode(HttpStatusCode.Unauthorized);
@@ -162,7 +203,7 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
             });
 
         When("I set the old tome balance to 9999");
-        var response = await SetAsync(SmallTomeId, new AccountBalanceChange(40, 9999));
+        var response = await SetAsync(SmallTomeId, new TestAccountBalanceChange { ExpectedAmount = 40, Amount = 9999 });
 
         Then("I expect a conflict and the concurrent balance retained");
         response.ShouldHaveStatusCode(HttpStatusCode.Conflict);
@@ -177,7 +218,7 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
         return await _client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
-    private async Task<HttpResponseMessage> SetAsync(long itemId, AccountBalanceChange change, string? key = Defaults.AdminKey)
+    private async Task<HttpResponseMessage> SetAsync(long itemId, TestAccountBalanceChange change, string? key = Defaults.AdminKey)
     {
         using var request = new HttpRequestMessage(HttpMethod.Put, $"/admin/accounts/1000001/inventory-items/{itemId}")
         {

@@ -1,6 +1,5 @@
-using Gareth.Api.Abysses;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Abysses;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database;
@@ -43,8 +42,6 @@ public class AbyssGiveupSpecification : IClassFixture<WebApplicationFactoryFixtu
             .Setup(a => a.AbyssRecoveryPriceOf(It.IsAny<int>()))
             .Returns((int sortOrder) => sortOrder * 100);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -76,10 +73,23 @@ public class AbyssGiveupSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await PostAsync("/api/abyss/giveup");
 
         Then("I expect the run over at floor 10 and no allies in use");
-        await response.ShouldBeOkWithGameResponseAsync(new AbyssGiveupResponseViewModel(
-            0,
-            new AbyssStructViewModel(AbyssId, false, false, 1, 0, 1, Floor12Id, Floor10Id, Defaults.UtcNowGameTime),
-            []));
+        await response.ShouldBeOkWithGameResponseAsync(new TestAbyssGiveupResponseViewModel
+        {
+            Code = 0,
+            Abyss = new TestAbyssViewModel
+            {
+                MasterAbyssId = AbyssId,
+                IsChallenging = false,
+                IsSectionStarted = false,
+                ClearedSectionQuestNumber = 1,
+                BossDamage = 0,
+                QuestStage = 1,
+                MaxMasterQuestChapterId = Floor12Id,
+                CursorMasterQuestChapterId = Floor10Id,
+                AbyssStartedAt = Defaults.UtcNowUnixSeconds,
+            },
+            AbyssCharacters = [],
+        });
     }
 
     [Fact(DisplayName = "Abyss giveup should refuse an abyss that doesn't exist")]

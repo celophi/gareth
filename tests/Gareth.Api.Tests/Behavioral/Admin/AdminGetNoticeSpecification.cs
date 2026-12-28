@@ -1,8 +1,7 @@
 using System.Net;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Shared;
-
 using static Gareth.Api.Tests.Common.TestNotices;
 
 namespace Gareth.Api.Tests.Behavioral.Admin;
@@ -29,7 +28,14 @@ public sealed class AdminGetNoticeSpecification : IClassFixture<WebApplicationFa
 
         Then("I expect it as it was saved");
         await response.ShouldBeOkWithResponseAsync(
-            new NoticeRecord(NoticeId, "Holiday notice", "<p>Enjoy the event.</p>", Defaults.UtcNow.AddDays(-1), null));
+            new TestNoticeRecord
+            {
+                Id = NoticeId,
+                Title = "Holiday notice",
+                Html = "<p>Enjoy the event.</p>",
+                StartsAt = Defaults.UtcNow.AddDays(-1),
+                EndsAt = null,
+            });
     }
 
     [Fact(DisplayName = "Admin get notice should leave out unsafe HTML that is already in the database")]
@@ -42,7 +48,7 @@ public sealed class AdminGetNoticeSpecification : IClassFixture<WebApplicationFa
         var response = await _httpClient.SendAsAdminAsync(HttpMethod.Get, AdminNoticePath);
 
         Then("I expect only the safe parts");
-        (await response.ReadContentAsAsync<NoticeRecord>()).Html.ShouldBeSafe();
+        (await response.ReadContentAsAsync<TestNoticeRecord>()).Html.ShouldBeSafe();
     }
 
     [Fact(DisplayName = "Admin get notice should return not found for an unknown notice")]

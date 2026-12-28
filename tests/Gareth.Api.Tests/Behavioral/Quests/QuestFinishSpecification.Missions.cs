@@ -1,3 +1,5 @@
+using Gareth.Api.Tests.TestModels.Protocol;
+using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Domain.Missions;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -18,10 +20,10 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect all four missions sent as new and in the chapter");
-        var body = await response.ReadGameJsonAsync();
-        IdsOf(body.GetProperty("clearQuestMissionIds"))
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.ClearQuestMissionIds
             .Should().Equal(CompleteMissionId, RankSMissionId, NoKnockOutMissionId, OneKnockOutMissionId);
-        IdsOf(body.GetProperty("questChapter").GetProperty("clearedMasterQuestMissionIds"))
+        body.QuestChapter.ClearedMasterQuestMissionIds
             .Should().BeEquivalentTo([CompleteMissionId, RankSMissionId, NoKnockOutMissionId, OneKnockOutMissionId]);
 
         Then("I expect 50 first clear gems, 3 x 10 and 30 more, saved with the missions");
@@ -42,8 +44,8 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect only the one knock-out mission");
-        var body = await response.ReadGameJsonAsync();
-        IdsOf(body.GetProperty("clearQuestMissionIds")).Should().Equal(OneKnockOutMissionId);
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.ClearQuestMissionIds.Should().Equal(OneKnockOutMissionId);
         Saved().QuestChapters.Single().ClearedMissionIds.Should().Equal(OneKnockOutMissionId);
     }
 
@@ -70,8 +72,8 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the other three as new, and 10 + 10 + 30 gems");
-        var body = await response.ReadGameJsonAsync();
-        IdsOf(body.GetProperty("clearQuestMissionIds")).Should().Equal(CompleteMissionId, RankSMissionId, NoKnockOutMissionId);
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.ClearQuestMissionIds.Should().Equal(CompleteMissionId, RankSMissionId, NoKnockOutMissionId);
         Saved().Gems.Should().Be(1050);
         Saved().QuestChapters.Single().ClearedMissionIds
             .Should().BeEquivalentTo([OneKnockOutMissionId, CompleteMissionId, RankSMissionId, NoKnockOutMissionId]);
@@ -89,8 +91,8 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect no mission");
-        var body = await response.ReadGameJsonAsync();
-        IdsOf(body.GetProperty("clearQuestMissionIds")).Should().BeEmpty();
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.ClearQuestMissionIds.Should().BeEmpty();
         Saved().QuestChapters.Single().ClearedMissionIds.Should().BeEmpty();
     }
 
@@ -109,7 +111,7 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the mission achieved only when its rule is met");
-        var ids = IdsOf((await response.ReadGameJsonAsync()).GetProperty("clearQuestMissionIds"));
+        var ids = (await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>()).ClearQuestMissionIds;
         (ids.Count == 1).Should().Be(isAchieved);
     }
 
@@ -124,7 +126,7 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect no mission achieved and the battle ended");
-        IdsOf((await response.ReadGameJsonAsync()).GetProperty("clearQuestMissionIds")).Should().BeEmpty();
+        (await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>()).ClearQuestMissionIds.Should().BeEmpty();
         Saved().QuestBattle.Should().BeNull();
     }
 
@@ -139,13 +141,12 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the daily clear and daily training missions cleared, and a bingo cell one clear further");
-        var json = await response.ReadGameJsonAsync();
-        var missions = json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).ToList();
-        missions.Should().Contain(
+        var json = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        json.Missions.Should().Contain(
         [
-            $$"""{"masterMissionId":{{TestMissionMasterData.DailyQuestClearId}},"progress":1,"status":2}""",
-            $$"""{"masterMissionId":{{TestMissionMasterData.DailyEpisodeClearId}},"progress":1,"status":2}""",
-            $$"""{"masterMissionId":{{TestMissionMasterData.FirstCellMissionId}},"progress":1,"status":1}""",
+            new TestMissionViewModel { MasterMissionId = TestMissionMasterData.DailyQuestClearId, Progress = 1, Status = 2 },
+            new TestMissionViewModel { MasterMissionId = TestMissionMasterData.DailyEpisodeClearId, Progress = 1, Status = 2 },
+            new TestMissionViewModel { MasterMissionId = TestMissionMasterData.FirstCellMissionId, Progress = 1, Status = 1 },
         ]);
         Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.DailyQuestClearId && mission.Count == 1);
     }
@@ -161,9 +162,9 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect no quest clear mission sent");
-        var json = await response.ReadGameJsonAsync();
-        json.GetProperty("missions").EnumerateArray()
-            .Select(mission => mission.GetProperty("masterMissionId").GetInt64())
+        var json = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        json.Missions
+            .Select(mission => mission.MasterMissionId)
             .Should().NotContain(TestMissionMasterData.DailyQuestClearId);
     }
 
@@ -181,13 +182,12 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the skill and special attack missions counted, and the combo mission cleared, shown at its goal");
-        var json = await response.ReadGameJsonAsync();
-        var missions = json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).ToList();
-        missions.Should().Contain(
+        var json = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        json.Missions.Should().Contain(
         [
-            $$"""{"masterMissionId":{{TestMissionMasterData.SkillMissionId}},"progress":5,"status":1}""",
-            $$"""{"masterMissionId":{{TestMissionMasterData.SpecialAttackMissionId}},"progress":4,"status":1}""",
-            $$"""{"masterMissionId":{{TestMissionMasterData.MaxComboMissionId}},"progress":100,"status":2}""",
+            new TestMissionViewModel { MasterMissionId = TestMissionMasterData.SkillMissionId, Progress = 5, Status = 1 },
+            new TestMissionViewModel { MasterMissionId = TestMissionMasterData.SpecialAttackMissionId, Progress = 4, Status = 1 },
+            new TestMissionViewModel { MasterMissionId = TestMissionMasterData.MaxComboMissionId, Progress = 100, Status = 2 },
         ]);
         Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.MaxComboMissionId && mission.Count == 120);
     }
@@ -204,9 +204,9 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the combo mission not sent, and still at 60");
-        var json = await response.ReadGameJsonAsync();
-        json.GetProperty("missions").EnumerateArray()
-            .Select(mission => mission.GetProperty("masterMissionId").GetInt64())
+        var json = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        json.Missions
+            .Select(mission => mission.MasterMissionId)
             .Should().NotContain(TestMissionMasterData.MaxComboMissionId);
         Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.MaxComboMissionId && mission.Count == 60);
     }
@@ -223,9 +223,9 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the special attack mission at 2");
-        var json = await response.ReadGameJsonAsync();
-        json.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText())
-            .Should().Contain($$"""{"masterMissionId":{{TestMissionMasterData.SpecialAttackMissionId}},"progress":2,"status":1}""");
+        var json = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        json.Missions.Should().Contain(
+            new TestMissionViewModel { MasterMissionId = TestMissionMasterData.SpecialAttackMissionId, Progress = 2, Status = 1 });
     }
 
     [Theory(DisplayName = "Quest finish should judge a battle mission by ")]
@@ -252,7 +252,7 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the mission achieved only when its rule is met");
-        var ids = IdsOf((await response.ReadGameJsonAsync()).GetProperty("clearQuestMissionIds"));
+        var ids = (await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>()).ClearQuestMissionIds;
         (ids.Count == 1).Should().Be(isAchieved);
     }
 }

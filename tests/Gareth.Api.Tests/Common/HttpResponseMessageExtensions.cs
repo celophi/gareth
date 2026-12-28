@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Gareth.Api.ErrorHandling;
+using Gareth.Api.Tests.TestModels.ErrorHandling;
 using Gareth.Domain.SharedKernel;
 
 namespace Gareth.Api.Tests.Common;
@@ -10,7 +11,7 @@ public static class HttpResponseMessageExtensions
     private const string Because = "the response was {0} with content {1}";
 
     public static async Task<T> ReadContentAsAsync<T>(this HttpResponseMessage response) =>
-        (await response.Content.ReadFromJsonAsync<T>())!;
+        (await response.Content.ReadFromJsonAsync<T>(TestJson.Options))!;
 
     public static Task ShouldBeOkWithResponseAsync<T>(this HttpResponseMessage response, T expected) =>
         response.ShouldBeWithResponseAsync(HttpStatusCode.OK, expected);
@@ -23,7 +24,7 @@ public static class HttpResponseMessageExtensions
         var content = await response.Content.ReadAsStringAsync();
         response.StatusCode.Should().Be(statusCode, Because, response.StatusCode, content);
 
-        var actual = await response.Content.ReadFromJsonAsync<T>();
+        var actual = await response.Content.ReadFromJsonAsync<T>(TestJson.Options);
         actual.Should().BeEquivalentTo(expected, Because, response.StatusCode, content);
     }
 
@@ -50,7 +51,13 @@ public static class HttpResponseMessageExtensions
             && Enum.TryParse<GameErrorType>(code, out var errorType)
             && ClientErrorCodes.CodeOf(errorType) is { } clientCode)
         {
-            await response.ShouldBeOkWithGameResponseAsync(new ClientErrorResponseViewModel(clientCode, code, description, detail));
+            await response.ShouldBeOkWithGameResponseAsync(new TestClientErrorResponseViewModel
+            {
+                Code = clientCode,
+                Type = code,
+                Title = description,
+                Detail = detail,
+            });
 
             return;
         }

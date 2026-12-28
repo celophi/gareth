@@ -1,5 +1,5 @@
-using Gareth.Api.Parties;
-using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Parties;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Users;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -33,8 +33,6 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
 
         _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -46,7 +44,7 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
 
         Then("I expect the avatar in every party and the companion in party one");
         await response.ShouldBeOkWithGameResponseAsync(
-            new PartyGetsResponseViewModel(0, ExpectedViewModels.StarterParties()));
+            new TestPartyGetsResponseViewModel { Code = 0, Parties = ExpectedViewModels.StarterParties() });
     }
 
     [Fact(DisplayName = "Party gets should return the starter parties when the player's stored party list is empty")]
@@ -60,7 +58,7 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
 
         Then("I expect the starter parties");
         await response.ShouldBeOkWithGameResponseAsync(
-            new PartyGetsResponseViewModel(0, ExpectedViewModels.StarterParties()));
+            new TestPartyGetsResponseViewModel { Code = 0, Parties = ExpectedViewModels.StarterParties() });
     }
 
     [Fact(DisplayName = "Party gets should return the player's stored parties with their items, titles and scores")]
@@ -87,9 +85,22 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
         var response = await GetPartiesAsync();
 
         Then("I expect the stored party only");
-        await response.ShouldBeOkWithGameResponseAsync(new PartyGetsResponseViewModel(
-            0,
-            [new PartyStructViewModel(3, [new PartySlotStructViewModel("c00000002", "c00000001", 10, 5)], [41, 42], 7, 8, 15)]));
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartyGetsResponseViewModel
+        {
+            Code = 0,
+            Parties =
+            [
+                new TestPartyViewModel
+                {
+                    PartyId = 3,
+                    Slots = [new TestPartySlotViewModel { MainCharacterId = "c00000002", SubCharacterId = "c00000001", MainScore = 10, SubScore = 5 }],
+                    MasterItemIds = [41, 42],
+                    MasterUserTitleId = 7,
+                    MasterUserTitleIdForEfficacy = 8,
+                    Score = 15,
+                },
+            ],
+        });
     }
 
     [Fact(DisplayName = "Party gets should calculate power from character stats when master status data is available")]
@@ -120,9 +131,25 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
         var response = await GetPartiesAsync();
 
         Then("the slot and party contain the calculated power");
-        await response.ShouldBeOkWithGameResponseAsync(new PartyGetsResponseViewModel(
-            0,
-            [new PartyStructViewModel(1, [new PartySlotStructViewModel("c00000001", string.Empty, 1000, 0)], [], 0, 0, 1000)]));
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartyGetsResponseViewModel
+        {
+            Code = 0,
+            Parties =
+            [
+                new TestPartyViewModel
+                {
+                    PartyId = 1,
+                    Slots =
+                    [
+                        new TestPartySlotViewModel { MainCharacterId = "c00000001", SubCharacterId = string.Empty, MainScore = 1000, SubScore = 0 },
+                    ],
+                    MasterItemIds = [],
+                    MasterUserTitleId = 0,
+                    MasterUserTitleIdForEfficacy = 0,
+                    Score = 1000,
+                },
+            ],
+        });
     }
 
     [Fact(DisplayName = "Party gets should return bad request when no player has the user id")]
@@ -158,9 +185,25 @@ public class PartyGetsSpecification : IClassFixture<WebApplicationFactoryFixture
         var response = await GetPartiesAsync();
 
         Then("I expect 1,320 power for the avatar, 500 for the companion, and 1,820 for the party");
-        await response.ShouldBeOkWithGameResponseAsync(new PartyGetsResponseViewModel(
-            0,
-            [new PartyStructViewModel(1, [new PartySlotStructViewModel("c00000001", "c00000002", 1320, 500)], [], 0, 0, 1820)]));
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartyGetsResponseViewModel
+        {
+            Code = 0,
+            Parties =
+            [
+                new TestPartyViewModel
+                {
+                    PartyId = 1,
+                    Slots =
+                    [
+                        new TestPartySlotViewModel { MainCharacterId = "c00000001", SubCharacterId = "c00000002", MainScore = 1320, SubScore = 500 },
+                    ],
+                    MasterItemIds = [],
+                    MasterUserTitleId = 0,
+                    MasterUserTitleIdForEfficacy = 0,
+                    Score = 1820,
+                },
+            ],
+        });
     }
 
     #region Helpers

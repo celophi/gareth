@@ -1,7 +1,5 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using Gareth.Api.Protocol;
-using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Domain.Providers;
 using Gareth.Domain.Providers.MasterData;
@@ -91,19 +89,47 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await StartQuestAsync();
 
         Then("I expect a chapter with no plays that never expires, and the rank's stamina less the chapter's cost");
-        var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestStartResponseViewModel>();
         response.ShouldBeOk();
-        body.Should().BeEquivalentTo(new QuestStartResponse(
-            0,
-            new QuestChapterStructViewModel(ChapterId, EpisodeId, [], [], 0, 0, 0, 0),
-            ExpectedViewModels.StarterUserStatus() with
+        body.Should().BeEquivalentTo(new TestQuestStartResponseViewModel
+        {
+            Code = 0,
+            QuestChapter = new TestQuestChapterViewModel
             {
-                Stamina = new StaminaStructViewModel(10, 20, Defaults.UtcNowGameTime, 0, 0, GameTime.None),
-                EventStamina = new StaminaStructViewModel(30, 30, Defaults.UtcNowGameTime, 0, 0, GameTime.None),
+                MasterQuestChapterId = ChapterId,
+                MasterQuestEpisodeId = EpisodeId,
+                ClearedMasterQuestMissionIds = [],
+                MasterTreasureChestIds = [],
+                PlayCount = 0,
+                ClearCount = 0,
+                ClearTime = 0,
+                ExpiredAt = 0,
             },
-            [],
-            [],
-            []));
+            UserStatus = ExpectedViewModels.StarterUserStatus() with
+            {
+                Stamina = new TestStaminaViewModel
+                {
+                    Quantity = 10,
+                    MaxQuantity = 20,
+                    LastUpdatedTime = Defaults.UtcNowUnixSeconds,
+                    RecoveryCountByGem = 0,
+                    RecoveryCountByItem = 0,
+                    LastStaminaRecoveredAt = 0,
+                },
+                EventStamina = new TestStaminaViewModel
+                {
+                    Quantity = 30,
+                    MaxQuantity = 30,
+                    LastUpdatedTime = Defaults.UtcNowUnixSeconds,
+                    RecoveryCountByGem = 0,
+                    RecoveryCountByItem = 0,
+                    LastStaminaRecoveredAt = 0,
+                },
+            },
+            Tickets = [],
+            Items = [],
+            Enemies = [],
+        });
     }
 
     [Fact(DisplayName = "Quest start should return the chapter's stored play count, clear count and best clear time")]
@@ -123,9 +149,19 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await StartQuestAsync();
 
         Then("I expect the stored record of that chapter only");
-        var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestStartResponseViewModel>();
         body.QuestChapter.Should().BeEquivalentTo(
-            new QuestChapterStructViewModel(ChapterId, EpisodeId, [], [], 3, 2, 4200, 0));
+            new TestQuestChapterViewModel
+            {
+                MasterQuestChapterId = ChapterId,
+                MasterQuestEpisodeId = EpisodeId,
+                ClearedMasterQuestMissionIds = [],
+                MasterTreasureChestIds = [],
+                PlayCount = 3,
+                ClearCount = 2,
+                ClearTime = 4200,
+                ExpiredAt = 0,
+            });
     }
 
     [Fact(DisplayName = "Quest start should look up the chapter's episode in the master data")]
@@ -152,7 +188,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await StartQuestAsync();
 
         Then("I expect the same enemies back with no drops");
-        var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestStartResponseViewModel>();
         body.Enemies.Select(enemy => enemy.GetRawText()).Should().Equal(
             """{"masterEnemyId":1,"masterQuestDropIds":[]}""",
             """{"masterEnemyId":2,"masterQuestDropIds":[]}""");
@@ -168,7 +204,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await StartQuestAsync();
 
         Then("I expect an enemy object with no drops");
-        var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestStartResponseViewModel>();
         body.Enemies.Select(enemy => enemy.GetRawText()).Should().Equal("""{"masterQuestDropIds":[]}""");
     }
 
@@ -182,9 +218,9 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await StartQuestAsync();
 
         Then("I expect enemies to be an empty array and no field to be null");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("enemies").GetArrayLength().Should().Be(0);
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestQuestStartResponseViewModel>();
+        body.Enemies.Should().BeEmpty();
+        await response.ShouldContainNoNullsAsync();
     }
 
     [Fact(DisplayName = "Quest start should return bad request when no player has the user id")]
@@ -216,7 +252,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await StartQuestAsync();
 
         Then("I expect the candy drop for the first enemy and none for the second, with everything else as sent");
-        var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
+        var body = await response.ReadGameContentAsAsync<TestQuestStartResponseViewModel>();
         body.Enemies.Select(enemy => enemy.GetRawText()).Should().Equal(
             """{"enemyId":5,"masterEnemyId":1201001,"masterQuestDropGroupId":2017002,"masterQuestDropIds":[2017002001],"defeatCount":3}""",
             """{"enemyId":6,"masterEnemyId":1201002,"masterQuestDropGroupId":0,"masterQuestDropIds":[]}""");
@@ -265,8 +301,16 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
 
         Then("I expect 0 left, with the minute toward the next point kept");
         response.ShouldBeOk();
-        var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
-        body.UserStatus.Stamina.Should().Be(new StaminaStructViewModel(0, 20, GameTime.Of(spentAt.AddMinutes(40)), 0, 0, GameTime.None));
+        var body = await response.ReadGameContentAsAsync<TestQuestStartResponseViewModel>();
+        body.UserStatus.Stamina.Should().Be(new TestStaminaViewModel
+        {
+            Quantity = 0,
+            MaxQuantity = 20,
+            LastUpdatedTime = spentAt.AddMinutes(40).ToUnixTimeSeconds(),
+            RecoveryCountByGem = 0,
+            RecoveryCountByItem = 0,
+            LastStaminaRecoveredAt = 0,
+        });
         _gameDatabaseProviderMock.Verify(
             a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
                 player.Stamina!.Quantity == 0 && player.Stamina.LastUpdatedAt == spentAt.AddMinutes(40).ToUnixTimeSeconds())),
@@ -300,7 +344,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
 
         Then("I expect the 9 stamina kept");
         response.ShouldBeOk();
-        (await response.ReadGameContentAsAsync<QuestStartResponse>()).UserStatus.Stamina.Quantity.Should().Be(9);
+        (await response.ReadGameContentAsAsync<TestQuestStartResponseViewModel>()).UserStatus.Stamina.Quantity.Should().Be(9);
     }
 
     [Theory(DisplayName = "Quest start should charge ")]
@@ -320,7 +364,7 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await StartQuestAsync();
 
         Then("I expect the stamina left of each kind");
-        var status = (await response.ReadGameContentAsAsync<QuestStartResponse>()).UserStatus;
+        var status = (await response.ReadGameContentAsAsync<TestQuestStartResponseViewModel>()).UserStatus;
         status.Stamina.Quantity.Should().Be(normalLeft);
         status.EventStamina.Quantity.Should().Be(eventLeft);
     }
@@ -341,9 +385,17 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await StartQuestAsync();
 
         Then("I expect the ticket with one try used");
-        var tickets = (await response.ReadGameContentAsAsync<QuestStartResponse>()).Tickets;
-        tickets.Should().ContainSingle().Which.GetRawText().Should().Be(
-            $$$"""{"masterQuestEpisodeId":{{{EpisodeId}}},"consumedTicketCount":1,"chargedTicketCount":0,"chargedCount":0,"lastConsumedAt":{{{Defaults.UtcNowUnixSeconds}}},"lastChargedAt":0}""");
+        var tickets = (await response.ReadGameContentAsAsync<TestQuestStartResponseViewModel>()).Tickets;
+        tickets.Should().ContainSingle().Which.Should().Be(
+            new TestQuestEpisodeTicketViewModel
+            {
+                MasterQuestEpisodeId = EpisodeId,
+                ConsumedTicketCount = 1,
+                ChargedTicketCount = 0,
+                ChargedCount = 0,
+                LastConsumedAt = Defaults.UtcNowUnixSeconds,
+                LastChargedAt = 0,
+            });
     }
 
     [Fact(DisplayName = "Quest start should refuse a quest whose tries are used up until it resets, with the game's error code")]
@@ -399,9 +451,9 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await StartQuestAsync();
 
         Then("I expect the candy dropped once for each trial");
-        var body = await response.ReadGameContentAsAsync<QuestStartResponse>();
-        body.Enemies.Single().GetProperty("masterQuestDropIds").EnumerateArray().Select(id => id.GetInt64())
-            .Should().Equal(expectedDropIds);
+        var body = await response.ReadGameContentAsAsync<TestQuestStartResponseViewModel>();
+        body.Enemies.Select(enemy => enemy.GetRawText()).Should().Equal(
+            $$"""{"enemyId":5,"masterQuestDropGroupId":2017002,"masterQuestDropIds":[{{string.Join(',', expectedDropIds)}}]}""");
     }
 
     [Fact(DisplayName = "Quest start should record the friend whose helper came along, so the picker greys them out for the rest of the game day")]
@@ -485,14 +537,6 @@ public class QuestStartSpecification : IClassFixture<WebApplicationFactoryFixtur
 
     private Task<HttpResponseMessage> StartQuestAsync() =>
         _httpClient.PostGameAsync("/api/quest/start", _request, Defaults.PlayerId);
-
-    private sealed record QuestStartResponse(
-        int Code,
-        QuestChapterStructViewModel QuestChapter,
-        UserStatusStructViewModel UserStatus,
-        IReadOnlyList<JsonElement> Tickets,
-        IReadOnlyList<JsonElement> Items,
-        IReadOnlyList<JsonElement> Enemies);
 
     #endregion
 }

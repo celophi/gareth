@@ -49,8 +49,6 @@ public class CharacterEvolveSpecification : IClassFixture<WebApplicationFactoryF
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpCharacterGrowth();
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -62,14 +60,14 @@ public class CharacterEvolveSpecification : IClassFixture<WebApplicationFactoryF
 
         Then("I expect it sent at star four, level 50, two limit breaks, with 5,000 lucre left");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        var character = body.GetProperty("character");
-        character.GetProperty("rarity").GetInt32().Should().Be(4);
-        character.GetProperty("level").GetInt32().Should().Be(50);
-        character.GetProperty("exp").GetInt32().Should().Be(490);
-        character.GetProperty("limitBreakCount").GetInt32().Should().Be(2);
-        body.GetProperty("point").GetProperty("quantity").GetInt32().Should().Be(5_000);
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestCharacterGrowthResponseViewModel>();
+        var character = body.Character;
+        character.Rarity.Should().Be(4);
+        character.Level.Should().Be(50);
+        character.Exp.Should().Be(490);
+        character.LimitBreakCount.Should().Be(2);
+        body.Point.Quantity.Should().Be(5_000);
+        await response.ShouldContainNoNullsAsync();
 
         Then("I expect the materials gone and the new rarity saved");
         _player.Characters.Select(c => c.CharacterId).Should().Equal("c00000003", "c00000007", "c00000008", "c00000009");
@@ -120,7 +118,8 @@ public class CharacterEvolveSpecification : IClassFixture<WebApplicationFactoryF
         var response = await _httpClient.PostGameAsync("/api/character/evolve", _request, Defaults.PlayerId);
 
         Then("I expect the mission's new progress in the reply");
-        await response.ShouldReportCountedMissionAsync(1);
+        var reply = await response.ReadGameContentAsAsync<TestCharacterGrowthResponseViewModel>();
+        reply.Missions.ShouldReportCountedMission(1);
     }
 
     [Theory(DisplayName = "Character evolve should count the mission for evolving one named character only when it names ")]
@@ -135,7 +134,7 @@ public class CharacterEvolveSpecification : IClassFixture<WebApplicationFactoryF
         var response = await _httpClient.PostGameAsync("/api/character/evolve", _request, Defaults.PlayerId);
 
         Then("I expect the mission counted only when it names the evolved character");
-        var missions = (await response.ReadGameJsonAsync()).GetProperty("missions").EnumerateArray();
-        missions.Any(mission => mission.GetProperty("masterMissionId").GetInt64() == TestMissionMasterData.CountedMissionId).Should().Be(isCounted);
+        var missions = (await response.ReadGameContentAsAsync<TestCharacterGrowthResponseViewModel>()).Missions;
+        missions.Any(mission => mission.MasterMissionId == TestMissionMasterData.CountedMissionId).Should().Be(isCounted);
     }
 }

@@ -4,11 +4,11 @@ namespace Gareth.Api.Tests.TestModels.Titles;
 
 public sealed record TestTitleStartResponseViewModel
 {
-    public int Code { get; init; }
+    public required int Code { get; init; }
 
-    public TestUserStatusViewModel UserStatus { get; init; } = default!;
+    public required TestUserStatusViewModel UserStatus { get; init; }
 
-    public List<object> IgnoreMasters { get; init; } = [];
+    public required IReadOnlyList<object> IgnoreMasters { get; init; }
 
-    public List<object> Announcements { get; init; } = [];
+    public required IReadOnlyList<object> Announcements { get; init; }
 }

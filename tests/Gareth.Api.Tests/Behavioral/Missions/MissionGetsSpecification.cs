@@ -1,4 +1,5 @@
 using System.Globalization;
+using Gareth.Api.Tests.TestModels.Missions;
 using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers.MasterData;
@@ -285,13 +286,13 @@ public class MissionGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await _httpClient.SendAsync(GameHttpRequest.Signed(
             "/api/mission/gets", _request, Defaults.PlayerId, _now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)));
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestMissionGetsResponseViewModel>();
+        await response.ShouldContainNoNullsAsync();
 
-        return [.. body.GetProperty("missions").EnumerateArray().Select(mission => (
-            mission.GetProperty("masterMissionId").GetInt64(),
-            mission.GetProperty("progress").GetInt32(),
-            mission.GetProperty("status").GetInt32()))];
+        return [.. body.Missions.Select(mission => (
+            mission.MasterMissionId,
+            mission.Progress,
+            mission.Status))];
     }
 
     #endregion

@@ -1,6 +1,5 @@
-using Gareth.Api.Lotteries;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Lotteries;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
 using Gareth.Domain.Providers.MasterData;
@@ -123,8 +122,6 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
             .Setup(a => a.NextInt(It.IsAny<int>()))
             .Returns(() => _rolls.Count > 0 ? _rolls.Dequeue() : 0);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -135,25 +132,70 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect the drawn character to be new and granted, with every weapon the player now has");
-        await response.ShouldBeOkWithGameResponseAsync(new LotteryDrawResponseViewModel
+        await response.ShouldBeOkWithGameResponseAsync(new TestLotteryDrawResponseViewModel
         {
             Code = 0,
-            Lottery = new LotteryStructViewModel(LotteryId, 1, 1, Defaults.UtcNowGameTime, 1, 0, 0, Defaults.UtcNowGameTime),
-            LotteryResults = [new LotteryResultStructViewModel(DrawnMasterCharacterId, (int)RewardType.Character, true)],
-            Reward = RewardStructViewModel.Empty.WithGranted(
-                [new CharacterStructViewModel("c00000003", DrawnMasterCharacterId, 4, 0, 1, 0, DrawnWeaponId, 0, [], [], "", [], [], false, Defaults.UtcNowGameTime)],
+            Lottery = new TestLotteryViewModel
+            {
+                MasterLotteryId = LotteryId,
+                DrawCount = 1,
+                DrawDailyCount = 1,
+                LastDrawAt = Defaults.UtcNowUnixSeconds,
+                IssueRewardCount = 1,
+                Step = 0,
+                Point = 0,
+                RegisteredAt = Defaults.UtcNowUnixSeconds,
+            },
+            LotteryResults =
+            [
+                new TestLotteryResultViewModel
+                {
+                    LotteryRewardId = DrawnMasterCharacterId,
+                    LotteryRewardType = (int)RewardType.Character,
+                    IsNewGained = true,
+                },
+            ],
+            Reward = ExpectedViewModels.NoReward with
+            {
+                Characters =
                 [
-                    new WeaponStructViewModel(AvatarWeaponId, Defaults.RegisteredAtGameTime),
-                    new WeaponStructViewModel(CompanionWeaponId, Defaults.RegisteredAtGameTime),
-                    new WeaponStructViewModel(SecondCompanionWeaponId, Defaults.RegisteredAtGameTime),
-                    new WeaponStructViewModel(DrawnWeaponId, Defaults.UtcNowGameTime),
+                    new TestCharacterViewModel
+                    {
+                        CharacterId = "c00000003",
+                        MasterCharacterId = DrawnMasterCharacterId,
+                        Rarity = 4,
+                        Exp = 0,
+                        Level = 1,
+                        LimitBreakCount = 0,
+                        MasterWeaponId = DrawnWeaponId,
+                        MasterCostumeId = 0,
+                        MasterManaBoardPanelIds = [],
+                        MasterCharacterStrategyIds = [],
+                        MemoryGemId = "",
+                        EquipmentIds = [],
+                        StatusItems = [],
+                        IsLocked = false,
+                        RegisteredAt = Defaults.UtcNowUnixSeconds,
+                    },
                 ],
+                Weapons =
                 [
-                    new WeaponLevelStructViewModel(8, 0, 1),
-                    new WeaponLevelStructViewModel(7, 0, 1),
-                    new WeaponLevelStructViewModel(9, 0, 1),
-                ]),
-            Gems = [new GemStructViewModel(0, PlayerGems - GemCost)],
+                    new TestWeaponViewModel { MasterWeaponId = AvatarWeaponId, RegisteredAt = Defaults.RegisteredAtUnixSeconds },
+                    new TestWeaponViewModel { MasterWeaponId = CompanionWeaponId, RegisteredAt = Defaults.RegisteredAtUnixSeconds },
+                    new TestWeaponViewModel { MasterWeaponId = SecondCompanionWeaponId, RegisteredAt = Defaults.RegisteredAtUnixSeconds },
+                    new TestWeaponViewModel { MasterWeaponId = DrawnWeaponId, RegisteredAt = Defaults.UtcNowUnixSeconds },
+                ],
+                WeaponLevels =
+                [
+                    new TestWeaponLevelViewModel { WeaponType = 8, Exp = 0, Level = 1 },
+                    new TestWeaponLevelViewModel { WeaponType = 7, Exp = 0, Level = 1 },
+                    new TestWeaponLevelViewModel { WeaponType = 9, Exp = 0, Level = 1 },
+                ],
+            },
+            Gems = [new TestGemViewModel { ChargeAmount = 0, FreeAmount = PlayerGems - GemCost }],
+            Missions = [],
+            MasterOgcLotteryBonusId = 0,
+            Items = [],
         });
     }
 
@@ -205,10 +247,15 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect a result that is not new and a new copy of the companion with its own id");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
-        body.LotteryResults.Should().Equal(new LotteryResultStructViewModel(CompanionMasterCharacterId, (int)RewardType.Character, false));
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
+        body.LotteryResults.Should().Equal(new TestLotteryResultViewModel
+        {
+            LotteryRewardId = CompanionMasterCharacterId,
+            LotteryRewardType = (int)RewardType.Character,
+            IsNewGained = false,
+        });
         body.Reward.Characters.Should().ContainSingle()
-            .Which.Should().Match<CharacterStructViewModel>(character =>
+            .Which.Should().Match<TestCharacterViewModel>(character =>
                 character.MasterCharacterId == CompanionMasterCharacterId && character.CharacterId == "c00000003");
     }
 
@@ -224,7 +271,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect the reward from the group the roll falls in");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
         body.LotteryResults.Single().LotteryRewardId.Should().Be(expectedRewardId);
 
         Then("I expect the rate roll to have been drawn over the total rate");
@@ -241,8 +288,13 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect an item result that is not new and no granted character");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
-        body.LotteryResults.Should().Equal(new LotteryResultStructViewModel(DrawnItemId, ItemRewardType, false));
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
+        body.LotteryResults.Should().Equal(new TestLotteryResultViewModel
+        {
+            LotteryRewardId = DrawnItemId,
+            LotteryRewardType = ItemRewardType,
+            IsNewGained = false,
+        });
         body.Reward.Characters.Should().BeEmpty();
     }
 
@@ -261,7 +313,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect three results in the order they were drawn");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
         body.LotteryResults.Select(result => result.LotteryRewardId).Should().Equal(DrawnItemId, DrawnMasterCharacterId, DrawnItemId);
     }
 
@@ -275,10 +327,20 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect the first result new, the second not, and two copies with their own ids in draw order");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
         body.LotteryResults.Should().Equal(
-            new LotteryResultStructViewModel(DrawnMasterCharacterId, (int)RewardType.Character, true),
-            new LotteryResultStructViewModel(DrawnMasterCharacterId, (int)RewardType.Character, false));
+            new TestLotteryResultViewModel
+            {
+                LotteryRewardId = DrawnMasterCharacterId,
+                LotteryRewardType = (int)RewardType.Character,
+                IsNewGained = true,
+            },
+            new TestLotteryResultViewModel
+            {
+                LotteryRewardId = DrawnMasterCharacterId,
+                LotteryRewardType = (int)RewardType.Character,
+                IsNewGained = false,
+            });
         body.Reward.Characters.Select(character => (character.CharacterId, character.MasterCharacterId)).Should().Equal(
             ("c00000003", DrawnMasterCharacterId),
             ("c00000004", DrawnMasterCharacterId));
@@ -299,7 +361,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect the reward from the last group");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
         body.LotteryResults.Single().LotteryRewardId.Should().Be(DrawnItemId);
     }
 
@@ -319,7 +381,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect the sixth draw to be counted");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
         body.Lottery.DrawCount.Should().Be(6);
     }
 
@@ -404,12 +466,48 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         When("I draw the lottery");
         var response = await DrawAsync();
 
-        Then("I expect a new character result that is not granted, and the tutorial lottery still undrawn");
-        await response.ShouldBeOkWithGameResponseAsync(new
+        Then("I expect a new character result that is not granted, only the starter weapons, and the tutorial lottery still undrawn");
+        await response.ShouldBeOkWithGameResponseAsync(new TestLotteryDrawResponseViewModel
         {
-            Lottery = new LotteryStructViewModel(Player.TutorialLotteryId, 0, 0, Defaults.RegisteredAtGameTime, 0, 0, 0, Defaults.RegisteredAtGameTime),
-            LotteryResults = new[] { new LotteryResultStructViewModel(DrawnMasterCharacterId, (int)RewardType.Character, true) },
-            Reward = new { Characters = Array.Empty<CharacterStructViewModel>() },
+            Code = 0,
+            Lottery = new TestLotteryViewModel
+            {
+                MasterLotteryId = Player.TutorialLotteryId,
+                DrawCount = 0,
+                DrawDailyCount = 0,
+                LastDrawAt = Defaults.RegisteredAtUnixSeconds,
+                IssueRewardCount = 0,
+                Step = 0,
+                Point = 0,
+                RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+            },
+            LotteryResults =
+            [
+                new TestLotteryResultViewModel
+                {
+                    LotteryRewardId = DrawnMasterCharacterId,
+                    LotteryRewardType = (int)RewardType.Character,
+                    IsNewGained = true,
+                },
+            ],
+            Reward = ExpectedViewModels.NoReward with
+            {
+                Weapons =
+                [
+                    new TestWeaponViewModel { MasterWeaponId = AvatarWeaponId, RegisteredAt = Defaults.RegisteredAtUnixSeconds },
+                    new TestWeaponViewModel { MasterWeaponId = CompanionWeaponId, RegisteredAt = Defaults.RegisteredAtUnixSeconds },
+                    new TestWeaponViewModel { MasterWeaponId = SecondCompanionWeaponId, RegisteredAt = Defaults.RegisteredAtUnixSeconds },
+                ],
+                WeaponLevels =
+                [
+                    new TestWeaponLevelViewModel { WeaponType = 7, Exp = 0, Level = 1 },
+                    new TestWeaponLevelViewModel { WeaponType = 8, Exp = 0, Level = 1 },
+                ],
+            },
+            Gems = [],
+            Missions = [],
+            MasterOgcLotteryBonusId = 0,
+            Items = [],
         });
 
         Then("I expect nothing to have been saved");
@@ -429,9 +527,19 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect four draws in all and one today");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
         body.Lottery.Should().BeEquivalentTo(
-            new LotteryStructViewModel(LotteryId, 4, 1, Defaults.UtcNowGameTime, 4, 0, 0, Defaults.RegisteredAtGameTime));
+            new TestLotteryViewModel
+            {
+                MasterLotteryId = LotteryId,
+                DrawCount = 4,
+                DrawDailyCount = 1,
+                LastDrawAt = Defaults.UtcNowUnixSeconds,
+                IssueRewardCount = 4,
+                Step = 0,
+                Point = 0,
+                RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+            });
     }
 
     [Fact(DisplayName = "Lottery draw should return bad request when no player has the user id")]
@@ -460,8 +568,8 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect one ticket left in the response's items");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
-        body.Items.Should().Equal(new ItemStructViewModel(TicketId, 1));
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
+        body.Items.Should().Equal(new TestItemViewModel { MasterItemId = TicketId, Quantity = 1 });
 
         Then("I expect the player saved with one ticket");
         _gameDatabaseProviderMock.Verify(
@@ -499,8 +607,8 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect 700 free gems in the response's gems and no tickets in its items");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
-        body.Gems.Should().Equal(new GemStructViewModel(0, PlayerGems - GemCost));
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
+        body.Gems.Should().Equal(new TestGemViewModel { ChargeAmount = 0, FreeAmount = PlayerGems - GemCost });
         body.Items.Should().BeEmpty();
 
         Then("I expect the player saved with 700 gems");
@@ -539,7 +647,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect no gems in the response, so the client keeps its balance");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
         body.Gems.Should().BeEmpty();
 
         Then("I expect the player's gems unchanged");
@@ -560,10 +668,20 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect 1650 gems left, ten results, step 1 and 10 points");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
-        body.Gems.Should().Equal(new GemStructViewModel(0, 3000 - HalfPrice));
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
+        body.Gems.Should().Equal(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 3000 - HalfPrice });
         body.LotteryResults.Should().HaveCount(10);
-        body.Lottery.Should().Be(new LotteryStructViewModel(LotteryId, 1, 1, Defaults.UtcNowGameTime, 1, 1, 10, Defaults.UtcNowGameTime));
+        body.Lottery.Should().Be(new TestLotteryViewModel
+        {
+            MasterLotteryId = LotteryId,
+            DrawCount = 1,
+            DrawDailyCount = 1,
+            LastDrawAt = Defaults.UtcNowUnixSeconds,
+            IssueRewardCount = 1,
+            Step = 1,
+            Point = 10,
+            RegisteredAt = Defaults.UtcNowUnixSeconds,
+        });
 
         Then("I expect the step and the points saved");
         _player!.Lotteries.Should().ContainSingle(lottery => lottery.MasterLotteryId == LotteryId && lottery.Step == 1 && lottery.Point == 10);
@@ -581,8 +699,8 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect 300 gems left, step 2 and 20 points");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
-        body.Gems.Should().Equal(new GemStructViewModel(0, 3000 - FullPrice));
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
+        body.Gems.Should().Equal(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 3000 - FullPrice });
         body.Lottery.Step.Should().Be(2);
         body.Lottery.Point.Should().Be(20);
     }
@@ -599,8 +717,8 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect the first step again, at 1000 gems");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
-        body.Gems.Should().Equal(new GemStructViewModel(0, 2000));
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
+        body.Gems.Should().Equal(new TestGemViewModel { ChargeAmount = 0, FreeAmount = 2000 });
         body.Lottery.Step.Should().Be(1);
     }
 
@@ -616,7 +734,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect no gems spent, so none in the response, step 2 and 15 points");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
         body.Gems.Should().BeEmpty();
         body.Lottery.Step.Should().Be(2);
         body.Lottery.Point.Should().Be(15);
@@ -634,7 +752,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect nine items from the normal rate groups and the guaranteed character last");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
         body.LotteryResults.Take(9).Should().OnlyContain(result => result.LotteryRewardId == DrawnItemId);
         body.LotteryResults[9].LotteryRewardId.Should().Be(GuaranteedMasterCharacterId);
     }
@@ -651,8 +769,8 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect 35 trade points in the response's items and saved");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
-        body.Items.Should().Equal(new ItemStructViewModel(TradePointItemId, 35));
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
+        body.Items.Should().Equal(new TestItemViewModel { MasterItemId = TradePointItemId, Quantity = 35 });
         _player!.Items.Should().ContainSingle(item => item.MasterId == TradePointItemId && item.Quantity == 35);
     }
 
@@ -668,8 +786,8 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect the trade points at 10000");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
-        body.Items.Should().Equal(new ItemStructViewModel(TradePointItemId, 10000));
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
+        body.Items.Should().Equal(new TestItemViewModel { MasterItemId = TradePointItemId, Quantity = 10000 });
     }
 
     [Fact(DisplayName = "Lottery draw should give no trade points when the banner has no trade point item")]
@@ -682,7 +800,7 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect no items in the response");
-        var body = await response.ReadGameContentAsAsync<LotteryDrawResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
         body.Items.Should().BeEmpty();
     }
 
@@ -698,11 +816,24 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect the character as a gift in the reward, and no character granted");
-        var body = await response.ReadGameJsonAsync();
-        var reward = body.GetProperty("reward");
-        reward.GetProperty("characters").GetArrayLength().Should().Be(0);
-        reward.GetProperty("gifts").GetRawText().Should().Be(
-            $$"""[{"giftId":"g00000001","rewardType":3,"itemId":{{DrawnMasterCharacterId}},"itemCount":1,"masterRewardId":0,"masterReasonId":430000000001,"isReceived":false,"registeredAt":{{Defaults.UtcNowUnixSeconds}},"startAt":{{Defaults.UtcNowUnixSeconds}},"expiredAt":0,"receivedAt":0}]""");
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
+        var reward = body.Reward;
+        reward.Characters.Should().BeEmpty();
+        reward.Gifts.Should().Equal(
+            new TestGiftViewModel
+            {
+                GiftId = "g00000001",
+                RewardType = 3,
+                ItemId = DrawnMasterCharacterId,
+                ItemCount = 1,
+                MasterRewardId = 0,
+                MasterReasonId = 430000000001,
+                IsReceived = false,
+                RegisteredAt = Defaults.UtcNowUnixSeconds,
+                StartAt = Defaults.UtcNowUnixSeconds,
+                ExpiredAt = 0,
+                ReceivedAt = 0,
+            });
 
         Then("I expect the gift saved and no drawn character kept");
         _player!.Gifts.Should().ContainSingle(gift => gift.ItemId == DrawnMasterCharacterId && gift.ReceivedAt == null);
@@ -719,10 +850,20 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect the gem new, sent at level 1 and kept");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("lotteryResults")[0].GetProperty("isNewGained").GetBoolean().Should().BeTrue();
-        body.GetProperty("reward").GetProperty("memoryGems").GetRawText().Should().Be(
-            $$"""[{"memoryGemId":"m00000001","masterMemoryGemId":4001010003,"exp":0,"level":1,"limitBreakCount":0,"characterId":"","isLocked":false,"registeredAt":{{Defaults.UtcNowUnixSeconds}}}]""");
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
+        body.LotteryResults[0].IsNewGained.Should().BeTrue();
+        body.Reward.MemoryGems.Should().Equal(
+            new TestMemoryGemViewModel
+            {
+                MemoryGemId = "m00000001",
+                MasterMemoryGemId = 4001010003,
+                Exp = 0,
+                Level = 1,
+                LimitBreakCount = 0,
+                CharacterId = string.Empty,
+                IsLocked = false,
+                RegisteredAt = Defaults.UtcNowUnixSeconds,
+            });
         _player!.MemoryGems.Should().ContainSingle().Which.MasterMemoryGemId.Should().Be(4001010003);
     }
 
@@ -740,9 +881,9 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect no gem in the reward and the gem as a gift");
-        var reward = (await response.ReadGameJsonAsync()).GetProperty("reward");
-        reward.GetProperty("memoryGems").GetArrayLength().Should().Be(0);
-        reward.GetProperty("gifts").EnumerateArray().Single().GetProperty("itemId").GetInt64().Should().Be(4001010003);
+        var reward = (await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>()).Reward;
+        reward.MemoryGems.Should().BeEmpty();
+        reward.Gifts.Single().ItemId.Should().Be(4001010003);
 
         Then("I expect the gift saved and the gem box unchanged");
         _player!.MemoryGems.Should().ContainSingle();
@@ -759,11 +900,11 @@ public class LotteryDrawSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await DrawAsync();
 
         Then("I expect the mission counted once for each result");
-        var body = await response.ReadGameJsonAsync();
-        var pulls = body.GetProperty("lotteryResults").GetArrayLength();
+        var body = await response.ReadGameContentAsAsync<TestLotteryDrawResponseViewModel>();
+        var pulls = body.LotteryResults.Count;
         pulls.Should().BePositive();
-        body.GetProperty("missions").EnumerateArray().Select(mission => mission.GetRawText()).Should().Contain(
-            $$"""{"masterMissionId":{{TestMissionMasterData.LotteryMissionId}},"progress":{{pulls}},"status":1}""");
+        body.Missions.Should().Contain(
+            new TestMissionViewModel { MasterMissionId = TestMissionMasterData.LotteryMissionId, Progress = pulls, Status = 1 });
     }
 
     #region Helpers

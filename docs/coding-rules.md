@@ -38,6 +38,7 @@ unused `using` (IDE0005).
 | [BSP0028](#bsp0028) | HTML is written in Razor files |
 | [BSP0029](#bsp0029) | Only the notice page shows raw HTML |
 | [BSP0030](#bsp0030) | A save never overwrites someone else's |
+| [BSP0031](#bsp0031) | Tests read answers into their own models |
 
 If a rule is wrong for some code, change the rule, with its tests.
 
@@ -363,3 +364,28 @@ screen.Row("Maintenance").Text.Should().Contain("Live");
 `Screen`, in `tests/Gareth.Tests/Screens/`, is the only code that touches a page's HTML. If it can't find something, give
 that thing a label or a name on the page: someone using a screen reader can't find it either. If `Screen` can't do
 something a person can, add it there.
+
+### BSP0031
+
+**Tests read the server's answers into their own models.** Each answer has a model in
+`tests/Gareth.Api.Tests/TestModels/`, named after the server's: `TestPartyGetsResponseViewModel` for
+`PartyGetsResponseViewModel`. A test that reads an answer with the server's own view model checks the server against
+itself: rename a field and both sides change, so the test passes and the game breaks.
+
+```csharp
+// No: a renamed field is renamed here too
+var body = await response.ReadGameContentAsAsync<PartyGetsResponseViewModel>();
+
+// No: only checks the one field
+body.GetProperty("parties").GetArrayLength().Should().Be(1);
+
+// Yes: fails when a field is missing, renamed, added or unexpectedly null
+var body = await response.ReadGameContentAsAsync<TestPartyGetsResponseViewModel>();
+body.Parties.Should().ContainSingle();
+```
+
+A test model is a record whose fields are all `required`. It uses only plain types and other test models: an enum is a
+`string` and a time is a `long`, as they are in the JSON. The dashboard's contracts in `Gareth.Shared` are the server's
+too, so tests of the API don't use them either.
+
+A unit test of a view model can use the one it's named after: `RewardStructViewModelTests` uses `RewardStructViewModel`.

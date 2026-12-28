@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Users;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
@@ -69,10 +70,10 @@ public class UserLinkLevelReceiveSpecification : IClassFixture<WebApplicationFac
 
         Then("I expect level 1 claimed and its items paid");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("linkLevel").GetRawText().Should().Be(
-            $$"""{"masterIdentityId":{{HawkeyeIdentity}},"exp":0,"level":1,"receivedLevel":1,"isConfirmed":false}""");
-        body.GetProperty("reward").GetProperty("items").GetRawText().Should().Be("""[{"masterItemId":1010001,"quantity":4}]""");
+        var body = await response.ReadGameContentAsAsync<TestLinkLevelReceiveResponseViewModel>();
+        body.LinkLevel.Should().Be(
+            new TestLinkLevelViewModel { MasterIdentityId = HawkeyeIdentity, Exp = 0, Level = 1, ReceivedLevel = 1, IsConfirmed = false });
+        body.Reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = 1010001, Quantity = 4 });
         _player.Items.Single().Should().Match<BalanceDataModel>(item => item.MasterId == 1010001 && item.Quantity == 4);
     }
 }

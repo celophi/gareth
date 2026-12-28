@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using Gareth.Api.Tests.TestModels.Protocol;
+using Gareth.Api.Tests.TestModels.Quests;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -27,11 +29,22 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the run sent with the try over, the damage, the stage, and the avatar's use");
-        var abyss = (await response.ReadGameJsonAsync()).GetProperty("abyss");
-        abyss.GetProperty("abyss").GetRawText().Should().Be(
-            $$$"""{"masterAbyssId":{{{AbyssId}}},"isChallenging":false,"isSectionStarted":true,"clearedSectionQuestNumber":0,"bossDamage":120,"questStage":3,"maxMasterQuestChapterId":0,"cursorMasterQuestChapterId":0,"abyssStartedAt":{{{Defaults.UtcNowUnixSeconds}}}}""");
-        abyss.GetProperty("abyssCharacters").EnumerateArray()
-            .Select(character => (character.GetProperty("characterId").GetString(), character.GetProperty("useCount").GetInt32()))
+        var abyss = (await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>()).Abyss;
+        abyss.Abyss.Should().Be(
+            new TestAbyssViewModel
+            {
+                MasterAbyssId = AbyssId,
+                IsChallenging = false,
+                IsSectionStarted = true,
+                ClearedSectionQuestNumber = 0,
+                BossDamage = 120,
+                QuestStage = 3,
+                MaxMasterQuestChapterId = 0,
+                CursorMasterQuestChapterId = 0,
+                AbyssStartedAt = Defaults.UtcNowUnixSeconds,
+            });
+        abyss.AbyssCharacters
+            .Select(character => (character.CharacterId, character.UseCount))
             .Should().Equal(("c00000001", 1));
     }
 
@@ -45,11 +58,11 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the floor reward listed and paid, and the run at its checkpoint with the allies freed");
-        var json = await response.ReadGameJsonAsync();
-        json.GetProperty("abyssClearRewardIds").GetRawText().Should().Be($"[{AbyssRewardId}]");
-        json.GetProperty("abyss").GetProperty("abyss").GetProperty("cursorMasterQuestChapterId").GetInt64().Should().Be(ChapterId);
-        json.GetProperty("abyss").GetProperty("abyss").GetProperty("isSectionStarted").GetBoolean().Should().BeFalse();
-        json.GetProperty("abyss").GetProperty("abyssCharacters").GetArrayLength().Should().Be(0);
+        var json = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        json.AbyssClearRewardIds.Should().Equal(AbyssRewardId);
+        json.Abyss.Abyss!.CursorMasterQuestChapterId.Should().Be(ChapterId);
+        json.Abyss.Abyss.IsSectionStarted.Should().BeFalse();
+        json.Abyss.AbyssCharacters.Should().BeEmpty();
         Saved().Points.Should().Contain(point => point.MasterId == SkeinId && point.Quantity == 10);
     }
 
@@ -70,8 +83,8 @@ public partial class QuestFinishSpecification
         var response = await FinishQuestAsync();
 
         Then("I expect the floor reward listed and the spell shards paid");
-        var json = await response.ReadGameJsonAsync();
-        json.GetProperty("towerClearRewardIds").GetRawText().Should().Be($"[{TowerRewardId}]");
+        var json = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        json.TowerClearRewardIds.Should().Equal(TowerRewardId);
         Saved().Points.Should().Contain(point => point.MasterId == SpellShardId && point.Quantity == 10);
     }
 

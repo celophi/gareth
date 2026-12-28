@@ -1,6 +1,5 @@
-using Gareth.Api.Parties;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Parties;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -48,8 +47,6 @@ public class PartyMultiSetsSpecification : IClassFixture<WebApplicationFactoryFi
 
         _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -61,21 +58,26 @@ public class PartyMultiSetsSpecification : IClassFixture<WebApplicationFactoryFi
 
         Then("I expect five co-op parties with party two replaced, and party two selected");
         var expected = ExpectedViewModels.StarterMultiParties().ToList();
-        expected[1] = new MultiPartyStructViewModel(
-            2,
+        expected[1] = new TestMultiPartyViewModel
+        {
+            PartyId = 2,
+            Slots =
             [
-                new MultiPartySlotStructViewModel("c00000001", 10),
-                new MultiPartySlotStructViewModel("c00000002", 20),
-                new MultiPartySlotStructViewModel(string.Empty, 0),
+                new TestMultiPartySlotViewModel { CharacterId = "c00000001", Score = 10 },
+                new TestMultiPartySlotViewModel { CharacterId = "c00000002", Score = 20 },
+                new TestMultiPartySlotViewModel { CharacterId = string.Empty, Score = 0 },
             ],
-            [41],
-            7,
-            8,
-            30);
-        await response.ShouldBeOkWithGameResponseAsync(new PartyMultiSetsResponseViewModel(
-            0,
-            ExpectedViewModels.StarterUserStatus(multiPartyId: 2),
-            expected));
+            MasterItemIds = [41],
+            MasterUserTitleId = 7,
+            MasterUserTitleIdForEfficacy = 8,
+            Score = 30,
+        };
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartyMultiSetsResponseViewModel
+        {
+            Code = 0,
+            UserStatus = ExpectedViewModels.StarterUserStatus(multiPartyId: 2),
+            MultiParties = expected,
+        });
     }
 
     [Fact(DisplayName = "Party multi sets should save the merged co-op parties and the selected co-op party id")]
@@ -105,10 +107,12 @@ public class PartyMultiSetsSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await SetMultiPartiesAsync();
 
         Then("I expect the starter co-op parties with party one selected");
-        await response.ShouldBeOkWithGameResponseAsync(new PartyMultiSetsResponseViewModel(
-            0,
-            ExpectedViewModels.StarterUserStatus(),
-            ExpectedViewModels.StarterMultiParties()));
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartyMultiSetsResponseViewModel
+        {
+            Code = 0,
+            UserStatus = ExpectedViewModels.StarterUserStatus(),
+            MultiParties = ExpectedViewModels.StarterMultiParties(),
+        });
     }
 
     [Fact(DisplayName = "Party multi sets should store empty values for the slot and party fields the client leaves out")]
@@ -121,14 +125,20 @@ public class PartyMultiSetsSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await SetMultiPartiesAsync();
 
         Then("I expect co-op party three with two empty slots and zero values");
-        var body = await response.ReadGameContentAsAsync<PartyMultiSetsResponseViewModel>();
-        body.MultiParties[2].Should().BeEquivalentTo(new MultiPartyStructViewModel(
-            3,
-            [new MultiPartySlotStructViewModel(string.Empty, 0), new MultiPartySlotStructViewModel(string.Empty, 0)],
-            [],
-            0,
-            0,
-            0));
+        var body = await response.ReadGameContentAsAsync<TestPartyMultiSetsResponseViewModel>();
+        body.MultiParties[2].Should().BeEquivalentTo(new TestMultiPartyViewModel
+        {
+            PartyId = 3,
+            Slots =
+            [
+                new TestMultiPartySlotViewModel { CharacterId = string.Empty, Score = 0 },
+                new TestMultiPartySlotViewModel { CharacterId = string.Empty, Score = 0 },
+            ],
+            MasterItemIds = [],
+            MasterUserTitleId = 0,
+            MasterUserTitleIdForEfficacy = 0,
+            Score = 0,
+        });
     }
 
     [Fact(DisplayName = "Party multi sets should only change the selection when the client sends no co-op parties")]
@@ -142,7 +152,7 @@ public class PartyMultiSetsSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await SetMultiPartiesAsync();
 
         Then("I expect the starter co-op parties with party four selected");
-        var body = await response.ReadGameContentAsAsync<PartyMultiSetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestPartyMultiSetsResponseViewModel>();
         body.UserStatus.MultiPartyId.Should().Be(4);
         body.MultiParties.Should().BeEquivalentTo(ExpectedViewModels.StarterMultiParties());
     }
@@ -157,7 +167,7 @@ public class PartyMultiSetsSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await SetMultiPartiesAsync();
 
         Then("I expect co-op party two with no slots");
-        var body = await response.ReadGameContentAsAsync<PartyMultiSetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestPartyMultiSetsResponseViewModel>();
         body.MultiParties[1].Slots.Should().BeEmpty();
     }
 

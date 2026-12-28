@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gareth.Api.Tests.TestModels.Characters;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -60,8 +61,6 @@ public class CharacterLimitBreakSpecification : IClassFixture<WebApplicationFact
             .Setup(a => a.CharacterExpItemValueOf(SmallTomeId))
             .Returns(100);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -73,11 +72,11 @@ public class CharacterLimitBreakSpecification : IClassFixture<WebApplicationFact
 
         Then("I expect it sent with two limit breaks and 10,000 lucre left");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("character").GetProperty("characterId").GetString().Should().Be("c00000003");
-        body.GetProperty("character").GetProperty("limitBreakCount").GetInt32().Should().Be(2);
-        body.GetProperty("point").GetRawText().Should().Be($$"""{"masterPointId":{{LucreId}},"quantity":10000}""");
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestCharacterGrowthResponseViewModel>();
+        body.Character.CharacterId.Should().Be("c00000003");
+        body.Character.LimitBreakCount.Should().Be(2);
+        body.Point.Should().Be(new TestPointViewModel { MasterPointId = LucreId, Quantity = 10000 });
+        await response.ShouldContainNoNullsAsync();
 
         Then("I expect the materials gone, the count and lucre saved, and the copy's gear and gem taken off");
         _player.Characters.Select(character => character.CharacterId).Should().NotContain(["c00000004", "c00000005"]);
@@ -189,7 +188,8 @@ public class CharacterLimitBreakSpecification : IClassFixture<WebApplicationFact
         var response = await _httpClient.PostGameAsync("/api/character/limitbreak", _request, Defaults.PlayerId);
 
         Then("I expect the mission's new progress in the reply");
-        await response.ShouldReportCountedMissionAsync(2);
+        var reply = await response.ReadGameContentAsAsync<TestCharacterGrowthResponseViewModel>();
+        reply.Missions.ShouldReportCountedMission(2);
     }
 
     [Fact(DisplayName = "Character limit break should count the mission for limit breaking one named ally once for each material")]
@@ -202,7 +202,8 @@ public class CharacterLimitBreakSpecification : IClassFixture<WebApplicationFact
         var response = await _httpClient.PostGameAsync("/api/character/limitbreak", _request, Defaults.PlayerId);
 
         Then("I expect the mission at two");
-        await response.ShouldReportCountedMissionAsync(2);
+        var reply = await response.ReadGameContentAsAsync<TestCharacterGrowthResponseViewModel>();
+        reply.Missions.ShouldReportCountedMission(2);
     }
 
     [Fact(DisplayName = "Character limit break should not count the mission for limit breaking another ally")]
@@ -215,7 +216,7 @@ public class CharacterLimitBreakSpecification : IClassFixture<WebApplicationFact
         var response = await _httpClient.PostGameAsync("/api/character/limitbreak", _request, Defaults.PlayerId);
 
         Then("I expect the mission left out of the reply");
-        var missions = (await response.ReadGameJsonAsync()).GetProperty("missions").EnumerateArray();
-        missions.Should().NotContain(mission => mission.GetProperty("masterMissionId").GetInt64() == TestMissionMasterData.CountedMissionId);
+        var missions = (await response.ReadGameContentAsAsync<TestCharacterGrowthResponseViewModel>()).Missions;
+        missions.Should().NotContain(mission => mission.MasterMissionId == TestMissionMasterData.CountedMissionId);
     }
 }

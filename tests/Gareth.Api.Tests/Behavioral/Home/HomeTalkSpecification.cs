@@ -1,4 +1,4 @@
-using System.Text.Json;
+using Gareth.Api.Tests.TestModels.Home;
 using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers.MasterData;
@@ -33,8 +33,6 @@ public class HomeTalkSpecification : IClassFixture<WebApplicationFactoryFixture>
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpMissions();
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -45,8 +43,8 @@ public class HomeTalkSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await TalkAsync();
 
         Then("I expect the talk mission at 1 of 3");
-        var json = await response.ReadGameJsonAsync();
-        json.ShouldContainNoNulls();
+        var json = await response.ReadGameContentAsAsync<TestHomeTalkResponseViewModel>();
+        await response.ShouldContainNoNullsAsync();
         MissionsOf(json).Should().Contain((TalkAtHomeMissionId, 1, (int)MissionStatus.Progress));
 
         Then("I expect the count saved");
@@ -63,16 +61,16 @@ public class HomeTalkSpecification : IClassFixture<WebApplicationFactoryFixture>
         var response = await TalkAsync();
 
         Then("I expect the talk mission left out");
-        MissionsOf(await response.ReadGameJsonAsync()).Select(mission => mission.Id).Should().NotContain(TalkAtHomeMissionId);
+        MissionsOf(await response.ReadGameContentAsAsync<TestHomeTalkResponseViewModel>()).Select(mission => mission.Id).Should().NotContain(TalkAtHomeMissionId);
     }
 
     #region Helpers
 
-    private static List<(long Id, int Progress, int Status)> MissionsOf(JsonElement json) =>
-        [.. json.GetProperty("missions").EnumerateArray().Select(mission => (
-            mission.GetProperty("masterMissionId").GetInt64(),
-            mission.GetProperty("progress").GetInt32(),
-            mission.GetProperty("status").GetInt32()))];
+    private static List<(long Id, int Progress, int Status)> MissionsOf(TestHomeTalkResponseViewModel json) =>
+        [.. json.Missions.Select(mission => (
+            mission.MasterMissionId,
+            mission.Progress,
+            mission.Status))];
 
     private async Task<HttpResponseMessage> TalkAsync()
     {

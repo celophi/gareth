@@ -2,15 +2,15 @@ namespace Gareth.Api.Tests.TestModels.Protocol;
 
 public sealed record TestStaminaViewModel
 {
-    public int Quantity { get; init; }
+    public required int Quantity { get; init; }
 
-    public int MaxQuantity { get; init; }
+    public required int MaxQuantity { get; init; }
 
-    public long LastUpdatedTime { get; init; }
+    public required long LastUpdatedTime { get; init; }
 
-    public int RecoveryCountByGem { get; init; }
+    public required int RecoveryCountByGem { get; init; }
 
-    public int RecoveryCountByItem { get; init; }
+    public required int RecoveryCountByItem { get; init; }
 
-    public long LastStaminaRecoveredAt { get; init; }
+    public required long LastStaminaRecoveredAt { get; init; }
 }

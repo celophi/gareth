@@ -2,29 +2,29 @@ namespace Gareth.Api.Tests.TestModels.Protocol;
 
 public sealed record TestUserStatusViewModel
 {
-    public string Name { get; init; } = default!;
+    public required string Name { get; init; }
 
-    public string Comment { get; init; } = default!;
+    public required string Comment { get; init; }
 
-    public int Gender { get; init; }
+    public required int Gender { get; init; }
 
-    public TestUserRankViewModel UserRank { get; init; } = default!;
+    public required TestUserRankViewModel UserRank { get; init; }
 
-    public TestStaminaViewModel Stamina { get; init; } = default!;
+    public required TestStaminaViewModel Stamina { get; init; }
 
-    public TestStaminaViewModel EventStamina { get; init; } = default!;
+    public required TestStaminaViewModel EventStamina { get; init; }
 
-    public int PartyId { get; init; }
+    public required int PartyId { get; init; }
 
-    public int MultiPartyId { get; init; }
+    public required int MultiPartyId { get; init; }
 
-    public long FavoriteMasterCharacterId { get; init; }
+    public required long FavoriteMasterCharacterId { get; init; }
 
-    public int ExtendCharacterCount { get; init; }
+    public required int ExtendCharacterCount { get; init; }
 
-    public int ExtendMemoryGemCount { get; init; }
+    public required int ExtendMemoryGemCount { get; init; }
 
-    public int ExtendEquipmentCount { get; init; }
+    public required int ExtendEquipmentCount { get; init; }
 
-    public long RegisteredAt { get; init; }
+    public required long RegisteredAt { get; init; }
 }

@@ -56,7 +56,7 @@ public class FriendApplicationDeleteSpecification : IClassFixture<WebApplication
         var response = await AnswerAsync("delete", SentId);
 
         Then("I expect the application deleted");
-        await response.ShouldBeOkWithGameResponseAsync(new Gareth.Api.Friends.FriendAnswerResponseViewModel(0));
+        await response.ShouldBeOkWithGameResponseAsync(new TestFriendAnswerResponseViewModel { Code = 0 });
         _gameDatabaseProviderMock.Verify(a => a.DeleteFriendshipAsync(SentId), Times.Once());
     }
 

@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Shared;
@@ -77,6 +78,6 @@ internal static class TestNotices
     }
 
     public static Task<HttpResponseMessage> SendChangeAsAdminAsync(
-        this HttpClient httpClient, HttpMethod method, string path, NoticeChange change, string adminKey = Defaults.AdminKey) =>
+        this HttpClient httpClient, HttpMethod method, string path, TestNoticeChange change, string adminKey = Defaults.AdminKey) =>
         httpClient.SendAsAdminAsync(method, path, JsonContent.Create(change), adminKey);
 }

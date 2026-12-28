@@ -1,6 +1,5 @@
-using Gareth.Api.Equipments;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Equipments;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers;
@@ -91,8 +90,6 @@ public class EquipmentRefineSpecification : IClassFixture<WebApplicationFactoryF
             .Setup(a => a.NextInt(It.IsAny<int>()))
             .Returns(() => _rolls.TryDequeue(out var roll) ? roll : 0);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -106,26 +103,37 @@ public class EquipmentRefineSpecification : IClassFixture<WebApplicationFactoryF
         var response = await UpgradeAsync();
 
         Then("I expect the piece with its new stat, and the totals that are left");
-        var subOption = new EquipmentSubOptionStructViewModel(DefensePercentSubOptionId, 10090, 0, false, true);
-        await response.ShouldBeOkWithGameResponseAsync(new EquipmentRefineResponseViewModel(
-            0,
-            new EquipmentStructViewModel(
-                EquipmentId,
-                3001001201,
-                Rarity,
-                360,
-                4,
-                HealthMainOptionId,
-                [subOption],
-                StarterRoster.AvatarCharacterId,
-                true,
-                Defaults.RegisteredAtGameTime,
-                0),
-            [subOption],
-            [new ItemStructViewModel(SmallStoneId, 100)],
-            new PointStructViewModel(LucreId, 19_310),
-            0,
-            []));
+        var subOption = new TestEquipmentSubOptionViewModel
+        {
+            MasterEquipmentSubOptionId = DefensePercentSubOptionId,
+            Value = 10090,
+            ValueUpCount = 0,
+            IsDefault = false,
+            IsHighStatus = true,
+        };
+        await response.ShouldBeOkWithGameResponseAsync(new TestEquipmentRefineResponseViewModel
+        {
+            Code = 0,
+            Equipment = new TestEquipmentViewModel
+            {
+                EquipmentId = EquipmentId,
+                MasterEquipmentId = 3001001201,
+                Rarity = Rarity,
+                Exp = 360,
+                Level = 4,
+                MasterEquipmentMainOptionId = HealthMainOptionId,
+                SubOptions = [subOption],
+                CharacterId = StarterRoster.AvatarCharacterId,
+                IsLocked = true,
+                RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+                MasterFixedEquipmentId = 0,
+            },
+            SubOptions = [subOption],
+            Items = [new TestItemViewModel { MasterItemId = SmallStoneId, Quantity = 100 }],
+            Point = new TestPointViewModel { MasterPointId = LucreId, Quantity = 19_310 },
+            SuccessStatus = 0,
+            Missions = [],
+        });
 
         Then("I expect the player to have been saved once, with the piece, the stones and the lucre");
         var expected = _player with
@@ -168,12 +176,12 @@ public class EquipmentRefineSpecification : IClassFixture<WebApplicationFactoryF
         var response = await UpgradeAsync();
 
         Then("I expect the level and the price");
-        var body = await response.ReadGameContentAsAsync<EquipmentRefineResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestEquipmentRefineResponseViewModel>();
         body.Equipment.Should().BeEquivalentTo(new { Exp = expectedExp, Level = expectedLevel });
         body.Point.Quantity.Should().Be(20_000 - expectedPrice);
 
         Then("I expect all the stones to be used");
-        body.Items.Should().Equal(new ItemStructViewModel(LargeStoneId, 20 - (addedExp / 100)));
+        body.Items.Should().Equal(new TestItemViewModel { MasterItemId = LargeStoneId, Quantity = 20 - (addedExp / 100) });
 
         Then("I expect no improvement");
         body.SubOptions.Should().BeEmpty();
@@ -202,8 +210,15 @@ public class EquipmentRefineSpecification : IClassFixture<WebApplicationFactoryF
         var response = await UpgradeAsync();
 
         Then("I expect that stat to have grown, and to be named as improved");
-        var body = await response.ReadGameContentAsAsync<EquipmentRefineResponseViewModel>();
-        var expected = new EquipmentSubOptionStructViewModel(subOptionId, expectedValue, expectedCount, true, false);
+        var body = await response.ReadGameContentAsAsync<TestEquipmentRefineResponseViewModel>();
+        var expected = new TestEquipmentSubOptionViewModel
+        {
+            MasterEquipmentSubOptionId = subOptionId,
+            Value = expectedValue,
+            ValueUpCount = expectedCount,
+            IsDefault = true,
+            IsHighStatus = false,
+        };
         expectedValue.Should().BeGreaterThan(oldValue);
         body.SubOptions.Should().Equal(expected);
         body.Equipment.SubOptions.Should().HaveCount(4).And.ContainSingle(subOption => subOption.MasterEquipmentSubOptionId == subOptionId)
@@ -220,7 +235,7 @@ public class EquipmentRefineSpecification : IClassFixture<WebApplicationFactoryF
         var response = await UpgradeAsync();
 
         Then("I expect level eight and the two bonus stats the main option allows");
-        var body = await response.ReadGameContentAsAsync<EquipmentRefineResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestEquipmentRefineResponseViewModel>();
         body.Equipment.Level.Should().Be(8);
         body.SubOptions.Select(subOption => subOption.MasterEquipmentSubOptionId).Should().Equal(AttackSubOptionId, DefensePercentSubOptionId);
         body.Equipment.SubOptions.Should().Equal(body.SubOptions);
@@ -236,7 +251,7 @@ public class EquipmentRefineSpecification : IClassFixture<WebApplicationFactoryF
         var response = await UpgradeAsync();
 
         Then("I expect the first bonus stat of all");
-        var body = await response.ReadGameContentAsAsync<EquipmentRefineResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestEquipmentRefineResponseViewModel>();
         body.SubOptions.Should().ContainSingle().Which.MasterEquipmentSubOptionId.Should().Be(HealthSubOptionId);
     }
 
@@ -318,7 +333,8 @@ public class EquipmentRefineSpecification : IClassFixture<WebApplicationFactoryF
         var response = await UpgradeAsync();
 
         Then("I expect the mission's new progress in the reply");
-        await response.ShouldReportCountedMissionAsync(1);
+        var reply = await response.ReadGameContentAsAsync<TestEquipmentRefineResponseViewModel>();
+        reply.Missions.ShouldReportCountedMission(1);
     }
 
     #region Helpers

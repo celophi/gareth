@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Gareth.Api.Tests.TestModels.Ggl;
 using Gareth.Domain.Identity;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
@@ -69,7 +70,7 @@ public class GglMigrationSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await PostAsync("/v1.0/migration", MigrationBody(Token, NewUuid, Defaults.DevicePublicKey));
 
         Then("I expect the transfer accepted");
-        (await OkJsonAsync(response)).GetProperty("result").GetString().Should().Be("OK");
+        await response.ShouldBeOkWithResponseAsync(new TestGglResultResponseViewModel { Result = "OK", Code = 0, Message = string.Empty });
 
         Then("I expect the account to carry the new uuid, device and key");
         var transferred = TestDevice.Account with { Uuid = NewUuid, DeviceId = NewDeviceId, DevicePublicKey = Defaults.DevicePublicKey };
@@ -168,23 +169,8 @@ public class GglMigrationSpecification : IClassFixture<WebApplicationFactoryFixt
             new HttpRequestMessage(HttpMethod.Post, path) { Content = new StringContent(body, Encoding.UTF8, "application/json") },
             TestContext.Current.CancellationToken);
 
-    private static async Task<JsonElement> OkJsonAsync(HttpResponseMessage response)
-    {
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        response.StatusCode.Should().Be(HttpStatusCode.OK, content);
-
-        return JsonDocument.Parse(content).RootElement;
-    }
-
-    private static async Task ShouldBeGglFailureAsync(HttpResponseMessage response, int code, string message)
-    {
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest, content);
-
-        var body = JsonDocument.Parse(content).RootElement;
-        body.GetProperty("code").GetInt32().Should().Be(code);
-        body.GetProperty("message").GetString().Should().Be(message);
-    }
+    private static Task ShouldBeGglFailureAsync(HttpResponseMessage response, int code, string message) =>
+        response.ShouldBeWithResponseAsync(HttpStatusCode.BadRequest, new TestGglFailureResponseViewModel { Code = code, Message = message });
 
     #endregion
 }

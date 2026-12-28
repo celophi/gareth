@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Users;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
@@ -63,16 +64,21 @@ public class UserLinkLevelSetsSpecification : IClassFixture<WebApplicationFactor
             "/api/user/linklevel/sets",
             new TestLinkLevelRequestViewModel
             {
-                LinkLevels = [new(HawkeyeIdentity, 30, 3, 1, true), new(DuffleIdentity, 10, 2, 2, false), null],
+                LinkLevels =
+                [
+                    new() { MasterIdentityId = HawkeyeIdentity, Exp = 30, Level = 3, ReceivedLevel = 1, IsConfirmed = true },
+                    new() { MasterIdentityId = DuffleIdentity, Exp = 10, Level = 2, ReceivedLevel = 2, IsConfirmed = false },
+                    null,
+                ],
                 Hdr = Defaults.Hdr,
             },
             Defaults.PlayerId);
 
         Then("I expect only Hawkeye sent back and saved as confirmed");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("updatedLinkLevels").GetRawText().Should().Be(
-            $$"""[{"masterIdentityId":{{HawkeyeIdentity}},"exp":30,"level":3,"receivedLevel":1,"isConfirmed":true}]""");
+        var body = await response.ReadGameContentAsAsync<TestLinkLevelSetsResponseViewModel>();
+        body.UpdatedLinkLevels.Should().Equal(
+            new TestLinkLevelViewModel { MasterIdentityId = HawkeyeIdentity, Exp = 30, Level = 3, ReceivedLevel = 1, IsConfirmed = true });
         _player.LinkLevels.Select(level => (level.MasterIdentityId, level.IsConfirmed)).Should().Equal(
             (DuffleIdentity, false), (HawkeyeIdentity, true));
     }

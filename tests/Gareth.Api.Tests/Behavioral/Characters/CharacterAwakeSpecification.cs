@@ -1,4 +1,5 @@
 using Gareth.Api.Tests.TestModels.Characters;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Inventories;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers.MasterData;
@@ -50,8 +51,6 @@ public class CharacterAwakeSpecification : IClassFixture<WebApplicationFactoryFi
             .Setup(a => a.CharacterLevelExpOf(1))
             .Returns([.. Enumerable.Range(0, 100).Select(level => level * 10)]);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -63,14 +62,14 @@ public class CharacterAwakeSpecification : IClassFixture<WebApplicationFactoryFi
 
         Then("I expect it sent at star six and level 100 with that level's exp, and the lucre and orbs left");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        var character = body.GetProperty("character");
-        character.GetProperty("rarity").GetInt32().Should().Be(6);
-        character.GetProperty("level").GetInt32().Should().Be(100);
-        character.GetProperty("exp").GetInt32().Should().Be(990);
-        body.GetProperty("point").GetProperty("quantity").GetInt32().Should().Be(100_000);
-        body.GetProperty("item").GetRawText().Should().Be($$"""{"masterItemId":{{AwakeOrbId}},"quantity":20}""");
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestCharacterAwakeResponseViewModel>();
+        var character = body.Character;
+        character.Rarity.Should().Be(6);
+        character.Level.Should().Be(100);
+        character.Exp.Should().Be(990);
+        body.Point.Quantity.Should().Be(100_000);
+        body.Item.Should().Be(new TestItemViewModel { MasterItemId = AwakeOrbId, Quantity = 20 });
+        await response.ShouldContainNoNullsAsync();
 
         Then("I expect the rarity, level and the payment saved");
         _player.Characters.Single().Should().Match<CharacterDataModel>(c => c.Rarity == 6 && c.Level == 100 && c.Exp == 990);
@@ -122,6 +121,7 @@ public class CharacterAwakeSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await _httpClient.PostGameAsync("/api/character/awake", _request, Defaults.PlayerId);
 
         Then("I expect the mission's new progress in the reply");
-        await response.ShouldReportCountedMissionAsync(1);
+        var reply = await response.ReadGameContentAsAsync<TestCharacterAwakeResponseViewModel>();
+        reply.Missions.ShouldReportCountedMission(1);
     }
 }

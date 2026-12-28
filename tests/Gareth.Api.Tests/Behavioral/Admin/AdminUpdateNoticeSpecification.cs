@@ -1,8 +1,7 @@
 using System.Net;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Shared;
-
 using static Gareth.Api.Tests.Common.TestNotices;
 
 namespace Gareth.Api.Tests.Behavioral.Admin;
@@ -27,14 +26,27 @@ public sealed class AdminUpdateNoticeSpecification : IClassFixture<WebApplicatio
     public async Task Test1()
     {
         Given("a change of everything but the id");
-        var change = new NoticeChange(" Revised ", "<h2>New body</h2>", Defaults.UtcNow, Defaults.UtcNow.AddHours(1));
+        TestNoticeChange change = new TestNoticeChange
+        {
+            Title = " Revised ",
+            Html = "<h2>New body</h2>",
+            StartsAt = Defaults.UtcNow,
+            EndsAt = Defaults.UtcNow.AddHours(1),
+        };
 
         When("I save it");
         var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Put, AdminNoticePath, change);
 
         Then("I expect the changed notice returned and stored");
         await response.ShouldBeOkWithResponseAsync(
-            new NoticeRecord(NoticeId, "Revised", "<h2>New body</h2>", Defaults.UtcNow, Defaults.UtcNow.AddHours(1)));
+            new TestNoticeRecord
+            {
+                Id = NoticeId,
+                Title = "Revised",
+                Html = "<h2>New body</h2>",
+                StartsAt = Defaults.UtcNow,
+                EndsAt = Defaults.UtcNow.AddHours(1),
+            });
         _gameDatabaseProviderMock.Verify(
             a => a.ReplaceNoticeAsync(
                 ItShould.Be(new NoticeDataModel
@@ -53,13 +65,13 @@ public sealed class AdminUpdateNoticeSpecification : IClassFixture<WebApplicatio
     public async Task Test2()
     {
         Given("HTML with all of those");
-        var change = new NoticeChange("Pictures", UnsafeHtml, Defaults.UtcNow, null);
+        TestNoticeChange change = new TestNoticeChange { Title = "Pictures", Html = UnsafeHtml, StartsAt = Defaults.UtcNow, EndsAt = null };
 
         When("I save it");
         var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Put, AdminNoticePath, change);
 
         Then("I expect only the safe parts");
-        (await response.ReadContentAsAsync<NoticeRecord>()).Html.ShouldBeSafe();
+        (await response.ReadContentAsAsync<TestNoticeRecord>()).Html.ShouldBeSafe();
     }
 
     [Theory(DisplayName = "Admin update notice should refuse, and not store, a change with ")]
@@ -72,7 +84,13 @@ public sealed class AdminUpdateNoticeSpecification : IClassFixture<WebApplicatio
     {
         Given("a change with that problem");
         var startsAt = Defaults.UtcNow;
-        var change = new NoticeChange(new string('t', titleLength), new string('h', htmlLength), startsAt, startsAt.AddMinutes(minutesLong));
+        TestNoticeChange change = new TestNoticeChange
+        {
+            Title = new string('t', titleLength),
+            Html = new string('h', htmlLength),
+            StartsAt = startsAt,
+            EndsAt = startsAt.AddMinutes(minutesLong),
+        };
 
         When("I save it");
         var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Put, AdminNoticePath, change);
@@ -92,7 +110,13 @@ public sealed class AdminUpdateNoticeSpecification : IClassFixture<WebApplicatio
         _isReplaced = false;
 
         When("I save a change to it");
-        var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Put, AdminNoticePath, new NoticeChange("Revised", "<p>Body</p>", Defaults.UtcNow, null));
+        var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Put, AdminNoticePath, new TestNoticeChange
+        {
+            Title = "Revised",
+            Html = "<p>Body</p>",
+            StartsAt = Defaults.UtcNow,
+            EndsAt = null,
+        });
 
         Then("I expect not found");
         response.ShouldBeNotFound();
@@ -102,7 +126,13 @@ public sealed class AdminUpdateNoticeSpecification : IClassFixture<WebApplicatio
     public async Task Test5()
     {
         When("I send the request with the wrong key");
-        var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Put, AdminNoticePath, new NoticeChange("Revised", "<p>Body</p>", Defaults.UtcNow, null), "wrong");
+        var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Put, AdminNoticePath, new TestNoticeChange
+        {
+            Title = "Revised",
+            Html = "<p>Body</p>",
+            StartsAt = Defaults.UtcNow,
+            EndsAt = null,
+        }, "wrong");
 
         Then("I expect it refused before the database is used");
         response.ShouldHaveStatusCode(HttpStatusCode.Unauthorized);
@@ -118,7 +148,13 @@ public sealed class AdminUpdateNoticeSpecification : IClassFixture<WebApplicatio
         _gameDatabaseProviderMock.SetUpNotice(() => _notice, ImageId, UnusedImageId);
 
         When("I save its text");
-        var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Put, AdminNoticePath, new NoticeChange("Pictures", html, Defaults.UtcNow, null));
+        var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Put, AdminNoticePath, new TestNoticeChange
+        {
+            Title = "Pictures",
+            Html = html,
+            StartsAt = Defaults.UtcNow,
+            EndsAt = null,
+        });
 
         Then("I expect the others deleted");
         response.ShouldBeOk();
@@ -136,7 +172,13 @@ public sealed class AdminUpdateNoticeSpecification : IClassFixture<WebApplicatio
         _isReplaced = isReplaced;
 
         When("I save its text");
-        await _httpClient.SendChangeAsAdminAsync(HttpMethod.Put, AdminNoticePath, new NoticeChange("Pictures", html, Defaults.UtcNow, null));
+        await _httpClient.SendChangeAsAdminAsync(HttpMethod.Put, AdminNoticePath, new TestNoticeChange
+        {
+            Title = "Pictures",
+            Html = html,
+            StartsAt = Defaults.UtcNow,
+            EndsAt = null,
+        });
 
         Then("I expect no image deleted");
         _gameDatabaseProviderMock.Verify(

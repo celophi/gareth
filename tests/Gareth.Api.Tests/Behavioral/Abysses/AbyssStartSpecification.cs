@@ -49,9 +49,33 @@ public class AbyssStartSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await PostAsync("/api/abyss/start");
 
         Then("I expect a run on the first floor, at the first stage, with one try used");
-        var body = await response.ReadGameJsonAsync();
-        body.GetRawText().Should().Be(
-            $$$"""{"code":0,"abyss":{"masterAbyssId":{{{AbyssId}}},"isChallenging":true,"isSectionStarted":true,"clearedSectionQuestNumber":0,"bossDamage":0,"questStage":1,"maxMasterQuestChapterId":0,"cursorMasterQuestChapterId":0,"abyssStartedAt":{{{Defaults.UtcNowUnixSeconds}}}},"abyssTicket":{"masterAbyssId":{{{AbyssId}}},"challengeCount":1,"recoveryChallengeCount":0,"dailyRecoveryChallengeCount":0,"lastChallengedAt":{{{Defaults.UtcNowUnixSeconds}}},"lastRecoveredAt":0}}""");
+        var body = await response.ReadGameContentAsAsync<TestAbyssStartResponseViewModel>();
+        body.Should().Be(
+            new TestAbyssStartResponseViewModel
+            {
+                Code = 0,
+                Abyss = new()
+                {
+                    MasterAbyssId = AbyssId,
+                    IsChallenging = true,
+                    IsSectionStarted = true,
+                    ClearedSectionQuestNumber = 0,
+                    BossDamage = 0,
+                    QuestStage = 1,
+                    MaxMasterQuestChapterId = 0,
+                    CursorMasterQuestChapterId = 0,
+                    AbyssStartedAt = Defaults.UtcNowUnixSeconds,
+                },
+                AbyssTicket = new()
+                {
+                    MasterAbyssId = AbyssId,
+                    ChallengeCount = 1,
+                    RecoveryChallengeCount = 0,
+                    DailyRecoveryChallengeCount = 0,
+                    LastChallengedAt = Defaults.UtcNowUnixSeconds,
+                    LastRecoveredAt = 0,
+                },
+            });
 
         Then("I expect it saved");
         _gameDatabaseProviderMock.Verify(

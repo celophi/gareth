@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text;
-using System.Text.Json;
+using Gareth.Api.Tests.TestModels.Ggl;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -63,7 +63,7 @@ public class GglMigrationPasswordSpecification : IClassFixture<WebApplicationFac
         var response = await SendSignedAsync(HttpMethod.Post, "/v1.0/migration/password/register", $$"""{"migration_password":"{{Password}}"}""");
 
         Then("I expect the password accepted");
-        (await OkJsonAsync(response)).GetProperty("result").GetString().Should().Be("OK");
+        await response.ShouldBeOkWithResponseAsync(new TestGglResultResponseViewModel { Result = "OK", Code = 0, Message = string.Empty });
 
         Then("I expect a hash kept, not the password");
         _gameDatabaseProviderMock.Verify(
@@ -123,23 +123,8 @@ public class GglMigrationPasswordSpecification : IClassFixture<WebApplicationFac
         return _httpClient.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
-    private static async Task<JsonElement> OkJsonAsync(HttpResponseMessage response)
-    {
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        response.StatusCode.Should().Be(HttpStatusCode.OK, content);
-
-        return JsonDocument.Parse(content).RootElement;
-    }
-
-    private static async Task ShouldBeGglFailureAsync(HttpResponseMessage response, int code, string message)
-    {
-        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest, content);
-
-        var body = JsonDocument.Parse(content).RootElement;
-        body.GetProperty("code").GetInt32().Should().Be(code);
-        body.GetProperty("message").GetString().Should().Be(message);
-    }
+    private static Task ShouldBeGglFailureAsync(HttpResponseMessage response, int code, string message) =>
+        response.ShouldBeWithResponseAsync(HttpStatusCode.BadRequest, new TestGglFailureResponseViewModel { Code = code, Message = message });
 
     #endregion
 }

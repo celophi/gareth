@@ -1,4 +1,5 @@
 using Gareth.Api.Tests.TestModels.Gifts;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -75,14 +76,14 @@ public class GiftReceiveSpecification : IClassFixture<WebApplicationFactoryFixtu
 
         Then("I expect both gifts received now, the character granted and the tickets kept");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("gifts").EnumerateArray().Should().OnlyContain(gift =>
-            gift.GetProperty("isReceived").GetBoolean() && gift.GetProperty("receivedAt").GetInt64() == Defaults.UtcNowUnixSeconds);
-        var reward = body.GetProperty("reward");
-        reward.GetProperty("characters").EnumerateArray().Single().GetProperty("masterCharacterId").GetInt64().Should().Be(GiftedMasterCharacterId);
-        reward.GetProperty("items").GetRawText().Should().Be($$"""[{"masterItemId":{{TicketId}},"quantity":2}]""");
-        reward.GetProperty("weapons").EnumerateArray().Should().Contain(weapon => weapon.GetProperty("masterWeaponId").GetInt64() == GiftedWeaponId);
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestGiftReceiveResponseViewModel>();
+        body.Gifts.Should().OnlyContain(gift =>
+            gift.IsReceived && gift.ReceivedAt == Defaults.UtcNowUnixSeconds);
+        var reward = body.Reward;
+        reward.Characters.Single().MasterCharacterId.Should().Be(GiftedMasterCharacterId);
+        reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = TicketId, Quantity = 2 });
+        reward.Weapons.Should().Contain(weapon => weapon.MasterWeaponId == GiftedWeaponId);
+        await response.ShouldContainNoNullsAsync();
 
         Then("I expect the player saved with the character, the tickets and an empty gift box");
         _player!.Characters.Should().ContainSingle(character => character.MasterCharacterId == GiftedMasterCharacterId);
@@ -100,8 +101,8 @@ public class GiftReceiveSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await _httpClient.PostGameAsync("/api/gift/receive", _receiveRequest, Defaults.PlayerId);
 
         Then("I expect only the tickets received, and the character gift still waiting");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("gifts").EnumerateArray().Select(gift => gift.GetProperty("giftId").GetString()).Should().Equal("g00000002");
+        var body = await response.ReadGameContentAsAsync<TestGiftReceiveResponseViewModel>();
+        body.Gifts.Select(gift => gift.GiftId).Should().Equal("g00000002");
         _player!.Gifts.Select(gift => gift.GiftId).Should().Equal("g00000001");
     }
 
@@ -141,9 +142,9 @@ public class GiftReceiveSpecification : IClassFixture<WebApplicationFactoryFixtu
         var response = await _httpClient.PostGameAsync("/api/gift/receive", _receiveRequest, Defaults.PlayerId);
 
         Then("I expect the first gift received with its gem, and the second still waiting");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("gifts").EnumerateArray().Select(gift => gift.GetProperty("giftId").GetString()).Should().Equal("g00000004");
-        body.GetProperty("reward").GetProperty("memoryGems").EnumerateArray().Single().GetProperty("masterMemoryGemId").GetInt64().Should().Be(4001110001);
+        var body = await response.ReadGameContentAsAsync<TestGiftReceiveResponseViewModel>();
+        body.Gifts.Select(gift => gift.GiftId).Should().Equal("g00000004");
+        body.Reward.MemoryGems.Single().MasterMemoryGemId.Should().Be(4001110001);
         _player!.MemoryGems.Should().ContainSingle();
         _player.Gifts.Select(gift => gift.GiftId).Should().Equal("g00000005");
     }

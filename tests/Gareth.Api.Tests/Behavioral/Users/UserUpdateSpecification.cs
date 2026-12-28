@@ -1,6 +1,4 @@
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Users;
-using Gareth.Api.Users;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -42,8 +40,6 @@ public class UserUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
 
         _gameDatabaseProviderMock.MockPlayerStore(() => _player);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -54,13 +50,15 @@ public class UserUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await UpdateUserAsync();
 
         Then("I expect the new profile in the status, the parties, the avatar support party and empty lists");
-        await response.ShouldBeOkWithGameResponseAsync(new UserUpdateResponseViewModel(
-            0,
-            ExpectedViewModels.StarterUserStatus("Rion", "on my way", 2, favoriteMasterCharacterId: 600210305001),
-            ExpectedViewModels.StarterParties(),
-            ExpectedViewModels.StarterMultiParties(),
-            [ExpectedViewModels.StarterSupportParty()],
-            RewardStructViewModel.Empty));
+        await response.ShouldBeOkWithGameResponseAsync(new TestUserUpdateResponseViewModel
+        {
+            Code = 0,
+            UserStatus = ExpectedViewModels.StarterUserStatus("Rion", "on my way", 2, favoriteMasterCharacterId: 600210305001),
+            Parties = ExpectedViewModels.StarterParties(),
+            MultiParties = ExpectedViewModels.StarterMultiParties(),
+            SupportParties = [ExpectedViewModels.StarterSupportParty()],
+            Reward = ExpectedViewModels.NoReward,
+        });
     }
 
     [Fact(DisplayName = "User update should save the new profile")]
@@ -95,7 +93,7 @@ public class UserUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await UpdateUserAsync();
 
         Then("I expect the old profile");
-        var body = await response.ReadGameContentAsAsync<UserUpdateResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestUserUpdateResponseViewModel>();
         body.UserStatus.Should().BeEquivalentTo(
             ExpectedViewModels.StarterUserStatus("Quilta", "hello", 1, favoriteMasterCharacterId: 600211101001));
     }
@@ -125,7 +123,7 @@ public class UserUpdateSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await UpdateUserAsync();
 
         Then("I expect the avatar to show 1,800 power in party one, co-op party one and every support slot");
-        var body = await response.ReadGameContentAsAsync<UserUpdateResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestUserUpdateResponseViewModel>();
         body.Parties[0].Slots[0].MainScore.Should().Be(1800);
         body.Parties[0].Score.Should().Be(1800);
         body.MultiParties[0].Score.Should().Be(1800);

@@ -1,6 +1,5 @@
 using System.Net;
 using Gareth.Infrastructure.Providers.Database;
-
 using static Gareth.Api.Tests.Common.TestNotices;
 
 namespace Gareth.Api.Tests.Behavioral.Admin;

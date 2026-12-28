@@ -1,6 +1,5 @@
-using Gareth.Api.MemoryGems;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.MemoryGems;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Providers.MasterData;
@@ -59,8 +58,6 @@ public class MemoryGemLimitBreakSpecification : IClassFixture<WebApplicationFact
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpMemoryGems();
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -71,11 +68,23 @@ public class MemoryGemLimitBreakSpecification : IClassFixture<WebApplicationFact
         var response = await LimitBreakAsync();
 
         Then("I expect two limit breaks, the level kept, 10,000 lucre left, and both materials gone");
-        await response.ShouldBeOkWithGameResponseAsync(new MemoryGemLimitBreakResponseViewModel(
-            0,
-            new MemoryGemStructViewModel(TargetId, EpisodeGemId, 70, 3, 2, string.Empty, false, Defaults.RegisteredAtGameTime),
-            new PointStructViewModel(LucreId, 10_000),
-            []));
+        await response.ShouldBeOkWithGameResponseAsync(new TestMemoryGemLimitBreakResponseViewModel
+        {
+            Code = 0,
+            MemoryGem = new TestMemoryGemViewModel
+            {
+                MemoryGemId = TargetId,
+                MasterMemoryGemId = EpisodeGemId,
+                Exp = 70,
+                Level = 3,
+                LimitBreakCount = 2,
+                CharacterId = string.Empty,
+                IsLocked = false,
+                RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+            },
+            Point = new TestPointViewModel { MasterPointId = LucreId, Quantity = 10_000 },
+            Missions = [],
+        });
         _player.MemoryGems.Select(gem => gem.MemoryGemId).Should().NotContain([CopyId, MaterialId]).And.HaveCount(5);
     }
 
@@ -90,7 +99,7 @@ public class MemoryGemLimitBreakSpecification : IClassFixture<WebApplicationFact
         var response = await LimitBreakAsync();
 
         Then("I expect one limit break");
-        var body = await response.ReadGameContentAsAsync<MemoryGemLimitBreakResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestMemoryGemLimitBreakResponseViewModel>();
         body.MemoryGem.LimitBreakCount.Should().Be(1);
     }
 
@@ -165,7 +174,8 @@ public class MemoryGemLimitBreakSpecification : IClassFixture<WebApplicationFact
         var response = await LimitBreakAsync();
 
         Then("I expect the mission's new progress in the reply");
-        await response.ShouldReportCountedMissionAsync(1);
+        var reply = await response.ReadGameContentAsAsync<TestMemoryGemLimitBreakResponseViewModel>();
+        reply.Missions.ShouldReportCountedMission(1);
     }
 
     #region Helpers

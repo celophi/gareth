@@ -1,4 +1,4 @@
-using Gareth.Api.Coop;
+using Gareth.Api.Tests.TestModels.Coop;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using static Gareth.Api.Tests.Common.TestCoopRooms;
@@ -44,7 +44,7 @@ public class QuestMultiGetsSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await GetsAsync();
 
         Then("I expect the two joinable rooms, newest first");
-        var body = await response.ReadGameContentAsAsync<QuestMultiGetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestQuestMultiGetsResponseViewModel>();
         response.ShouldBeOk();
         body.Code.Should().Be(0);
         body.Rooms.Select(room => room.QuestMultiRoomId).Should().Equal("newer", "older");
@@ -60,11 +60,26 @@ public class QuestMultiGetsSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await GetsAsync();
 
         Then("I expect the room with the host, the guest, the kicked player and the Photon app id");
-        var room = (await response.ReadGameContentAsAsync<QuestMultiGetsResponseViewModel>()).Rooms.Should().ContainSingle().Subject;
-        room.HostUser.Should().Be(new QuestMultiRoomHostUserStructViewModel(1_000_002, "Host 2", 12, 15001010002, 600211101001, 30, 4));
-        room.GuestUsers.Should().Equal(new QuestMultiRoomGuestUserStructViewModel(1_000_003, 1));
+        var room = (await response.ReadGameContentAsAsync<TestQuestMultiGetsResponseViewModel>()).Rooms.Should().ContainSingle().Subject;
+        room.HostUser.Should().Be(new TestQuestMultiRoomHostUserViewModel
+        {
+            UserId = 1_000_002,
+            UserName = "Host 2",
+            UserLevel = 12,
+            MasterUserTitleId = 15001010002,
+            MasterCharacterId = 600211101001,
+            CharacterLevel = 30,
+            CharacterRarity = 4,
+        });
+        room.GuestUsers.Should().Equal(new TestQuestMultiRoomGuestUserViewModel { UserId = 1_000_003, Number = 1 });
         room.KickUserIds.Should().Equal(1_000_004);
-        room.PhotonConfig.Should().Be(new PhotonConfigStructViewModel(Defaults.PhotonAppId, string.Empty, true, false));
+        room.PhotonConfig.Should().Be(new TestPhotonConfigViewModel
+        {
+            AppId = Defaults.PhotonAppId,
+            Server = string.Empty,
+            IsCloud = true,
+            IsServer = false,
+        });
         room.PhotonRoomName.Should().Be(PhotonRoomName);
     }
 
@@ -92,7 +107,7 @@ public class QuestMultiGetsSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await GetsAsync(0);
 
         Then("I expect both rooms, newest first");
-        (await response.ReadGameContentAsAsync<QuestMultiGetsResponseViewModel>()).Rooms.Select(room => room.QuestMultiRoomId)
+        (await response.ReadGameContentAsAsync<TestQuestMultiGetsResponseViewModel>()).Rooms.Select(room => room.QuestMultiRoomId)
             .Should().Equal("other", "this");
         _gameDatabaseProviderMock.Verify(a => a.ListOpenCoopRoomsAsync(null, Defaults.UtcNowUnixSeconds - 60, 50), Times.Once());
     }

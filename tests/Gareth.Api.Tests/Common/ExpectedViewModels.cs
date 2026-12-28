@@ -1,5 +1,4 @@
-using Gareth.Api.Protocol;
-using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Players;
 
@@ -9,63 +8,111 @@ public static class ExpectedViewModels
 {
     public const int StarterStamina = 50;
 
-    public static UserStatusStructViewModel StarterUserStatus(
+    public static TestRewardViewModel NoReward => new()
+    {
+        Items = [],
+        Characters = [],
+        LinkLevels = [],
+        MemoryGems = [],
+        Equipments = [],
+        Weapons = [],
+        WeaponLevels = [],
+        Costumes = [],
+        Points = [],
+        Stamps = [],
+        Titles = [],
+        Gifts = [],
+        LotteryEquipmentRewards = [],
+        Gems = [],
+        Missions = [],
+        UserStatuses = [],
+    };
+
+    public static TestUserStatusViewModel StarterUserStatus(
         string name = "",
         string comment = "",
         int gender = 0,
         int partyId = Player.StarterPartyId,
         long favoriteMasterCharacterId = 0,
         int multiPartyId = Player.StarterPartyId) =>
-        new(
-            name,
-            comment,
-            gender,
-            new UserRankStructViewModel(0, 1),
-            FullStamina,
-            FullStamina,
-            partyId,
-            multiPartyId,
-            favoriteMasterCharacterId,
-            0,
-            0,
-            0,
-            Defaults.RegisteredAtGameTime);
+        new()
+        {
+            Name = name,
+            Comment = comment,
+            Gender = gender,
+            UserRank = new TestUserRankViewModel { Exp = 0, Level = 1 },
+            Stamina = FullStamina,
+            EventStamina = FullStamina,
+            PartyId = partyId,
+            MultiPartyId = multiPartyId,
+            FavoriteMasterCharacterId = favoriteMasterCharacterId,
+            ExtendCharacterCount = 0,
+            ExtendMemoryGemCount = 0,
+            ExtendEquipmentCount = 0,
+            RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+        };
 
-    public static IReadOnlyList<PartyStructViewModel> StarterParties() =>
+    public static IReadOnlyList<TestPartyViewModel> StarterParties() =>
         [.. Enumerable.Range(1, Player.PartyMaxCount).Select(StarterParty)];
 
-    public static PartyStructViewModel StarterParty(int partyId) =>
-        new(
-            partyId,
+    public static TestPartyViewModel StarterParty(int partyId) =>
+        new()
+        {
+            PartyId = partyId,
+            Slots =
             [
-                new PartySlotStructViewModel(StarterRoster.AvatarCharacterId, string.Empty, 0, 0),
-                new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0),
-                new PartySlotStructViewModel(string.Empty, string.Empty, 0, 0),
+                new TestPartySlotViewModel
+                {
+                    MainCharacterId = StarterRoster.AvatarCharacterId,
+                    SubCharacterId = string.Empty,
+                    MainScore = 0,
+                    SubScore = 0,
+                },
+                new TestPartySlotViewModel { MainCharacterId = string.Empty, SubCharacterId = string.Empty, MainScore = 0, SubScore = 0 },
+                new TestPartySlotViewModel { MainCharacterId = string.Empty, SubCharacterId = string.Empty, MainScore = 0, SubScore = 0 },
             ],
-            [],
-            0,
-            0,
-            0);
+            MasterItemIds = [],
+            MasterUserTitleId = 0,
+            MasterUserTitleIdForEfficacy = 0,
+            Score = 0,
+        };
 
-    public static IReadOnlyList<MultiPartyStructViewModel> StarterMultiParties() =>
+    public static IReadOnlyList<TestMultiPartyViewModel> StarterMultiParties() =>
         [.. Enumerable.Range(1, 5).Select(StarterMultiParty)];
 
-    public static MultiPartyStructViewModel StarterMultiParty(int partyId) =>
-        new(
-            partyId,
+    public static TestMultiPartyViewModel StarterMultiParty(int partyId) =>
+        new()
+        {
+            PartyId = partyId,
+            Slots =
             [
-                new MultiPartySlotStructViewModel(StarterRoster.AvatarCharacterId, 0),
-                new MultiPartySlotStructViewModel(string.Empty, 0),
-                new MultiPartySlotStructViewModel(string.Empty, 0),
+                new TestMultiPartySlotViewModel { CharacterId = StarterRoster.AvatarCharacterId, Score = 0 },
+                new TestMultiPartySlotViewModel { CharacterId = string.Empty, Score = 0 },
+                new TestMultiPartySlotViewModel { CharacterId = string.Empty, Score = 0 },
             ],
-            [],
-            0,
-            0,
-            0);
+            MasterItemIds = [],
+            MasterUserTitleId = 0,
+            MasterUserTitleIdForEfficacy = 0,
+            Score = 0,
+        };
 
-    public static SupportPartyStructViewModel StarterSupportParty() =>
-        new([.. Enumerable.Range(1, 9).Select(attribute => new SupportPartySlotStructViewModel(attribute, StarterRoster.AvatarCharacterId, 0))]);
+    public static TestSupportPartyViewModel StarterSupportParty() =>
+        new()
+        {
+            Slots =
+            [
+                .. Enumerable.Range(1, 9).Select(attribute => new TestSupportPartySlotViewModel { Attribute = attribute, CharacterId = StarterRoster.AvatarCharacterId, Score = 0 }),
+            ],
+        };
 
-    private static StaminaStructViewModel FullStamina =>
-        new(StarterStamina, StarterStamina, Defaults.UtcNowGameTime, 0, 0, GameTime.None);
+    private static TestStaminaViewModel FullStamina =>
+        new()
+        {
+            Quantity = StarterStamina,
+            MaxQuantity = StarterStamina,
+            LastUpdatedTime = Defaults.UtcNowUnixSeconds,
+            RecoveryCountByGem = 0,
+            RecoveryCountByItem = 0,
+            LastStaminaRecoveredAt = 0,
+        };
 }

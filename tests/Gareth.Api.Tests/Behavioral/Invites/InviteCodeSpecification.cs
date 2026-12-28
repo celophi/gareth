@@ -48,12 +48,13 @@ public class InviteCodeSpecification : IClassFixture<WebApplicationFactoryFixtur
 
         Then("I expect my code, both conditions at zero and an empty reward");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("inviteCode").GetString().Should().Be(InviteCodeOf(Defaults.AccountNumber));
-        body.GetProperty("invites").GetRawText().Should().Be(
-            $$"""[{"masterInviteConditionId":{{FirstChapterConditionId}},"rewardIssueCount":0},{"masterInviteConditionId":{{ThirdChapterConditionId}},"rewardIssueCount":0}]""");
-        body.GetProperty("reward").GetProperty("gifts").GetArrayLength().Should().Be(0);
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestInviteCodeResponseViewModel>();
+        body.InviteCode.Should().Be(InviteCodeOf(Defaults.AccountNumber));
+        body.Invites.Should().Equal(
+            new TestInviteViewModel { MasterInviteConditionId = FirstChapterConditionId, RewardIssueCount = 0 },
+            new TestInviteViewModel { MasterInviteConditionId = ThirdChapterConditionId, RewardIssueCount = 0 });
+        body.Reward.Gifts.Should().BeEmpty();
+        await response.ShouldContainNoNullsAsync();
     }
 
     [Fact(DisplayName = "Invite code should send a gift for each invited player who cleared a condition's chapter")]
@@ -66,12 +67,13 @@ public class InviteCodeSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await _httpClient.PostGameAsync("/api/invite/code", _request, Defaults.PlayerId);
 
         Then("I expect four gifts of gems in the gift box, and the counts saved");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("invites").GetRawText().Should().Be(
-            $$"""[{"masterInviteConditionId":{{FirstChapterConditionId}},"rewardIssueCount":3},{"masterInviteConditionId":{{ThirdChapterConditionId}},"rewardIssueCount":1}]""");
-        var gifts = body.GetProperty("reward").GetProperty("gifts").EnumerateArray().ToList();
+        var body = await response.ReadGameContentAsAsync<TestInviteCodeResponseViewModel>();
+        body.Invites.Should().Equal(
+            new TestInviteViewModel { MasterInviteConditionId = FirstChapterConditionId, RewardIssueCount = 3 },
+            new TestInviteViewModel { MasterInviteConditionId = ThirdChapterConditionId, RewardIssueCount = 1 });
+        var gifts = body.Reward.Gifts.ToList();
         gifts.Should().HaveCount(4).And.OnlyContain(gift =>
-            gift.GetProperty("itemCount").GetInt32() == SenderGems && gift.GetProperty("masterReasonId").GetInt64() == ConditionClearedReasonId);
+            gift.ItemCount == SenderGems && gift.MasterReasonId == ConditionClearedReasonId);
         _player.Gifts.Should().HaveCount(4);
         _player.Gems.Should().Be(0);
         _player.InviteRewards.Should().Equal(
@@ -90,8 +92,8 @@ public class InviteCodeSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await _httpClient.PostGameAsync("/api/invite/code", _request, Defaults.PlayerId);
 
         Then("I expect one new gift");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("reward").GetProperty("gifts").GetArrayLength().Should().Be(1);
+        var body = await response.ReadGameContentAsAsync<TestInviteCodeResponseViewModel>();
+        body.Reward.Gifts.Should().HaveCount(1);
         _player.InviteRewards.Should().ContainSingle().Which.Count.Should().Be(2);
     }
 
@@ -105,8 +107,8 @@ public class InviteCodeSpecification : IClassFixture<WebApplicationFactoryFixtur
         var response = await _httpClient.PostGameAsync("/api/invite/code", _request, Defaults.PlayerId);
 
         Then("I expect five gifts, the limit");
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("reward").GetProperty("gifts").GetArrayLength().Should().Be(5);
+        var body = await response.ReadGameContentAsAsync<TestInviteCodeResponseViewModel>();
+        body.Reward.Gifts.Should().HaveCount(5);
         _player.InviteRewards.Should().ContainSingle().Which.Count.Should().Be(5);
     }
 

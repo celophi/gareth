@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -45,10 +46,10 @@ public sealed class AdminOpenHarvestSpecification : IDisposable
     public async Task Test1()
     {
         When("I open the release celebration harvest");
-        var response = await SendAsync(HttpMethod.Put, "/admin/calendar/harvest", new HarvestOpening(ReleaseShopId));
+        var response = await SendAsync(HttpMethod.Put, "/admin/calendar/harvest", new TestHarvestOpening { MasterLotteryShopId = ReleaseShopId });
 
         Then("I expect the Sunday after it opened, and the harvest open");
-        var status = await response.ReadContentAsAsync<GameCalendarStatus>();
+        var status = await response.ReadContentAsAsync<TestGameCalendarStatus>();
         status.GameDate.Should().Be(new DateOnly(2022, 4, 3));
         status.Harvests.Single(scheduled => scheduled.MasterLotteryShopId == ReleaseShopId).IsOpen.Should().BeTrue();
         _databaseMock.Verify(a => a.SaveCalendarAsync(It.Is<CalendarDataModel>(saved => saved.ShiftWeeks == 245 && !saved.IsReplaying)), Times.Once());
@@ -61,10 +62,10 @@ public sealed class AdminOpenHarvestSpecification : IDisposable
         await SendAsync(HttpMethod.Put, "/admin/calendar/replay");
 
         When("I open the release celebration harvest");
-        var response = await SendAsync(HttpMethod.Put, "/admin/calendar/harvest", new HarvestOpening(ReleaseShopId));
+        var response = await SendAsync(HttpMethod.Put, "/admin/calendar/harvest", new TestHarvestOpening { MasterLotteryShopId = ReleaseShopId });
 
         Then("I expect the harvest's date, still replaying, and starting over a week and more later");
-        var status = await response.ReadContentAsAsync<GameCalendarStatus>();
+        var status = await response.ReadContentAsAsync<TestGameCalendarStatus>();
         status.GameDate.Should().Be(new DateOnly(2022, 4, 3));
         status.StartsOverAt.Should().Be(new DateTimeOffset(2028, 1, 24, 6, 0, 0, TimeSpan.Zero));
     }
@@ -76,7 +77,7 @@ public sealed class AdminOpenHarvestSpecification : IDisposable
     public async Task Test3(string _, long shopId, string expectedType, string expectedTitle, string? expectedDetail)
     {
         When("I open it");
-        var response = await SendAsync(HttpMethod.Put, "/admin/calendar/harvest", new HarvestOpening(shopId));
+        var response = await SendAsync(HttpMethod.Put, "/admin/calendar/harvest", new TestHarvestOpening { MasterLotteryShopId = shopId });
 
         Then("I expect it refused, and nothing kept");
         await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync(expectedType, expectedTitle, expectedDetail);

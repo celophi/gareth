@@ -1,5 +1,5 @@
-using Gareth.Api.Parties;
-using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Parties;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Users;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -38,7 +38,11 @@ public class PartySupportGetsSpecification : IClassFixture<WebApplicationFactory
         var response = await _httpClient.PostGameAsync("/api/party/support/gets", new TestUserGetsRequestViewModel { Hdr = Defaults.Hdr }, Defaults.PlayerId);
 
         Then("I expect the starter support party");
-        await response.ShouldBeOkWithGameResponseAsync(new PartySupportGetsResponseViewModel(0, ExpectedViewModels.StarterSupportParty()));
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartySupportGetsResponseViewModel
+        {
+            Code = 0,
+            SupportParty = ExpectedViewModels.StarterSupportParty(),
+        });
     }
 
     [Fact(DisplayName = "Party support gets should return the support party the player stored")]
@@ -51,9 +55,14 @@ public class PartySupportGetsSpecification : IClassFixture<WebApplicationFactory
         var response = await _httpClient.PostGameAsync("/api/party/support/gets", new TestUserGetsRequestViewModel { Hdr = Defaults.Hdr }, Defaults.PlayerId);
 
         Then("I expect the stored earth ally only");
-        await response.ShouldBeOkWithGameResponseAsync(new PartySupportGetsResponseViewModel(
-            0,
-            new SupportPartyStructViewModel([new SupportPartySlotStructViewModel(1, "c00000002", 5)])));
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartySupportGetsResponseViewModel
+        {
+            Code = 0,
+            SupportParty = new TestSupportPartyViewModel
+            {
+                Slots = [new TestSupportPartySlotViewModel { Attribute = 1, CharacterId = "c00000002", Score = 5 }],
+            },
+        });
     }
 
     [Fact(DisplayName = "Party support gets should send each ally's power worked out from the game's stats")]
@@ -67,8 +76,13 @@ public class PartySupportGetsSpecification : IClassFixture<WebApplicationFactory
         var response = await _httpClient.PostGameAsync("/api/party/support/gets", new TestUserGetsRequestViewModel { Hdr = Defaults.Hdr }, Defaults.PlayerId);
 
         Then("I expect the earth ally to show 2,500 power");
-        await response.ShouldBeOkWithGameResponseAsync(new PartySupportGetsResponseViewModel(
-            0,
-            new SupportPartyStructViewModel([new SupportPartySlotStructViewModel(1, "c00000002", 2500)])));
+        await response.ShouldBeOkWithGameResponseAsync(new TestPartySupportGetsResponseViewModel
+        {
+            Code = 0,
+            SupportParty = new TestSupportPartyViewModel
+            {
+                Slots = [new TestSupportPartySlotViewModel { Attribute = 1, CharacterId = "c00000002", Score = 2500 }],
+            },
+        });
     }
 }

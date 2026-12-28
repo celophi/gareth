@@ -1,6 +1,5 @@
-using Gareth.Api.MemoryGems;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.MemoryGems;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -52,8 +51,6 @@ public class MemoryGemEquipSpecification : IClassFixture<WebApplicationFactoryFi
             .Setup(a => a.GetCharacter(It.IsAny<long>()))
             .Returns((long masterCharacterId) => new CharacterMasterInfo(masterCharacterId, 3, 0));
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -64,11 +61,21 @@ public class MemoryGemEquipSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await EquipAsync();
 
         Then("I expect the avatar wearing it, and the gem naming the avatar");
-        var body = await response.ReadGameContentAsAsync<MemoryGemEquipResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestMemoryGemEquipResponseViewModel>();
         body.Characters.Should().ContainSingle().Which.MemoryGemId.Should().Be("m00000001");
         body.Characters[0].CharacterId.Should().Be(Avatar);
         body.MemoryGems.Should().Equal(
-            new MemoryGemStructViewModel("m00000001", EpisodeGemId, 0, 1, 0, Avatar, false, Defaults.RegisteredAtGameTime));
+            new TestMemoryGemViewModel
+            {
+                MemoryGemId = "m00000001",
+                MasterMemoryGemId = EpisodeGemId,
+                Exp = 0,
+                Level = 1,
+                LimitBreakCount = 0,
+                CharacterId = Avatar,
+                IsLocked = false,
+                RegisteredAt = Defaults.RegisteredAtUnixSeconds,
+            });
         _player.MemoryGems[0].CharacterId.Should().Be(Avatar);
     }
 
@@ -84,7 +91,7 @@ public class MemoryGemEquipSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await EquipAsync();
 
         Then("I expect the first gem free and the third on the avatar, both returned");
-        var body = await response.ReadGameContentAsAsync<MemoryGemEquipResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestMemoryGemEquipResponseViewModel>();
         body.MemoryGems.Select(gem => (gem.MemoryGemId, gem.CharacterId)).Should().BeEquivalentTo([("m00000001", string.Empty), ("m00000003", Avatar)]);
         body.Characters.Should().ContainSingle().Which.MemoryGemId.Should().Be("m00000003");
     }
@@ -101,7 +108,7 @@ public class MemoryGemEquipSpecification : IClassFixture<WebApplicationFactoryFi
         var response = await EquipAsync();
 
         Then("I expect the avatar with no gem and the companion with it");
-        var body = await response.ReadGameContentAsAsync<MemoryGemEquipResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestMemoryGemEquipResponseViewModel>();
         body.Characters.Select(character => (character.CharacterId, character.MemoryGemId))
             .Should().BeEquivalentTo([(Avatar, string.Empty), (Companion, "m00000001")]);
         _player.MemoryGems[0].CharacterId.Should().Be(Companion);

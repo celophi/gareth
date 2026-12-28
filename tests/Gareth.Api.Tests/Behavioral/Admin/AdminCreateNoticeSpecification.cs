@@ -1,9 +1,8 @@
 using System.Net;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Shared;
-
 using static Gareth.Api.Tests.Common.TestNotices;
 
 namespace Gareth.Api.Tests.Behavioral.Admin;
@@ -25,14 +24,26 @@ public sealed class AdminCreateNoticeSpecification : IClassFixture<WebApplicatio
     {
         Given("a notice with start and end times two hours ahead of UTC");
         var startsAt = new DateTimeOffset(2026, 12, 26, 9, 0, 0, TimeSpan.FromHours(2));
-        var change = new NoticeChange("  Opening  ", "<p>Hello <strong>Mana</strong></p>", startsAt, startsAt.AddDays(2));
+        TestNoticeChange change = new TestNoticeChange
+        {
+            Title = "  Opening  ",
+            Html = "<p>Hello <strong>Mana</strong></p>",
+            StartsAt = startsAt,
+            EndsAt = startsAt.AddDays(2),
+        };
 
         When("I create it");
         var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Post, AdminPath, change);
 
         Then("I expect the notice and its address");
-        await response.ShouldBeCreatedWithResponseAsync(new NoticeRecord(
-            NoticeId, "Opening", "<p>Hello <strong>Mana</strong></p>", startsAt.ToUniversalTime(), startsAt.AddDays(2).ToUniversalTime()));
+        await response.ShouldBeCreatedWithResponseAsync(new TestNoticeRecord
+        {
+            Id = NoticeId,
+            Title = "Opening",
+            Html = "<p>Hello <strong>Mana</strong></p>",
+            StartsAt = startsAt.ToUniversalTime(),
+            EndsAt = startsAt.AddDays(2).ToUniversalTime(),
+        });
         response.Headers.Location!.OriginalString.Should().Be(AdminNoticePath);
 
         Then("I expect it stored");
@@ -54,7 +65,13 @@ public sealed class AdminCreateNoticeSpecification : IClassFixture<WebApplicatio
     public async Task Test2()
     {
         Given("a notice with a script and an outside image, without an end");
-        var change = new NoticeChange("Opening", "<p>Safe</p><script>alert(1)</script><img src=\"https://example.org/track.png\">", Defaults.UtcNow, null);
+        TestNoticeChange change = new TestNoticeChange
+        {
+            Title = "Opening",
+            Html = "<p>Safe</p><script>alert(1)</script><img src=\"https://example.org/track.png\">",
+            StartsAt = Defaults.UtcNow,
+            EndsAt = null,
+        };
 
         When("I create it");
         await _httpClient.SendChangeAsAdminAsync(HttpMethod.Post, AdminPath, change);
@@ -77,7 +94,13 @@ public sealed class AdminCreateNoticeSpecification : IClassFixture<WebApplicatio
     {
         Given("a change with that problem");
         var startsAt = Defaults.UtcNow;
-        var change = new NoticeChange(new string('t', titleLength), new string('h', htmlLength), startsAt, startsAt.AddMinutes(minutesLong));
+        TestNoticeChange change = new TestNoticeChange
+        {
+            Title = new string('t', titleLength),
+            Html = new string('h', htmlLength),
+            StartsAt = startsAt,
+            EndsAt = startsAt.AddMinutes(minutesLong),
+        };
 
         When("I create it");
         var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Post, AdminPath, change);
@@ -91,7 +114,13 @@ public sealed class AdminCreateNoticeSpecification : IClassFixture<WebApplicatio
     public async Task Test4()
     {
         When("I send the request with the wrong key");
-        var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Post, AdminPath, new NoticeChange("Opening", "<p>Hello</p>", Defaults.UtcNow, null), "wrong");
+        var response = await _httpClient.SendChangeAsAdminAsync(HttpMethod.Post, AdminPath, new TestNoticeChange
+        {
+            Title = "Opening",
+            Html = "<p>Hello</p>",
+            StartsAt = Defaults.UtcNow,
+            EndsAt = null,
+        }, "wrong");
 
         Then("I expect it refused before the database is used");
         response.ShouldHaveStatusCode(HttpStatusCode.Unauthorized);

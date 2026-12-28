@@ -2,15 +2,19 @@ namespace Gareth.Api.Tests.TestModels.Admin;
 
 public sealed record TestRequestLogEntry
 {
-    public DateTimeOffset At { get; init; }
+    public required DateTimeOffset At { get; init; }
 
-    public string Method { get; init; } = default!;
+    public required string Method { get; init; }
 
-    public string Path { get; init; } = default!;
+    public required string Path { get; init; }
 
-    public int StatusCode { get; init; }
+    public required int StatusCode { get; init; }
 
-    public double DurationMilliseconds { get; init; }
+    public required double DurationMilliseconds { get; init; }
 
-    public string? PlayerId { get; init; }
+    public required string? PlayerId { get; init; }
+
+    public required string? Body { get; init; }
+
+    public required string? ClientAddress { get; init; }
 }

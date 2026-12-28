@@ -1,4 +1,5 @@
 using System.Net;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Shared;
@@ -36,7 +37,19 @@ public sealed class AdminAccountSpecification : IDisposable
         var response = await GetAsync(1000001);
 
         Then("I expect the current balances");
-        await response.ShouldBeOkWithResponseAsync(new AccountBalanceSummary(1000001, "Quilta", 200, 50));
+        await response.ShouldBeOkWithResponseAsync(new TestAccountBalanceSummary
+        {
+            UserId = 1000001,
+            Name = "Quilta",
+            Lucre = 200,
+            FreeCrystals = 50,
+            SpellShards = 0,
+            LoginDays = 0,
+            EventPoints = [],
+            PlayerVersion = 0,
+            TraderPoints = [],
+            InventoryItems = [],
+        });
     }
 
     [Theory(DisplayName = "Admin account should return not found for a player that ")]

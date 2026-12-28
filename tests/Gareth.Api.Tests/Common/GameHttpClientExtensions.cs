@@ -9,7 +9,7 @@ public static class GameHttpClientExtensions
         httpClient.SendAsync(GameHttpRequest.Signed(path, payload, playerId));
 
     public static async Task<T> ReadGameContentAsAsync<T>(this HttpResponseMessage response) =>
-        JsonSerializer.Deserialize<T>(GameBodyCodec.Unpack(await response.Content.ReadAsByteArrayAsync()), GameJson.Options)!;
+        JsonSerializer.Deserialize<T>(GameBodyCodec.Unpack(await response.Content.ReadAsByteArrayAsync()), TestJson.Options)!;
 
     public static async Task ShouldBeOkWithGameResponseAsync<T>(this HttpResponseMessage response, T expected)
     {

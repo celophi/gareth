@@ -65,14 +65,14 @@ public class QuestEventRankingListSpecification : IClassFixture<WebApplicationFa
         var response = await PostAsync("/api/quest/event/ranking/list");
 
         Then("I expect the three runs in score order, the player's name and party, and the player's empty report record");
-        var json = await response.ReadGameJsonAsync();
-        var scores = json.GetProperty("rankingScores").EnumerateArray().ToList();
-        scores.Select(score => (score.GetProperty("rank").GetInt32(), score.GetProperty("userProfile").GetProperty("userId").GetInt64(), score.GetProperty("totalScore").GetInt32()))
+        var json = await response.ReadGameContentAsAsync<TestRankingListResponseViewModel>();
+        var scores = json.RankingScores.ToList();
+        scores.Select(score => (score.Rank, score.UserProfile!.UserId, score.TotalScore))
             .Should().Equal((1, 1000002, 30000), (2, Defaults.UserId, 20000), (3, 1000003, 10000));
-        scores[1].GetProperty("userProfile").GetProperty("name").GetString().Should().Be("Rina");
-        scores[1].GetProperty("groupId").GetInt32().Should().Be(1);
-        scores[1].GetProperty("party").GetProperty("slots")[0].GetProperty("mainCharacter").GetProperty("masterCharacterId").GetInt64().Should().Be(600210305001);
-        json.GetProperty("eventReport").GetRawText().Should().Be($$"""{"masterEventId":{{EventId}},"reportUserIds":[],"lastReportedAt":0}""");
+        scores[1].UserProfile!.Name.Should().Be("Rina");
+        scores[1].GroupId.Should().Be(1);
+        scores[1].Party!.Slots[0].MainCharacter!.MasterCharacterId.Should().Be(600210305001);
+        json.EventReport.Should().BeEquivalentTo(new TestEventReportViewModel { MasterEventId = EventId, ReportUserIds = [], LastReportedAt = 0 });
     }
 
     [Theory(DisplayName = "Quest event ranking list should send only the player's own entry when asked for it and ")]
@@ -89,11 +89,11 @@ public class QuestEventRankingListSpecification : IClassFixture<WebApplicationFa
         var response = await PostAsync("/api/quest/event/ranking/list");
 
         Then("I expect only my entry, ranked against the others");
-        var scores = (await response.ReadGameJsonAsync()).GetProperty("rankingScores");
-        scores.GetArrayLength().Should().Be(count);
+        var scores = (await response.ReadGameContentAsAsync<TestRankingListResponseViewModel>()).RankingScores;
+        scores.Should().HaveCount(count);
         if (hasScore)
         {
-            scores[0].GetProperty("rank").GetInt32().Should().Be(2);
+            scores[0].Rank.Should().Be(2);
         }
     }
 

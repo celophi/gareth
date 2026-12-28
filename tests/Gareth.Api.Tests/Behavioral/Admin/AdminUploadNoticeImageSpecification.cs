@@ -1,10 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Domain.Providers;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
-using Gareth.Shared;
-
 using static Gareth.Api.Tests.Common.TestNotices;
 
 namespace Gareth.Api.Tests.Behavioral.Admin;
@@ -32,7 +31,7 @@ public sealed class AdminUploadNoticeImageSpecification : IClassFixture<WebAppli
         var response = await _httpClient.SendAsAdminAsync(HttpMethod.Post, AdminImagesPath, ImageContent(data, contentType));
 
         Then("I expect its address, and its bytes stored unchanged");
-        await response.ShouldBeOkWithResponseAsync(new NoticeImageUpload(ImageUrl));
+        await response.ShouldBeOkWithResponseAsync(new TestNoticeImageUpload { Url = ImageUrl });
         _gameDatabaseProviderMock.Verify(
             a => a.InsertNoticeImageAsync(
                 ItShould.Be(new NoticeImageDataModel { Id = ImageId, NoticeId = NoticeId, ContentType = contentType, Data = data }),

@@ -1,6 +1,5 @@
-using Gareth.Api.Protocol.ViewModels;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Tutorials;
-using Gareth.Api.Tutorials;
 using Gareth.Domain.Providers;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
@@ -61,8 +60,6 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
         _randomProviderMock = webApplicationFactory.Mock<IRandomProvider>();
         _randomProviderMock.Setup(a => a.NextInt(It.IsAny<int>())).Returns(0);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -73,10 +70,16 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await SetTutorialsAsync();
 
         Then("I expect the same tutorials back and no reward");
-        await response.ShouldBeOkWithGameResponseAsync(new TutorialSetsResponseViewModel(
-            0,
-            [new TutorialStructViewModel(14001000001), new TutorialStructViewModel(14001000002)],
-            RewardStructViewModel.Empty));
+        await response.ShouldBeOkWithGameResponseAsync(new TestTutorialSetsResponseViewModel
+        {
+            Code = 0,
+            UpdatedTutorials =
+            [
+                new TestTutorialViewModel { MasterTutorialId = 14001000001 },
+                new TestTutorialViewModel { MasterTutorialId = 14001000002 },
+            ],
+            Reward = ExpectedViewModels.NoReward,
+        });
     }
 
     [Fact(DisplayName = "Tutorial sets should add the new tutorials to the ones the player completed before, once each")]
@@ -105,7 +108,7 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await SetTutorialsAsync();
 
         Then("I expect an empty tutorial list");
-        var body = await response.ReadGameContentAsAsync<TutorialSetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestTutorialSetsResponseViewModel>();
         body.UpdatedTutorials.Should().BeEmpty();
 
         Then("I expect the player to have been saved with no tutorials");
@@ -140,7 +143,7 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await SetTutorialsAsync();
 
         Then("I expect four pieces");
-        var body = await response.ReadGameContentAsAsync<TutorialSetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestTutorialSetsResponseViewModel>();
         body.Reward.Equipments.Select(equipment => (equipment.EquipmentId, equipment.MasterEquipmentId)).Should().Equal(
             ("e00000001", 3001001101), ("e00000002", 3001001201), ("e00000003", 3001001101), ("e00000004", 3001001201));
 
@@ -163,9 +166,9 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await SetTutorialsAsync();
 
         Then("I expect both");
-        var reward = (await response.ReadGameJsonAsync()).GetProperty("reward");
-        reward.GetProperty("items").GetRawText().Should().Be("""[{"masterItemId":1050001,"quantity":36}]""");
-        reward.GetProperty("points").GetRawText().Should().Be("""[{"masterPointId":401010001,"quantity":1050}]""");
+        var reward = (await response.ReadGameContentAsAsync<TestTutorialSetsResponseViewModel>()).Reward;
+        reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = 1050001, Quantity = 36 });
+        reward.Points.Should().Equal(new TestPointViewModel { MasterPointId = 401010001, Quantity = 1050 });
 
         Then("I expect both to have been saved");
         _gameDatabaseProviderMock.Verify(
@@ -187,7 +190,7 @@ public class TutorialSetsSpecification : IClassFixture<WebApplicationFactoryFixt
         var response = await SetTutorialsAsync();
 
         Then("I expect no gift");
-        var body = await response.ReadGameContentAsAsync<TutorialSetsResponseViewModel>();
+        var body = await response.ReadGameContentAsAsync<TestTutorialSetsResponseViewModel>();
         body.Reward.Equipments.Should().BeEmpty();
     }
 

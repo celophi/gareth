@@ -4,15 +4,15 @@ namespace Gareth.Api.Tests.TestModels.Ggl;
 
 public sealed record TestGglXUidResponseViewModel
 {
-    public string Result { get; init; } = default!;
+    public required string Result { get; init; }
 
-    public int Code { get; init; }
+    public required int Code { get; init; }
 
-    public string Message { get; init; } = default!;
+    public required string Message { get; init; }
 
     [JsonPropertyName("x_uid")]
-    public string XUid { get; init; } = default!;
+    public required string XUid { get; init; }
 
     [JsonPropertyName("x_app_id")]
-    public string XAppId { get; init; } = default!;
+    public required string XAppId { get; init; }
 }

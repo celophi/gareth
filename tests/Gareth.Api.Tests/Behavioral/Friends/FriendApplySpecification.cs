@@ -52,7 +52,7 @@ public class FriendApplySpecification : IClassFixture<WebApplicationFactoryFixtu
 
         Then("I expect the application accepted");
         response.ShouldBeOk();
-        (await response.ReadGameJsonAsync()).GetProperty("code").GetInt32().Should().Be(0);
+        (await response.ReadGameContentAsAsync<TestFriendMissionsResponseViewModel>()).Code.Should().Be(0);
 
         Then("I expect a waiting application stored once for the pair of us");
         _gameDatabaseProviderMock.Verify(

@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Users;
 using Gareth.Infrastructure.Providers.Database;
 using Gareth.Infrastructure.Providers.Database.DataModels;
@@ -44,13 +45,12 @@ public class UserProfileSpecification : IClassFixture<WebApplicationFactoryFixtu
 
         Then("I expect their name, comment and stored weapon level");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        var status = body.GetProperty("userStatus");
-        status.GetProperty("name").GetString().Should().Be("Riesz");
-        status.GetProperty("comment").GetString().Should().Be("Hello");
-        body.GetProperty("weaponLevels").EnumerateArray().Select(level => level.GetRawText())
-            .Should().Contain("""{"weaponType":3,"exp":12,"level":4}""");
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestUserProfileResponseViewModel>();
+        var status = body.UserStatus;
+        status.Name.Should().Be("Riesz");
+        status.Comment.Should().Be("Hello");
+        body.WeaponLevels.Should().Contain(new TestWeaponLevelViewModel { WeaponType = 3, Exp = 12, Level = 4 });
+        await response.ShouldContainNoNullsAsync();
     }
 
     [Theory(DisplayName = "User profile should refuse a user id no player has, such as ")]

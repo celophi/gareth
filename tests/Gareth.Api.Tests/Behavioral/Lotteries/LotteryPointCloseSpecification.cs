@@ -1,3 +1,4 @@
+using Gareth.Api.Tests.TestModels.Lotteries;
 using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
@@ -44,8 +45,6 @@ public class LotteryPointCloseSpecification : IClassFixture<WebApplicationFactor
             .Setup(a => a.QuestRewardsOf(ExchangeGroupId))
             .Returns([new QuestRewardMasterInfo(415034002301, ExchangeGroupId, RewardType.Point, ExchangePointId, 1)]);
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -57,11 +56,11 @@ public class LotteryPointCloseSpecification : IClassFixture<WebApplicationFactor
 
         Then("I expect the trade point item at zero and 40 exchange points in the reward");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        var reward = body.GetProperty("reward");
-        reward.GetProperty("items").GetRawText().Should().Be($$"""[{"masterItemId":{{TradePointItemId}},"quantity":0}]""");
-        reward.GetProperty("points").GetRawText().Should().Be($$"""[{"masterPointId":{{ExchangePointId}},"quantity":40}]""");
-        body.ShouldContainNoNulls();
+        var body = await response.ReadGameContentAsAsync<TestLotteryPointCloseResponseViewModel>();
+        var reward = body.Reward;
+        reward.Items.Should().Equal(new TestItemViewModel { MasterItemId = TradePointItemId, Quantity = 0 });
+        reward.Points.Should().Equal(new TestPointViewModel { MasterPointId = ExchangePointId, Quantity = 40 });
+        await response.ShouldContainNoNullsAsync();
     }
 
     [Fact(DisplayName = "Lottery point close should save the trade points spent and the exchange points kept")]
@@ -86,8 +85,8 @@ public class LotteryPointCloseSpecification : IClassFixture<WebApplicationFactor
 
         Then("I expect an empty reward and nothing saved");
         response.ShouldBeOk();
-        var body = await response.ReadGameJsonAsync();
-        body.GetProperty("reward").GetProperty("points").GetArrayLength().Should().Be(0);
+        var body = await response.ReadGameContentAsAsync<TestLotteryPointCloseResponseViewModel>();
+        body.Reward.Points.Should().BeEmpty();
         _gameDatabaseProviderMock.Verify(a => a.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
     }
 

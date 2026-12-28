@@ -1,7 +1,6 @@
 using System.Net;
+using Gareth.Api.Tests.TestModels.Admin;
 using Gareth.Infrastructure.Providers.Database;
-using Gareth.Shared;
-
 using static Gareth.Api.Tests.Common.TestNotices;
 
 namespace Gareth.Api.Tests.Behavioral.Admin;
@@ -31,10 +30,10 @@ public sealed class AdminListNoticesSpecification : IClassFixture<WebApplication
 
         Then("I expect both, with their times in UTC");
         var startsAt = Defaults.UtcNow.AddDays(-1);
-        await response.ShouldBeOkWithResponseAsync(new List<NoticeRecord>
+        await response.ShouldBeOkWithResponseAsync(new List<TestNoticeRecord>
         {
-            new("bounded", "Holiday notice", "<p>Enjoy the event.</p>", startsAt, endsAt),
-            new(NoticeId, "Holiday notice", "<p>Enjoy the event.</p>", startsAt, null),
+            new() { Id = "bounded", Title = "Holiday notice", Html = "<p>Enjoy the event.</p>", StartsAt = startsAt, EndsAt = endsAt },
+            new() { Id = NoticeId, Title = "Holiday notice", Html = "<p>Enjoy the event.</p>", StartsAt = startsAt, EndsAt = null },
         });
     }
 
@@ -48,7 +47,7 @@ public sealed class AdminListNoticesSpecification : IClassFixture<WebApplication
         var response = await _httpClient.SendAsAdminAsync(HttpMethod.Get, AdminPath);
 
         Then("I expect only the safe parts");
-        (await response.ReadContentAsAsync<List<NoticeRecord>>()).Should().ContainSingle().Which.Html.ShouldBeSafe();
+        (await response.ReadContentAsAsync<List<TestNoticeRecord>>()).Should().ContainSingle().Which.Html.ShouldBeSafe();
     }
 
     [Fact(DisplayName = "Admin list notices should require the admin API key")]

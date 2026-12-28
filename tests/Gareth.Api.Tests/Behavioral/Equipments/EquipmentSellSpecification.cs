@@ -1,6 +1,5 @@
-using Gareth.Api.Equipments;
-using Gareth.Api.Protocol.ViewModels;
 using Gareth.Api.Tests.TestModels.Equipments;
+using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Domain.Characters;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Infrastructure.Providers.Database;
@@ -46,8 +45,6 @@ public class EquipmentSellSpecification : IClassFixture<WebApplicationFactoryFix
         _masterDataProviderMock = webApplicationFactory.Mock<IMasterDataProvider>();
         _masterDataProviderMock.SetUpEquipmentLevels();
 
-
-
         _httpClient = webApplicationFactory.CreateClient();
     }
 
@@ -58,13 +55,20 @@ public class EquipmentSellSpecification : IClassFixture<WebApplicationFactoryFix
         var response = await SellAsync();
 
         Then("I expect the 1000 lucre and the stones for 240 experience, on top of what the player had");
-        await response.ShouldBeOkWithGameResponseAsync(new EquipmentSellResponseViewModel(
-            0,
-            RewardStructViewModel.Empty with
+        await response.ShouldBeOkWithGameResponseAsync(new TestEquipmentSellResponseViewModel
+        {
+            Code = 0,
+            Reward = ExpectedViewModels.NoReward with
             {
-                Items = [new(LargeStoneId, 3), new(MediumStoneId, 0), new(SmallStoneId, 4)],
-                Points = [new(LucreId, 1050)],
-            }));
+                Items =
+                [
+                    new() { MasterItemId = LargeStoneId, Quantity = 3 },
+                    new() { MasterItemId = MediumStoneId, Quantity = 0 },
+                    new() { MasterItemId = SmallStoneId, Quantity = 4 },
+                ],
+                Points = [new() { MasterPointId = LucreId, Quantity = 1050 }],
+            },
+        });
 
         Then("I expect the player to have been saved once, without the pieces and with the totals");
         var expected = _player with
@@ -95,8 +99,8 @@ public class EquipmentSellSpecification : IClassFixture<WebApplicationFactoryFix
         var response = await SellAsync();
 
         Then("I expect the totals");
-        var body = await response.ReadGameContentAsAsync<EquipmentSellResponseViewModel>();
-        body.Reward.Points.Should().Equal(new PointStructViewModel(LucreId, expectedLucre));
+        var body = await response.ReadGameContentAsAsync<TestEquipmentSellResponseViewModel>();
+        body.Reward.Points.Should().Equal(new TestPointViewModel { MasterPointId = LucreId, Quantity = expectedLucre });
         body.Reward.Items.Select(item => item.Quantity).Should().Equal(expectedLarge, expectedMedium, expectedSmall);
     }
 
@@ -110,8 +114,8 @@ public class EquipmentSellSpecification : IClassFixture<WebApplicationFactoryFix
         var response = await SellAsync();
 
         Then("I expect the totals the player has");
-        var body = await response.ReadGameContentAsAsync<EquipmentSellResponseViewModel>();
-        body.Reward.Points.Should().Equal(new PointStructViewModel(LucreId, 50));
+        var body = await response.ReadGameContentAsAsync<TestEquipmentSellResponseViewModel>();
+        body.Reward.Points.Should().Equal(new TestPointViewModel { MasterPointId = LucreId, Quantity = 50 });
         body.Reward.Items.Select(item => item.Quantity).Should().Equal(1, 0, 0);
 
         Then("I expect nothing to have been saved");

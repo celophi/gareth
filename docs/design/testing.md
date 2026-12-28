@@ -12,7 +12,8 @@ None of the tests need the game's files, and CI doesn't have them.
 - **Behavioral** (`tests/Gareth.Api.Tests/Behavioral/`). Most tests are here. Each one runs the whole API in memory, with
   only the outside world mocked (the database, game data, clock, randomness), and sends real game requests, signed the
   way a phone signs them. They're the spec for what the game sees. They never mock our own services or repositories,
-  because then the code they're meant to check wouldn't run ([BSP0021](../coding-rules.md#bsp0021)).
+  because then the code they're meant to check wouldn't run ([BSP0021](../coding-rules.md#bsp0021)). They read the
+  answers into models of their own ([BSP0031](../coding-rules.md#bsp0031)).
 - **Domain** (`tests/Gareth.Domain.Tests/`). These call the game rules directly. Write one when a rule has a case the
   behavioral tests can't reach well, like the edge of a game day or an exact calculation. Don't repeat what a
   behavioral test already checks. `TestPlayers.With(...)` builds a player from its parts.
@@ -54,6 +55,18 @@ database by accident.
 
 Tests are written as Given, When, Then, and their names say what should happen: "Quest start should refuse a quest
 whose tries are used up". The [coding rules](../coding-rules.md#tests) spell out the details.
+
+## Test models
+
+The tests have their own copy of every answer, in `TestModels/`: `TestQuestStartResponseViewModel` for
+`QuestStartResponseViewModel`. When the server renames a field, the copy doesn't, so the test fails, as the game would.
+Tests that use the server's own view models don't build ([BSP0031](../coding-rules.md#bsp0031)).
+
+- Every field is `required`. When you add a field to an answer, add it to its test model too, and every test that writes
+  out that answer then has to say what the field should be.
+- Answers are read with `TestJson.Options`, which refuses a field that's missing, one the model doesn't know, and a null
+  where the model doesn't expect one.
+- Write out the values a test expects. Don't work them out with the server's code.
 
 ## No flaky tests
 
