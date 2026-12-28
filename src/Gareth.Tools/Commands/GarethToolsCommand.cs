@@ -20,7 +20,7 @@ public static class GarethToolsCommand
         {
             BackupCommand.Create(files, knownApks, dataSources, processes),
             StartCommand.Create(files, knownApks, dataSources, processes, web, timeProvider),
-            PatchCommand.Create(files, knownApks, patchSets, dataSources, timeProvider),
+            PatchCommand.Create(files, knownApks, patchSets, timeProvider),
             DeployCommand.Create(files, processes),
             DumpCommand.Create(files, processes, timeProvider),
             RestoreCommand.Create(files, processes, timeProvider),

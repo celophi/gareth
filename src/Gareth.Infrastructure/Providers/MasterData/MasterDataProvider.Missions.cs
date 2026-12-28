@@ -43,30 +43,17 @@ internal sealed partial class MasterDataProvider
 
     private Dictionary<long, MissionMasterInfo> MissionsById => missions ??= missionRows.Values.ToDictionary(
         row => row.MasterMissionId,
-        row =>
-        {
-            var chapterIds = row.MasterMissionId switch
-            {
-                8001050045 => "210040001102,210040001202",
-                8001050055 => "210040001110,210040001210",
-                _ => row.ConditionValueA ?? string.Empty,
-            };
-            var release = row.MasterMissionId is 8001050045 or 8001050055
-                ? ReleaseOf("release.event_tower1_close") with { CloseAt = null }
-                : ReleaseOf(row.ReleaseLabel);
-
-            return new MissionMasterInfo(
-                row.MasterMissionId,
-                row.MissionCategory,
-                row.MissionType,
-                row.MissionUnlockingType == OtherMissionCompleteUnlockingType ? row.UnlockingTriggerId : 0,
-                row.ConditionValueN,
-                chapterIds,
-                row.ConditionValueB ?? string.Empty,
-                row.MasterRewardGroupId,
-                row.Point,
-                release);
-        });
+        row => new MissionMasterInfo(
+            row.MasterMissionId,
+            row.MissionCategory,
+            row.MissionType,
+            row.MissionUnlockingType == OtherMissionCompleteUnlockingType ? row.UnlockingTriggerId : 0,
+            row.ConditionValueN,
+            row.ConditionValueA ?? string.Empty,
+            row.ConditionValueB ?? string.Empty,
+            row.MasterRewardGroupId,
+            row.Point,
+            ReleaseOf(row.ReleaseLabel)));
 
     private static Dictionary<long, MissionRow> ReadMissionRows(Stream stream) =>
         JsonSerializer.Deserialize<List<MissionRow>>(stream, SerializationOptions)!.ToDictionary(row => row.MasterMissionId);

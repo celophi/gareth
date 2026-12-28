@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using Gareth.Tools.Android;
-using Gareth.Tools.Preparing;
 
 namespace Gareth.Tools.Patching;
 
@@ -19,19 +18,13 @@ public static class ApkCheck
         ClientPatches.ManifestEntry,
     ];
 
-    public static IReadOnlyList<string> Compare(Stream original, Stream patched, ClientPatchSet patches, PatchSettings settings, ApkSigningKey key,
-        ServerDataSource? dataSource = null)
+    public static IReadOnlyList<string> Compare(Stream original, Stream patched, ClientPatchSet patches, PatchSettings settings, ApkSigningKey key)
     {
         var errors = new List<string>();
         var before = new ZipReader(original);
         var after = new ZipReader(patched);
 
-        if (settings.BingoTower == 1 && dataSource is null)
-        {
-            errors.Add("Tower 1 Bingo check needs a master bundle source for this APK version.");
-        }
-
-        CheckEntries(before, after, dataSource is not null && settings.BingoTower == 1 ? dataSource.MasterBundleEntry : null, errors);
+        CheckEntries(before, after, errors);
         CheckBytes(before, after, ClientPatches.LibIl2CppEntry, patches.Code.Select(patch => (patch.Offset, patch.Length)), patches.Code, errors);
 
         var dex = after.Read(after.Entry(ClientPatches.DexEntry));
@@ -44,18 +37,14 @@ public static class ApkCheck
         }
 
         CheckLiterals(before, after, patches.LiteralsFor(settings), errors);
-        CheckBootConfig(before, after, settings.BingoTower, errors);
-        if (settings.BingoTower == 1 && dataSource is not null)
-        {
-            CheckBingoBundle(before, after, dataSource, errors);
-        }
+        CheckBootConfig(before, after, errors);
         CheckManifest(before, after, patches.ManifestFor(settings), errors);
         CheckSignature(patched, key, errors);
 
         return errors;
     }
 
-    private static void CheckEntries(ZipReader before, ZipReader after, string? bingoBundleEntry, List<string> errors)
+    private static void CheckEntries(ZipReader before, ZipReader after, List<string> errors)
     {
         var expected = before.Entries.Where(entry => entry.Name != ClientPatches.SourceStampEntry).ToList();
         if (!after.Entries.Select(entry => entry.Name).SequenceEqual(expected.Select(entry => entry.Name)))
@@ -66,7 +55,7 @@ public static class ApkCheck
 
         foreach (var (original, patched) in expected.Zip(after.Entries))
         {
-            if (!PatchedEntries.Contains(original.Name) && original.Name != bingoBundleEntry
+            if (!PatchedEntries.Contains(original.Name)
                 && (original.Crc32 != patched.Crc32 || original.Method != patched.Method || original.UncompressedSize != patched.UncompressedSize))
             {
                 errors.Add($"{original.Name} changed, but no patch changes it.");
@@ -110,33 +99,16 @@ public static class ApkCheck
         CheckChangedRanges(ClientPatches.MetadataEntry, original, patched, allowed, errors);
     }
 
-    private static void CheckBootConfig(ZipReader before, ZipReader after, int bingoTower, List<string> errors)
+    private static void CheckBootConfig(ZipReader before, ZipReader after, List<string> errors)
     {
         var original = before.Read(before.Entry(ClientPatches.BootConfigEntry));
         var patched = after.Read(after.Entry(ClientPatches.BootConfigEntry));
         var metadata = after.Read(after.Entry(ClientPatches.MetadataEntry));
-        var expected = BootConfig.WithBuildDate(original, BootConfig.BuildDateFor(BootConfig.BuildDateOf(original), metadata, bingoTower));
+        var expected = BootConfig.WithBuildDate(original, BootConfig.BuildDateFor(BootConfig.BuildDateOf(original), metadata));
 
         if (!patched.AsSpan().SequenceEqual(expected))
         {
             errors.Add($"{ClientPatches.BootConfigEntry}: it is not the original with the {BootConfig.BuildDateKey} the patched metadata gives.");
-        }
-    }
-
-    private static void CheckBingoBundle(ZipReader before, ZipReader after, ServerDataSource source, List<string> errors)
-    {
-        try
-        {
-            var expected = BingoTowerClientPatch.Apply(before.Read(before.Entry(source.MasterBundleEntry)),
-                before.Read(before.Entry(ClientPatches.MetadataEntry)), source);
-            if (!after.Read(after.Entry(source.MasterBundleEntry)).AsSpan().SequenceEqual(expected))
-            {
-                errors.Add($"{source.MasterBundleEntry}: it is not the original with the Tower 1 Bingo patch.");
-            }
-        }
-        catch (InvalidDataException exception)
-        {
-            errors.Add($"{source.MasterBundleEntry}: {exception.Message}");
         }
     }
 

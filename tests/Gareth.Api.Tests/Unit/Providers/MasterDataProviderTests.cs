@@ -4,7 +4,9 @@ using System.Text.Json;
 using Gareth.Api.Admin;
 using Gareth.Domain.Providers;
 using Gareth.Domain.SharedKernel;
+using Gareth.Infrastructure.Providers.Database.DataModels;
 using Gareth.Infrastructure.Providers.MasterData;
+using Gareth.Infrastructure.Repositories.PlayerMapping;
 using Gareth.Shared.MasterData;
 
 namespace Gareth.Api.Tests.Unit.Providers;
@@ -20,13 +22,14 @@ public sealed class MasterDataProviderTests : IDisposable
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
-    [Fact(DisplayName = "Master data provider should read a quest chapter's episode, stamina, rewards and reward groups")]
+    [Fact(DisplayName = "Master data provider should read a quest chapter's episode, difficulty, release, stamina, rewards and reward groups")]
     public void Test1()
     {
         Given("a quest chapter table with two chapters and fields the provider ignores");
+        WriteTable("MasterRelease", """[{"ReleaseLabel":"release.initial","OpenAt":"","CloseAt":"","IsLocal":false}]""");
         WriteTable("MasterQuestChapter", """
             [
-              {"ReleaseLabel":"release.initial","MasterQuestChapterId":11,"MasterQuestEpisodeId":1,"ConsumeStamina":7,"RewardUserExp":8,"RewardUnitExp":21,"RewardGold":700,"FirstClearMasterRewardGroupId":40,"ClearMasterRewardGroupId":30,"MasterQuestMissionGroupId":1010,"MasterQuestTimeRankId":280002000001},
+              {"ReleaseLabel":"release.initial","MasterQuestChapterId":11,"MasterQuestEpisodeId":1,"Difficulty":2,"ConsumeStamina":7,"RewardUserExp":8,"RewardUnitExp":21,"RewardGold":700,"FirstClearMasterRewardGroupId":40,"ClearMasterRewardGroupId":30,"MasterQuestMissionGroupId":1010,"MasterQuestTimeRankId":280002000001},
               {"MasterQuestChapterId":12,"MasterQuestEpisodeId":1}
             ]
             """);
@@ -35,7 +38,11 @@ public sealed class MasterDataProviderTests : IDisposable
         var chapter = CreateProvider().GetQuestChapter(11);
 
         Then("I expect every field the server uses");
-        chapter.Should().Be(new QuestChapterMasterInfo(11, 1, 7, 8, 21, 700, 40, 30, 1010, 280002000001));
+        chapter.Should().Be(new QuestChapterMasterInfo(11, 1, 7, 8, 21, 700, 40, 30, 1010, 280002000001)
+        {
+            Difficulty = 2,
+            Release = ReleaseWindow.Always,
+        });
     }
 
     [Fact(DisplayName = "Master data provider should return a chapter with no episode, cost or rewards when the chapter is unknown")]
@@ -628,6 +635,7 @@ public sealed class MasterDataProviderTests : IDisposable
                 MaxContinueCount = 3,
                 ContinueGemAmount = 50,
                 ChapterNum = 1,
+                Difficulty = 1,
                 ChapterUnlockValue = 210010001109,
                 EpisodeType = 1,
             });
@@ -1316,42 +1324,76 @@ public sealed class MasterDataProviderTests : IDisposable
         isSpendable.Should().Be(expected);
     }
 
-    [Fact(DisplayName = "Master data provider should make the two Newbie Bingo tower cells available across both tower seasons")]
+    [Fact(DisplayName = "Master data provider should list an episode's chapters, each with its release, and none for an unknown episode")]
     public void Test57()
     {
-        Given("two Bingo missions targeting Tower 2 and the original Tower 1 and Tower 2 release windows");
+        Given("a tower floor in two seasons, and a chapter of another episode");
         WriteTable("MasterRelease", """
             [
               {"ReleaseLabel":"release.event_tower1_close","OpenAt":"2022/04/01 6:00:00","CloseAt":"2022/12/20 1:59:59","IsLocal":false},
               {"ReleaseLabel":"release.event_tower2_start","OpenAt":"2022/12/20 2:00:00","CloseAt":"","IsLocal":false}
             ]
             """);
-        WriteTable("MasterMission", """
+        WriteTable("MasterQuestChapter", """
             [
-              {"ReleaseLabel":"release.event_tower2_start","MasterMissionId":8001050045,"MissionCategory":5,"MissionType":11,"ConditionValueN":1,"ConditionValueA":"210040001202","MasterRewardGroupId":41,"Point":2},
-              {"ReleaseLabel":"release.event_tower2_start","MasterMissionId":8001050055,"MissionCategory":5,"MissionType":11,"ConditionValueN":1,"ConditionValueA":"210040001210","MasterRewardGroupId":42,"Point":3},
-              {"ReleaseLabel":"release.event_tower1_close","MasterMissionId":123,"MissionCategory":5,"MissionType":11,"ConditionValueN":1,"ConditionValueA":"1102","MasterRewardGroupId":43,"Point":4}
+              {"ReleaseLabel":"release.event_tower1_close","MasterQuestChapterId":210040001110,"MasterQuestEpisodeId":200000040001,"ChapterNum":10},
+              {"ReleaseLabel":"release.event_tower2_start","MasterQuestChapterId":210040001210,"MasterQuestEpisodeId":200000040001,"ChapterNum":10},
+              {"MasterQuestChapterId":210010001109,"MasterQuestEpisodeId":200000010001,"ChapterNum":9}
             ]
             """);
         var provider = CreateProvider();
 
-        When("I read the Bingo missions");
-        var missions = provider.Missions;
+        When("I list the tower's chapters");
+        var floors = provider.QuestChaptersOf(200000040001);
 
-        Then("I expect either season's matching floor to count, beginning with Tower 1 and continuing after Tower 2 opens");
-        var first = missions.Single(mission => mission.MasterMissionId == 8001050045);
-        var second = missions.Single(mission => mission.MasterMissionId == 8001050055);
-        var other = missions.Single(mission => mission.MasterMissionId == 123);
-        first.TargetIdsA.Should().Equal(210040001102, 210040001202);
-        second.TargetIdsA.Should().Equal(210040001110, 210040001210);
-        first.Release.Should().Be(new ReleaseWindow(new DateTime(2022, 4, 1, 6, 0, 0), null, false));
-        second.Release.Should().Be(first.Release);
-        first.Release.IsOpenAt(new DateTimeOffset(2022, 4, 1, 5, 59, 59, TimeSpan.Zero), GameRegion.Americas).Should().BeFalse();
-        first.Release.IsOpenAt(new DateTimeOffset(2022, 12, 20, 2, 0, 0, TimeSpan.Zero), GameRegion.Americas).Should().BeTrue();
-        first.MasterRewardGroupId.Should().Be(41);
-        second.Point.Should().Be(3);
-        other.ConditionValueA.Should().Be("1102");
-        other.Release.Should().Be(new ReleaseWindow(
-            new DateTime(2022, 4, 1, 6, 0, 0), new DateTime(2022, 12, 20, 1, 59, 59), false));
+        Then("I expect the two seasons, with their dates");
+        floors.Select(floor => (floor.MasterQuestChapterId, floor.ChapterNum, floor.Release)).Should().Equal(
+            (210040001110, 10, new ReleaseWindow(new DateTime(2022, 4, 1, 6, 0, 0), new DateTime(2022, 12, 20, 1, 59, 59), false)),
+            (210040001210, 10, new ReleaseWindow(new DateTime(2022, 12, 20, 2, 0, 0), null, false)));
+
+        Then("I expect none for an unknown episode");
+        provider.QuestChaptersOf(1).Should().BeEmpty();
+    }
+
+    [Trait(GameData.Trait, GameData.Value)]
+    [Fact(DisplayName = "Master data provider should give every bingo sheet of the game's real tables nine cells that are open when the sheet opens")]
+    public void Test58()
+    {
+        Given("the game's extracted master data");
+        var directory = RepositoryMasterDirectory();
+        GameData.Require(Directory.Exists(directory), $"The extracted master data is not at {directory}.");
+        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory }, GameCalendar.Today);
+
+        When("a player who finished the earlier sheets of its group gets their missions as each sheet opens");
+        var closedCells = provider.BingoSheets.SelectMany(sheet => ClosedCellsOf(sheet, provider)).ToList();
+
+        Then("I expect no blank cell on any sheet");
+        provider.BingoSheets.Should().NotBeEmpty().And.OnlyContain(sheet => sheet.Cells.Count == 9);
+        closedCells.Should().BeEmpty();
+    }
+
+    private static IEnumerable<string> ClosedCellsOf(BingoSheetMasterInfo sheet, MasterDataProvider provider)
+    {
+        var launch = new DateTime(2022, 4, 27, 6, 0, 0);
+        var opensAt = new DateTimeOffset(sheet.Release.OpenAt is { } openAt && openAt > launch ? openAt : launch, TimeSpan.Zero);
+        var player = PlayerDataMapping.PlayerOf(new PlayerDataModel
+        {
+            Number = Defaults.AccountNumber,
+            BingoSheets =
+            [
+                .. provider.BingoSheets
+                    .Where(other => other.GroupId == sheet.GroupId && other.Index < sheet.Index)
+                    .Select(other => new BingoSheetDataModel
+                    {
+                        MasterBingoMissionSheetId = other.MasterBingoMissionSheetId,
+                        LineCount = BingoSheetMasterInfo.LineCount,
+                    }),
+            ],
+        });
+        var open = player.RefreshMissions(provider, opensAt).Select(mission => mission.MasterMissionId).ToHashSet();
+
+        return sheet.Cells
+            .Where(cell => !open.Contains(cell.MasterMissionId))
+            .Select(cell => $"sheet {sheet.MasterBingoMissionSheetId} cell {cell.Position}");
     }
 }

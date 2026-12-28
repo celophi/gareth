@@ -270,39 +270,6 @@ public sealed class PatchCommandTests : IDisposable
         (await File.ReadAllTextAsync(signingKey, TestContext.Current.CancellationToken)).Should().Be(pem);
     }
 
-    [Fact(DisplayName = "Patch should build and check a Tower 1 Bingo APK when the operator selects that season")]
-    public async Task Test15()
-    {
-        Given("a synthetic original APK with the two Bingo master tables");
-        var (entries, source) = BingoTowerFixtures.ApkEntries();
-        var original = SyntheticApk.Create(entries);
-        await File.WriteAllBytesAsync(Path.Combine(_originals, "game.apk"), original, TestContext.Current.CancellationToken);
-        var known = new[] { KnownApkFactory.For(SyntheticApk.Version, "game.apk", original) };
-
-        When("I patch for Tower 1");
-        var (exitCode, output) = await ToolRunner.RunAsync(known, PatchSets(),
-            new Dictionary<string, Gareth.Tools.Preparing.ServerDataSource> { [SyntheticApk.Version] = source },
-            "patch", "--server", "http://10.0.0.2:8899", "--bingo-tower", "1", "--originals", _originals,
-            "--response-key", _responseKey, "--signing-key", _signingKey, "--output", _output);
-
-        Then("I expect the patched APK to pass its check");
-        exitCode.Should().Be(0, output);
-        output.Should().Contain("  bingo     Tower 1 quests for Newbie sheets 5 and 6").And.Contain($"Wrote {_output}");
-        File.Exists(_output).Should().BeTrue();
-    }
-
-    [Fact(DisplayName = "Patch should reject a Bingo Tower season other than 1 or 2")]
-    public async Task Test16()
-    {
-        When("I choose an unsupported Tower season");
-        var (exitCode, output) = await PatchAsync("--server", "http://10.0.0.2:8899", "--bingo-tower", "3");
-
-        Then("I expect an actionable error and no APK");
-        exitCode.Should().Be(1);
-        output.Should().Contain("--bingo-tower must be 1 or 2.");
-        File.Exists(_output).Should().BeFalse();
-    }
-
     public void Dispose() => _directory.Dispose();
 
     private static Dictionary<string, ClientPatchSet> PatchSets() => new() { [SyntheticApk.Version] = SyntheticApk.Patches };

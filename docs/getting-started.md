@@ -165,10 +165,6 @@ Back up `data/server/keys`: every game you patch trusts only this key.
 ./gareth patch
 ```
 
-If your server's game date is in the Tower 1 season, use `./gareth patch --bingo-tower 1`. This makes the center
-missions on Newbie Bingo sheets 5 and 6 point to Tower 1 quests. The default is Tower 2. Repatch and reinstall the
-APK when you switch Tower seasons; this option does not change event release dates.
-
 This makes a copy of the game that connects to your server, in `data/client`, with a name that ends in `_gareth.apk`.
 
 Back up `data/client/apk-signing.pem`. Android accepts an update only when it is signed with the same key, so without it

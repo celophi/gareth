@@ -1,5 +1,4 @@
 using Gareth.Tools.Android;
-using Gareth.Tools.Preparing;
 
 namespace Gareth.Tools.Patching;
 
@@ -7,8 +6,7 @@ public static class ApkPatcher
 {
     public const string AndroidNamespace = "http://schemas.android.com/apk/res/android";
 
-    public static void Patch(Stream original, Stream output, ClientPatchSet patches, PatchSettings settings, ApkSigningKey key,
-        ServerDataSource? dataSource = null)
+    public static void Patch(Stream original, Stream output, ClientPatchSet patches, PatchSettings settings, ApkSigningKey key)
     {
         var reader = new ZipReader(original);
 
@@ -19,7 +17,7 @@ public static class ApkPatcher
         MetadataLiterals.Apply(metadata, patches.LiteralsFor(settings));
 
         var bootConfig = reader.Read(reader.Entry(ClientPatches.BootConfigEntry));
-        bootConfig = BootConfig.WithBuildDate(bootConfig, BootConfig.BuildDateFor(BootConfig.BuildDateOf(bootConfig), metadata, settings.BingoTower));
+        bootConfig = BootConfig.WithBuildDate(bootConfig, BootConfig.BuildDateFor(BootConfig.BuildDateOf(bootConfig), metadata));
 
         var dex = reader.Read(reader.Entry(ClientPatches.DexEntry));
         BytePatcher.Apply(dex, patches.Dex, ClientPatches.DexEntry);
@@ -32,12 +30,6 @@ public static class ApkPatcher
             [ClientPatches.BootConfigEntry] = bootConfig,
             [ClientPatches.DexEntry] = dex,
         };
-        if (settings.BingoTower == 1)
-        {
-            var source = dataSource ?? throw new InvalidDataException("Tower 1 Bingo needs a master bundle source for this APK version.");
-            replacements[source.MasterBundleEntry] = BingoTowerClientPatch.Apply(reader.Read(reader.Entry(source.MasterBundleEntry)),
-                reader.Read(reader.Entry(ClientPatches.MetadataEntry)), source);
-        }
         if (patches.ManifestFor(settings) is { } cleartext)
         {
             var manifest = AndroidBinaryXml.Parse(reader.Read(reader.Entry(ClientPatches.ManifestEntry)));

@@ -4,6 +4,8 @@ public partial interface IMasterDataProvider
 {
     QuestChapterMasterInfo GetQuestChapter(long masterQuestChapterId);
 
+    IReadOnlyList<QuestChapterMasterInfo> QuestChaptersOf(long masterQuestEpisodeId);
+
     IReadOnlyList<QuestRewardMasterInfo> QuestRewardsOf(long masterRewardGroupId);
 
     IReadOnlyList<QuestRewardMasterInfo> TutorialRewardsOf(long masterTutorialId);

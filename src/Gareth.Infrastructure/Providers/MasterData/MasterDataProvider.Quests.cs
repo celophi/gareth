@@ -6,7 +6,7 @@ namespace Gareth.Infrastructure.Providers.MasterData;
 
 internal sealed partial class MasterDataProvider
 {
-    private readonly Dictionary<long, QuestChapterMasterInfo> questChapters = Load("MasterQuestChapter.json", ReadQuestChapters, options.Directory);
+    private readonly Dictionary<long, QuestChapterRow> questChapterRows = Load("MasterQuestChapter.json", ReadQuestChapterRows, options.Directory);
     private readonly Dictionary<long, List<QuestRewardMasterInfo>> questRewards = Load("MasterReward.json", ReadQuestRewards, options.Directory);
     private readonly Dictionary<long, long> tutorialRewardGroups = Load("MasterTutorial.json", ReadTutorialRewardGroups, options.Directory);
     private readonly Dictionary<long, List<TreasureChestMasterInfo>> treasureChests = Load("MasterTreasureChest.json", ReadTreasureChests, options.Directory);
@@ -18,16 +18,12 @@ internal sealed partial class MasterDataProvider
     private readonly Dictionary<long, QuestCampaignRow> questCampaigns = Load("MasterQuestCampaign.json", ReadQuestCampaigns, options.Directory);
 
     public QuestChapterMasterInfo GetQuestChapter(long masterQuestChapterId) =>
-        questChapters.TryGetValue(masterQuestChapterId, out var chapter)
-            ? chapter with
-            {
-                StaminaType = episodeStaminaTypes.GetValueOrDefault(chapter.MasterQuestEpisodeId, QuestChapterMasterInfo.NormalStaminaType),
-                MasterMemoryGemId = episodeMemoryGemChapters.GetValueOrDefault(masterQuestChapterId),
-                EpisodeType = episodes.GetValueOrDefault(chapter.MasterQuestEpisodeId)?.EpisodeType ?? 0,
-                EventPointId = episodes.GetValueOrDefault(chapter.MasterQuestEpisodeId)?.EventPointId ?? 0,
-                HardEventPointId = episodes.GetValueOrDefault(chapter.MasterQuestEpisodeId)?.HardEventPointId ?? 0,
-            }
+        QuestChaptersById.TryGetValue(masterQuestChapterId, out var chapter)
+            ? chapter
             : new QuestChapterMasterInfo(masterQuestChapterId, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+    public IReadOnlyList<QuestChapterMasterInfo> QuestChaptersOf(long masterQuestEpisodeId) =>
+        QuestChaptersByEpisode.TryGetValue(masterQuestEpisodeId, out var chapters) ? chapters : [];
 
     public IReadOnlyList<QuestCampaignMasterInfo> QuestCampaignsOf(long masterQuestChapterId, long masterQuestEpisodeId) =>
         [
@@ -83,28 +79,49 @@ internal sealed partial class MasterDataProvider
 
     private const int NormalDifficulty = 1;
 
-    private static Dictionary<long, QuestChapterMasterInfo> ReadQuestChapters(Stream stream) =>
+    private Dictionary<long, QuestChapterMasterInfo>? questChapters;
+
+    private Dictionary<long, QuestChapterMasterInfo> QuestChaptersById =>
+        questChapters ??= questChapterRows.ToDictionary(pair => pair.Key, pair => QuestChapterOf(pair.Value));
+
+    private Dictionary<long, List<QuestChapterMasterInfo>>? questChaptersByEpisode;
+
+    private Dictionary<long, List<QuestChapterMasterInfo>> QuestChaptersByEpisode =>
+        questChaptersByEpisode ??= QuestChaptersById.Values
+            .GroupBy(chapter => chapter.MasterQuestEpisodeId)
+            .ToDictionary(group => group.Key, group => group.ToList());
+
+    private QuestChapterMasterInfo QuestChapterOf(QuestChapterRow row) => new(
+        row.MasterQuestChapterId,
+        row.MasterQuestEpisodeId,
+        row.ConsumeStamina,
+        row.RewardUserExp,
+        row.RewardUnitExp,
+        row.RewardGold,
+        row.FirstClearMasterRewardGroupId,
+        row.ClearMasterRewardGroupId,
+        row.MasterQuestMissionGroupId,
+        row.MasterQuestTimeRankId)
+    {
+        CanContinue = row.CanContinue != 0,
+        MaxContinueCount = row.MaxContinueCount,
+        ContinueGemAmount = row.ContinueGemAmount,
+        ChapterNum = row.ChapterNum,
+        Difficulty = row.Difficulty,
+        Release = ReleaseOf(row.ReleaseLabel),
+        ChapterUnlockValue = row.ChapterUnlockValue,
+        CanMultiplay = row.CanMultiplay != 0,
+        MultiPlayerCount = row.MultiPlayerCount,
+        StaminaType = episodeStaminaTypes.GetValueOrDefault(row.MasterQuestEpisodeId, QuestChapterMasterInfo.NormalStaminaType),
+        MasterMemoryGemId = episodeMemoryGemChapters.GetValueOrDefault(row.MasterQuestChapterId),
+        EpisodeType = episodes.GetValueOrDefault(row.MasterQuestEpisodeId)?.EpisodeType ?? 0,
+        EventPointId = episodes.GetValueOrDefault(row.MasterQuestEpisodeId)?.EventPointId ?? 0,
+        HardEventPointId = episodes.GetValueOrDefault(row.MasterQuestEpisodeId)?.HardEventPointId ?? 0,
+    };
+
+    private static Dictionary<long, QuestChapterRow> ReadQuestChapterRows(Stream stream) =>
         JsonSerializer.Deserialize<List<QuestChapterRow>>(stream, SerializationOptions)!
-            .ToDictionary(row => row.MasterQuestChapterId, row => new QuestChapterMasterInfo(
-                row.MasterQuestChapterId,
-                row.MasterQuestEpisodeId,
-                row.ConsumeStamina,
-                row.RewardUserExp,
-                row.RewardUnitExp,
-                row.RewardGold,
-                row.FirstClearMasterRewardGroupId,
-                row.ClearMasterRewardGroupId,
-                row.MasterQuestMissionGroupId,
-                row.MasterQuestTimeRankId)
-            {
-                CanContinue = row.CanContinue != 0,
-                MaxContinueCount = row.MaxContinueCount,
-                ContinueGemAmount = row.ContinueGemAmount,
-                ChapterNum = row.ChapterNum,
-                ChapterUnlockValue = row.ChapterUnlockValue,
-                CanMultiplay = row.CanMultiplay != 0,
-                MultiPlayerCount = row.MultiPlayerCount,
-            });
+            .ToDictionary(row => row.MasterQuestChapterId);
 
     private static Dictionary<long, QuestEpisodeRow> ReadEpisodes(Stream stream) =>
         JsonSerializer.Deserialize<List<QuestEpisodeRow>>(stream, SerializationOptions)!
@@ -164,6 +181,8 @@ internal sealed partial class MasterDataProvider
 
     private sealed record QuestChapterRow
     {
+        public string? ReleaseLabel { get; init; }
+
         public long MasterQuestChapterId { get; init; }
 
         public int ChapterNum { get; init; }

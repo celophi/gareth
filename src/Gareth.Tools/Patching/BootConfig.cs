@@ -19,9 +19,8 @@ public static class BootConfig
             : throw new OperatorException($"{ClientPatches.BootConfigEntry} has a {BuildDateKey} that is not a number: {line}");
     }
 
-    public static long BuildDateFor(long originalBuildDate, byte[] patchedMetadata, int bingoTower = 2) =>
-        originalBuildDate + 1 + BinaryPrimitives.ReadUInt32LittleEndian(SHA256.HashData(patchedMetadata))
-        + (bingoTower == 1 ? 1 : 0);
+    public static long BuildDateFor(long originalBuildDate, byte[] patchedMetadata) =>
+        originalBuildDate + 1 + BinaryPrimitives.ReadUInt32LittleEndian(SHA256.HashData(patchedMetadata));
 
     public static byte[] WithBuildDate(byte[] bootConfig, long buildDate)
     {

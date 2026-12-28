@@ -52,8 +52,7 @@ public static class SyntheticBundle
 
     public static byte[] SerializedFile(IReadOnlyDictionary<string, byte[]> textAssets, bool typeTree = true)
     {
-        var assets = textAssets.Select((asset, index) => (Path: asset.Key, PathId: index + 100L,
-            Data: TextAsset(Path.GetFileNameWithoutExtension(asset.Key), asset.Value))).ToList();
+        var assets = textAssets.Select((asset, index) => (Path: asset.Key, PathId: index + 100L, Data: TextAsset(asset.Value))).ToList();
         var objects = assets.Select(asset => (asset.PathId, Type: 2, asset.Data))
             .Prepend((PathId: 1L, Type: 1, Data: Manifest(assets.Select(asset => (asset.Path, asset.PathId)).ToList())))
             .ToList();
@@ -128,10 +127,10 @@ public static class SyntheticBundle
         return manifest.ToArray();
     }
 
-    private static byte[] TextAsset(string name, byte[] contents)
+    private static byte[] TextAsset(byte[] contents)
     {
         var asset = new MemoryStream();
-        Bytes(asset, Encoding.UTF8.GetBytes(name));
+        Bytes(asset, Encoding.UTF8.GetBytes("asset"));
         Bytes(asset, contents);
         return asset.ToArray();
     }

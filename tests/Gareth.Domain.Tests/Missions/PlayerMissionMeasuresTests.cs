@@ -4,7 +4,6 @@ using Gareth.Domain.Gifts;
 using Gareth.Domain.Missions;
 using Gareth.Domain.Players;
 using Gareth.Domain.Providers;
-using Gareth.Domain.Quests;
 using Gareth.Domain.Rankings;
 using Gareth.Domain.SharedKernel;
 
@@ -129,29 +128,6 @@ public class PlayerMissionMeasuresTests
         Then("I expect the group reported again but kept once, after the preset group");
         second.Rewards.StampGroupIds.Should().Equal(StampGroupId);
         player.StampGroupIds.Should().Equal(Player.PresetStampGroupId, StampGroupId);
-    }
-
-    [Theory(DisplayName = "Player should measure a chapter clear mission when ")]
-    [InlineData("Tower 1 was cleared", MissionTypes.QuestChapterClear, 210040001102, 1)]
-    [InlineData("Tower 2 was cleared", MissionTypes.QuestChapterClear, 210040001202, 1)]
-    [InlineData("another chapter was cleared", MissionTypes.QuestChapterClear, 999, 0)]
-    [InlineData("Tower 1 was cleared in single play", MissionTypes.QuestChapterClearSinglePlay, 210040001102, 1)]
-    [InlineData("Tower 2 was cleared in single play", MissionTypes.QuestChapterClearSinglePlay, 210040001202, 1)]
-    [InlineData("another chapter was cleared in single play", MissionTypes.QuestChapterClearSinglePlay, 999, 0)]
-    public void Test7(string _, int missionType, long clearedChapterId, int expected)
-    {
-        Given("a chapter clear mission accepting corresponding floors from two tower seasons");
-        _mission = Mission(missionType, 1, "210040001102,210040001202");
-        var player = TestPlayers.With(parts => parts with
-        {
-            QuestLog = new QuestLog([new QuestChapterRecord(clearedChapterId, 1, 1, 30)], null, null),
-        });
-
-        When("I refresh the missions");
-        var missions = player.RefreshMissions(_masterDataProviderMock.Object, Defaults.UtcNow);
-
-        Then("I expect the mission cleared for either listed floor, but not an unrelated one");
-        missions.Should().Equal(new MissionProgress(MissionId, expected, expected == 1 ? MissionStatus.Clear : MissionStatus.Progress));
     }
 
     private static MissionMasterInfo Mission(int type, int goal, string conditionA = "", string conditionB = "") =>
