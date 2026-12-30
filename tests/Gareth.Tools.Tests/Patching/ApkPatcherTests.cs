@@ -62,8 +62,8 @@ public sealed class ApkPatcherTests : IDisposable
     [InlineData("a literal is missing", "assets/bin/Data/Managed/Metadata/global-metadata.dat: api is not applied.")]
     [InlineData("the metadata changed outside a literal", "assets/bin/Data/Managed/Metadata/global-metadata.dat: byte 0x30 changed, but no patch changes it.")]
     [InlineData("the dex header is stale", "classes.dex: the header checksum or signature is wrong.")]
-    [InlineData("the manifest is not patched", "AndroidManifest.xml: <application> changed in a way the cleartext patch does not explain.")]
-    [InlineData("the manifest changed in another way", "AndroidManifest.xml: <application> changed in a way the cleartext patch does not explain.")]
+    [InlineData("the manifest is not patched", "AndroidManifest.xml: it does not match the package visibility and cleartext patches.")]
+    [InlineData("the manifest changed in another way", "AndroidManifest.xml: it does not match the package visibility and cleartext patches.")]
     [InlineData("the build date is the original's", "assets/bin/Data/boot.config: it is not the original with the buildDate the patched metadata gives.")]
     [InlineData("the boot config changed in another way", "assets/bin/Data/boot.config: it is not the original with the buildDate the patched metadata gives.")]
     [InlineData("the source stamp is still there", "The patched APK does not have the original's entries, in the original's order, less the source stamp.")]
@@ -95,15 +95,18 @@ public sealed class ApkPatcherTests : IDisposable
         errors.Should().ContainSingle().Which.Should().StartWith("The APK signature does not verify:");
     }
 
-    [Fact(DisplayName = "Apk patcher should leave the manifest as it was when the address is https")]
+    [Fact(DisplayName = "Apk patcher should add package visibility without allowing cleartext when the address is https")]
     public void Test5()
     {
         When("I patch the APK for an https address");
         var patched = Patch(HttpsSettings);
 
-        Then("I expect the original manifest, with no cleartext attribute");
+        Then("I expect the Google package queries, with no cleartext attribute");
         var reader = new ZipReader(new MemoryStream(patched));
-        reader.Read(reader.Entry(ClientPatches.ManifestEntry)).Should().Equal(SyntheticApk.Entries()[ClientPatches.ManifestEntry]);
+        var elements = AndroidBinaryXml.Parse(reader.Read(reader.Entry(ClientPatches.ManifestEntry))).Elements();
+        elements.Single(element => element.Name == "application").Attributes.Should().NotContain(attribute => attribute.Name == "usesCleartextTraffic");
+        elements.Where(element => element.Name == "package").SelectMany(element => element.Attributes)
+            .Select(attribute => attribute.Value).Should().Equal("com.android.vending", "com.google.android.gms");
 
         Then("I expect the check to find nothing wrong");
         ApkCheck.Compare(new MemoryStream(_original), new MemoryStream(patched), SyntheticApk.Patches, HttpsSettings, _key).Should().BeEmpty();
@@ -119,7 +122,7 @@ public sealed class ApkPatcherTests : IDisposable
         var errors = ApkCheck.Compare(new MemoryStream(_original), new MemoryStream(patched), SyntheticApk.Patches, HttpsSettings, _key);
 
         Then("I expect the manifest reported");
-        errors.Should().Contain("AndroidManifest.xml: changed, but an https:// address needs no manifest patch.");
+        errors.Should().Contain("AndroidManifest.xml: it does not match the package visibility and cleartext patches.");
     }
 
     public void Dispose() => _key.Dispose();

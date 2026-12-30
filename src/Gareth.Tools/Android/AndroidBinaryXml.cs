@@ -195,6 +195,88 @@ public sealed class AndroidBinaryXml
         return output.ToArray();
     }
 
+    public void AddPackageQuery(string packageName)
+    {
+        const string androidNamespace = "http://schemas.android.com/apk/res/android";
+        const uint nameResourceId = 0x01010003;
+        var nameIndex = _resourceIds.FindIndex(id => id == nameResourceId);
+        if (nameIndex < 0)
+        {
+            nameIndex = InsertResourceString("name", nameResourceId);
+        }
+
+        var start = _nodes.FindIndex(node => IsElement(node, StartElementType, "queries"));
+        var end = _nodes.FindIndex(node => IsElement(node, EndElementType, start < 0 ? "manifest" : "queries"));
+        if (end < 0)
+        {
+            throw new InvalidDataException("The manifest has no closing element for package queries.");
+        }
+
+        if (start >= 0 && _nodes.Skip(start + 1).Take(end - start - 1).Any(node =>
+                IsElement(node, StartElementType, "package")
+                && Enumerable.Range(0, AttributeCount(node)).Select(index => ReadAttribute(node, AttributeOffset(node, index)))
+                    .Any(attribute => attribute.ResourceId == nameResourceId && attribute.Value == packageName)))
+        {
+            return;
+        }
+
+        var package = StartElement("package", 1);
+        var offset = AttributeOffset(package, 0);
+        BinaryPrimitives.WriteUInt32LittleEndian(package.AsSpan(offset), StringIndex(androidNamespace));
+        BinaryPrimitives.WriteUInt32LittleEndian(package.AsSpan(offset + 4), (uint)nameIndex);
+        BinaryPrimitives.WriteUInt32LittleEndian(package.AsSpan(offset + 8), StringIndex(packageName));
+        BinaryPrimitives.WriteUInt16LittleEndian(package.AsSpan(offset + 12), 8);
+        package[offset + 15] = TypeString;
+        BinaryPrimitives.WriteUInt32LittleEndian(package.AsSpan(offset + 16), StringIndex(packageName));
+
+        List<byte[]> added = [package, EndElement("package")];
+        if (start < 0)
+        {
+            added.Insert(0, StartElement("queries", 0));
+            added.Add(EndElement("queries"));
+        }
+
+        _nodes.InsertRange(end, added);
+    }
+
+    private bool IsElement(byte[] node, ushort type, string name) =>
+        Type(node) == type && UInt32(node, Extension(node)) == NoIndex && String(UInt32(node, Extension(node) + 4)) == name;
+
+    private uint StringIndex(string value)
+    {
+        var index = _strings.IndexOf(value);
+        if (index >= 0)
+        {
+            return (uint)index;
+        }
+
+        _strings.Add(value);
+        return (uint)(_strings.Count - 1);
+    }
+
+    private byte[] StartElement(string name, ushort attributeCount)
+    {
+        var node = ElementNode(StartElementType, name, 36 + (attributeCount * AttributeLength));
+        BinaryPrimitives.WriteUInt16LittleEndian(node.AsSpan(24), 20);
+        BinaryPrimitives.WriteUInt16LittleEndian(node.AsSpan(26), AttributeLength);
+        BinaryPrimitives.WriteUInt16LittleEndian(node.AsSpan(28), attributeCount);
+        return node;
+    }
+
+    private byte[] EndElement(string name) => ElementNode(EndElementType, name, 24);
+
+    private byte[] ElementNode(ushort type, string name, int length)
+    {
+        var node = new byte[length];
+        BinaryPrimitives.WriteUInt16LittleEndian(node, type);
+        BinaryPrimitives.WriteUInt16LittleEndian(node.AsSpan(2), 16);
+        BinaryPrimitives.WriteUInt32LittleEndian(node.AsSpan(4), (uint)length);
+        BinaryPrimitives.WriteUInt32LittleEndian(node.AsSpan(NodeCommentOffset), NoIndex);
+        BinaryPrimitives.WriteUInt32LittleEndian(node.AsSpan(16), NoIndex);
+        BinaryPrimitives.WriteUInt32LittleEndian(node.AsSpan(20), StringIndex(name));
+        return node;
+    }
+
     private static (List<string> Strings, uint Flags) ReadStringPool(ReadOnlySpan<byte> chunk)
     {
         var headerLength = BinaryPrimitives.ReadUInt16LittleEndian(chunk[2..]);

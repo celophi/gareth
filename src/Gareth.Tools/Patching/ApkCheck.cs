@@ -114,37 +114,11 @@ public static class ApkCheck
 
     private static void CheckManifest(ZipReader before, ZipReader after, ManifestAttributePatch? cleartext, List<string> errors)
     {
-        if (cleartext is null)
+        var expected = ApkPatcher.PatchManifest(before.Read(before.Entry(ClientPatches.ManifestEntry)), cleartext);
+        var patched = after.Read(after.Entry(ClientPatches.ManifestEntry));
+        if (!patched.AsSpan().SequenceEqual(expected))
         {
-            if (!before.Read(before.Entry(ClientPatches.ManifestEntry)).AsSpan().SequenceEqual(after.Read(after.Entry(ClientPatches.ManifestEntry))))
-            {
-                errors.Add($"{ClientPatches.ManifestEntry}: changed, but an https:// address needs no manifest patch.");
-            }
-
-            return;
-        }
-
-        var original = AndroidBinaryXml.Parse(before.Read(before.Entry(ClientPatches.ManifestEntry))).Elements();
-        var patched = AndroidBinaryXml.Parse(after.Read(after.Entry(ClientPatches.ManifestEntry))).Elements();
-        var added = new BinaryXmlAttributeEntry(
-            ApkPatcher.AndroidNamespace, cleartext.Attribute, cleartext.ResourceId, AndroidBinaryXml.TypeBoolean, cleartext.Value ? "0xffffffff" : "0x00000000");
-
-        if (original.Count != patched.Count)
-        {
-            errors.Add($"{ClientPatches.ManifestEntry}: the number of elements changed.");
-            return;
-        }
-
-        foreach (var (element, patchedElement) in original.Zip(patched))
-        {
-            var expected = element.Name == cleartext.Element
-                ? element.Attributes.Where(attribute => attribute.ResourceId != cleartext.ResourceId).Append(added).OrderBy(attribute => attribute.ToString(), StringComparer.Ordinal)
-                : element.Attributes.OrderBy(attribute => attribute.ToString(), StringComparer.Ordinal);
-            if (patchedElement.Name != element.Name
-                || !patchedElement.Attributes.OrderBy(attribute => attribute.ToString(), StringComparer.Ordinal).SequenceEqual(expected))
-            {
-                errors.Add($"{ClientPatches.ManifestEntry}: <{element.Name}> changed in a way the cleartext patch does not explain.");
-            }
+            errors.Add($"{ClientPatches.ManifestEntry}: it does not match the package visibility and cleartext patches.");
         }
     }
 

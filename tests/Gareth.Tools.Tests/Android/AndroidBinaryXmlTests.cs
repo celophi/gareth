@@ -97,6 +97,8 @@ public class AndroidBinaryXmlTests
         var patch = ClientPatches.Cleartext;
         manifest.SetBooleanAttribute(patch.Element, AndroidNamespace, patch.Attribute, patch.ResourceId, patch.Value);
         using var directory = new TemporaryDirectory();
+        manifest.AddPackageQuery("com.android.vending");
+        manifest.AddPackageQuery("com.google.android.gms");
         var apk = Path.Combine(directory.Path, "manifest.apk");
         await File.WriteAllBytesAsync(apk, TestZip.Create(("AndroidManifest.xml", "placeholder", false)), TestContext.Current.CancellationToken);
         using (var archive = System.IO.Compression.ZipFile.Open(apk, System.IO.Compression.ZipArchiveMode.Update))
@@ -112,7 +114,10 @@ public class AndroidBinaryXmlTests
         Then("I expect the attribute, and the activity after it intact");
         exitCode.Should().Be(0, output);
         output.Should().Contain($"A: {AndroidNamespace}:usesCleartextTraffic(0x010104ec)=true")
-            .And.Contain($"A: {AndroidNamespace}:name(0x01010003)=\".Main\"");
+            .And.Contain($"A: {AndroidNamespace}:name(0x01010003)=\".Main\"")
+            .And.Contain("E: queries")
+            .And.Contain($"A: {AndroidNamespace}:name(0x01010003)=\"com.android.vending\"")
+            .And.Contain($"A: {AndroidNamespace}:name(0x01010003)=\"com.google.android.gms\"");
     }
 
     [Trait(GameData.Trait, GameData.Value)]
@@ -162,5 +167,55 @@ public class AndroidBinaryXmlTests
 
         Then("I expect an error that says why");
         parse.Should().Throw<InvalidDataException>().WithMessage(expectedMessage);
+    }
+
+    [Fact(DisplayName = "Android binary xml should preserve existing elements when adding a package query")]
+    public void Test9()
+    {
+        Given("a manifest with no package queries");
+        var manifest = AndroidBinaryXml.Parse(Fixtures.Manifest());
+        var before = manifest.Elements();
+
+        When("I add visibility for the Play Store");
+        manifest.AddPackageQuery("com.android.vending");
+
+        Then("I expect the original elements followed by a queries element and the named package");
+        var after = AndroidBinaryXml.Parse(manifest.ToBytes()).Elements();
+        after.Take(before.Count).Should().BeEquivalentTo(before, options => options.WithStrictOrdering());
+        after.Skip(before.Count).Select(element => element.Name).Should().Equal("queries", "package");
+        after[^1].Attributes.Should().ContainSingle().Which.Should().Be(
+            new BinaryXmlAttributeEntry(AndroidNamespace, "name", 0x01010003, AndroidBinaryXml.TypeString, "com.android.vending"));
+    }
+
+    [Fact(DisplayName = "Android binary xml should leave an existing package query unchanged")]
+    public void Test10()
+    {
+        Given("a manifest that already declares the Play Store");
+        var manifest = AndroidBinaryXml.Parse(Fixtures.Manifest());
+        manifest.AddPackageQuery("com.android.vending");
+        var before = manifest.ToBytes();
+
+        When("I add the same package query again");
+        manifest.AddPackageQuery("com.android.vending");
+
+        Then("I expect identical bytes");
+        manifest.ToBytes().Should().Equal(before);
+    }
+
+    [Fact(DisplayName = "Android binary xml should append packages inside the existing queries element")]
+    public void Test11()
+    {
+        Given("a manifest with a package query");
+        var manifest = AndroidBinaryXml.Parse(Fixtures.Manifest());
+        manifest.AddPackageQuery("com.android.vending");
+
+        When("I add visibility for Play Services");
+        manifest.AddPackageQuery("com.google.android.gms");
+
+        Then("I expect one queries element with both packages");
+        var elements = AndroidBinaryXml.Parse(manifest.ToBytes()).Elements();
+        elements.Count(element => element.Name == "queries").Should().Be(1);
+        elements.Where(element => element.Name == "package").SelectMany(element => element.Attributes)
+            .Select(attribute => attribute.Value).Should().Equal("com.android.vending", "com.google.android.gms");
     }
 }
