@@ -850,6 +850,76 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         AppliedAt = Defaults.RegisteredAtUnixSeconds,
     };
 
+    [Theory(DisplayName = "Mongo game database provider should give back an account whose move stopped before the new row was written, when it is looked up ")]
+    [InlineData("by its uuid")]
+    [InlineData("by its number")]
+    [InlineData("in the list of accounts")]
+    public async Task Test70(string lookup)
+    {
+        Given("a move to number 9 that fails because that number is taken");
+        await StopMoveHalfwayAsync();
+
+        When("I look the account up");
+        var account = await LookUpAsync(lookup);
+
+        Then("I expect it as it was before the move");
+        account.Should().BeEquivalentTo(_account);
+
+        Then("I expect a new move to work");
+        await _database.MoveAccountAsync(1, _account with { Number = 10 });
+        (await _database.GetAccountByUuidAsync(_account.Uuid)).Should().BeEquivalentTo(_account with { Number = 10 });
+        (await _database.GetAccountByNumberAsync(1)).Should().BeNull();
+    }
+
+    [Theory(DisplayName = "Mongo game database provider should drop the old row of a move that stopped after the new row was written, when it is looked up ")]
+    [InlineData("by its number", null)]
+    [InlineData("in the list of accounts", null)]
+    [InlineData("by its uuid", 7L)]
+    public async Task Test71(string lookup, long? expectedNumber)
+    {
+        Given("an account moved to number 7, with the old row still there");
+        await _database.InsertAccountAsync(_account with { Number = 7 });
+        await _database.InsertAccountAsync(_account with { Uuid = "moving-to-7", MovingUuid = _account.Uuid });
+
+        When("I look the account up");
+        var account = await LookUpAsync(lookup);
+
+        Then("I expect number 7 for the uuid, and nothing for the old number");
+        (account?.Number).Should().Be(expectedNumber);
+        (await _database.ListAccountsAsync()).Should().BeEquivalentTo([_account with { Number = 7 }]);
+        (await _database.CountAccountsAsync()).Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should keep the new phone's uuid when an account is transferred after its move stopped halfway")]
+    public async Task Test72()
+    {
+        Given("an account whose move stopped halfway");
+        await StopMoveHalfwayAsync();
+
+        When("I replace it with the new phone's uuid");
+        var transferred = _account with { Uuid = "11111111222233334444555555555555", DeviceId = "new-phone" };
+        await _database.ReplaceAccountAsync(transferred);
+
+        Then("I expect the new uuid kept, and the old one unknown");
+        (await _database.GetAccountByNumberAsync(1)).Should().BeEquivalentTo(transferred);
+        (await _database.GetAccountByUuidAsync(_account.Uuid)).Should().BeNull();
+    }
+
+    private async Task StopMoveHalfwayAsync()
+    {
+        await _database.InsertAccountAsync(_account);
+        await _database.InsertAccountAsync(_account with { Number = 9, Uuid = "b2c3d4e5f60718293a4b5c6d7e8f90a1" });
+        var move = () => _database.MoveAccountAsync(1, _account with { Number = 9 });
+        await move.Should().ThrowAsync<MongoWriteException>();
+    }
+
+    private async Task<AccountDataModel?> LookUpAsync(string lookup) => lookup switch
+    {
+        "by its uuid" => await _database.GetAccountByUuidAsync(_account.Uuid),
+        "by its number" => await _database.GetAccountByNumberAsync(1),
+        _ => (await _database.ListAccountsAsync()).SingleOrDefault(account => account.Number == 1),
+    };
+
     private IMongoCollection<BsonDocument> PlayersCollection()
     {
         var client = new MongoClient(_connectionString);

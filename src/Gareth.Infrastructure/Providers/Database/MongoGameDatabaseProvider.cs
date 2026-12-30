@@ -192,14 +192,20 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
 
     public async Task MoveAccountAsync(long from, AccountDataModel account)
     {
-        await _accounts.DeleteOneAsync(existing => existing.Number == from);
+        await _accounts.UpdateOneAsync(
+            existing => existing.Number == from,
+            Builders<AccountDataModel>.Update
+                .Set(existing => existing.Uuid, $"moving-to-{account.Number}")
+                .Set(existing => existing.MovingUuid, account.Uuid));
         await _accounts.InsertOneAsync(account);
+        await _accounts.DeleteOneAsync(existing => existing.Number == from);
     }
 
     public Task ReplaceAccountAsync(AccountDataModel account) => _accounts.UpdateOneAsync(
         existing => existing.Number == account.Number,
         Builders<AccountDataModel>.Update
             .Set(existing => existing.Uuid, account.Uuid)
+            .Unset(existing => existing.MovingUuid)
             .Set(existing => existing.DeviceId, account.DeviceId)
             .Set(existing => existing.DevicePublicKey, account.DevicePublicKey)
             .Set(existing => existing.RegisteredAt, account.RegisteredAt),
@@ -219,13 +225,25 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
     public Task DeleteDataTransferAsync(long number) => _transfers.DeleteOneAsync(transfer => transfer.Number == number);
 
     public async Task<AccountDataModel?> GetAccountByUuidAsync(string uuid) =>
-        await _accounts.Find(account => account.Uuid == uuid).FirstOrDefaultAsync();
+        await _accounts.Find(account => account.Uuid == uuid).FirstOrDefaultAsync()
+            ?? await SettleMoveAsync(await _accounts.Find(account => account.MovingUuid == uuid).FirstOrDefaultAsync());
 
     public async Task<AccountDataModel?> GetAccountByNumberAsync(long number) =>
-        await _accounts.Find(account => account.Number == number).FirstOrDefaultAsync();
+        await SettleMoveAsync(await _accounts.Find(account => account.Number == number).FirstOrDefaultAsync());
 
-    public Task<List<AccountDataModel>> ListAccountsAsync() =>
-        _accounts.Find(FilterDefinition<AccountDataModel>.Empty).SortBy(account => account.Number).ToListAsync();
+    public async Task<List<AccountDataModel>> ListAccountsAsync()
+    {
+        List<AccountDataModel> accounts = [];
+        foreach (var stored in await _accounts.Find(FilterDefinition<AccountDataModel>.Empty).SortBy(account => account.Number).ToListAsync())
+        {
+            if (await SettleMoveAsync(stored) is { } account)
+            {
+                accounts.Add(account);
+            }
+        }
+
+        return accounts;
+    }
 
     public async Task<int> CountAccountsAsync() =>
         (int)await _accounts.CountDocumentsAsync(FilterDefinition<AccountDataModel>.Empty);
@@ -482,4 +500,27 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
 
     private static BsonDocument ProjectionOf(IEnumerable<string> memberNames) =>
         new(memberNames.Select(memberName => new BsonElement(ElementNameOf(memberName), 1)));
+
+    private async Task<AccountDataModel?> SettleMoveAsync(AccountDataModel? account)
+    {
+        if (account?.MovingUuid is not { } uuid)
+        {
+            return account;
+        }
+
+        try
+        {
+            await _accounts.UpdateOneAsync(
+                existing => existing.Number == account.Number && existing.MovingUuid == uuid,
+                Builders<AccountDataModel>.Update.Set(existing => existing.Uuid, uuid).Unset(existing => existing.MovingUuid));
+
+            return account with { Uuid = uuid, MovingUuid = null };
+        }
+        catch (MongoWriteException exception) when (exception.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        {
+            await _accounts.DeleteOneAsync(existing => existing.Number == account.Number && existing.MovingUuid == uuid);
+
+            return null;
+        }
+    }
 }

@@ -11,6 +11,10 @@ internal sealed record AccountDataModel
     [BsonElement("uuid")]
     public string Uuid { get; init; } = string.Empty;
 
+    [BsonElement("movingUuid")]
+    [BsonIgnoreIfNull]
+    public string? MovingUuid { get; init; }
+
     [BsonElement("deviceId")]
     public string DeviceId { get; init; } = string.Empty;
 
