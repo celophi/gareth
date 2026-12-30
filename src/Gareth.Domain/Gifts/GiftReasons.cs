@@ -24,6 +24,8 @@ public static class GiftReasons
 
     public const long SpecialLoginBonus = 430000510001;
 
+    public const long PreRegistration = 430000510002;
+
     public const long Ranking = 430000540000;
 
     public const long InviteConditionCleared = 430000620000;

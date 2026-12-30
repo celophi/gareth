@@ -925,8 +925,8 @@ public class AccountDetailTests : BunitContext
         {
             InventoryItems =
             [
-                new InventoryItemSummary(1062001, "SP Filler (S)", "SP Fillers", 3, 99999, true),
-                new InventoryItemSummary(1062002, "SP Filler (L)", "SP Fillers", large, 99999, true),
+                new InventoryItemSummary(1062001, "SP Filler (S)", "AP and SP Fillers", 3, 99999, true),
+                new InventoryItemSummary(1062002, "SP Filler (L)", "AP and SP Fillers", large, 99999, true),
             ],
         };
 
@@ -941,7 +941,7 @@ public class AccountDetailTests : BunitContext
             },
         });
         var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
-        screen.Section("Inventory items").Headings.Should().Equal("Inventory items", "SP Fillers");
+        screen.Section("Inventory items").Headings.Should().Equal("Inventory items", "AP and SP Fillers");
         screen.Field("New SP Filler (S) balance").Value.Should().Be("3");
         screen.Type("New SP Filler (L) balance", "9999");
 

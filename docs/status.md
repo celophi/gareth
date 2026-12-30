@@ -26,7 +26,8 @@ doesn't mention may not work either.
 - Summons with spirit crystals or tickets, at the game's prices, including the half-price first ×10 and step-ups. The
   ones for spirit crystals only open on their original dates, so the game must show a date in the original year. A new
   server does ([the game's date](tools.md#the-games-date)).
-- [Launch welcome gifts](welcome-gifts.md), including Primm (Strong and Sweet), Spirit Crystals, Seamless Synergy, both icons and Awakening Orbs.
+- The original's [launch rewards](launch-rewards.md), sent once to every player as eight gifts: Spirit Crystals, Primm
+  (Strong and Sweet), Seamless Synergy, two icons and Awakening Orbs.
 - Levels from battles, Experience Tomes and Stat Serums.
 - Limit breaking, evolving, awakening and selling.
 - Weapons: changing, swapping and locking, and weapon experience.
@@ -53,10 +54,11 @@ doesn't mention may not work either.
 - The Lucre Shop and the traders. Items, lucre, gems and trade points are kept, and items can be sold.
 - Buying more ally slots.
 - The notice board, with [notices](notices.md) you write on the dashboard.
-- Changing a player's Lucre, free spirit crystals, Spell Shards, event points, trader points, upgrade items and harvest
-  tickets on the dashboard, and raising their login days. The player may need to restart the game to see it.
-- Gifts from the dashboard, to one player or to everyone: spirit crystals, Lucre, upgrade items, harvest tickets, allies
-  and memory gems. They arrive in the gift box with a reason you choose. Only what the game had brought out by the date
+- Changing a player's Lucre, free spirit crystals, Spell Shards, event points, trader points, upgrade items, AP and SP
+  Fillers and harvest tickets on the dashboard, and raising their login days. The player may need to restart the game to
+  see it.
+- Gifts from the dashboard, to one player or to everyone: spirit crystals, Lucre, upgrade items, AP and SP Fillers,
+  harvest tickets, allies and memory gems. They arrive in the gift box with a reason you choose. Only what the game had brought out by the date
   it shows can be sent.
 - The spirit crystal shop opens with nothing to buy, and its usage log lists the last 3 months of spending.
 

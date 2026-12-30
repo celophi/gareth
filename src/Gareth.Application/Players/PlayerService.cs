@@ -63,10 +63,9 @@ internal class PlayerService(
         var player = (await playerChanges.ApplyAsync(userId, player =>
         {
             var tutorialGifts = player.ReceiveTutorialGifts();
-            var signedInAt = timeProvider.GetUtcNow();
-            var welcomeGiftIssued = player.ReceivePrimmWelcomeGift(masterDataProvider, signedInAt);
-            var bonusesIssued = player.ReceiveLaunchBonuses(masterDataProvider, signedInAt);
-            return (Player: player, Changed: tutorialGifts.Count > 0 || welcomeGiftIssued || bonusesIssued);
+            var bonusesSent = player.SendLaunchBonuses(masterDataProvider, timeProvider.GetUtcNow());
+
+            return (Player: player, Changed: tutorialGifts.Count > 0 || bonusesSent);
         }, signIn => signIn.Changed))
             .Player;
         var now = timeProvider.GetUtcNow();

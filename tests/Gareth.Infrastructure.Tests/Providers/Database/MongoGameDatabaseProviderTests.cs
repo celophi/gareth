@@ -221,7 +221,7 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
             "_id", "name", "comment", "gender", "favoriteMasterCharacterId", "completedTutorialIds", "characters",
             "parties", "selectedPartyId", "multiParties", "selectedMultiPartyId", "supportSlots", "questChapters", "lotteries", "characterSequence", "equipments", "equipmentSequence",
             "memoryGems", "memoryGemSequence", "items", "points", "manaBoards", "questBattle", "lastPaidQuestDrops", "loginBonuses", "gems", "gemSpends", "exchanges", "region", "extendCharacterCount",
-            "extendMemoryGemCount", "extendEquipmentCount", "gifts", "giftSequence", "primmWelcomeGiftIssued", "launchBonusesIssued", "starterCharacters", "companionMasterCharacterId", "rankExp", "rankLevel", "weapons", "stamina", "eventStamina", "registeredAt", "missions", "bingoSheets", "missionsSeenAt",
+            "extendMemoryGemCount", "extendEquipmentCount", "gifts", "giftSequence", "launchBonusesIssued", "starterCharacters", "companionMasterCharacterId", "rankExp", "rankLevel", "weapons", "stamina", "eventStamina", "registeredAt", "missions", "bingoSheets", "missionsSeenAt",
             "titleIds", "stampGroupIds", "abysses", "episodeTickets", "rankings", "rankingParties", "linkLevels", "weaponLevels", "helperUses", "invitedBy",
             "inviteRewards", "version");
         document["_id"].AsInt64.Should().Be(1);

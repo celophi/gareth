@@ -31,7 +31,6 @@ public sealed partial class Player
 
     private PlayerParts PartsWithoutServerTies() => _parts with
     {
-        PrimmWelcomeGiftIssued = PrimmWelcomeGiftIssued,
         LaunchBonusesIssued = LaunchBonusesIssued,
         Profile = Profile,
         Region = Region,

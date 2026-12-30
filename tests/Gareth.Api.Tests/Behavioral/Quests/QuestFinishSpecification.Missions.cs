@@ -1,5 +1,6 @@
 using Gareth.Api.Tests.TestModels.Protocol;
 using Gareth.Api.Tests.TestModels.Quests;
+using Gareth.Domain.Characters;
 using Gareth.Domain.Missions;
 using Gareth.Infrastructure.Providers.Database.DataModels;
 
@@ -321,6 +322,30 @@ public partial class QuestFinishSpecification
         Then("I expect the chapter's third clear saved, with no more in co-op than before");
         Saved().QuestChapters.Single().ClearCount.Should().Be(3);
         Saved().QuestChapters.Single().CoopClearCount.Should().Be(coopClearCount);
+    }
+
+    [Theory(DisplayName = "Quest finish should move a mission that is one short of its goal to ")]
+    [InlineData("cleared, when it asks for S-rank clears of any quest and the clear is an S rank", MissionTypes.QuestClearTimeRank, "4", 40, "", 100, MissionStatus.Clear)]
+    [InlineData("nothing new, when it asks for S-rank clears of any quest and the clear is an A rank", MissionTypes.QuestClearTimeRank, "4", 41, "", 99, MissionStatus.Progress)]
+    [InlineData("cleared, when it asks for clears with a memory gem and a party member wears one", MissionTypes.QuestClearMemoryGem, "", 40, StarterRoster.AvatarCharacterId, 100, MissionStatus.Clear)]
+    [InlineData("nothing new, when it asks for clears with a memory gem and nobody wears one", MissionTypes.QuestClearMemoryGem, "", 40, "", 99, MissionStatus.Progress)]
+    public async Task Test77(
+        string _, int missionType, string conditionA, int clearTime, string memoryGemWornBy, int expectedCount, MissionStatus expectedStatus)
+    {
+        Given("a mission at 99 of 100, and a player with one memory gem");
+        _masterDataProviderMock.SetUpCountedMission(missionType, conditionA);
+        _player = _player! with
+        {
+            MemoryGems = [new MemoryGemDataModel { MemoryGemId = "m00000001", MasterMemoryGemId = 4001110001, CharacterId = memoryGemWornBy }],
+            Missions = [TestMissionMasterData.Record(TestMissionMasterData.CountedMissionId, 99, MissionStatus.Progress)],
+        };
+        _request.ClearTime = clearTime;
+
+        When("I clear the quest");
+        await FinishQuestAsync();
+
+        Then("I expect the mission saved at that count and status");
+        Saved().Missions.Should().Contain(TestMissionMasterData.Record(TestMissionMasterData.CountedMissionId, expectedCount, expectedStatus));
     }
 
     private void UseMissionAfterTwoClears(int missionType, string conditionB)

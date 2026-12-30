@@ -8,8 +8,10 @@ public class InventoryItemNamesTests
 {
     [Theory(DisplayName = "Inventory item names should give the game's name and a category for ")]
     [InlineData("an experience tome", 1020001, "Experience Tome (S)", "Experience Tomes")]
-    [InlineData("a small SP Filler", 1062001, "SP Filler (S)", "SP Fillers")]
-    [InlineData("a large SP Filler", 1062002, "SP Filler (L)", "SP Fillers")]
+    [InlineData("a small AP Filler", 1061001, "AP Filler (S)", "AP and SP Fillers")]
+    [InlineData("a large AP Filler", 1061002, "AP Filler (L)", "AP and SP Fillers")]
+    [InlineData("a small SP Filler", 1062001, "SP Filler (S)", "AP and SP Fillers")]
+    [InlineData("a large SP Filler", 1062002, "SP Filler (L)", "AP and SP Fillers")]
     [InlineData("an echo material", 1030002, "Echo Sprout", "Echo materials")]
     [InlineData("an alloy", 1050003, "Altena Alloy (L)", "Altena Alloys")]
     [InlineData("the crystal for every element", 1049000, "Benevodon Prismacoin", "Elemental crystals")]

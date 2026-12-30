@@ -17,7 +17,7 @@ public sealed class MemoryGemCase(IEnumerable<MemoryGemRecord> gems, int sequenc
     public int Sequence { get; private set; } = sequence;
 
     internal string IdWornBy(string characterId) =>
-        _gems.FirstOrDefault(gem => gem.CharacterId == characterId)?.MemoryGemId ?? string.Empty;
+        _gems.FirstOrDefault(gem => gem.CharacterId.Length > 0 && gem.CharacterId == characterId)?.MemoryGemId ?? string.Empty;
 
     internal MemoryGemRecord GemOf(string memoryGemId) => _gems[IndexOf(memoryGemId)];
 

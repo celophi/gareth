@@ -12,7 +12,6 @@ internal static class StoredPlayers
     {
         Number = Number,
         Name = "Rina",
-        PrimmWelcomeGiftIssued = true,
         LaunchBonusesIssued = true,
         Comment = "Hello",
         Gender = 2,

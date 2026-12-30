@@ -8,6 +8,8 @@ public static class ApkCheck
 {
     private const int DexHeaderChecksumStart = 8;
     private const int DexHeaderSignatureEnd = 32;
+    private const string QueriesPath = "manifest/queries";
+    private const uint NameResourceId = 0x01010003;
 
     private static readonly HashSet<string> PatchedEntries =
     [
@@ -38,7 +40,7 @@ public static class ApkCheck
 
         CheckLiterals(before, after, patches.LiteralsFor(settings), errors);
         CheckBootConfig(before, after, errors);
-        CheckManifest(before, after, patches.ManifestFor(settings), errors);
+        CheckManifest(before, after, patches, settings, errors);
         CheckSignature(patched, key, errors);
 
         return errors;
@@ -112,15 +114,49 @@ public static class ApkCheck
         }
     }
 
-    private static void CheckManifest(ZipReader before, ZipReader after, ManifestAttributePatch? cleartext, List<string> errors)
+    private static void CheckManifest(ZipReader before, ZipReader after, ClientPatchSet patches, PatchSettings settings, List<string> errors)
     {
-        var expected = ApkPatcher.PatchManifest(before.Read(before.Entry(ClientPatches.ManifestEntry)), cleartext);
-        var patched = after.Read(after.Entry(ClientPatches.ManifestEntry));
-        if (!patched.AsSpan().SequenceEqual(expected))
+        var original = AndroidBinaryXml.Parse(before.Read(before.Entry(ClientPatches.ManifestEntry))).Elements();
+        var patched = AndroidBinaryXml.Parse(after.Read(after.Entry(ClientPatches.ManifestEntry))).Elements().Select(Describe).ToList();
+
+        var unpatched = original.Select(Describe).ToList();
+        if (!original.Any(element => element.Path == QueriesPath))
         {
-            errors.Add($"{ClientPatches.ManifestEntry}: it does not match the package visibility and cleartext patches.");
+            patched.Remove(QueriesPath);
+        }
+
+        foreach (var query in patches.PackageQueries)
+        {
+            var added = Describe(new BinaryXmlElement(
+                $"{QueriesPath}/package",
+                [new BinaryXmlAttributeEntry(ApkPatcher.AndroidNamespace, "name", NameResourceId, AndroidBinaryXml.TypeString, query.Package)]));
+            if (!unpatched.Contains(added) && !patched.Remove(added))
+            {
+                errors.Add($"{ClientPatches.ManifestEntry}: {query.Name} is not applied.");
+            }
+        }
+
+        var cleartext = patches.CleartextFor(settings);
+        var expected = original.Select(element => Describe(element.Name == cleartext?.Element ? WithAttribute(element, cleartext) : element));
+        if (!patched.SequenceEqual(expected))
+        {
+            errors.Add($"{ClientPatches.ManifestEntry}: it changed in a way the patches do not explain.");
         }
     }
+
+    private static BinaryXmlElement WithAttribute(BinaryXmlElement element, ManifestAttributePatch patch) =>
+        element with
+        {
+            Attributes =
+            [
+                .. element.Attributes.Where(attribute => attribute.ResourceId != patch.ResourceId),
+                new BinaryXmlAttributeEntry(
+                    ApkPatcher.AndroidNamespace, patch.Attribute, patch.ResourceId, AndroidBinaryXml.TypeBoolean, patch.Value ? "0xffffffff" : "0x00000000"),
+            ],
+        };
+
+    private static string Describe(BinaryXmlElement element) =>
+        string.Join('\n', element.Attributes.Select(attribute => attribute.ToString()).Order(StringComparer.Ordinal).Prepend(element.Path));
 
     private static void CheckSignature(Stream patched, ApkSigningKey key, List<string> errors)
     {

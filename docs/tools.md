@@ -242,7 +242,7 @@ you. Otherwise, put it in `.env` as `GARETH_CATALOG_HASH`.
 Builds the client for your server from the original APK. It points the game's server, CDN,
 maintenance and GGL addresses at `--server`, swaps in the public half of your response key, turns off the
 end-of-service checks and the GGL library's response signature check. For an `http://` address it also allows plain
-HTTP, which Android otherwise refuses; an `https://` address needs no change there. It
+HTTP, which Android otherwise refuses. It also
 declares visibility for the Play Store and Play Services, so Android 11 and later let the game finish billing
 initialization instead of hanging after the first tap on the title screen. It also changes Unity's `buildDate`:
 Unity keeps an extracted copy of the addresses and only extracts it again when that date changes, so without it a phone that updates from an earlier build would keep the old address.

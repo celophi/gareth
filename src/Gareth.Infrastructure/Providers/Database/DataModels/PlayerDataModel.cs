@@ -108,9 +108,6 @@ internal sealed record PlayerDataModel : IVersionedDataModel
     [BsonElement("giftSequence")]
     public int GiftSequence { get; init; }
 
-    [BsonElement("primmWelcomeGiftIssued")]
-    public bool PrimmWelcomeGiftIssued { get; init; }
-
     [BsonElement("launchBonusesIssued")]
     public bool LaunchBonusesIssued { get; init; }
 

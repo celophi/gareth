@@ -12,8 +12,10 @@ public static class InventoryItemNames
             new(1020002, "Experience Tome (M)"),
             new(1020003, "Experience Tome (L)"),
         ]),
-        new("SP Fillers",
+        new("AP and SP Fillers",
         [
+            new(1061001, "AP Filler (S)"),
+            new(1061002, "AP Filler (L)"),
             new(1062001, "SP Filler (S)"),
             new(1062002, "SP Filler (L)"),
         ]),

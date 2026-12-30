@@ -62,8 +62,11 @@ public sealed class ApkPatcherTests : IDisposable
     [InlineData("a literal is missing", "assets/bin/Data/Managed/Metadata/global-metadata.dat: api is not applied.")]
     [InlineData("the metadata changed outside a literal", "assets/bin/Data/Managed/Metadata/global-metadata.dat: byte 0x30 changed, but no patch changes it.")]
     [InlineData("the dex header is stale", "classes.dex: the header checksum or signature is wrong.")]
-    [InlineData("the manifest is not patched", "AndroidManifest.xml: it does not match the package visibility and cleartext patches.")]
-    [InlineData("the manifest changed in another way", "AndroidManifest.xml: it does not match the package visibility and cleartext patches.")]
+    [InlineData("the manifest is not patched", "AndroidManifest.xml: it changed in a way the patches do not explain.")]
+    [InlineData("the manifest changed in another way", "AndroidManifest.xml: it changed in a way the patches do not explain.")]
+    [InlineData("the Play Store query is missing", "AndroidManifest.xml: query_play_store is not applied.")]
+    [InlineData("the Play services query is missing", "AndroidManifest.xml: query_play_services is not applied.")]
+    [InlineData("the manifest asks for one more package", "AndroidManifest.xml: it changed in a way the patches do not explain.")]
     [InlineData("the build date is the original's", "assets/bin/Data/boot.config: it is not the original with the buildDate the patched metadata gives.")]
     [InlineData("the boot config changed in another way", "assets/bin/Data/boot.config: it is not the original with the buildDate the patched metadata gives.")]
     [InlineData("the source stamp is still there", "The patched APK does not have the original's entries, in the original's order, less the source stamp.")]
@@ -122,7 +125,26 @@ public sealed class ApkPatcherTests : IDisposable
         var errors = ApkCheck.Compare(new MemoryStream(_original), new MemoryStream(patched), SyntheticApk.Patches, HttpsSettings, _key);
 
         Then("I expect the manifest reported");
-        errors.Should().Contain("AndroidManifest.xml: it does not match the package visibility and cleartext patches.");
+        errors.Should().Contain("AndroidManifest.xml: it changed in a way the patches do not explain.");
+    }
+
+    [Fact(DisplayName = "Apk check should find nothing wrong when the original already asked to see one of the packages")]
+    public void Test7()
+    {
+        Given("an original whose manifest already asks to see the Play Store, patched");
+        var entries = SyntheticApk.Entries();
+        var manifest = AndroidBinaryXml.Parse(entries[ClientPatches.ManifestEntry]);
+        manifest.AddPackageQuery("com.android.vending");
+        entries[ClientPatches.ManifestEntry] = manifest.ToBytes();
+        var original = SyntheticApk.Create(entries);
+        using var patched = new MemoryStream();
+        ApkPatcher.Patch(new MemoryStream(original), patched, SyntheticApk.Patches, Settings, _key);
+
+        When("I check it against that original");
+        var errors = ApkCheck.Compare(new MemoryStream(original), patched, SyntheticApk.Patches, Settings, _key);
+
+        Then("I expect no errors");
+        errors.Should().BeEmpty();
     }
 
     public void Dispose() => _key.Dispose();
@@ -181,6 +203,15 @@ public sealed class ApkPatcherTests : IDisposable
                 manifest.SetBooleanAttribute("application", ApkPatcher.AndroidNamespace, "allowBackup", 0x01010280, true);
                 entries[ClientPatches.ManifestEntry] = manifest.ToBytes();
                 break;
+            case "the Play Store query is missing":
+                entries[ClientPatches.ManifestEntry] = ManifestWithQueries(originals, "com.google.android.gms");
+                break;
+            case "the Play services query is missing":
+                entries[ClientPatches.ManifestEntry] = ManifestWithQueries(originals, "com.android.vending");
+                break;
+            case "the manifest asks for one more package":
+                entries[ClientPatches.ManifestEntry] = ManifestWithQueries(originals, "com.android.vending", "com.google.android.gms", "com.example.other");
+                break;
             case "the source stamp is still there":
                 removals.Clear();
                 break;
@@ -192,5 +223,17 @@ public sealed class ApkPatcherTests : IDisposable
         using var output = new MemoryStream();
         ApkRebuilder.Rebuild(new ZipReader(new MemoryStream(_original)), entries, removals, output, signer);
         return output.ToArray();
+    }
+
+    private static byte[] ManifestWithQueries(Dictionary<string, byte[]> originals, params string[] packages)
+    {
+        var manifest = AndroidBinaryXml.Parse(originals[ClientPatches.ManifestEntry]);
+        manifest.SetBooleanAttribute("application", ApkPatcher.AndroidNamespace, "usesCleartextTraffic", 0x010104ec, true);
+        foreach (var package in packages)
+        {
+            manifest.AddPackageQuery(package);
+        }
+
+        return manifest.ToBytes();
     }
 }

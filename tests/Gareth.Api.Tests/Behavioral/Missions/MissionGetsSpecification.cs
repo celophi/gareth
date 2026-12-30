@@ -231,6 +231,22 @@ public class MissionGetsSpecification : IClassFixture<WebApplicationFactoryFixtu
         missions.Should().Contain((FirstCellMissionId, 9, (int)MissionStatus.Progress));
     }
 
+    [Theory(DisplayName = "Mission gets should judge a mission that asks for two other missions, when the player has cleared ")]
+    [InlineData("only one of them", 4, 1, MissionStatus.Progress)]
+    [InlineData("both of them", 5, 2, MissionStatus.Clear)]
+    public async Task Test11(string _, int rankLevel, int expectedCount, MissionStatus expectedStatus)
+    {
+        Given("a mission for clearing 1-9 and reaching rank 5, and a player who has cleared 1-9");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.MissionClear, $"{ChapterClearId},{RankFiveId}", goal: 2);
+        _player = _player with { RankLevel = rankLevel };
+
+        When("I get the missions");
+        var missions = await GetMissionsAsync();
+
+        Then("I expect it cleared only when both are");
+        missions.Should().Contain((CountedMissionId, expectedCount, (int)expectedStatus));
+    }
+
     #region Helpers
 
     private void GivenACollection()

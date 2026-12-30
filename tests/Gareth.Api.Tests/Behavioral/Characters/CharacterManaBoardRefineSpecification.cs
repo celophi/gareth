@@ -256,6 +256,27 @@ public class CharacterManaBoardRefineSpecification : IClassFixture<WebApplicatio
         reply.Missions.ShouldReportCountedMission(1);
     }
 
+    [Theory(DisplayName = "Character mana board refine should move a mission for one ally's panels that is one short of its goal to ")]
+    [InlineData("cleared, when it names this ally", "600211101001", 100, MissionStatus.Clear)]
+    [InlineData("nothing new, when it names another ally", "600210201002", 99, MissionStatus.Progress)]
+    public async Task Test11(string _, string masterCharacterId, int expectedCount, MissionStatus expectedStatus)
+    {
+        Given("a mission for an ally's panels at 99 of 100");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.RefineManaBoardCharacter, masterCharacterId);
+        _player = _player with
+        {
+            Missions = [TestMissionMasterData.Record(TestMissionMasterData.CountedMissionId, 99, MissionStatus.Progress)],
+        };
+        PlayerDataModel? saved = null;
+        _gameDatabaseProviderMock.MockPlayerStore(() => _player, player => saved = player);
+
+        When("I unlock a panel of the avatar");
+        await UnlockAsync();
+
+        Then("I expect the mission saved at that count and status");
+        saved!.Missions.Should().Contain(TestMissionMasterData.Record(TestMissionMasterData.CountedMissionId, expectedCount, expectedStatus));
+    }
+
     #region Helpers
 
     private Task<HttpResponseMessage> UnlockAsync() =>

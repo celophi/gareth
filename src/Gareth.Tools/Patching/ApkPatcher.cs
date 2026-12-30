@@ -29,7 +29,7 @@ public static class ApkPatcher
             [ClientPatches.MetadataEntry] = metadata,
             [ClientPatches.BootConfigEntry] = bootConfig,
             [ClientPatches.DexEntry] = dex,
-            [ClientPatches.ManifestEntry] = PatchManifest(reader.Read(reader.Entry(ClientPatches.ManifestEntry)), patches.ManifestFor(settings)),
+            [ClientPatches.ManifestEntry] = PatchManifest(reader.Read(reader.Entry(ClientPatches.ManifestEntry)), patches, settings),
         };
 
         var removals = reader.Entries.Any(entry => entry.Name == ClientPatches.SourceStampEntry)
@@ -44,16 +44,19 @@ public static class ApkPatcher
             key);
     }
 
-    internal static byte[] PatchManifest(byte[] original, ManifestAttributePatch? cleartext)
+    private static byte[] PatchManifest(byte[] original, ClientPatchSet patches, PatchSettings settings)
     {
         var manifest = AndroidBinaryXml.Parse(original);
-        if (cleartext is not null)
+        if (patches.CleartextFor(settings) is { } cleartext)
         {
             manifest.SetBooleanAttribute(cleartext.Element, AndroidNamespace, cleartext.Attribute, cleartext.ResourceId, cleartext.Value);
         }
 
-        manifest.AddPackageQuery("com.android.vending");
-        manifest.AddPackageQuery("com.google.android.gms");
+        foreach (var query in patches.PackageQueries)
+        {
+            manifest.AddPackageQuery(query.Package);
+        }
+
         return manifest.ToBytes();
     }
 }

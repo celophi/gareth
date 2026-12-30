@@ -29,7 +29,8 @@ public static class SyntheticApk
             new LiteralTemplate("key", StockKey, LiteralTarget.ResponseKey, "The response key."),
             new LiteralTemplate("ggl", GglAddress, LiteralTarget.Server, "The GGL."),
         ],
-        ClientPatches.Cleartext);
+        ClientPatches.Cleartext,
+        ClientPatches.PackageQueries);
 
     public static byte[] Create() => Create(Entries());
 

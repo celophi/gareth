@@ -168,9 +168,16 @@ public static class PatchCommand
                 await output.WriteLineAsync($"  literal   {literal.Name}");
             }
 
-            await output.WriteLineAsync(patches.ManifestFor(settings) is { } manifest
-                ? $"  manifest  {manifest.Name}"
-                : "  manifest  not changed: https:// needs no cleartext patch");
+            if (patches.CleartextFor(settings) is { } cleartext)
+            {
+                await output.WriteLineAsync($"  manifest  {cleartext.Name}");
+            }
+
+            foreach (var query in patches.PackageQueries)
+            {
+                await output.WriteLineAsync($"  manifest  {query.Name}");
+            }
+
             await output.WriteLineAsync($"  boot      {BootConfig.BuildDateKey}");
 
             string sha256;

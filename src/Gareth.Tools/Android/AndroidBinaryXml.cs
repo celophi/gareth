@@ -86,12 +86,32 @@ public sealed class AndroidBinaryXml
             strings ?? throw new InvalidDataException("The manifest has no string pool."), flags, resourceIds, nodes);
     }
 
-    public IReadOnlyList<BinaryXmlElement> Elements() =>
-        _nodes.Where(node => Type(node) == StartElementType)
-            .Select(node => new BinaryXmlElement(
-                String(UInt32(node, Extension(node) + 4)),
-                Enumerable.Range(0, AttributeCount(node)).Select(index => ReadAttribute(node, AttributeOffset(node, index))).ToList()))
-            .ToList();
+    public IReadOnlyList<BinaryXmlElement> Elements()
+    {
+        var elements = new List<BinaryXmlElement>();
+        var open = new List<string>();
+        foreach (var node in _nodes.Where(node => Type(node) is StartElementType or EndElementType))
+        {
+            var name = String(UInt32(node, Extension(node) + 4));
+            if (Type(node) == StartElementType)
+            {
+                open.Add(name);
+                elements.Add(new BinaryXmlElement(
+                    string.Join('/', open),
+                    Enumerable.Range(0, AttributeCount(node)).Select(index => ReadAttribute(node, AttributeOffset(node, index))).ToList()));
+            }
+            else if (open.Count > 0 && open[^1] == name)
+            {
+                open.RemoveAt(open.Count - 1);
+            }
+            else
+            {
+                throw new InvalidDataException($"The manifest closes <{name}>, which is not the element that is open.");
+            }
+        }
+
+        return open.Count == 0 ? elements : throw new InvalidDataException($"The manifest never closes <{open[^1]}>.");
+    }
 
     public void SetBooleanAttribute(string elementName, string namespaceUri, string attributeName, uint resourceId, bool value)
     {

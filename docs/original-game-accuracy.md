@@ -3,14 +3,14 @@
 Echoes of Mana closed in May 2023. The game's data files survive, but the rules that ran only on its servers don't.
 Gareth has to recreate those rules from evidence such as videos, screenshots and player posts.
 
-This page lists 29 of these rules, what Gareth does for each, and the evidence behind it. It is for players and server
+This page lists 30 of these rules, what Gareth does for each, and the evidence behind it. It is for players and server
 operators. If you have evidence that a rule is right or wrong, please [report it](#report-evidence).
 
 | Status | Meaning | Rules |
 | --- | --- | --- |
 | [Unconfirmed](#unconfirmed-rules) | We chose a value. The evidence we have doesn't show what the original used | 4 |
 | [Partly confirmed](#partly-confirmed-rules) | Some evidence supports what Gareth does, but not enough to be sure | 4 |
-| [Confirmed](#confirmed-rules) | Videos, screenshots, player tests or the game's data support what Gareth does | 21 |
+| [Confirmed](#confirmed-rules) | Videos, screenshots, player tests or the game's data support what Gareth does | 22 |
 
 ## Report evidence
 
@@ -148,6 +148,7 @@ If you only remember how something worked, report it and say that it is from mem
 | **G12** | When the daily count of AP refills resets | At 4:00 am in your region | Players' posts [on Reddit](https://www.reddit.com/comments/udrb4f) and [on 5ch](https://krsw.5ch.io/test/read.cgi/gamesm/1651080308/621) at launch |
 | **G14** | When the everyday login bonus starts for a new player | On the first day, at the same time as the beginner bonus | [A rank 1 player's gift box](https://i.imgur.com/rYNEa6z.jpg) on launch day holds the first day of both |
 | **G15** | How long gifts stay in the gift box | 30 days. Items sent there because your storage was full never expire | Gift boxes with 29 or 30 days left on [chest gifts](https://i.imgur.com/Geb6Bz1.jpg), [login bonuses](https://i.imgur.com/rYNEa6z.jpg), [ranking rewards](https://i.imgur.com/xT0YLLP.jpg), [packs](https://i.imgur.com/ItPPBDu.jpg) and [apology gifts](https://i.imgur.com/3opZfRY.jpg). Allies that didn't fit are marked ["No Limit"](https://youtu.be/87-ha2uSu_U?t=355) |
+| **G30** | How the launch rewards arrive | As eight gifts with the reason "Pre-registration reward", at a player's first sign-in. See [Launch rewards](launch-rewards.md) | The game's data marks all eight as gifts with that reason. [A rank 1 player's gift box](https://i.imgur.com/rYNEa6z.jpg) on launch day holds eleven gifts, three of them from the login bonuses. That players got them at their first sign-in is our reading of the same picture |
 
 ### Missions
 

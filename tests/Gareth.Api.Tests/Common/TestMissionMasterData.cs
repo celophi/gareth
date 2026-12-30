@@ -102,13 +102,13 @@ public static class TestMissionMasterData
         mock.Setup(a => a.EquipmentLevels).Returns([new(1, 0, false, 0, 0), new(12, 1100, false, 0, 0)]);
     }
 
-    public static void SetUpCountedMission(this Mock<IMasterDataProvider> mock, int missionType, string conditionA = "", string conditionB = "")
+    public static void SetUpCountedMission(this Mock<IMasterDataProvider> mock, int missionType, string conditionA = "", string conditionB = "", int goal = 100)
     {
         mock.SetUpMissionList();
         IReadOnlyList<MissionMasterInfo> missions =
         [
             .. Missions,
-            Mission(CountedMissionId, missionType, 100, conditionA: conditionA) with { ConditionValueB = conditionB },
+            Mission(CountedMissionId, missionType, goal, conditionA: conditionA) with { ConditionValueB = conditionB },
         ];
         mock.Setup(a => a.Missions).Returns(missions);
         mock.Setup(a => a.FindMission(It.IsAny<long>()))

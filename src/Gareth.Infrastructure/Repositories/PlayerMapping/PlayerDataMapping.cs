@@ -58,7 +58,6 @@ internal static class PlayerDataMapping
         QuestLog = QuestLogMapping.QuestLogOf(data),
         StaminaBars = StaminaBarsMapping.StaminaBarsOf(data),
         GiftBox = GiftBoxMapping.GiftBoxOf(data),
-        PrimmWelcomeGiftIssued = data.PrimmWelcomeGiftIssued,
         LaunchBonusesIssued = data.LaunchBonusesIssued,
         LotteryBook = LotteryBookMapping.LotteryBookOf(data),
         ExchangeLedger = ExchangeLedgerMapping.ExchangeLedgerOf(data),

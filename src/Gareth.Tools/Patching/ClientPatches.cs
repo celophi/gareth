@@ -25,6 +25,14 @@ public static class ClientPatches
         Value: true,
         "Lets the Java side of the client use http://. The C# side does not need it.");
 
+    public static IReadOnlyList<PackageQueryPatch> PackageQueries { get; } =
+    [
+        new("query_play_store", "com.android.vending",
+            "Lets the client see the Play Store on Android 11 and later. Without it, billing never finishes starting and the title screen can hang."),
+        new("query_play_services", "com.google.android.gms",
+            "Lets the client see Google Play services on Android 11 and later, which it checks for at the same moment."),
+    ];
+
     public static ClientPatchSet Version1131 { get; } = new(
         [
             new("Agreed_true", 0x354A634, "f30f1ef8fd7b01a9", ReturnTrue,
@@ -55,7 +63,8 @@ public static class ClientPatches
                 $"ggl_host_{region}", $"https://bn-payment-{region}.wrightflyer.net", LiteralTarget.Server, "The Gree Game Library address.")),
             new("ggl_host_default", "https://bn-payment.wrightflyer.net", LiteralTarget.Server, "The Gree Game Library address."),
         ],
-        Cleartext);
+        Cleartext,
+        PackageQueries);
 
     public static IReadOnlyDictionary<string, ClientPatchSet> ByVersion { get; } = new Dictionary<string, ClientPatchSet>
     {

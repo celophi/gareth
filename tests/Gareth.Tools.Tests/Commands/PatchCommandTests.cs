@@ -208,6 +208,20 @@ public sealed class PatchCommandTests : IDisposable
         output.Should().Contain($"There are no patches for version {SyntheticApk.Version}.");
     }
 
+    [Theory(DisplayName = "Patch should list the manifest changes it made when the server's address is ")]
+    [InlineData("http, which also needs plain HTTP allowed", "http://10.0.0.2:8899", "cleartext", "query_play_store", "query_play_services")]
+    [InlineData("https", "https://play.example.net", "query_play_store", "query_play_services")]
+    public async Task Test15(string _, string server, params string[] expected)
+    {
+        When("I patch for that address");
+        var (exitCode, output) = await PatchAsync("--server", server);
+
+        Then("I expect exactly the manifest patches that address needs");
+        exitCode.Should().Be(0, output);
+        output.Split('\n').Select(line => line.TrimEnd()).Where(line => line.StartsWith("  manifest  ", StringComparison.Ordinal))
+            .Should().Equal(expected.Select(name => $"  manifest  {name}"));
+    }
+
     [Fact(DisplayName = "Patch should delete the APK and list the problems when the patched APK fails its check")]
     public async Task Test7()
     {

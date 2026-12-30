@@ -83,7 +83,7 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
             {
                 MasterItemId = SmallSpFillerId,
                 Name = "SP Filler (S)",
-                Category = "SP Fillers",
+                Category = "AP and SP Fillers",
                 Quantity = 0,
                 MaxLimit = 99999,
                 IsOpen = true,
@@ -92,7 +92,7 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
             {
                 MasterItemId = LargeSpFillerId,
                 Name = "SP Filler (L)",
-                Category = "SP Fillers",
+                Category = "AP and SP Fillers",
                 Quantity = 0,
                 MaxLimit = 99999,
                 IsOpen = true,

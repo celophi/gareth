@@ -120,7 +120,7 @@ public sealed partial class Player
             : RankingUnit.None;
 
     private RankingUnit GemUnitOf(string characterId, IMasterDataProvider masterDataProvider) =>
-        characterId.Length > 0 && _memoryGemCase.IdWornBy(characterId) is { Length: > 0 } memoryGemId
+        _memoryGemCase.IdWornBy(characterId) is { Length: > 0 } memoryGemId
             ? GemUnit(_memoryGemCase.GemOf(memoryGemId), masterDataProvider)
             : RankingUnit.None;
 

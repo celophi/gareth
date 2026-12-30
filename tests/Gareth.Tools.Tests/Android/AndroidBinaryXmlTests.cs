@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Gareth.Testing;
 using Gareth.Tools.Android;
 using Gareth.Tools.Patching;
@@ -182,7 +183,7 @@ public class AndroidBinaryXmlTests
         Then("I expect the original elements followed by a queries element and the named package");
         var after = AndroidBinaryXml.Parse(manifest.ToBytes()).Elements();
         after.Take(before.Count).Should().BeEquivalentTo(before, options => options.WithStrictOrdering());
-        after.Skip(before.Count).Select(element => element.Name).Should().Equal("queries", "package");
+        after.Skip(before.Count).Select(element => element.Path).Should().Equal("manifest/queries", "manifest/queries/package");
         after[^1].Attributes.Should().ContainSingle().Which.Should().Be(
             new BinaryXmlAttributeEntry(AndroidNamespace, "name", 0x01010003, AndroidBinaryXml.TypeString, "com.android.vending"));
     }
@@ -217,5 +218,46 @@ public class AndroidBinaryXmlTests
         elements.Count(element => element.Name == "queries").Should().Be(1);
         elements.Where(element => element.Name == "package").SelectMany(element => element.Attributes)
             .Select(attribute => attribute.Value).Should().Equal("com.android.vending", "com.google.android.gms");
+    }
+
+    [Theory(DisplayName = "Android binary xml should refuse to list the elements when ")]
+    [InlineData("an element is closed under another's name", true, "The manifest closes <application>, which is not the element that is open.")]
+    [InlineData("an element is never closed", false, "The manifest never closes <manifest>.")]
+    public void Test12(string _, bool isClosedAsAnother, string expectedMessage)
+    {
+        Given("a manifest whose last closing element is wrong or missing");
+        var damaged = WithLastElementClosed(Fixtures.Manifest(), isClosedAsAnother);
+
+        When("I list its elements");
+        var list = () => AndroidBinaryXml.Parse(damaged).Elements();
+
+        Then("I expect an error that names the element");
+        list.Should().Throw<InvalidDataException>().WithMessage(expectedMessage);
+    }
+
+    private static byte[] WithLastElementClosed(byte[] manifest, bool asAnother)
+    {
+        const ushort endElementType = 0x0103;
+        const int nameOffset = 20;
+        var ends = new List<(int Offset, int Size)>();
+        for (int offset = 8, size; offset < manifest.Length; offset += size)
+        {
+            size = (int)BinaryPrimitives.ReadUInt32LittleEndian(manifest.AsSpan(offset + 4));
+            if (BinaryPrimitives.ReadUInt16LittleEndian(manifest.AsSpan(offset)) == endElementType)
+            {
+                ends.Add((offset, size));
+            }
+        }
+
+        var last = ends[^1];
+        if (asAnother)
+        {
+            manifest.AsSpan(ends[^2].Offset + nameOffset, 4).CopyTo(manifest.AsSpan(last.Offset + nameOffset));
+            return manifest;
+        }
+
+        byte[] shorter = [.. manifest[..last.Offset], .. manifest[(last.Offset + last.Size)..]];
+        BinaryPrimitives.WriteUInt32LittleEndian(shorter.AsSpan(4), (uint)shorter.Length);
+        return shorter;
     }
 }
