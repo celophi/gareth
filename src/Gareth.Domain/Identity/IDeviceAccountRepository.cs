@@ -10,7 +10,7 @@ public interface IDeviceAccountRepository
 
     Task AddAsync(DeviceAccount account);
 
-    Task MoveAsync(AccountNumber from, DeviceAccount moved);
+    Task<bool> TryMoveAsync(AccountNumber from, DeviceAccount moved);
 
     Task ReplaceAsync(DeviceAccount account);
 

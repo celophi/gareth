@@ -12,7 +12,7 @@ internal interface IGameDatabaseProvider
 
     Task InsertAccountAsync(AccountDataModel account);
 
-    Task MoveAccountAsync(long from, AccountDataModel account);
+    Task<DocumentSave> MoveAccountAsync(long from, AccountDataModel account);
 
     Task<AccountDataModel?> GetAccountByUuidAsync(string uuid);
 

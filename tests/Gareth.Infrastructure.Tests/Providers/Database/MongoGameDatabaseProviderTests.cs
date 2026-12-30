@@ -871,22 +871,23 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         (await _database.GetAccountByNumberAsync(1)).Should().BeNull();
     }
 
-    [Theory(DisplayName = "Mongo game database provider should drop the old row of a move that stopped after the new row was written, when it is looked up ")]
-    [InlineData("by its number", null)]
-    [InlineData("in the list of accounts", null)]
-    [InlineData("by its uuid", 7L)]
-    public async Task Test71(string lookup, long? expectedNumber)
+    [Theory(DisplayName = "Mongo game database provider should give back an account whose move stopped before the old row was removed, when it is looked up ")]
+    [InlineData("by its number", "moving-to-7")]
+    [InlineData("in the list of accounts", "moving-to-7")]
+    [InlineData("by its number", "moving-back-to-1")]
+    public async Task Test71(string lookup, string oldRowUuid)
     {
-        Given("an account moved to number 7, with the old row still there");
+        Given("an account moved to number 7, with the old row still there and no player with number 7");
         await _database.InsertAccountAsync(_account with { Number = 7 });
-        await _database.InsertAccountAsync(_account with { Uuid = "moving-to-7", MovingUuid = _account.Uuid });
+        await _database.InsertAccountAsync(_account with { Uuid = oldRowUuid, MovingUuid = _account.Uuid });
 
-        When("I look the account up");
+        When("I look the old number up");
         var account = await LookUpAsync(lookup);
 
-        Then("I expect number 7 for the uuid, and nothing for the old number");
-        (account?.Number).Should().Be(expectedNumber);
-        (await _database.ListAccountsAsync()).Should().BeEquivalentTo([_account with { Number = 7 }]);
+        Then("I expect it as it was before the move, and number 7 gone");
+        account.Should().BeEquivalentTo(_account);
+        (await _database.GetAccountByUuidAsync(_account.Uuid)).Should().BeEquivalentTo(_account);
+        (await _database.GetAccountByNumberAsync(7)).Should().BeNull();
         (await _database.CountAccountsAsync()).Should().Be(1);
     }
 
@@ -903,6 +904,66 @@ public sealed partial class MongoGameDatabaseProviderTests : IClassFixture<Mongo
         Then("I expect the new uuid kept, and the old one unknown");
         (await _database.GetAccountByNumberAsync(1)).Should().BeEquivalentTo(transferred);
         (await _database.GetAccountByUuidAsync(_account.Uuid)).Should().BeNull();
+    }
+
+    [Theory(DisplayName = "Mongo game database provider should finish a move once the new number has a player, when the old number is looked up ")]
+    [InlineData("by its number")]
+    [InlineData("in the list of accounts")]
+    public async Task Test73(string lookup)
+    {
+        Given("an account moved to number 7, with the old row still there and a player with number 7");
+        await _database.InsertAccountAsync(_account with { Number = 7 });
+        await _database.InsertAccountAsync(_account with { Uuid = "moving-to-7", MovingUuid = _account.Uuid });
+        await _database.InsertPlayerIfAbsentAsync(_player with { Number = 7 });
+
+        When("I look the old number up");
+        var account = await LookUpAsync(lookup);
+
+        Then("I expect nothing for it, and number 7 kept");
+        account.Should().BeNull();
+        (await _database.ListAccountsAsync()).Should().BeEquivalentTo([_account with { Number = 7 }]);
+        (await _database.CountAccountsAsync()).Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Mongo game database provider should never lose or double an account that is looked up while it moves")]
+    public async Task Test74()
+    {
+        Given("100 accounts");
+        var accounts = Enumerable.Range(1, 100).Select(number => _account with { Number = number, Uuid = $"{number:x32}" }).ToList();
+        await Task.WhenAll(accounts.Select(_database.InsertAccountAsync));
+
+        When("I move them all, and look them up by number at the same time");
+        var moves = await Task.WhenAll(accounts.Select(async account =>
+        {
+            var move = MoveAsync(account);
+            await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => TryAsync(() => _database.GetAccountByNumberAsync(account.Number))));
+
+            return (account.Uuid, Number: await move ? account.Number + 1000 : account.Number);
+        }));
+
+        Then("I expect each account once, under its new number if the move went through and its old one if not");
+        var stored = await _database.ListAccountsAsync();
+        stored.Select(account => (account.Uuid, account.Number)).Should().BeEquivalentTo(moves);
+        (await _database.CountAccountsAsync()).Should().Be(100);
+    }
+
+    private async Task<bool> MoveAsync(AccountDataModel account)
+    {
+        var result = DocumentSave.Conflict;
+        await TryAsync(async () => result = await _database.MoveAccountAsync(account.Number, account with { Number = account.Number + 1000 }));
+
+        return result == DocumentSave.Saved;
+    }
+
+    private static async Task TryAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (MongoWriteException exception) when (exception.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        {
+        }
     }
 
     private async Task StopMoveHalfwayAsync()

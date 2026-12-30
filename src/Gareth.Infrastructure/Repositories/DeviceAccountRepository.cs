@@ -13,7 +13,8 @@ internal class DeviceAccountRepository(IGameDatabaseProvider database) : IDevice
 
     public Task AddAsync(DeviceAccount account) => database.InsertAccountAsync(DataModelOf(account));
 
-    public Task MoveAsync(AccountNumber from, DeviceAccount moved) => database.MoveAccountAsync(from.Value, DataModelOf(moved));
+    public async Task<bool> TryMoveAsync(AccountNumber from, DeviceAccount moved) =>
+        await database.MoveAccountAsync(from.Value, DataModelOf(moved)) == DocumentSave.Saved;
 
     public Task ReplaceAsync(DeviceAccount account) => database.ReplaceAccountAsync(DataModelOf(account));
 

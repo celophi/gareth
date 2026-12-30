@@ -55,7 +55,11 @@ internal class IdentityService(
             ?? throw new GameException(GameErrorType.AccountNotFound);
 
         var moved = account.MovedTo(await deviceAccountRepository.NextNumberAsync());
-        await deviceAccountRepository.MoveAsync(account.Number, moved);
+        if (!await deviceAccountRepository.TryMoveAsync(account.Number, moved))
+        {
+            throw new GameException(GameErrorType.ChangedConcurrently, $"Another request gave account {account.Number.Value} back while it moved.");
+        }
+
         await dataTransferRepository.DeleteAsync(account.Number);
         await friendshipRepository.DeleteAllOfAsync(account.Number);
 

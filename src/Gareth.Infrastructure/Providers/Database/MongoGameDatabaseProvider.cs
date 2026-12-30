@@ -190,15 +190,25 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
 
     public Task InsertAccountAsync(AccountDataModel account) => _accounts.InsertOneAsync(account);
 
-    public async Task MoveAccountAsync(long from, AccountDataModel account)
+    public async Task<DocumentSave> MoveAccountAsync(long from, AccountDataModel account)
     {
+        var movingTo = $"moving-to-{account.Number}";
         await _accounts.UpdateOneAsync(
             existing => existing.Number == from,
             Builders<AccountDataModel>.Update
-                .Set(existing => existing.Uuid, $"moving-to-{account.Number}")
+                .Set(existing => existing.Uuid, movingTo)
                 .Set(existing => existing.MovingUuid, account.Uuid));
         await _accounts.InsertOneAsync(account);
-        await _accounts.DeleteOneAsync(existing => existing.Number == from);
+
+        var left = await _accounts.DeleteOneAsync(existing => existing.Number == from && existing.Uuid == movingTo);
+        if (left.DeletedCount == 1)
+        {
+            return DocumentSave.Saved;
+        }
+
+        await _accounts.DeleteOneAsync(existing => existing.Number == account.Number && existing.Uuid == account.Uuid);
+
+        return DocumentSave.Conflict;
     }
 
     public Task ReplaceAccountAsync(AccountDataModel account) => _accounts.UpdateOneAsync(
@@ -233,16 +243,12 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
 
     public async Task<List<AccountDataModel>> ListAccountsAsync()
     {
-        List<AccountDataModel> accounts = [];
-        foreach (var stored in await _accounts.Find(FilterDefinition<AccountDataModel>.Empty).SortBy(account => account.Number).ToListAsync())
+        foreach (var moving in await _accounts.Find(account => account.MovingUuid != null).ToListAsync())
         {
-            if (await SettleMoveAsync(stored) is { } account)
-            {
-                accounts.Add(account);
-            }
+            await SettleMoveAsync(moving);
         }
 
-        return accounts;
+        return await _accounts.Find(account => account.MovingUuid == null).SortBy(account => account.Number).ToListAsync();
     }
 
     public async Task<int> CountAccountsAsync() =>
@@ -508,19 +514,32 @@ internal sealed class MongoGameDatabaseProvider : IGameDatabaseProvider, IDispos
             return account;
         }
 
-        try
+        var movingBack = $"moving-back-to-{account.Number}";
+        var claim = await _accounts.UpdateOneAsync(
+            existing => existing.Number == account.Number && existing.MovingUuid == uuid,
+            Builders<AccountDataModel>.Update.Set(existing => existing.Uuid, movingBack));
+        if (claim.MatchedCount == 0)
         {
-            await _accounts.UpdateOneAsync(
-                existing => existing.Number == account.Number && existing.MovingUuid == uuid,
-                Builders<AccountDataModel>.Update.Set(existing => existing.Uuid, uuid).Unset(existing => existing.MovingUuid));
-
-            return account with { Uuid = uuid, MovingUuid = null };
+            return await GetAccountByNumberAsync(account.Number);
         }
-        catch (MongoWriteException exception) when (exception.WriteError.Category == ServerErrorCategory.DuplicateKey)
+
+        var moved = await _accounts.Find(other => other.Uuid == uuid && other.Number != account.Number).FirstOrDefaultAsync();
+        if (moved is not null)
         {
-            await _accounts.DeleteOneAsync(existing => existing.Number == account.Number && existing.MovingUuid == uuid);
+            if (await _players.Find(player => player.Number == moved.Number).AnyAsync())
+            {
+                await _accounts.DeleteOneAsync(existing => existing.Number == account.Number && existing.Uuid == movingBack);
 
-            return null;
+                return null;
+            }
+
+            await _accounts.DeleteOneAsync(existing => existing.Number == moved.Number && existing.Uuid == uuid);
         }
+
+        await _accounts.UpdateOneAsync(
+            existing => existing.Number == account.Number && existing.Uuid == movingBack,
+            Builders<AccountDataModel>.Update.Set(existing => existing.Uuid, uuid).Unset(existing => existing.MovingUuid));
+
+        return account with { Uuid = uuid, MovingUuid = null };
     }
 }
