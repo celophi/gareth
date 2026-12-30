@@ -14,6 +14,9 @@ internal sealed record QuestChapterDataModel
     [BsonElement("clearCount")]
     public int ClearCount { get; init; }
 
+    [BsonElement("coopClearCount")]
+    public int CoopClearCount { get; init; }
+
     [BsonElement("clearTime")]
     public int ClearTime { get; init; }
 

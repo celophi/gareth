@@ -262,8 +262,8 @@ public sealed partial class Player
         MissionTypes.LoginCount when mission.IsBingoLoginTile && mission.IsOutSinceLaunch =>
             Math.Max(_missionLog.StateOf(mission).Count, LoginDays(masterDataProvider)),
         MissionTypes.UserRank => Rank.Level,
-        MissionTypes.QuestChapterClear or MissionTypes.QuestChapterClearSinglePlay =>
-            ChapterClearsOf(mission, masterDataProvider, now),
+        MissionTypes.QuestChapterClear => ChapterClearsOf(mission, masterDataProvider, now),
+        MissionTypes.QuestChapterClearSinglePlay => QuestChapterAt(mission.ConditionA).SoloClearCount,
         MissionTypes.QuestChapterClearTimeRank => Math.Max(
             _missionLog.StateOf(mission).Count,
             BestTimeRankOf(mission.ConditionA, masterDataProvider) >= mission.ConditionB ? 1 : 0),

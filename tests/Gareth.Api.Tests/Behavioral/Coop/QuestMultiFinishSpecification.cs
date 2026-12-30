@@ -248,6 +248,35 @@ public class QuestMultiFinishSpecification : IClassFixture<WebApplicationFactory
         body.Reward.Items.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Quest multi finish should not count a co-op clear toward a mission to clear the chapter solo")]
+    public async Task Test11()
+    {
+        Given("a mission to clear this chapter solo, and a chapter cleared once solo and once in co-op");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.QuestChapterClearSinglePlay, "210038001105");
+        _players[0] = _players[0] with
+        {
+            QuestChapters = [new QuestChapterDataModel { MasterQuestChapterId = ChapterId, PlayCount = 2, ClearCount = 2, CoopClearCount = 1 }],
+            Missions = [Record(CountedMissionId, 1, MissionStatus.Progress)],
+        };
+
+        When("I clear the room's quest");
+        var response = await FinishAsync();
+
+        Then("I expect the mission not sent, and still at the one solo clear");
+        var body = await response.ReadGameContentAsAsync<TestQuestMultiFinishResponseViewModel>();
+        body.Missions.Select(mission => mission.MasterMissionId).Should().NotContain(CountedMissionId);
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.Missions.Single(mission => mission.MasterMissionId == CountedMissionId).Count == 1)),
+            Times.Once());
+
+        Then("I expect the clear saved as the chapter's third, and its second in co-op");
+        _gameDatabaseProviderMock.Verify(
+            a => a.UpdatePlayerAsync(It.Is<PlayerDataModel>(player =>
+                player.QuestChapters.Single().ClearCount == 3 && player.QuestChapters.Single().CoopClearCount == 2)),
+            Times.Once());
+    }
+
     #region Helpers
 
     private void GivenChapterRewards()

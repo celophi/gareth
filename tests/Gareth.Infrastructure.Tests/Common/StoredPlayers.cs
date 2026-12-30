@@ -119,6 +119,7 @@ internal static class StoredPlayers
                 MasterQuestChapterId = 210010001101,
                 PlayCount = 3,
                 ClearCount = 2,
+                CoopClearCount = 1,
                 ClearTime = 95,
                 TreasureChestIds = [271000000001],
                 ClearedMissionIds = [1],

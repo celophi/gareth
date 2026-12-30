@@ -17,13 +17,18 @@ public sealed record QuestChapterRecord(
     {
     }
 
+    public int CoopClearCount { get; init; }
+
+    public int SoloClearCount => ClearCount - CoopClearCount;
+
     public static QuestChapterRecord Unplayed(long masterQuestChapterId) =>
         new(masterQuestChapterId, 0, 0, 0);
 
-    public QuestChapterRecord Played(bool cleared, int clearTime) => this with
+    public QuestChapterRecord Played(bool cleared, bool isCoop, int clearTime) => this with
     {
         PlayCount = PlayCount + 1,
         ClearCount = cleared ? ClearCount + 1 : ClearCount,
+        CoopClearCount = cleared && isCoop ? CoopClearCount + 1 : CoopClearCount,
         ClearTime = BestClearTime(cleared, clearTime),
     };
 

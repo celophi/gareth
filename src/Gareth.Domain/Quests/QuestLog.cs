@@ -81,7 +81,7 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         var continues = ContinuesUsedIn(play.MasterQuestChapterId);
         var before = ChapterAt(play.MasterQuestChapterId);
         var (drops, shownDropIds) = SettleDrops(play, masterDataProvider);
-        RecordPlay(play.MasterQuestChapterId, play.IsCleared, play.ClearTime);
+        RecordPlay(play);
         var newTreasureChests = OpenTreasureChests(play, masterDataProvider);
         var newMissions = AchieveMissions(play, continues, masterInfo, masterDataProvider);
 
@@ -110,8 +110,8 @@ public sealed class QuestLog(IEnumerable<QuestChapterRecord> chapters, QuestBatt
         return (paid, LastPaidDrops.MasterQuestDropIds);
     }
 
-    private void RecordPlay(long masterQuestChapterId, bool cleared, int clearTime) =>
-        _chapters[masterQuestChapterId] = ChapterAt(masterQuestChapterId).Played(cleared, clearTime);
+    private void RecordPlay(QuestPlay play) =>
+        _chapters[play.MasterQuestChapterId] = ChapterAt(play.MasterQuestChapterId).Played(play.IsCleared, play.IsCoop, play.ClearTime);
 
     private List<TreasureChestMasterInfo> OpenTreasureChests(QuestPlay play, IMasterDataProvider masterDataProvider)
     {

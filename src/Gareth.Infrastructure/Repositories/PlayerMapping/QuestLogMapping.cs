@@ -14,6 +14,7 @@ internal static class QuestLogMapping
             MasterQuestChapterId = chapter.MasterQuestChapterId,
             PlayCount = chapter.PlayCount,
             ClearCount = chapter.ClearCount,
+            CoopClearCount = chapter.CoopClearCount,
             ClearTime = chapter.ClearTime,
             TreasureChestIds = [.. chapter.MasterTreasureChestIds],
             ClearedMissionIds = [.. chapter.ClearedMasterQuestMissionIds],
@@ -58,7 +59,10 @@ internal static class QuestLogMapping
             chapter.ClearCount,
             chapter.ClearTime,
             chapter.ClearedMissionIds,
-            chapter.TreasureChestIds)),
+            chapter.TreasureChestIds)
+        {
+            CoopClearCount = chapter.CoopClearCount,
+        }),
         data.QuestBattle is null ? null : new QuestBattle(
             data.QuestBattle.MasterQuestChapterId,
             [.. data.QuestBattle.Enemies.Select(enemy => new QuestEnemyDrops(enemy.EnemyId, enemy.MasterQuestDropIds))],

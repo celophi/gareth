@@ -295,6 +295,34 @@ public partial class QuestFinishSpecification
         Saved().Missions.Should().Contain(mission => mission.MasterMissionId == TestMissionMasterData.CountedMissionId && mission.Count == 2);
     }
 
+    [Theory(DisplayName = "Quest finish should measure a mission to clear the chapter solo by the clears that were not in co-op, when the two before were ")]
+    [InlineData("both solo, or saved before co-op clears were told apart", 0, 3)]
+    [InlineData("one solo and one in co-op", 1, 2)]
+    [InlineData("both in co-op", 2, 1)]
+    public async Task Test76(string _, int coopClearCount, int expectedProgress)
+    {
+        Given("a mission to clear this chapter solo, and a chapter cleared twice");
+        _masterDataProviderMock.SetUpCountedMission(MissionTypes.QuestChapterClearSinglePlay, "1101001");
+        _player = _player! with
+        {
+            QuestChapters =
+            [
+                new QuestChapterDataModel { MasterQuestChapterId = ChapterId, PlayCount = 2, ClearCount = 2, CoopClearCount = coopClearCount, ClearTime = 40 },
+            ],
+        };
+
+        When("I clear the chapter solo");
+        var response = await FinishQuestAsync();
+
+        Then("I expect the solo clears counted, this one too");
+        var body = await response.ReadGameContentAsAsync<TestQuestFinishResponseViewModel>();
+        body.Missions.ShouldReportCountedMission(expectedProgress);
+
+        Then("I expect the chapter's third clear saved, with no more in co-op than before");
+        Saved().QuestChapters.Single().ClearCount.Should().Be(3);
+        Saved().QuestChapters.Single().CoopClearCount.Should().Be(coopClearCount);
+    }
+
     private void UseMissionAfterTwoClears(int missionType, string conditionB)
     {
         _masterDataProviderMock.SetUpCountedMission(missionType, "1101001", conditionB);
