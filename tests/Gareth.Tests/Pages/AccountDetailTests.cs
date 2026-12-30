@@ -916,4 +916,41 @@ public class AccountDetailTests : BunitContext
         screen.Section("Set Spell Shards").Alert.Should().Contain("changed since the page loaded");
         screen.Field("New Spell Shards balance").Value.Should().Be("200");
     }
+
+    [Fact(DisplayName = "Account detail should show both SP Fillers and save one without changing the other")]
+    public void Test38()
+    {
+        Given("the player has three small SP Fillers and no large ones");
+        static AccountBalanceSummary WithSpFillers(int large) => new(UserId, "Quilta", 1200, 80)
+        {
+            InventoryItems =
+            [
+                new InventoryItemSummary(1062001, "SP Filler (S)", "SP Fillers", 3, 99999, true),
+                new InventoryItemSummary(1062002, "SP Filler (L)", "SP Fillers", large, 99999, true),
+            ],
+        };
+
+        var changes = new List<(long ItemId, AccountBalanceChange Change)>();
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(WithSpFillers(0)),
+            SetInventoryItem = (_, itemId, change) =>
+            {
+                changes.Add((itemId, change));
+                return Task.FromResult(WithSpFillers(9999));
+            },
+        });
+        var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        screen.Section("Inventory items").Headings.Should().Equal("Inventory items", "SP Fillers");
+        screen.Field("New SP Filler (S) balance").Value.Should().Be("3");
+        screen.Type("New SP Filler (L) balance", "9999");
+
+        When("I save the large SP Filler balance");
+        screen.Press("Save SP Filler (L)");
+
+        Then("I expect only the large filler request and refreshed balances");
+        changes.Should().Equal((1062002, new AccountBalanceChange(0, 9999)));
+        screen.Field("New SP Filler (S) balance").Value.Should().Be("3");
+        screen.Field("New SP Filler (L) balance").Value.Should().Be("9999");
+    }
 }

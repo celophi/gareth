@@ -1209,6 +1209,7 @@ public sealed class MasterDataProviderTests : IDisposable
         WriteTable("MasterMemoryGemExpItem", """[{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030001,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030002,"MaxLimit":99999,"Price":0,"Value":0},{"ReleaseLabel":"release.initial","MasterMemoryGemExpItemId":1030003,"MaxLimit":99999,"Price":0,"Value":0}]""");
         WriteTable("MasterStatusWaterItem", """[{"ReleaseLabel":"release.status_water_start","MasterStatusWaterItemId":1120001,"StatusType":1,"Value":10,"MaxLimit":99999,"Price":0}]""");
         WriteTable("MasterCharacterAwakeItem", """[{"ReleaseLabel":"release.initial","MasterCharacterAwakeItemId":1070001,"Value":1,"MaxLimit":99999,"Price":10}]""");
+        WriteTable("MasterStaminaItem", """[{"ReleaseLabel":"release.initial","MasterStaminaItemId":1061001,"StaminaType":1,"Value":10,"MaxLimit":99999,"Price":0},{"ReleaseLabel":"release.initial","MasterStaminaItemId":1061002,"StaminaType":1,"Value":100,"MaxLimit":99999,"Price":0},{"ReleaseLabel":"release.initial","MasterStaminaItemId":1062001,"StaminaType":2,"Value":10,"MaxLimit":99999,"Price":0},{"ReleaseLabel":"release.initial","MasterStaminaItemId":1062002,"StaminaType":2,"Value":100,"MaxLimit":99999,"Price":0}]""");
         var crystalIds = Enumerable.Range(1041, 8).SelectMany(element => Enumerable.Range(1, 3).Select(tier => element * 1000L + tier)).ToList();
         var crystalRows = crystalIds
             .Select(id => new { ReleaseLabel = "release.initial", MasterManaBoardItemId = id, MaxLimit = 99999, Price = 0, Value = 0 })
@@ -1235,6 +1236,9 @@ public sealed class MasterDataProviderTests : IDisposable
         provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1030002, 99999, ReleaseWindow.Always));
         provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1030003, 99999, ReleaseWindow.Always));
         provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1070001, 99999, ReleaseWindow.Always));
+        provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1062001, 99999, ReleaseWindow.Always));
+        provider.InventoryItems.Should().ContainEquivalentOf(new InventoryItemMasterInfo(1062002, 99999, ReleaseWindow.Always));
+        provider.InventoryItems.Should().NotContain(item => item.MasterItemId == 1061001 || item.MasterItemId == 1061002);
         provider.InventoryItems.Select(item => item.MasterItemId).Where(id => id / 10000 == 104).Should().Equal([.. crystalIds, 1049000]);
         provider.InventoryItems.Single(item => item.MasterItemId == 1120001).Release.IsOpenAt(actualNow, GameRegion.Americas).Should().BeFalse();
         provider.InventoryItems.Should().NotContain(item => item.MasterItemId == 9999999);
