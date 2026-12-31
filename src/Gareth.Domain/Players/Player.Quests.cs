@@ -79,6 +79,7 @@ public sealed partial class Player
     {
         var masterInfo = masterDataProvider.GetQuestChapter(play.MasterQuestChapterId);
         var coopRoomId = play.IsCoop ? _questLog.Battle?.CoopRoomId ?? string.Empty : string.Empty;
+        var consumed = ItemsConsumedIn(play, _questLog.Battle);
         var settled = _questLog.Settle(play, masterInfo, masterDataProvider);
         var abyss = masterDataProvider.AbyssOfEpisode(masterInfo.MasterQuestEpisodeId);
         var rewards = QuestRewards.Of(
@@ -107,7 +108,7 @@ public sealed partial class Player
             : EventPointBonus.None;
         var lucre = play.IsCleared ? masterInfo.RewardGold : 0;
         var (granted, masterMemoryGemId) = PayFor(
-            play, masterInfo, settled.IsFirstCleared, [.. rewards.All, .. eventPoints.Paid], lucre, equipmentLotteryService, masterDataProvider, now);
+            consumed, masterInfo, settled.IsFirstCleared, [.. rewards.All, .. eventPoints.Paid], lucre, equipmentLotteryService, masterDataProvider, now);
 
         RecordMissions(
         [
@@ -172,8 +173,21 @@ public sealed partial class Player
         return new QuestGrowth(userExp, unitExp, characters, bonds);
     }
 
+    private static IEnumerable<Balance> ItemsConsumedIn(QuestPlay play, QuestBattle? battle)
+    {
+        static bool IsBoost(long id) => id is Balances.CuriousCookieItemId or Balances.AmpleIncenseItemId;
+
+        var items = play.UsedItems.Where(item => !IsBoost(item.MasterId));
+        if (!play.IsCleared || battle is null || battle.MasterQuestChapterId != play.MasterQuestChapterId)
+        {
+            return items;
+        }
+
+        return items.Concat(battle.BoostItemIds.Where(IsBoost).Distinct().Select(id => new Balance(id, 1)));
+    }
+
     private (GrantedRewards Granted, long MasterMemoryGemId) PayFor(
-        QuestPlay play,
+        IEnumerable<Balance> consumed,
         QuestChapterMasterInfo masterInfo,
         bool isFirstCleared,
         IReadOnlyList<QuestRewardMasterInfo> rewards,
@@ -182,7 +196,7 @@ public sealed partial class Player
         IMasterDataProvider masterDataProvider,
         DateTimeOffset now)
     {
-        var usedItems = _wallet.UseItems(play.UsedItems);
+        var usedItems = _wallet.UseItems(consumed);
         var tutorialItems = ReceiveTutorialGifts();
         List<GiftRecord> chestGifts =
         [

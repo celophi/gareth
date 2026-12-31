@@ -234,6 +234,48 @@ public class PlayerQuestDropsTests
         outcome.DropRewardIds.Should().Equal(CandyDropId);
     }
 
+    [Theory(DisplayName = "Player should consume selected boosts ")]
+    [InlineData("once on clear", ChapterId, true, 1)]
+    [InlineData("zero times on defeat", ChapterId, false, 2)]
+    [InlineData("zero times for another chapter", OtherChapterId, true, 2)]
+    public void Test11(string _, long chapter, bool cleared, int remaining)
+    {
+        Given("a battle with both boosts, a repeated cookie and an unrelated item ID");
+        const long cookie = Balances.CuriousCookieItemId;
+        const long incense = Balances.AmpleIncenseItemId;
+        _player.Items.Receive([new Balance(cookie, 2), new Balance(incense, 2), new Balance(CandyId, 2)]);
+        var start = new QuestStart(ChapterId, [], false) { BoostItemIds = [cookie, cookie, incense, CandyId] };
+        _player.StartQuest(start, _masterDataProviderMock.Object, _randomProviderMock.Object, true, Defaults.UtcNow);
+
+        When("the finish request also reports a cookie");
+        var play = new QuestPlay(chapter, cleared, 1000, [], [new Balance(cookie, 1)], []);
+        var outcome = _player.FinishQuest(play, _masterDataProviderMock.Object, _equipmentLotteryServiceMock.Object, Defaults.RegisteredAt);
+
+        Then("I expect only the selected boosts to change on a matching clear");
+        outcome.Granted.Items.Where(item => item.MasterId == cookie || item.MasterId == incense)
+            .Should().BeEquivalentTo(remaining == 1 ? new Balance[] { new(cookie, 1), new(incense, 1) } : []);
+        _player.Items.Of(cookie).Quantity.Should().Be(remaining);
+        _player.Items.Of(incense).Quantity.Should().Be(remaining);
+        _player.Items.Of(CandyId).Quantity.Should().Be(2);
+    }
+
+    [Fact(DisplayName = "Player should charge a cookie only once when a clear is reported twice")]
+    public void Test12()
+    {
+        Given("a cleared quest with one cookie selected from a full inventory");
+        const long cookie = Balances.CuriousCookieItemId;
+        _player.Items.Receive([new Balance(cookie, Balances.ItemLimit)]);
+        var start = new QuestStart(ChapterId, [], false) { BoostItemIds = [cookie] };
+        _player.StartQuest(start, _masterDataProviderMock.Object, _randomProviderMock.Object, true, Defaults.UtcNow);
+        FinishQuest(ChapterId, true);
+
+        When("the same clear is reported again");
+        FinishQuest(ChapterId, true);
+
+        Then("I expect one cookie to have been spent");
+        _player.Items.Of(cookie).Quantity.Should().Be(Balances.ItemLimit - 1);
+    }
+
     #region Helpers
 
     private QuestBattle StartQuest(params QuestEnemy[] enemies) =>
