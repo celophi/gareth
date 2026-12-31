@@ -146,12 +146,15 @@ sequenceDiagram
     participant DB as MongoDB
 
     Phone->>Gareth: /api/user/delete
+    Gareth->>DB: cancel the player's transfer code
+    Gareth->>DB: delete the player's friendships and friend requests
     Gareth->>DB: move the device account to a new account number
-    Gareth->>DB: cancel the old player's transfer code
-    Gareth->>DB: delete the old player's friendships and friend requests
     Gareth-->>Phone: done
     Note over Phone: back to the title, starts a new game
 ```
+
+The device moves last. If something goes wrong before that, the player still has their account and can delete again, so no
+transfer code or friendship is left behind.
 
 The old player is still in the database, so an operator can bring it back with an import. Without a device account
 though, it's left out of friend lists, search and suggestions, and nobody can sign in as it.
