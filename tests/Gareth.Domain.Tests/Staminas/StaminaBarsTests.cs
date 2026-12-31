@@ -1,3 +1,4 @@
+using Gareth.Domain.Inventories;
 using Gareth.Domain.Providers.MasterData;
 using Gareth.Domain.SharedKernel;
 using Gareth.Domain.Staminas;
@@ -48,4 +49,43 @@ public class StaminaBarsTests
         bars.Normal.Should().BeNull();
     }
 
+    [Theory(DisplayName = "Stamina bars should accept an edit when the amount shown ")]
+    [InlineData("has recovered by two since the page loaded", 20)]
+    [InlineData("has recovered by one since the page loaded", 21)]
+    [InlineData("is still right", 22)]
+    public void Test3(string _, int shown)
+    {
+        Given("a bar stored at 20, ten minutes ago");
+        var bars = BarsStoredAt(20, Defaults.UtcNow.AddMinutes(-10));
+
+        When("I set it to 5");
+        var isChanged = Edit(bars, shown, 5);
+
+        Then("I expect 5, recovering from now");
+        isChanged.Should().BeTrue();
+        bars.Normal!.Quantity.Should().Be(5);
+        bars.Normal.LastUpdatedAt.Should().Be(Defaults.UtcNow);
+    }
+
+    [Theory(DisplayName = "Stamina bars should refuse an edit when the amount shown ")]
+    [InlineData("was higher, so some was spent since", 23)]
+    [InlineData("was lower than recovery explains, so some was refilled since", 19)]
+    public void Test4(string _, int shown)
+    {
+        Given("a bar stored at 20, ten minutes ago");
+        var bars = BarsStoredAt(20, Defaults.UtcNow.AddMinutes(-10));
+
+        When("I set it to 5");
+        var edit = () => Edit(bars, shown, 5);
+
+        Then("I expect a conflict and the bar untouched");
+        edit.Should().Throw<GameException>().Which.ErrorType.Should().Be(GameErrorType.AccountBalanceChanged);
+        bars.Normal!.Quantity.Should().Be(20);
+    }
+
+    private static StaminaBars BarsStoredAt(int quantity, DateTimeOffset at) =>
+        new(StaminaGauge.Full(quantity, at), null);
+
+    private bool Edit(StaminaBars bars, int shown, int amount) =>
+        bars.Edit(false, new BalanceEdit(shown, amount), 1, GameRegion.Americas, _masterDataProviderMock.Object, Defaults.UtcNow);
 }

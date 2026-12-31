@@ -79,7 +79,10 @@ public sealed partial class Player
     {
         var masterInfo = masterDataProvider.GetQuestChapter(play.MasterQuestChapterId);
         var coopRoomId = play.IsCoop ? _questLog.Battle?.CoopRoomId ?? string.Empty : string.Empty;
-        var consumed = ItemsConsumedIn(play, _questLog.Battle);
+        var boosts = QuestBoosts.Of(play, _questLog.Battle, Items, masterDataProvider);
+        var consumed = play.UsedItems
+            .Where(item => masterDataProvider.FindBoostItem(item.MasterId) is null)
+            .Concat(boosts.Consumed);
         var settled = _questLog.Settle(play, masterInfo, masterDataProvider);
         var abyss = masterDataProvider.AbyssOfEpisode(masterInfo.MasterQuestEpisodeId);
         var rewards = QuestRewards.Of(
@@ -93,7 +96,7 @@ public sealed partial class Player
             ? _ticketBook.Consume(masterDataProvider.FindPlayLimit(masterInfo.MasterQuestEpisodeId), now, Region)
             : TicketsFor(masterInfo.MasterQuestEpisodeId, masterDataProvider);
 
-        var growth = GrowFrom(play, masterInfo, members, masterDataProvider, now);
+        var growth = GrowFrom(play, masterInfo, members, boosts, masterDataProvider, now);
 
         var timeRank = masterDataProvider.FindQuestTimeRank(masterInfo.MasterQuestTimeRankId);
         var clearTimeRank = play.IsCleared ? timeRank?.RankOf(play.ClearTime) ?? 0 : 0;
@@ -106,7 +109,7 @@ public sealed partial class Player
                 [.. rewards.Clear, .. settled.IsFirstCleared ? masterDataProvider.QuestRewardsOf(masterInfo.FirstClearMasterRewardGroupId) : []],
                 settled.Drops.SelectMany(drop => masterDataProvider.QuestRewardsOf(drop.MasterRewardGroupId)))
             : EventPointBonus.None;
-        var lucre = play.IsCleared ? masterInfo.RewardGold : 0;
+        var lucre = play.IsCleared ? boosts.Raise(masterInfo.RewardGold, BoostType.Lucre) : 0;
         var (granted, masterMemoryGemId) = PayFor(
             consumed, masterInfo, settled.IsFirstCleared, [.. rewards.All, .. eventPoints.Paid], lucre, equipmentLotteryService, masterDataProvider, now);
 
@@ -162,28 +165,20 @@ public sealed partial class Player
     ];
 
     private QuestGrowth GrowFrom(
-        QuestPlay play, QuestChapterMasterInfo masterInfo, IReadOnlyList<QuestPartyMember> members, IMasterDataProvider masterDataProvider, DateTimeOffset now)
+        QuestPlay play,
+        QuestChapterMasterInfo masterInfo,
+        IReadOnlyList<QuestPartyMember> members,
+        QuestBoosts boosts,
+        IMasterDataProvider masterDataProvider,
+        DateTimeOffset now)
     {
-        var unitExp = play.IsCleared && !play.IsIgnoreExp ? masterInfo.RewardUnitExp : 0;
+        var unitExp = play.IsCleared && !play.IsIgnoreExp ? boosts.Raise(masterInfo.RewardUnitExp, BoostType.AllyExp) : 0;
         var characters = GrowParty(members, unitExp, masterDataProvider);
         var bonds = GrowBonds(members, play.IsCleared, masterDataProvider);
         var userExp = play.IsCleared ? masterInfo.RewardUserExp : 0;
         GainRankExp(userExp, masterDataProvider, now);
 
         return new QuestGrowth(userExp, unitExp, characters, bonds);
-    }
-
-    private static IEnumerable<Balance> ItemsConsumedIn(QuestPlay play, QuestBattle? battle)
-    {
-        static bool IsBoost(long id) => id is Balances.CuriousCookieItemId or Balances.AmpleIncenseItemId;
-
-        var items = play.UsedItems.Where(item => !IsBoost(item.MasterId));
-        if (!play.IsCleared || battle is null || battle.MasterQuestChapterId != play.MasterQuestChapterId)
-        {
-            return items;
-        }
-
-        return items.Concat(battle.BoostItemIds.Where(IsBoost).Distinct().Select(id => new Balance(id, 1)));
     }
 
     private (GrantedRewards Granted, long MasterMemoryGemId) PayFor(

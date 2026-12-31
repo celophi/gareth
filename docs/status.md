@@ -29,6 +29,8 @@ doesn't mention may not work either.
 - The original's [launch rewards](launch-rewards.md), sent once to every player as eight gifts: Spirit Crystals, Primm
   (Strong and Sweet), Seamless Synergy, two icons and Awakening Orbs.
 - Levels from battles, Experience Tomes and Stat Serums.
+- Boost items: a Curious Cookie doubles the ally EXP of a quest and an Ample Incense its Lucre. One of each is used up
+  when you win ([what we know](original-game-accuracy.md#g31-when-boost-items-are-used-up)).
 - Limit breaking, evolving, awakening and selling.
 - Weapons: changing, swapping and locking, and weapon experience.
 - Mana boards, with spirit crystals standing in for missing crystals.
@@ -54,11 +56,11 @@ doesn't mention may not work either.
 - The Lucre Shop and the traders. Items, lucre, gems and trade points are kept, and items can be sold.
 - Buying more ally slots.
 - The notice board, with [notices](notices.md) you write on the dashboard.
-- Changing a player's Lucre, free spirit crystals, Spell Shards, event points, trader points, upgrade items, AP and SP
-  Fillers and harvest tickets on the dashboard, and raising their login days. The player may need to restart the game to
-  see it.
+- Changing a player's name (up to 9 characters, as in the game), stamina, Lucre, free spirit crystals, Spell Shards, event
+  points, trader points, upgrade items, AP and SP Fillers, boost items and harvest tickets on the dashboard, and raising
+  their login days. The player may need to restart the game to see it.
 - Gifts from the dashboard, to one player or to everyone: spirit crystals, Lucre, upgrade items, AP and SP Fillers,
-  harvest tickets, allies and memory gems. They arrive in the gift box with a reason you choose. Only what the game had brought out by the date
+  boost items, harvest tickets, allies and memory gems. They arrive in the gift box with a reason you choose. Only what the game had brought out by the date
   it shows can be sent.
 - The spirit crystal shop opens with nothing to buy, and its usage log lists the last 3 months of spending.
 

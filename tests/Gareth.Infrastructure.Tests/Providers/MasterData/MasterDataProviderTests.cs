@@ -1510,4 +1510,35 @@ public sealed class MasterDataProviderTests : IDisposable
         Then("I expect a goal of one on each, which the best score alone can meet");
         missions.Should().NotBeEmpty().And.OnlyContain(mission => mission.Goal == 1);
     }
+
+    [Theory(DisplayName = "Master data provider should read from the game's real tables what doubles with ")]
+    [InlineData("an Ample Incense", 1100001, BoostType.Lucre)]
+    [InlineData("a Curious Cookie", 1100004, BoostType.AllyExp)]
+    public void Test63(string _, long masterItemId, BoostType boostType)
+    {
+        Given("the game's extracted master data");
+        var directory = RepositoryMasterDirectory();
+        GameData.Require(Directory.Exists(directory), $"The extracted master data is not at {directory}.");
+        var provider = new MasterDataProvider(new MasterDataOptions { Directory = directory }, GameCalendar.Today);
+
+        When("I look the boost item up");
+        var boost = provider.FindBoostItem(masterItemId);
+
+        Then("I expect its kind and a full extra share");
+        boost.Should().Be(new BoostItemMasterInfo(masterItemId, boostType, BoostItemMasterInfo.FullRatio));
+    }
+
+    [Fact(DisplayName = "Master data provider should read a boost item's kind and ratio, and find nothing for another item")]
+    public void Test64()
+    {
+        Given("one boost item");
+        WriteTable("MasterBoostItem", """[{"MasterBoostItemId":1100004,"BoostType":2,"BoostRatio":5000,"MaxLimit":99999,"Price":280}]""");
+
+        When("I create the provider");
+        var provider = CreateProvider();
+
+        Then("I expect the boost item only");
+        provider.FindBoostItem(1100004).Should().Be(new BoostItemMasterInfo(1100004, BoostType.AllyExp, 5000));
+        provider.FindBoostItem(1010001).Should().BeNull();
+    }
 }

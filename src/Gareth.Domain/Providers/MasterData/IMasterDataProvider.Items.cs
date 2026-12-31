@@ -9,4 +9,6 @@ public partial interface IMasterDataProvider
     IReadOnlyList<EventPointMasterInfo> EventPoints { get; }
 
     IReadOnlyList<InventoryItemMasterInfo> InventoryItems { get; }
+
+    BoostItemMasterInfo? FindBoostItem(long masterItemId);
 }

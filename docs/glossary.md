@@ -40,7 +40,8 @@ They follow the game client's own names.
 | **Upgrade item** | Inventories | An item that makes a character, memory gem or piece of equipment stronger: Experience Tomes, Altena Alloys, Echo materials (Seed, Sprout and Bloom), crystals, Awakening Orbs and serums |
 | **Harvest** | Lotteries | What the game calls a summon: a shop that draws allies or memory gems for spirit crystals or tickets. Most are open for a few weeks |
 | **Harvest ticket** | Inventories | An item that pays for one harvest, such as the *4★ Ally-Echo Harvest Ticket*. Each ticket works in its own harvest only |
-| **Inventory item** | Inventories | An item the dashboard can change the quantity of: the upgrade items, the AP and SP Fillers and the harvest tickets |
+| **Inventory item** | Inventories | An item the dashboard can change the quantity of: the upgrade items, the AP and SP Fillers, the boost items and the harvest tickets |
+| **Boost item** | Inventories | An item you switch on before a quest. A Curious Cookie doubles the ally EXP for winning, an Ample Incense the Lucre. Drops and treasure chests are not doubled |
 | **Serum** | Inventories | An item that raises one stat of a character for good: Health, Magic, Strength, Constitution, Intellect, Spirit or Luck Serum. The game's data calls it *status water* |
 | **Trader point** | Inventories | A point that draws in one harvest earn, spent in that harvest's own shop. The game shows it as *Trade Pts*, and its data calls it a lottery point item |
 | **Balance edit** | Inventories | A change an administrator makes to a balance on the dashboard: the amount shown when the page loaded, and the new one. It's refused if the player's balance has changed since |

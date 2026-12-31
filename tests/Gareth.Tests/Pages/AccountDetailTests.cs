@@ -42,7 +42,7 @@ public class AccountDetailTests : BunitContext
             new InventoryItemSummary(1020001, "Experience Tome (S)", "Experience Tomes", tomeQuantity, 99999, true),
             new InventoryItemSummary(1120001, "Health Serum", "Serums", serumQuantity, 99999, false),
             new InventoryItemSummary(1070001, "Awakening Orb", "Awakening Orbs", orbQuantity, 99999, true),
-            new InventoryItemSummary(1100004, "Curious Cookies", "Boost items", 5, 99999, true),
+            new InventoryItemSummary(1100004, "Curious Cookie", "Boost items", 5, 99999, true),
             new InventoryItemSummary(1100001, "Ample Incense", "Boost items", 5, 99999, true),
         ],
     };
@@ -985,7 +985,7 @@ public class AccountDetailTests : BunitContext
     }
 
     [Theory(DisplayName = "Account detail should save through the inventory editor for ")]
-    [InlineData("Curious Cookies", 1100004)]
+    [InlineData("Curious Cookie", 1100004)]
     [InlineData("Ample Incense", 1100001)]
     public void Test40(string name, long id)
     {
@@ -1081,5 +1081,60 @@ public class AccountDetailTests : BunitContext
 
         Then("I expect the save button to stay disabled");
         screen.EnabledButtons.Should().NotContain("Save player name");
+    }
+
+    [Fact(DisplayName = "Account detail should keep a typed stamina when stamina recovers while another balance is saved, and send the amount first shown")]
+    public void Test44()
+    {
+        Given("a typed stamina, and a Lucre save that answers with one more stamina");
+        var saved = new List<AccountBalanceChange>();
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(Initial with { Stamina = 10, StaminaLimit = 999 }),
+            SetLucre = (_, change) => Task.FromResult(Initial with { Lucre = change.Amount, Stamina = 11, StaminaLimit = 999 }),
+            SetStamina = (_, change) =>
+            {
+                saved.Add(change);
+                return Task.FromResult(Initial with { Stamina = change.Amount, StaminaLimit = 999 });
+            },
+        });
+        var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        screen.Type("New Stamina balance", "200");
+        screen.Type("New Lucre balance", "777");
+        screen.Press("Save Lucre");
+        screen.Field("New Stamina balance").Value.Should().Be("200");
+
+        When("I save the stamina");
+        screen.Press("Save Stamina");
+
+        Then("I expect the typed amount saved against the stamina I saw");
+        saved.Should().Equal(new AccountBalanceChange(10, 200));
+        screen.Field("New Stamina balance").Value.Should().Be("200");
+        screen.Section("Set stamina").Text.Should().Contain("Current: 200");
+    }
+
+    [Fact(DisplayName = "Account detail should show the latest balance after a conflict, even when another save had already loaded it")]
+    public void Test45()
+    {
+        Given("a typed Lucre amount, and a stamina save that answers with Lucre the player earned meanwhile");
+        var latest = Initial with { Lucre = 5000, Stamina = 10, StaminaLimit = 999 };
+        var loads = 0;
+        Services.AddSingleton<IGarethApiClient>(new StubGarethApiClient
+        {
+            Account = _ => Task.FromResult(++loads == 1 ? Initial with { Stamina = 10, StaminaLimit = 999 } : latest),
+            SetStamina = (_, change) => Task.FromResult(latest with { Stamina = change.Amount }),
+            SetLucre = (_, _) => throw new HttpRequestException("Stale", null, HttpStatusCode.Conflict),
+        });
+        var screen = this.Show<AccountDetail>(parameters => parameters.Add(page => page.UserId, UserId));
+        screen.Type("New Lucre balance", "777");
+        screen.Type("New Stamina balance", "20");
+        screen.Press("Save Stamina");
+
+        When("I save the Lucre");
+        screen.Press("Save Lucre");
+
+        Then("I expect the refusal and the latest Lucre");
+        screen.Alert.Should().Contain("This balance changed");
+        screen.Field("New Lucre balance").Value.Should().Be("5000");
     }
 }
