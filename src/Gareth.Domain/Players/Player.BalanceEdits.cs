@@ -6,11 +6,14 @@ namespace Gareth.Domain.Players;
 
 public sealed partial class Player
 {
+    public const int NameLimit = 9;
+
     public string? AccountName => string.IsNullOrWhiteSpace(Profile.Name) ? null : Profile.Name;
 
     public bool EditName(string? expectedName, string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || name.Any(char.IsControl))
+        var trimmed = name.Trim();
+        if (trimmed.Length is 0 or > NameLimit || name.Any(char.IsControl))
         {
             throw new GameException(GameErrorType.PlayerNameInvalid);
         }
@@ -20,7 +23,6 @@ public sealed partial class Player
             throw new GameException(GameErrorType.AccountBalanceChanged);
         }
 
-        var trimmed = name.Trim();
         if (Profile.Name == trimmed)
         {
             return false;

@@ -120,7 +120,7 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
             new TestInventoryItemSummary
             {
                 MasterItemId = 1100004,
-                Name = "Curious Cookies",
+                Name = "Curious Cookie",
                 Category = "Boost items",
                 Quantity = 0,
                 MaxLimit = 99999,
@@ -269,7 +269,7 @@ public sealed class AdminSetAccountInventoryItemSpecification : IDisposable
     }
 
     [Theory(DisplayName = "Admin set account inventory item should preserve both SP Filler balances when saving ")]
-    [InlineData("Curious Cookies", 1100004)]
+    [InlineData("Curious Cookie", 1100004)]
     [InlineData("Ample Incense", 1100001)]
     public async Task Test10(string _, long boostId)
     {

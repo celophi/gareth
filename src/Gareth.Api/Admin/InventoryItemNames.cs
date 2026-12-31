@@ -75,7 +75,7 @@ public static class InventoryItemNames
         ]),
         new("Boost items",
         [
-            new(1100004, "Curious Cookies"),
+            new(1100004, "Curious Cookie"),
             new(1100001, "Ample Incense"),
         ]),
         new("Harvest tickets",

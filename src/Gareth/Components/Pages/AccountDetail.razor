@@ -42,7 +42,7 @@ else
         <h2 id="profile-heading">Player name</h2>
         <form class="balance-form" @onsubmit="SaveNameAsync" @onsubmit:preventDefault>
             <label for="account-name">New player name</label>
-            <input id="account-name" type="text" autocomplete="off" required disabled="@busy"
+            <input id="account-name" type="text" autocomplete="off" maxlength="@NameLimit" required disabled="@busy"
                    @bind:event="oninput" @bind:get="pendingName?.Name ?? account.Name"
                    @bind:set="value => pendingName = new AccountNameChange(account.Name, value ?? string.Empty)" />
             <button class="button button-primary" type="submit" disabled="@(!CanSaveName)">Save player name</button>
@@ -155,6 +155,7 @@ else
 @code {
     private const int BalanceLimit = 999_999_999;
     private const int LoginDaysLimit = 9_999;
+    private const int NameLimit = 9;
 
     [Parameter] public long UserId { get; set; }
 

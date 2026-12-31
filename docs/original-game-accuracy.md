@@ -3,12 +3,12 @@
 Echoes of Mana closed in May 2023. The game's data files survive, but the rules that ran only on its servers don't.
 Gareth has to recreate those rules from evidence such as videos, screenshots and player posts.
 
-This page lists 30 of these rules, what Gareth does for each, and the evidence behind it. It is for players and server
+This page lists 31 of these rules, what Gareth does for each, and the evidence behind it. It is for players and server
 operators. If you have evidence that a rule is right or wrong, please [report it](#report-evidence).
 
 | Status | Meaning | Rules |
 | --- | --- | --- |
-| [Unconfirmed](#unconfirmed-rules) | We chose a value. The evidence we have doesn't show what the original used | 4 |
+| [Unconfirmed](#unconfirmed-rules) | We chose a value. The evidence we have doesn't show what the original used | 5 |
 | [Partly confirmed](#partly-confirmed-rules) | Some evidence supports what Gareth does, but not enough to be sure | 4 |
 | [Confirmed](#confirmed-rules) | Videos, screenshots, player tests or the game's data support what Gareth does | 22 |
 
@@ -70,6 +70,18 @@ If you only remember how something worked, report it and say that it is from mem
 - **Evidence so far:** [A player](https://krsw.5ch.io/test/read.cgi/gamesm/1672140651/508) saw a room in the list that they
   had been hosting until just before. They didn't say how long it stayed.
 - **Evidence needed:** A video that shows when the host left and when the room disappeared from the list.
+
+### G31: When boost items are used up
+
+- **Question:** Were a Curious Cookie and an Ample Incense used up when a quest started, or only when it was won?
+- **What Gareth does:** Uses one of each when you win. If you lose or leave the quest, you keep them. Only the EXP and Lucre
+  for winning are doubled, not drops or treasure chests.
+- **Effect if wrong:** Players keep boost items that the original would have taken.
+- **Evidence so far:** The game can update your items as soon as a quest starts, which would fit using them up at the start.
+  In May 2022, [a player](https://krsw.5ch.io/test/read.cgi/gamesm/1652258309/629) had used up their boost items but the
+  boost stayed on, and the next quest ended in an error. Neither shows what happened after a loss.
+- **Evidence needed:** A video or screenshots that show the number of boost items before a quest and after losing or leaving
+  it.
 
 ## Partly confirmed rules
 

@@ -48,7 +48,7 @@ public sealed class AdminGiftsSpecification : IDisposable
             new TestGiftOption { Kind = "Lucre", ItemId = 401010001, Name = "Lucre", Category = "Lucre", MostAtOnce = 10_000_000 },
             new TestGiftOption { Kind = "Item", ItemId = 1020001, Name = "Experience Tome (S)", Category = "Experience Tomes", MostAtOnce = 99999 },
             new TestGiftOption { Kind = "Item", ItemId = 1120001, Name = "Health Serum", Category = "Serums", MostAtOnce = 99999 },
-            new TestGiftOption { Kind = "Item", ItemId = 1100004, Name = "Curious Cookies", Category = "Boost items", MostAtOnce = 99999 },
+            new TestGiftOption { Kind = "Item", ItemId = 1100004, Name = "Curious Cookie", Category = "Boost items", MostAtOnce = 99999 },
             new TestGiftOption { Kind = "Item", ItemId = 1100001, Name = "Ample Incense", Category = "Boost items", MostAtOnce = 99999 },
             new TestGiftOption { Kind = "Ally", ItemId = 600210302001, Name = "Angela (Magic Power in Bloom)", Category = "4★", MostAtOnce = 10 },
             new TestGiftOption

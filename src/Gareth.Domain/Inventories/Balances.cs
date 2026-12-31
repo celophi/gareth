@@ -8,10 +8,6 @@ public sealed class Balances(IEnumerable<Balance> balances, int limit)
 
     public const int PointLimit = 999_999_999;
 
-    public const long CuriousCookieItemId = 1100004;
-
-    public const long AmpleIncenseItemId = 1100001;
-
     public const long LucrePointId = 401010001;
 
     public const long SpellShardPointId = 401030001;

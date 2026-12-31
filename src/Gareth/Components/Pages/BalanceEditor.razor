@@ -31,11 +31,18 @@
 
     protected override void OnParametersSet()
     {
-        if (shownQuantity != Quantity)
+        if (!HasPendingInput)
         {
-            shownQuantity = Quantity;
-            input = Quantity.ToString(CultureInfo.InvariantCulture);
+            ShowCurrent();
         }
+    }
+
+    private bool HasPendingInput => shownQuantity is { } shown && input != Text(shown);
+
+    private void ShowCurrent()
+    {
+        shownQuantity = Quantity;
+        input = Text(Quantity);
     }
 
     private async Task SaveAsync()
@@ -57,11 +64,23 @@
             "Could not save this balance.",
             async () =>
             {
-                await Save(new AccountBalanceChange(Quantity, amount));
+                try
+                {
+                    await Save(new AccountBalanceChange(shownQuantity ?? Quantity, amount));
+                }
+                catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.Conflict)
+                {
+                    ShowCurrent();
+                    throw;
+                }
+
+                ShowCurrent();
                 confirmation = $"{Name} set to {Format(amount)}.";
             },
             (HttpStatusCode.Conflict, "This balance changed since the page loaded. Review the current value and try again."));
     }
+
+    private static string Text(int amount) => amount.ToString(CultureInfo.InvariantCulture);
 
     private static string Format(int amount) => amount.ToString("N0", CultureInfo.InvariantCulture);
 }

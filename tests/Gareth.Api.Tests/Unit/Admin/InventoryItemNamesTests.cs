@@ -18,7 +18,7 @@ public class InventoryItemNamesTests
     [InlineData("an elemental crystal", 1044001, "Salamando Copper", "Elemental crystals")]
     [InlineData("an Awakening Orb", 1070001, "Awakening Orb", "Awakening Orbs")]
     [InlineData("a serum", 1120001, "Health Serum", "Serums")]
-    [InlineData("cookies", 1100004, "Curious Cookies", "Boost items")]
+    [InlineData("cookies", 1100004, "Curious Cookie", "Boost items")]
     [InlineData("incense", 1100001, "Ample Incense", "Boost items")]
     [InlineData("a harvest ticket", 1080003, "Release Celebration 4★ Memogem-Echo Harvest Ticket", "Harvest tickets")]
     [InlineData("an item it does not know", 1990001, "Item 1990001", "Other items")]

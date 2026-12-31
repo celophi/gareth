@@ -121,7 +121,10 @@ public sealed class StaminaBars(StaminaGauge? normal, StaminaGauge? @event)
     internal bool Edit(bool isEvent, BalanceEdit edit, int rankLevel, GameRegion region, IMasterDataProvider masterDataProvider, DateTimeOffset now)
     {
         var gauge = GaugeAt(isEvent, rankLevel, region, masterDataProvider, now);
-        if (!edit.Changes(gauge.Quantity, CeilingOf(isEvent, masterDataProvider), GameErrorType.StaminaBalanceInvalid))
+        var storedQuantity = (isEvent ? Event : Normal)?.Quantity ?? gauge.Quantity;
+        var isShownBeforeRecovery = edit.Expected >= storedQuantity && edit.Expected < gauge.Quantity;
+        var current = isShownBeforeRecovery ? edit with { Expected = gauge.Quantity } : edit;
+        if (!current.Changes(gauge.Quantity, CeilingOf(isEvent, masterDataProvider), GameErrorType.StaminaBalanceInvalid))
         {
             return false;
         }

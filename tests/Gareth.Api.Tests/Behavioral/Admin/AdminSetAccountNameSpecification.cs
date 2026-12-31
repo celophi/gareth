@@ -41,13 +41,25 @@ public sealed class AdminSetAccountNameSpecification : IDisposable
     [InlineData("an empty name", "")]
     [InlineData("a blank name", "   ")]
     [InlineData("a control character", "R\nion")]
+    [InlineData("a name longer than the game allows", "Quiltanova")]
     public async Task Test3(string _, string name)
     {
         When("I submit the invalid name");
         var response = await _scenario.SetAsync("name", new { ExpectedName = "Quilta", Name = name });
 
         Then("I expect a validation error without saving");
-        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync("PlayerNameInvalid", "Enter a nonblank player name without control characters.");
+        await response.ShouldBeTheFollowingServiceExceptionBadRequestAsync("PlayerNameInvalid", "Enter a player name of 1 to 9 characters, without control characters.");
         _scenario.DatabaseMock.Verify(database => database.UpdatePlayerAsync(It.IsAny<PlayerDataModel>()), Times.Never());
+    }
+
+    [Fact(DisplayName = "Admin set account name should accept a name of nine characters, the game's limit, with spaces around it")]
+    public async Task Test4()
+    {
+        When("I submit nine characters with spaces around them");
+        var response = await _scenario.SetAsync("name", new { ExpectedName = "Quilta", Name = " Quiltanov " });
+
+        Then("I expect them saved without the spaces");
+        response.ShouldHaveStatusCode(HttpStatusCode.OK);
+        _scenario.Player.Name.Should().Be("Quiltanov");
     }
 }
